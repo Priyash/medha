@@ -370,3 +370,93 @@ Coordinator/user request: diversify beyond editing/memory layers. One round per 
   94.3% on 4,500 items), and "Decoupled Knowledge Retrieval and Compact Memory Enable Reliable Lifelong Model Editing"
   2611.25861 — COULD NOT READ (rate limited x3). Must be checked before claiming novelty of the separate address.
 - Final ranking written to LEADS.md: 1 CPS (meets a-d), 2 pathway pretraining (a,c,d; thin margin), 3 SST (near-miss).
+
+---------------------------------------------------------------------------------------------------------------
+# Phase 2 (coordinator: CPS now in main code — targets/certified.py, cortex/memory/side_slots.py; protocol B seed 0
+# cps-sft 100 writes: retention .983 = at-write, held-out bg .92, reading 1.00; cps-dream 40 writes .97/.97;
+# torch.equal bit-identity proven in tests). Open problems: prior art, bank scaling, held-out leak, paraphrase, distillation.
+
+## Round 13 — unread prior art and REP comparison
+- BiSpace, "Decoupled Knowledge Retrieval and Compact Memory Enable Reliable Lifelong Model Editing" (Che, Wang, Guoyi, Wu,
+  Ran, Xu; arXiv 2611.25861, 19 Nov 2026; read via alphaXiv https://www.alphaxiv.org/abs/2611.25861): keys from a FROZEN
+  EXTERNAL Sentence-Transformer, centred by running mean of edit keys + renormalised (not whitened); one-step damped Hopfield
+  retrieval; THRESHOLD GATE (no edit if best match < threshold); sparse value injected at the LAST PROMPT TOKEN (random
+  fraction of dims); 16K edits; ZsRE 99.21 / WikiBigEdit 97.23 / CounterFact 81.38 at 10K (LLaMA-3.1-8B); NO formal guarantee,
+  locality measured empirically. OVERLAP with CPS: separate centred address space + hard threshold gate (CPS's "separate
+  address" is therefore NOT novel). DIFFERENCES: threshold is global/heuristic not set from a preserved bank; address is an
+  external encoder of the prompt, not the memory layer's own per-position queries; single-position injection (our pathway
+  test says single-position writes fail in a frozen small model; works for them because LLaMA-8B reads the last prompt token).
+- REP / "Keys to Robust Edits" (Yan et al. ACL 2025; arXiv html 2410.09338 opened): adapter on FFN down-proj KEYS
+  k^ = f_gate(k) o f_proj(k) + k, inner dim 32, test-time gate threshold tau=0.9; trained ONLY on same-subject keys
+  (L_agg on whitened sim k^T C^-1 k with UNCENTRED C=KK^T from Wikipedia + MSE consistency), NO negatives, NO guarantee;
+  locality drops up to 92.5->76.4 (Qwen2 EMMET); single edits only, lifelong editing listed as unexplored.
+  CPS vs REP: both separate edit addressing from native keys and use whitened geometry; REP CHANGES the key (dense adapter
+  active on every token above gate) and widens for robustness; CPS ADDS gated slots, radius certified against a stored bank,
+  sequential by design. REP's aggregation loss (pull same-subject variants together) is a candidate mechanism for Problem 4.
+=> Novel residue of CPS after BiSpace+REP+GRACE+WISE: (i) bank-certified radius => bit-identical preserved set, composable
+   over writes; (ii) per-answer-offset keys on the memory layer's own queries. Everything else is prior art.
+
+## Round 14 — scaling the bank: sampled/conformal certificates, coresets, ANN guarantees
+- Bates, Candès, Lei, Romano, Sesia, "Testing for outliers with conformal p-values" (opened 2104.08279; Ann Stat 2023):
+  marginal validity P[p<=t]<=t under exchangeability; conditional on one calibration set the FPR ~ Beta(l, n+1-l) ->
+  calibration-conditional version needs larger n. For CPS (theta = bank max, l=0): marginal leak per key <= 1/(N+1);
+  conditional: with prob 1-d, leak <= 1-d^(1/N) ~ ln(1/d)/N.
+- Also seen (search only): conformal anomaly detection variants 2402.16388; foundations 2411.11824.
+- RaBitQ (search: 2405.12497, SIGMOD 2024): 1-bit-per-dim quantisation with a theoretical error bound for distance/inner
+  product estimation. PQR-Search, "Per-Query Recall Guarantees for ANN in Dynamic Vector Databases" (opened 2611.07579):
+  Pr[Recall(q)<tau] <= delta for EVERY query (randomness = internal random rotation, no distributional assumption),
+  survives inserts/deletes; avg-recall-0.99 indexes leave 5-19% of in-distribution queries below 0.99 (up to 99.6% OOD);
+  2.5x HNSW latency; 26x faster than FAISS exhaustive batch. => usable for "max cos over a 1e8-vector bank" with a
+  per-key miss probability delta (adds K*delta to the leak bound). LEMP exact MIPS (ACM TODS) and Norm-Explicit
+  Quantization 1911.04654 (search) as alternatives.
+- MY EXPERIMENT (research/diag_conformal_bank.py; 1800 preserved sequences = 900 bg probes + 900 reading tasks; 600 test,
+  N bank sampled from the rest; 500 candidate keys from 100 new facts):
+      N     admit  K    per-key open x (N+1)   any-gate open   bound K/(N+1)
+      75    0.86   428  0.74                   0.947           1.000
+      150   0.82   408  0.64                   0.775           1.000
+      300   0.78   390  0.53                   0.457           1.000
+      600   0.74   372  0.49                   0.238           0.619
+      1200  0.70   350  0.40                   0.103           0.291
+  => conformal bound HOLDS (per-key x(N+1) = 0.40-0.74 <= 1) and is ~2-3x conservative; empirical law any-gate ~ 0.36 K/(N+1).
+  Cost: admission falls ~0.04 per doubling of N (stricter radii = plasticity cost).
+  CORESET (farthest-point sampling, sound theta = max_coreset + covering radius): covering radius 1.15 / 0.99 / 0.80 / 0.51
+  for 64 / 256 / 1024 / 4096 of 23.6k vectors (whitened d=128) -> theta inflation >= 0.5 cosine => nothing admissible.
+  KILLED: sound coresets in whitened high-dim space. Sketches (count-min etc.) answer frequency, not max-inner-product -> N/A.
+
+## Round 15 — held-out leak: radius setting in editing and OOD detection
+- GRACE 2211.11031 (opened v4 pdf): eps_init hyperparameter (0.5 zsRE, 1.0 SCOTUS); expand on same label, split to d_min/2 on
+  conflict; "Larger eps_init values also lead to better generalization" but TRR/ERR (retention on unrelated) drop;
+  small eps -> ~600 keys / 1000 edits, large -> ~200. => same generalisation-vs-locality dial as CPS delta; GRACE has no
+  preserved-set calibration.
+- SERAC 2206.06520 (search): scope classifier decides in-scope, then a counterfactual model answers.
+- OOD radius calibration: kNN OOD (Sun et al. 2022, memory: 2204.06507), Mahalanobis (Lee et al. 2018, memory: 1807.03888)
+  set thresholds at a TPR quantile of in-distribution data = the same max/quantile rule; conformal (Round 14) is the
+  finite-sample version.
+
+## Round 16 — paraphrase generalisation: conjunctive subject x offset gates (MY EXPERIMENT)
+research/diag_conjunctive_gate.py (N=600 bank seqs, keys fitted on templates 0,1, template 2 unseen, 600 held-out
+preserved seqs; 28/100 facts fully admitted by the strict all-offsets centroid rule):
+  plain CPS:                       held-out-template full coverage 0.82, held-out preserved seqs with any gate open 0.082
+  conjunctive (offset gates 1..4 open only after the fact's answer-start "subject" gate opened in the same sequence;
+  their radii certified only against bank sequences that opened it; floor 0.8):  coverage 1.00, leak 0.015
+  (floor 0.9: coverage 0.71; floors 0.6-0.8 identical 1.00 / 0.015).
+=> 5.5x less leak AND full paraphrase coverage; exactness on the bank is kept (each bank sequence either never opens the
+   subject gate or is checked conditionally). Leak now = subject-gate leak only (K_eff = 1 key per fact).
+Prior art: SERAC scope classifier 2206.06520, BiSpace prompt-level key 2611.25861, MEMOIR prompt-level mask 2506.07899
+(two-stage / scope gating exists); REP aggregation loss (pull same-subject keys together) 2410.09338. Not found:
+conditional certification of the second-stage radius against a preserved bank.
+
+## Round 17 — distillation into gated slots
+- O'Neill v3 2607.11020v3: SFT-varied 46% > on-policy reverse-KL 31% / forward 27% > off-policy 13% (20 writes).
+- APD 2611.00852 (opened, Round 2): OPD under-injects document knowledge (reverse KL weak on unlikely tokens, coverage falls
+  with length). "Supervision fidelity decay" 2605.30833 (opened): teacher signal degrades on student-drifted prefixes.
+- Mechanism specific to CPS: a gated slot only receives gradient at positions whose address clears its radius; on-policy
+  continuations that leave the teacher path produce addresses that open no gate (no gradient) or open a gate at the wrong
+  offset. Coordinator: cps-sft .983 (100 writes, seed 0) vs cps-dream .97 (40 writes, seed 99).
+=> Recommend teacher-forced targets for VALUES (CE or forward-KL on teacher paths); use on-policy samples only to ADD KEYS
+   (cover the student's own likely continuations) and as an audit.
+
+## Round 18 — diverse fields (brief)
+- Engram allocation (Josselyn & Frankland 2018, PubMed 29709212): co-allocation of memories close in time = sharing a
+  subject gate across related facts (one subject gate, many offset gates) — matches the conjunctive design.
+- Open-set recognition / OOD: threshold at in-distribution quantile (Round 15). ANN guarantees: PQR-Search (Round 14).

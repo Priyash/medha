@@ -19,7 +19,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from medha.backbones import load_backbone  # noqa: E402
+from medha.cortex import load_backbone  # noqa: E402
 from medha.inference import Decoder  # noqa: E402
 from medha.utils import continuation_batch, model_batch, per_sample_loss  # noqa: E402
 from medha.world import FactWorld  # noqa: E402

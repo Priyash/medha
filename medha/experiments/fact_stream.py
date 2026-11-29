@@ -49,11 +49,13 @@ class StreamResult:
 
 class FactStreamExperiment:
     def __init__(self, base_checkpoint: str, n_writes: int = 40, eval_every: int = 5, device: str = "cpu",
-                 held_out_probes: bool = True):
+                 held_out_probes: bool = True, unseen_template: int | None = None):
         """held_out_probes: the 100 background facts used to measure damage are kept out of the drift anchor,
-        so "background kept" measures protection of knowledge no method was shown while writing."""
+        so "background kept" measures protection of knowledge no method was shown while writing.
+        unseen_template: write facts with the other question forms only, and report recall of every written
+        fact in this form as "paraphrase" (does the knowledge generalise beyond the phrasings written?)."""
         self.base_checkpoint, self.n_writes, self.eval_every, self.device = base_checkpoint, n_writes, eval_every, device
-        self.held_out_probes = held_out_probes
+        self.held_out_probes, self.unseen_template = held_out_probes, unseen_template
 
     def run(self, method: str, seed: int = 0, **overrides) -> StreamResult:
         cfg = method_config(method, **overrides)
@@ -62,6 +64,11 @@ class FactStreamExperiment:
         world = FactWorld(seed=ckpt.get("world_seed", 0))
         world.rng = random.Random(10_000 + seed)
         items = [world.item(*world.new_fact()) for _ in range(self.n_writes)]
+        unseen = []
+        if self.unseen_template is not None:
+            unseen = [it.queries[self.unseen_template] for it in items]
+            for it in items:
+                it.queries = [q for t, q in enumerate(it.queries) if t != self.unseen_template]
 
         probe_closed = world.background_closed(100)
         probe_reading = world.background_reading(random.Random(77), 200)
@@ -75,7 +82,8 @@ class FactStreamExperiment:
         extras = writer.extras()
         reader = Decoder(model)
         rng = random.Random(1000 + seed)
-        result = StreamResult(method, seed, cfg.to_dict() | {"held_out_probes": self.held_out_probes}, base={
+        protocol = {"held_out_probes": self.held_out_probes, "unseen_template": self.unseen_template}
+        result = StreamResult(method, seed, cfg.to_dict() | protocol, base={
             "background": reader.evaluate(probe_closed, extras), "reading": reader.evaluate(probe_reading, extras)})
 
         plasticity, t0 = [], time.time()
@@ -92,6 +100,8 @@ class FactStreamExperiment:
                     "reading": reader.evaluate(probe_reading, extras),
                     "seconds": round(time.time() - t0, 1),
                 })
+                if unseen:
+                    result.curve[-1]["paraphrase"] = reader.evaluate(unseen[: i + 1], extras)
         result.plasticity = sum(plasticity) / len(plasticity)
         result.params_changed = writer.target.changed_params(model)
         result.params_total = model.num_params()

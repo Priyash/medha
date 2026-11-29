@@ -42,7 +42,8 @@ class Writer:
         elif cfg.target == "sparse":
             target = SparseSlotTarget(cfg.topt)
         elif cfg.target == "certified":
-            target = CertifiedSlotTarget(background, cfg.cps_delta, cfg.cps_siblings, cfg.cps_cover)
+            target = CertifiedSlotTarget(background, cfg.cps_delta, cfg.cps_siblings, cfg.cps_cover,
+                                         cfg.cps_conjunctive, cfg.cps_floor)
         elif cfg.target == "overlay":
             if overlay is None:
                 raise ValueError("target='overlay' needs a SlotOverlay")

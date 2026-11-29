@@ -50,6 +50,8 @@ class WriteConfig:
     topt: int = 64                # memory slots per write (sparse / overlay)
     cps_delta: float = 0.02       # certified target: radius margin above the closest preserved address
     cps_cover: str = "all"        # certified target: answer offsets that get slots ("all" or "wrong")
+    cps_conjunctive: bool = True  # certified target: later answer offsets open only after the subject gate
+    cps_floor: float = 0.8        # certified target: minimum radius of those conditional slots
     cps_siblings: int = 6         # certified target: re-spelled copies of background prompts added to the bank
     lora_rank: int = 8
     anchor_weight: float = 4.0    # drift budget: KL to the pre-write model on background prompts

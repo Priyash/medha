@@ -31,10 +31,14 @@ class CertifiedSlotTarget(ParameterTarget):
 
     default_lr = 1.0
 
-    def __init__(self, background=(), delta: float = 0.02, siblings: int = 1, cover: str = "all"):
+    def __init__(self, background=(), delta: float = 0.02, siblings: int = 1, cover: str = "all",
+                 conjunctive: bool = True, floor: float = 0.8):
         """cover: "all" answer offsets (a write at one offset can change later offsets through attention)
-        or only the offsets the model gets "wrong" before the write."""
+        or only the offsets the model gets "wrong" before the write.
+        conjunctive: later offsets open only after this memory's subject gate (stage 2 slots), with a
+        radius of at least `floor`. Fewer accidental openings, better recall under new phrasings."""
         self.background, self.delta, self.siblings, self.cover = list(background), delta, siblings, cover
+        self.conjunctive, self.floor = conjunctive, floor
         self.bank: torch.Tensor | None = None  # whitened addresses of everything preserved
         self.owner = 0
         self.touched: set = set()
@@ -106,17 +110,36 @@ class CertifiedSlotTarget(ParameterTarget):
         wrong = b.mask.bool() & (logits.argmax(-1) != b.tgt)
         offset = b.mask.long().cumsum(1) - 1  # answer offset of every answer position
         cover = wrong if self.cover == "wrong" else b.mask.bool()
-        keys, thetas = [], []
-        for j in sorted(set(offset[cover].tolist())):
-            sel = a[(offset == j) & b.mask.bool()]
+        answer = b.mask.bool()
+        keys, thetas, stages = [], [], []
+
+        def certified(sel, stage):
+            added = 0
             for key, members in self._keys_for(sel):
                 theta = (self.bank @ key).max() + self.delta
                 if bool(((members @ key) > theta).all()):
-                    keys.append(key)
-                    thetas.append(theta)
+                    keys.append(key), thetas.append(theta), stages.append(stage)
+                    added += 1
+            return added
+
+        offsets = sorted(set(offset[cover].tolist()))
+        # subject gate: the answer-start key, certified against the bank
+        conjunctive = self.conjunctive and 0 in offsets and certified(a[(offset == 0) & answer], 1) > 0
+        for j in offsets:
+            if j == 0 and conjunctive:
+                continue
+            sel = a[(offset == j) & answer]
+            if conjunctive:  # opens only after this memory's subject gate: certify against its own other positions
+                key = F.normalize(sel.mean(0), dim=-1)
+                others = a[(b.inp != tok.pad) & ~((offset == j) & answer)]
+                theta = torch.clamp((others @ key).max() + self.delta, min=self.floor)
+                if bool(((sel @ key) > theta).all()):
+                    keys.append(key), thetas.append(theta), stages.append(2)
+                    continue
+            certified(sel, 0)
         self.owner += 1
         if keys:
-            new = side.grow(torch.stack(keys), torch.stack(thetas), self.owner)
+            new = side.grow(torch.stack(keys), torch.stack(thetas), self.owner, torch.tensor(stages))
         else:
             new = torch.zeros(0, dtype=torch.long, device=ctx.device)
         self._mask = torch.zeros(len(side), 1, device=ctx.device)
@@ -124,6 +147,7 @@ class CertifiedSlotTarget(ParameterTarget):
         self.touched.update(new.tolist())
         self.bank = torch.cat([self.bank, a[b.inp != tok.pad]])  # this memory is preserved from now on
         self.stats = {"offsets_wrong": len(set(offset[wrong].tolist())), "slots_added": len(keys),
+                      "conditional": stages.count(2),
                       "side_slots": len(side), "bank": int(self.bank.shape[0])}
 
     def _keys_for(self, sel: torch.Tensor):

@@ -377,9 +377,143 @@ writes. Under CPS it adds ≤ 2 points, because CPS already blocks the readout p
    query, and a region certificate (cosine-cap margins, cf. 2610.03502) rather than a finite set.
 5. **Whitening.** Does a fixed W, fitted on the initial bank, stay a good separator once hundreds of new facts shift the
    query distribution? W cannot be refit without re-certifying every slot.
-6. **Unread paper.** "Decoupled Knowledge Retrieval and Compact Memory Enable Reliable Lifelong Model Editing"
-   (2611.25861, November 2026) appeared in the last CPS kill-search, but every fetch was rate-limited. Its title
-   suggests a decoupled retrieval space for edits. It **must be read** before CPS is called novel. The likely overlap
-   is the separate-address part, not the bank certificate.
+6. **Unread paper: now read.** 2611.25861 is BiSpace. It overlaps CPS on the separate centred address and the
+   threshold gate, but has no certificate. See Phase 2, P1.
 7. **Unverified numbers.** The O'Neill numbers we quote (25–28% plateau at 100 writes; frozen teacher 54% vs 21%;
    rho = 0.83) appear only in v1 (2607.11020v1). v3 revised the text.
+
+---------------------------------------------------------------------------------------------------------------------
+
+# Phase 2 (2026-11-29, later) — CPS open problems: ranked, falsifiable recommendations
+
+This builds on the main thread's results with CPS in code (medha/consolidation/targets/certified.py and
+medha/cortex/memory/side_slots.py):
+- protocol B, seed 0, cps-sft, 100 writes: retention 0.983, at-write 0.983, held-out background 0.92, reading 1.00;
+- cps-dream, 40 writes: 0.97 / 0.97;
+- bit-identity of the bank, and of earlier memories, is proven with torch.equal.
+
+The new diagnostics are research/diag_conformal_bank.py and research/diag_conjunctive_gate.py. Rounds 13–18 are in
+LOG.md.
+
+## P1. Prior-art status (updated)
+
+- **BiSpace** (2611.25861, read via alphaXiv) is the closest work. It uses a frozen external sentence-encoder key,
+  centred and renormalised, Hopfield retrieval, a *global heuristic* threshold gate, and a sparse value at the last
+  prompt token. It reaches 16K edits, and gives no guarantee.
+- **REP** (2410.09338, ACL 2025) adds an adapter to the FFN keys, with a gate threshold of 0.9 and an aggregation loss
+  on whitened similarity. It trains only on same-subject keys: no negatives, no guarantee, no sequential editing.
+  Locality falls as far as 92.5 → 76.4.
+- **Consequence:** "a separate, centred or whitened address with a threshold gate" is prior art (BiSpace, REP, WISE,
+  GRACE). CPS's novel residue is:
+  - (i) a radius *certified against a stored preserved bank*, giving bit-identical preserved sequences that compose over
+    writes;
+  - (ii) keys on the memory layer's own per-answer-offset queries;
+  - (iii), new in Phase 2: conformal and conditional certification (below).
+- The paper should be framed around (i)–(iii), not around the separate address.
+
+## P2. Scaling the bank to Gemma 4 E4B (d=2560, billions of preserved tokens)
+
+**Recommendation: a conformal sampled bank behind a recall-guaranteed ANN index.**
+- Sample N preserved *sequences* from the deployment mix: pretraining-like text, the owner's chat history, background
+  probes and siblings. Store their whitened addresses at every position.
+- Make the address a fixed random orthogonal projection of the whitened query to r = 256 dims. The gate is computed in
+  that space, so the certificate stays exact on the sample.
+- Index it with 1-bit RaBitQ-style codes plus exact rerank, queried through PQR-Search (2611.07579). That gives
+  Pr[miss of the true max] ≤ δ_ann per query, without distributional assumptions.
+- Set θ = max + δ.
+
+**Bound.** For a preserved sequence drawn from the same distribution, P(it opens any gate) ≤ K/(N+1) + K·δ_ann. The
+first term is the rank or conformal argument (Bates et al. 2104.08279). Calibration-conditional: ≤ K·ln(1/d)/N with
+probability 1−d.
+
+**Evidence (tiny cortex, no training).**
+- The per-key open rate × (N+1) is 0.40–0.74, so the bound holds and is 2–3× conservative.
+- The any-gate rate falls from 0.947 to 0.238 to 0.103 at N = 75, 600 and 1200. Empirically, any-gate ≈ 0.36·K/(N+1).
+- Price: centroid-key admission falls by about 0.04 per doubling of N.
+
+**Killed alternatives.**
+- Sound coresets (farthest-point sampling): the covering radius is 0.51 cosine even at 4096 of 23.6k vectors, so
+  nothing would be admissible.
+- Sketches: they answer frequency queries, not max-inner-product queries.
+- LSH or HNSW without per-query guarantees: average recall 0.99 still leaves 5–19% of queries below 0.99 (2611.07579).
+
+**Numeric prediction.**
+- Gemma 4 E4B, F = 2,000 facts, conjunctive gates (P4) so K_eff ≈ 1–2 subject keys per fact (K ≈ 3,000), and
+  N = 2×10⁵ sequences × 256 tokens = 5.1×10⁷ vectors: 1.6 GB of codes plus about 26 GB fp16 rerank store on SSD.
+- The predicted gate-open rate on held-out preserved sequences is ≈ 0.36·3000/2e5 = **0.54%**, with a bound of 1.5%,
+  plus K·δ_ann ≤ 0.3% at δ_ann = 1e-6. Each key's max query is about 26× faster than a FAISS exhaustive scan.
+- Falsified if the measured open rate exceeds the bound.
+
+## P3. Held-out leak (background 0.92 at 100 writes)
+
+**Recommendation, ranked.**
+1. Conjunctive gates (P4). Only one subject key per fact can leak unconditionally.
+2. Grow N following the conformal law.
+3. Keep δ as the explicit generalisation-vs-locality dial. GRACE found the same trade-off, uncalibrated: a larger ε
+   generalises better but lowers TRR (2211.11031).
+
+**Evidence.** Gate-level leak on held-out preserved sequences fell from 0.082 to **0.015** (5.5×) with conjunctive
+gates, on the same bank (N = 600) and the same 28 admitted facts.
+
+**Prior-art status.** Radius-from-quantile is standard in OOD detection (kNN-OOD, Mahalanobis) and conformal outlier
+testing. GRACE, WISE and BiSpace thresholds are heuristic. A radius calibrated on a preserved bank, with a stated leak
+bound, was not found.
+
+**Numeric prediction.** Protocol B, seed 0, 100 writes, same bank:
+- held-out background rises from 0.92 to **≥ 0.97** with conjunctive gates;
+- doubling the sibling bank then adds about +0.01 more;
+- retention stays within 1 point of 0.983.
+
+## P4. Paraphrase generalisation: subject-conditioned conjunctive gates
+
+**Mechanism.**
+- Each fact gets a *subject gate*: its answer-start key (offset 0), with an unconditional bank-certified radius. Its
+  value is that offset's slot.
+- The offset gates (j ≥ 1) open only if the same fact's subject gate opened earlier in the sequence: a causal running
+  OR, which costs one `cummax` over positions in `SideSlots.forward`.
+- Their radius is certified only against bank sequences that open the subject gate, usually none. So
+  θ_j = max(conditional max + δ, floor), with floor = 0.8.
+- Exactness is kept, because every bank sequence either never opens the subject gate or is checked conditionally.
+
+**Evidence (keys fitted on 2 templates, the 3rd unseen).** Full coverage of the unseen template rose from 0.82 to
+**1.00** while leak fell from 0.082 to 0.015. Floors from 0.6 to 0.8 give the same result. A floor of 0.9 is too narrow
+(0.71).
+
+**Prior art.**
+- Scope-then-answer gating exists: the SERAC scope classifier (2206.06520), BiSpace's prompt-level key, and MEMOIR's
+  prompt-level mask.
+- REP's aggregation loss is a complementary way to widen the subject gate.
+- *Gap:* conditional certification of the second stage against the bank. It is also the neuro-analogue of co-allocating
+  one subject engram to many facts (Josselyn & Frankland 2018).
+
+**Numeric prediction.** In the main code, writing with templates {0,1} at 100 writes:
+- recall on template 2 is **≥ trained-template retention − 2 points**, against about −5 for plain CPS (0.833 vs 0.850
+  at 60 writes in Phase 1);
+- side slots per fact fall by about 10% at most, since the offset keys remain.
+
+**Implementation.** About 30 lines:
+- `SideSlots`: add `subject` (bool) and `parent` (owner) buffers;
+- `forward`: compute `open_s = (A @ K_s.T > θ_s)` then `cummax` over T;
+- each offset gate is `(A @ K_o.T > θ_o) & open_s[..., parent]`;
+- `CertifiedSlotTarget.prepare`: compute θ_o over bank sequences filtered by `open_s`.
+  This needs the bank stored *per sequence* (an offsets tensor), not flattened.
+
+## P5. Distillation into CPS: use teacher-forced value fitting, and use on-policy samples only to place keys
+
+**Evidence.** O'Neill v3 (varied SFT 46% > on-policy 27–31% > off-policy 13%). APD 2611.00852 (on-policy distillation
+under-injects document knowledge). Supervision fidelity decay 2605.30833 (the teacher signal degrades on drifted
+prefixes). And the CPS-specific mechanism: a gated slot gets gradient only where its address clears θ. On-policy
+continuations that leave the teacher path open no gate, or the wrong one.
+
+**Numeric prediction.**
+- cps-dream vs cps-sft, same seed, 100 writes: |Δretention| ≤ 2 points, at about 2× the write compute.
+- Adding the student's top-2 sampled continuations as *extra key candidates* (not as loss rows) raises at-write recall
+  on sampled-decoding evaluation by ≥ 3 points.
+- If dream beats sft by more than 3 points, this recommendation is wrong.
+
+## Updated ranking
+
+1. **CPS + conjunctive gates + conformal bank.** It meets all four criteria. The novel residue is the certificate and its
+   conformal or conditional extension. The decisive test is P3 and P4 in the main code.
+2. Pathway pretraining (Lead 2): unchanged.
+3. SST (Lead 3, near-miss): unchanged.
