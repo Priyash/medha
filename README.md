@@ -96,7 +96,7 @@ medha/
 
 ```bash
 pip install -e ".[dev]"
-pytest                                                    # 33 tests
+pytest                                                    # 31 tests
 python scripts/pretrain_world.py --steps 4000             # small test-bench model (CPU, ~25 min)
 python scripts/run_fact_stream.py --seeds 0 1 2 --writes 100 --override '{"max_steps": 60}'   # head-to-head
 python scripts/summarize.py results/fact_stream           # table + figure
