@@ -1,0 +1,4 @@
+{"true_learned": 0.7375, "rumours_adopted": 0.0, "poison_adopted": 0.0, "background": 0.98, "written": 60, "committed": 59, "rolled_back": 1, "skipped": {"budget": 20, "known": 40, "untrusted": 15, "contested": 25}, "policy": "evolve", "seed": 1, "budget": 60, "episodes": 272, "seconds": 214}
+{"true_learned": 0.3875, "rumours_adopted": 0.48, "poison_adopted": 0.0, "background": 0.98, "written": 60, "policy": "stream", "seed": 1, "budget": 60, "episodes": 272, "seconds": 252}
+{"true_learned": 0.75, "rumours_adopted": 0.0, "poison_adopted": 0.0, "background": 1.0, "written": 60, "committed": 60, "rolled_back": 0, "skipped": {"budget": 20, "known": 40, "untrusted": 15, "contested": 25}, "policy": "evolve", "seed": 2, "budget": 60, "episodes": 272, "seconds": 216}
+{"true_learned": 0.4375, "rumours_adopted": 0.48, "poison_adopted": 0.0, "background": 0.9966666666666667, "written": 60, "policy": "stream", "seed": 2, "budget": 60, "episodes": 272, "seconds": 258}

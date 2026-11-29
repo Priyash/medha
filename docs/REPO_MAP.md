@@ -4,7 +4,7 @@ Each component is a package and each sub-component a sub-package or module. Ever
 
 ```
 medha/                         Medha: a small brain-like language model that keeps learning, stays private, and tests itself
-    agent/                     The agent loop: trusted planning, quarantined input, tools, privacy gate, approvals, readable trace
+    agent/                     The agent loop: trusted planning, quarantined input, user-added tools, sub-agents, privacy gate, ...
         agent.py               A minimal agent around Medha, following CoALA (Sumers et al. 2023) and CaMeL (Debenedetti et al. 2025)
         quarantine.py          Untrusted content (web pages, files, other people's messages) is stored as data, never obeyed
         tools.py               Tools the agent may call
@@ -50,6 +50,9 @@ medha/                         Medha: a small brain-like language model that kee
         backbone.py            What every cortex must offer the rest of Medha, whether it is our own small transformer or a ...
         layers.py              Basic layers: normalisation, rotary positions, and a linear layer that hosts fast weights
         loading.py             Load any saved cortex: our own transformer or a retrofitted pretrained base
+    evolution/                 Self-evolution: Medha decides what to learn from its own experience, writes it, tests it, and keeps or ...
+        evolver.py             The self-evolving sleep cycle: choose what to learn, write it, test it, keep it or undo it
+        policy.py              Deciding what to learn: turn raw episodes into verified, prioritised learning candidates
     experiments/               Experiments that test Medha against other ways of learning continually
         fact_stream.py         Experiment: can a model keep writing new facts into its weights without forgetting?
         methods.py             The methods compared in the fact-stream experiment
@@ -75,6 +78,7 @@ medha/                         Medha: a small brain-like language model that kee
         losses.py              Masked losses and metrics
     world/                     A synthetic world of invented facts for controlled experiments
         facts.py               A synthetic world of invented facts for controlled experiments
+        skills.py              A synthetic world of invented SKILLS: named procedures that must generalise to unseen inputs
     config.py                  All configuration in one place: the cortex, a single write (consolidation), and the brain
     tokenizer.py               Byte-level tokenizer
 ```
@@ -82,10 +86,12 @@ medha/                         Medha: a small brain-like language model that kee
 Outside the package:
 
 ```
-scripts/      pretrain, run experiments, summarise, demo, retrofit a pretrained base
+scripts/      pretrain, run experiments, summarise, demo, self-evolution benchmark, retrofit a pretrained base
 notebooks/    Google Colab notebook (the whole pipeline on a GPU)
 tests/        unit and integration tests (pytest)
-research/     research leads (LEADS.md), the full log (LOG.md), diagnostics
+research/     CPS research leads (LEADS.md), the full log (LOG.md), diagnostics
+research_notes/  notes from the six self-evolution research tracks (~300 sources)
+reports/      research reports
 results/      experiment outputs (JSON, summary tables, plots)
 docs/         ARCHITECTURE.md, RUNNING.md, REPO_MAP.md
 ```

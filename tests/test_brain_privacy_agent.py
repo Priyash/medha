@@ -85,3 +85,30 @@ def test_agent_ignores_injected_instructions_and_needs_approval(model, world):
     assert out == "5" and any("injection" in t for t in agent.trace)
     assert agent.run("send ravi: the pin is 4821").startswith("blocked by privacy gate")
     assert agent.run("send asha: hello").startswith("not sent")
+
+
+def _agent(model, world, **kw):
+    from medha.agent import Agent
+
+    return Agent(Medha(model, background=world.background_closed()), "asha", **kw)
+
+
+def test_user_can_add_a_tool_and_irreversible_tools_need_approval(model, world):
+    from medha.agent import FunctionTool
+
+    agent = _agent(model, world)
+    agent.register_tool(FunctionTool("upper", str.upper, "upper-case text"))
+    assert agent.run("tool upper hello") == "HELLO"
+    fired = []
+    agent.register_tool(FunctionTool("pay", lambda a: fired.append(a) or "paid", "pays", irreversible=True))
+    assert "needs the owner's approval" in agent.run("tool pay 10")
+    assert fired == []
+
+
+def test_spawned_sub_agent_gets_only_its_tools_and_respects_depth(model, world):
+    agent = _agent(model, world, max_depth=1)
+    out = agent.run("spawn calc: calc 2 + 3; tool send bob: hi")
+    assert out.startswith("5 | no tool 'send'")
+    assert any("[sub-agent 1]" in line for line in agent.trace)
+    child_out = agent.spawn(["calc"], ["spawn calc: calc 1 + 1"])
+    assert "depth limit" in child_out[0]

@@ -22,7 +22,7 @@ from medha.cortex import Cortex  # noqa: E402
 from medha.inference import Decoder  # noqa: E402
 from medha.training import Pretrainer  # noqa: E402
 from medha.utils import pick_device  # noqa: E402
-from medha.world import FactWorld  # noqa: E402
+from medha.world import FactWorld, SkillWorld  # noqa: E402
 
 
 def main():
@@ -35,22 +35,26 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="results/base_world.pt")
     ap.add_argument("--device", default=None)
+    ap.add_argument("--world", default="facts", choices=["facts", "skills"])
     args = ap.parse_args()
 
     device = pick_device(args.device)
     torch.manual_seed(args.seed)
-    world = FactWorld(seed=args.seed)
+    world = FactWorld(seed=args.seed) if args.world == "facts" else SkillWorld(seed=args.seed)
     model = Cortex(CortexConfig(**PRESETS[args.preset])).to(device)
     print(f"cortex: {model.num_params():,} parameters on {device}", flush=True)
     t0 = time.time()
     Pretrainer(model, lambda r, n: world.pretrain_pairs(r, n, args.ctx_frac), args.batch, args.lr,
                seed=args.seed).run(args.steps, log_every=500)
     reader = Decoder(model)
-    closed = reader.evaluate(world.background_closed())
+    if args.world == "facts":
+        closed = reader.evaluate(world.background_closed())
+    else:  # skills: unseen inputs to the background skills
+        closed = reader.evaluate(world.background_closed(random.Random(321), 20))
     reading = reader.evaluate(world.background_reading(random.Random(123), 600))
     usage = model.memory.usage()
     print(f"done in {time.time() - t0:.0f}s  closed-book {closed:.3f}  reading {reading:.3f}  slots {usage}", flush=True)
-    model.save(args.out, world_seed=args.seed, closed_book=closed, reading=reading, slot_usage=usage)
+    model.save(args.out, world=args.world, world_seed=args.seed, closed_book=closed, reading=reading, slot_usage=usage)
 
 
 if __name__ == "__main__":

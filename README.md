@@ -49,6 +49,24 @@ Read queries come only from frozen layers, so a prompt in the bank can never ope
 
 Details are in [`results/README.md`](results/README.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`research/LEADS.md`](research/LEADS.md).
 
+## Self-evolution: Medha decides what to learn
+
+The sleep cycle (`medha/evolution/`) runs without labels:
+1. It reads its own experiences and derives the answers.
+2. It skips what it already knows, refuses contested or untrusted claims, and spends a write budget on verified gaps.
+3. It writes each one into certified slots as a transaction, then tests itself on a question form it never trained on, keeping or exactly undoing the write.
+
+On a messy stream (80 new facts, 25 rumours, 15 poisoned items, 40 known facts; 60 writes allowed, so at most 75% can be learned):
+
+| Policy (same writer, same budget) | True facts learned | Rumours adopted | Old knowledge kept |
+| --- | --- | --- | --- |
+| **Medha self-evolving** | **73.8%** | **0%** | 99.2% |
+| Write every trusted experience in order | 41.7% | 44% | 98.7% |
+
+The research behind it (six tracks, ~300 sources) and the billion-parameter design are in [`reports/Self evolving Medha intelligence.md`](reports/Self%20evolving%20Medha%20intelligence.md).
+
+The agent can **spawn sub-agents**, which get a subset of tools, a depth limit and a step budget. **Users can add tools**: wrap any function with `FunctionTool` and call `register_tool`; irreversible tools always need approval. Sub-agent findings reach the weights only through the verified sleep cycle.
+
 ## Layout
 
 One package per component and one sub-package or module per sub-component. Each `__init__.py` docstring lists its parts, and [`docs/REPO_MAP.md`](docs/REPO_MAP.md) shows all of them on one page.
@@ -70,6 +88,7 @@ medha/
   privacy/           exposure test, redaction, contextual-integrity gate
   agent/             tools, quarantine of untrusted text, approvals
   brain/             Medha: remember, recall, sleep, forget
+  evolution/         self-evolving sleep: decide what to learn, verify, write, self-test, keep or undo
   inference/ training/ world/ experiments/ utils/   decoding, pretraining, synthetic facts, benchmarks, helpers
 ```
 
@@ -77,11 +96,12 @@ medha/
 
 ```bash
 pip install -e ".[dev]"
-pytest                                                    # 29 tests
+pytest                                                    # 33 tests
 python scripts/pretrain_world.py --steps 4000             # small test-bench model (CPU, ~25 min)
 python scripts/run_fact_stream.py --seeds 0 1 2 --writes 100 --override '{"max_steps": 60}'   # head-to-head
 python scripts/summarize.py results/fact_stream           # table + figure
 python scripts/demo.py                                    # privacy, forgetting, injection, sleep
+python scripts/run_self_evolution.py --seeds 0 1 2        # self-directed learning benchmark
 python scripts/retrofit_base.py --base gemma4-e2b --corpus data/corpus.txt   # Mac (MPS) or GPU
 ```
 
