@@ -3,7 +3,8 @@
 The core is a 2x2 (recommended by the prior-art review): {supervised, dream distillation} x
 {LoRA, sparse memory slots}, all with the same uniform replay. Around it: plain full finetuning
 (the naive baseline), sparse finetuning without replay (Sparse Memory Finetuning, Lin et al. 2025),
-and Medha's sleep, whose only difference from dream-sparse+replay is confidence-prioritised replay.
+the first Medha recipe (medha-v0: dream-sparse with confidence-prioritised replay), and the current one:
+dream distillation into certified pattern-separated side slots (CPS), with no replay at all.
 """
 
 from __future__ import annotations
@@ -17,10 +18,10 @@ METHODS: dict[str, dict] = {
     "sft-sparse+replay": dict(objective="supervised", target="sparse", replay="random"),
     "dream-lora+replay": dict(objective="dream", target="lora", replay="random"),
     "dream-sparse+replay": dict(objective="dream", target="sparse", replay="random"),
-    "medha": dict(objective="dream", target="sparse", replay="weakest"),
-    # research lead EDN: exact non-interference writes into appended slots, no replay
-    "isolated-sft": dict(objective="supervised", target="isolated"),
-    "isolated-dream": dict(objective="dream", target="isolated"),
+    "medha-v0": dict(objective="dream", target="sparse", replay="weakest"),
+    # research lead CPS: certified pattern-separated side slots, no replay
+    "cps-sft": dict(objective="supervised", target="certified"),
+    "medha": dict(objective="dream", target="certified"),  # Medha's sleep: dream distillation into CPS slots
 }
 
 

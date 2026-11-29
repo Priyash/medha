@@ -25,12 +25,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import torch  # noqa: E402
 
-from medha.backbones import BASES, PretrainedCortex  # noqa: E402
 from medha.config import WriteConfig  # noqa: E402
 from medha.consolidation import Item, Writer  # noqa: E402
+from medha.cortex.pretrained import BASES, PretrainedCortex  # noqa: E402
 from medha.inference import Decoder  # noqa: E402
 from medha.training import Pretrainer  # noqa: E402
-from medha.utils import model_batch, per_sample_loss, pick_device, pick_dtype  # noqa: E402
+from medha.utils import (  # noqa: E402
+    model_batch,
+    per_sample_loss,
+    pick_device,
+    pick_dtype,
+)
 
 SAMPLE = [
     "The Ganga rises at Gangotri in the Himalaya and flows into the Bay of Bengal.",
@@ -79,7 +84,7 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
         from test_pretrained_backbone import ByteHF, tiny_qwen
 
-        from medha.backbones import HFTokenizer, PretrainedConfig
+        from medha.cortex.pretrained import HFTokenizer, PretrainedConfig
 
         model = PretrainedCortex(tiny_qwen(), HFTokenizer(ByteHF()),
                                  PretrainedConfig(model_id="tiny-random", mem_slots=args.slots, max_len=args.max_len))

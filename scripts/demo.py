@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from medha.agent import Agent  # noqa: E402
 from medha.brain import Medha  # noqa: E402
-from medha.backbones import load_backbone  # noqa: E402
+from medha.cortex import load_backbone  # noqa: E402
 from medha.privacy import ExposureTest  # noqa: E402
 from medha.safety import KeepsBehaviour, NoPrivateLeak, TestSuite  # noqa: E402
 from medha.utils import pick_device  # noqa: E402

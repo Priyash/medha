@@ -7,9 +7,9 @@ import math
 import torch.nn as nn
 import torch.nn.functional as F
 
-from ..config import CortexConfig
-from .layers import ActiveSet, AdaptiveLinear, RMSNorm, Rotary
-from .memory_layer import SparseMemoryLayer
+from ...config import CortexConfig
+from ..layers import ActiveSet, AdaptiveLinear, RMSNorm, Rotary
+from ..memory.sparse_memory import SparseMemoryLayer
 
 
 class TransformerBlock(nn.Module):

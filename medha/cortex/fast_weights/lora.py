@@ -1,16 +1,10 @@
-"""Fast weights: changes that sit on top of the shared cortex and can be switched on or off.
-
-LoRAAdapter : a rank-r change to every linear layer (Hu et al. 2021). B starts at zero, so a new
-              adapter changes nothing until it learns.
-SlotOverlay : a private change to the memory slots, used only when serving its owner and deleted
-              in one step. Because the shared cortex is never trained on an owner's private data,
-              deleting their overlay and episodes deletes what Medha learned from them exactly.
+"""LoRA adapters: a rank-r change to every linear layer (Hu et al. 2021). B starts at zero, so a new
+adapter changes nothing until it learns.
 """
 
 from __future__ import annotations
 
 import math
-from contextlib import contextmanager
 
 import torch
 import torch.nn as nn
@@ -60,28 +54,3 @@ class LoRAAdapter(nn.Module):
 
     def size(self) -> int:
         return sum(p.numel() for p in self.parameters())
-
-
-class SlotOverlay(nn.Module):
-    def __init__(self, model):
-        super().__init__()
-        mem = model.memory
-        if mem is None:
-            raise ValueError("slot overlays need a cortex with a memory layer")
-        self.delta = nn.Parameter(torch.zeros(mem.n_slots, model.cfg.d_model, device=mem.values.device))
-
-    def rows_used(self) -> int:
-        return int((self.delta.detach().abs().sum(1) > 0).sum())
-
-
-@contextmanager
-def activate(model, *items):
-    """Switch on the given LoRA adapters and slot overlays for the duration of the block."""
-    items = [i for i in items if i is not None]
-    prev = (model.active.adapters, model.active.overlays)
-    model.active.adapters = [i for i in items if isinstance(i, LoRAAdapter)]
-    model.active.overlays = [i for i in items if isinstance(i, SlotOverlay)]
-    try:
-        yield
-    finally:
-        model.active.adapters, model.active.overlays = prev

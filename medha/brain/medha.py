@@ -16,36 +16,18 @@ Privacy
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import torch
 
-from .config import BrainConfig
-from .consolidation import Item, Writer, in_context
-from .cortex import Cortex, SlotOverlay
-from .hippocampus import Episode, EpisodicStore, NgramRetriever
-from .inference import Decoder
-from .privacy import Redactor
-from .safety import TestSuite, VersionStore
-
-
-@dataclass
-class Answer:
-    text: str
-    confidence: float
-    source: str  # "weights" | "memory" | "abstain"
-    episode: int | None = None
-
-
-@dataclass
-class SleepReport:
-    committed: bool
-    version: int
-    shared_written: int = 0
-    private_written: dict = field(default_factory=dict)
-    checks: dict = field(default_factory=dict)
-    failures: list = field(default_factory=list)
+from ..config import BrainConfig
+from ..consolidation import Item, Writer, in_context
+from ..cortex import Cortex, SlotOverlay
+from ..hippocampus import Episode, EpisodicStore, NgramRetriever
+from ..inference import Decoder
+from ..privacy import Redactor
+from ..safety import TestSuite, VersionStore
+from .reports import Answer, SleepReport
 
 
 class Medha:
@@ -174,7 +156,7 @@ class Medha:
 
     @classmethod
     def load(cls, path: str | Path, cfg: BrainConfig | None = None, background=(), device: str = "cpu") -> "Medha":
-        from .config import CortexConfig
+        from ..config import CortexConfig
 
         ck = torch.load(path, map_location=device)
         model = Cortex(CortexConfig(**ck["config"])).to(device)

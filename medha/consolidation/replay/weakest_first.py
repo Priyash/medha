@@ -1,29 +1,10 @@
-"""Which earlier memories to rehearse while writing a new one."""
+"""Rehearse the earlier memories the model is least confident about."""
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-
 import torch
 
-from .context import WriteContext
-from .item import Item
-
-
-class ReplayPolicy(ABC):
-    @abstractmethod
-    def candidates(self, ctx: WriteContext, pool: list[Item]) -> list[Item]:
-        ...
-
-
-class NoReplay(ReplayPolicy):
-    def candidates(self, ctx, pool):
-        return []
-
-
-class RandomReplay(ReplayPolicy):
-    def candidates(self, ctx, pool):
-        return list(pool)
+from .base import ReplayPolicy
 
 
 class WeakestFirstReplay(ReplayPolicy):

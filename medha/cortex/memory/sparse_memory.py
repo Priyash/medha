@@ -20,7 +20,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .layers import ActiveSet, AdaptiveLinear, RMSNorm
+from ..layers import ActiveSet, AdaptiveLinear, RMSNorm
+from .side_slots import SideSlots
 
 
 def _counts(idx: torch.Tensor, n: int) -> torch.Tensor:
@@ -45,6 +46,12 @@ class SparseMemoryLayer(nn.Module):
         self.explore = 0.0          # noise added to scores while pretraining
         self.balance = False        # compute the load-balancing loss while pretraining
         self.aux_loss = None
+        self.side: SideSlots | None = None  # certified write-slots, created by the first certified write
+
+    def enable_side(self) -> SideSlots:
+        if self.side is None:
+            self.side = SideSlots(self.keys.shape[1], self.values.shape[1]).to(self.keys.device)
+        return self.side
 
     def queries(self, x):
         """Unit-length read queries. They depend only on layers below, never on the memory's contents."""
@@ -71,10 +78,20 @@ class SparseMemoryLayer(nn.Module):
             frac = _counts(idx.flatten(), self.n_slots) / idx.numel()
             prob = torch.softmax(s, -1).flatten(0, -2).mean(0)
             self.aux_loss = self.n_slots * (frac * prob).sum()
-        return (weights.unsqueeze(-1) * v).sum(-2)
+        out = (weights.unsqueeze(-1) * v).sum(-2)
+        if self.side is not None:
+            extra = self.side(q)
+            if extra is not None:
+                out = out + extra
+        return out
 
     def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
         """Accept a state with a different number of slots (slots appended or rolled back)."""
+        has_side = any(k.startswith(prefix + "side.") for k in state_dict)
+        if self.side is None and has_side:
+            self.enable_side()
+        elif self.side is not None and not has_side and (prefix + "keys") in state_dict:
+            self.side = None  # restoring a state from before the first certified write
         key = prefix + "keys"
         if key in state_dict and state_dict[key].shape[0] != self.n_slots:
             n, dev = state_dict[key].shape[0], self.keys.device

@@ -14,11 +14,11 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from ..config import CortexConfig
-from ..tokenizer import ByteTokenizer
-from .backbone import Backbone
+from ...config import CortexConfig
+from ...tokenizer import ByteTokenizer
+from ..backbone import Backbone
+from ..layers import ActiveSet, RMSNorm, Rotary
 from .block import TransformerBlock
-from .layers import ActiveSet, RMSNorm, Rotary
 
 
 class Cortex(Backbone):

@@ -15,7 +15,14 @@ from .context import WriteContext
 from .item import Item, QueryRow
 from .objectives import DreamDistillation, Objective, SupervisedObjective
 from .replay import NoReplay, RandomReplay, ReplayPolicy, WeakestFirstReplay
-from .targets import FullTarget, IsolatedSlotTarget, LoRATarget, OverlayTarget, ParameterTarget, SparseSlotTarget
+from .targets import (
+    CertifiedSlotTarget,
+    FullTarget,
+    LoRATarget,
+    OverlayTarget,
+    ParameterTarget,
+    SparseSlotTarget,
+)
 
 
 class Writer:
@@ -34,8 +41,8 @@ class Writer:
             target = LoRATarget(adapter if adapter is not None else LoRAAdapter(model, cfg.lora_rank))
         elif cfg.target == "sparse":
             target = SparseSlotTarget(cfg.topt)
-        elif cfg.target == "isolated":
-            target = IsolatedSlotTarget(background, cfg.iso_margin)
+        elif cfg.target == "certified":
+            target = CertifiedSlotTarget(background, cfg.cps_delta, cfg.cps_siblings, cfg.cps_cover)
         elif cfg.target == "overlay":
             if overlay is None:
                 raise ValueError("target='overlay' needs a SlotOverlay")
@@ -85,7 +92,9 @@ class Writer:
             for p, _ in flags:
                 p.requires_grad_(False)
             try:
-                for step in range(cfg.steps):
+                for step in range(max(cfg.steps, cfg.max_steps)):
+                    if step >= cfg.steps and step % 5 == 0 and self._learned(ctx, items):
+                        break
                     batch = [QueryRow(r.context, r.prompt, r.answer, r.teacher_tokens)
                              for r in rows for _ in range(cfg.samples_per_query)]
                     for item in rng.sample(candidates, min(cfg.replay_items, len(candidates))) if candidates else []:
@@ -93,6 +102,9 @@ class Writer:
                         batch.append(QueryRow(item.context, p, a))
                     loss_new = self.objective.loss(ctx, batch)
                     loss = loss_new + (self.anchor.loss(ctx) if self.anchor is not None else 0.0)
+                    extra = self.target.extra_loss(ctx)
+                    if extra is not None:
+                        loss = loss + extra
                     opt.zero_grad(set_to_none=True)
                     loss.backward()
                     self.target.mask_gradients()
@@ -105,4 +117,13 @@ class Writer:
                 for p, flag in flags:
                     p.requires_grad_(flag)
         model.eval()
+        report["steps"] = step + 1 if cfg.steps else 0
         return report
+
+    @staticmethod
+    def _learned(ctx, items) -> bool:
+        was = ctx.model.training
+        ctx.model.eval()
+        ok = ctx.student.evaluate([q for it in items for q in it.queries], ctx.student_extras) == 1.0
+        ctx.model.train(was)
+        return ok

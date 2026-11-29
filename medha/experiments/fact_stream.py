@@ -19,8 +19,8 @@ from dataclasses import dataclass, field
 
 import torch
 
-from ..backbones import load_backbone
 from ..consolidation import Writer
+from ..cortex import load_backbone
 from ..inference import Decoder
 from ..world import FactWorld
 from .methods import method_config

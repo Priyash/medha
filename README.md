@@ -27,29 +27,33 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for prior art and what is new
 
 ## Layout
 
+One package per component and one sub-package or module per sub-component. Each `__init__.py` docstring lists its parts, and [`docs/REPO_MAP.md`](docs/REPO_MAP.md) shows all of them on one page.
+
 ```
 medha/
-  cortex/         slow weights: Backbone interface, our transformer, sparse memory layer, LoRA, private slot overlays
-  backbones/      pretrained bases (Gemma 4, Qwen3, ...) with a retrofitted memory layer; registry of chosen bases
-  hippocampus/    fast episodic store, per-owner visibility, retrieval
-  consolidation/  one write = target (where) x objective (what) x replay (which old memories) x drift anchor
-  safety/         frozen test suite, versioned snapshots and rollback
-  privacy/        exposure test (Secret Sharer), redaction, contextual-integrity gate
-  agent/          tool use with quarantine of untrusted text and approval for irreversible actions
-  inference/      decoding, evaluation, answer confidence
-  training/       pretraining (from scratch, or only the retrofitted memory layer)
-  world/          synthetic fact world for controlled experiments
-  experiments/    the continual fact-writing benchmark and the methods compared
-  brain.py        Medha: remember (awake), recall, sleep (consolidate + test + commit or roll back), forget
-scripts/          pretrain, run experiments, summarise, demo, retrofit a pretrained base
-tests/            unit and integration tests
+  cortex/            slow weights
+    backbone.py        the interface every cortex implements
+    transformer/       our small byte-level transformer (test bench)
+    pretrained/        Gemma 4 / Qwen3 with a retrofitted memory layer
+    memory/            sparse memory layer + certified side slots (where sleep writes go)
+    fast_weights/      LoRA adapters, private per-owner overlays
+  hippocampus/       fast episodic store, per-owner shards, retrieval
+  consolidation/     sleep: one write = target x objective x replay x drift anchor
+    targets/           full, lora, sparse, overlay, certified (Medha's default)
+    objectives/        supervised, dream distillation
+    replay/            none, uniform, weakest-first
+  safety/            frozen test suite (checks, suite) and versioned rollback
+  privacy/           exposure test, redaction, contextual-integrity gate
+  agent/             tools, quarantine of untrusted text, approvals
+  brain/             Medha: remember, recall, sleep, forget
+  inference/ training/ world/ experiments/ utils/   decoding, pretraining, synthetic facts, benchmarks, helpers
 ```
 
 ## Quick start
 
 ```bash
 pip install -e ".[dev]"
-pytest                                                    # 25 tests
+pytest                                                    # 29 tests
 python scripts/pretrain_world.py --steps 4000             # small test-bench model (CPU, ~25 min)
 python scripts/run_fact_stream.py --seeds 0 1 2           # head-to-head: all methods
 python scripts/summarize.py results/fact_stream           # table + retention plot

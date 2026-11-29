@@ -5,9 +5,9 @@ import torch
 
 transformers = pytest.importorskip("transformers")
 
-from medha.backbones import PretrainedConfig, PretrainedCortex  # noqa: E402
 from medha.config import WriteConfig  # noqa: E402
 from medha.consolidation import Item, Writer  # noqa: E402
+from medha.cortex.pretrained import PretrainedConfig, PretrainedCortex  # noqa: E402
 from medha.inference import Decoder  # noqa: E402
 
 
@@ -37,7 +37,7 @@ def tiny_qwen():
 
 @pytest.fixture
 def cortex():
-    from medha.backbones import HFTokenizer
+    from medha.cortex.pretrained import HFTokenizer
 
     return PretrainedCortex(tiny_qwen(), HFTokenizer(ByteHF()), PretrainedConfig(mem_slots=256, mem_topk=4, max_len=64))
 

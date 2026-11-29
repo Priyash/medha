@@ -1,0 +1,153 @@
+"""Certified pattern-separated slots (CPS): Medha's write target. See the class docstring and research/LEADS.md."""
+
+from __future__ import annotations
+
+import random
+import re
+import string
+
+import torch
+import torch.nn.functional as F
+
+from ...cortex import activate
+from ...utils import continuation_batch
+from .base import ParameterTarget
+
+
+class CertifiedSlotTarget(ParameterTarget):
+    """Certified pattern-separated writes (research lead "CPS", research/LEADS.md).
+
+    Each write appends side slots to the memory layer (cortex/side_slots.py) and trains only their values:
+      1. find the answer offsets the model still gets wrong; other offsets need no slot,
+      2. per offset, one key at the centroid of the new memory's whitened addresses across its
+         phrasings. Its radius is just above the closest address in the bank of preserved sequences
+         (background prompts, re-spelled "sibling" prompts, every earlier memory). If one of its own
+         phrasings falls outside that radius, that phrasing gets its own key,
+      3. add every position of the new memory to the bank, so later writes cannot touch it either.
+    Certificate: read queries depend only on frozen layers, so no preserved sequence ever opens a side
+    gate. Their outputs stay bit-identical across any number of writes, with no replay. Unseen inputs
+    are protected only as far as the bank covers their neighbourhood.
+    """
+
+    default_lr = 1.0
+
+    def __init__(self, background=(), delta: float = 0.02, siblings: int = 1, cover: str = "all"):
+        """cover: "all" answer offsets (a write at one offset can change later offsets through attention)
+        or only the offsets the model gets "wrong" before the write."""
+        self.background, self.delta, self.siblings, self.cover = list(background), delta, siblings, cover
+        self.bank: torch.Tensor | None = None  # whitened addresses of everything preserved
+        self.owner = 0
+        self.touched: set = set()
+        self._tensor, self._mask, self.stats = None, None, {}
+
+    # ----------------------------------------------------------------- target interface
+    def tensor(self, model):
+        return model.memory.side.values
+
+    def parameters(self, model):
+        self._tensor = self.tensor(model)
+        return [self._tensor]
+
+    def mask_gradients(self):
+        if self._tensor is not None and self._tensor.grad is not None:
+            self._tensor.grad.mul_(self._mask)
+
+    def changed_params(self, model):
+        side = model.memory.side
+        return 0 if side is None else len(side) * (2 * side.keys.shape[1] + 1)
+
+    def report(self):
+        return dict(self.stats)
+
+    # ----------------------------------------------------------------- reading queries
+    @staticmethod
+    def _read(model, prompts, continuations, extras):
+        b = continuation_batch(model, prompts, continuations)
+        with torch.no_grad(), model.record_slots() as mem, activate(model, *extras):
+            logits = model(b.inp)
+        return b, logits, mem.last_q
+
+    def _queries(self, model, pairs, extras):
+        out = []
+        for i in range(0, len(pairs), 256):
+            chunk = pairs[i:i + 256]
+            b, _, q = self._read(model, [p for p, _ in chunk], [c for _, c in chunk], extras)
+            out.append(q[b.inp != model.tokenizer.pad])
+        return torch.cat(out) if out else None
+
+    def _siblings(self, ctx, prompts):
+        """Stand-ins for unseen subjects asked the same way: background prompts with their content words
+        (runs of 3+ letters) re-spelled at random, answered by the model itself. (On a pretrained LM,
+        samples of its own text play this role.)"""
+        rng, out = random.Random(1234), []
+        for _ in range(self.siblings):
+            vs = [re.sub(r"[a-z]{3,}", lambda m: "".join(rng.choice(string.ascii_lowercase) for _ in m.group()), p)
+                  for p in prompts]
+            outs = ctx.student.generate(vs, ctx.student_extras, 0.0, 8)
+            out += [(v, o) for v, o in zip(vs, outs) if o]
+        return out
+
+    # ----------------------------------------------------------------- one write
+    def prepare(self, ctx, rows):
+        model = ctx.model
+        mem, tok = model.memory, model.tokenizer
+        if mem is None:
+            raise ValueError("certified targets need a cortex with a memory layer")
+        side = mem.enable_side()
+        if self.bank is None:
+            pairs = [(p, tok.encode(a) + [tok.eos]) for p, a in self.background]
+            pairs += self._siblings(ctx, [p for p, _ in self.background]) if self.siblings else []
+            q = self._queries(model, pairs, ctx.student_extras)
+            side.fit_address(q)
+            self.bank = side.address(q)
+        conts = [r.teacher_tokens if r.teacher_tokens is not None else tok.encode(r.answer) + [tok.eos] for r in rows]
+        b, logits, q = self._read(model, [r.prompt for r in rows], conts, ctx.student_extras)
+        a = side.address(q)
+        wrong = b.mask.bool() & (logits.argmax(-1) != b.tgt)
+        offset = b.mask.long().cumsum(1) - 1  # answer offset of every answer position
+        cover = wrong if self.cover == "wrong" else b.mask.bool()
+        keys, thetas = [], []
+        for j in sorted(set(offset[cover].tolist())):
+            sel = a[(offset == j) & b.mask.bool()]
+            for key, members in self._keys_for(sel):
+                theta = (self.bank @ key).max() + self.delta
+                if bool(((members @ key) > theta).all()):
+                    keys.append(key)
+                    thetas.append(theta)
+        self.owner += 1
+        if keys:
+            new = side.grow(torch.stack(keys), torch.stack(thetas), self.owner)
+        else:
+            new = torch.zeros(0, dtype=torch.long, device=ctx.device)
+        self._mask = torch.zeros(len(side), 1, device=ctx.device)
+        self._mask[new] = 1.0
+        self.touched.update(new.tolist())
+        self.bank = torch.cat([self.bank, a[b.inp != tok.pad]])  # this memory is preserved from now on
+        self.stats = {"offsets_wrong": len(set(offset[wrong].tolist())), "slots_added": len(keys),
+                      "side_slots": len(side), "bank": int(self.bank.shape[0])}
+
+    def _keys_for(self, sel: torch.Tensor):
+        """One shared key at the centroid if every phrasing clears its radius, else one key per phrasing."""
+        centroid = F.normalize(sel.mean(0), dim=-1)
+        theta = (self.bank @ centroid).max() + self.delta
+        if bool(((sel @ centroid) > theta).all()):
+            return [(centroid, sel)]
+        out = []
+        for v in sel:
+            key = v if bool((self.bank @ v).max() + self.delta < 1.0) else self._separate(v)
+            out.append((key, v[None]))
+        return out
+
+    @torch.enable_grad()
+    def _separate(self, v: torch.Tensor, steps: int = 200, tau: float = 0.02) -> torch.Tensor:
+        """A key that its own address reads but whose closest preserved address is as far as possible."""
+        near = self.bank[(self.bank @ v) > 0.5]
+        k = v.clone().requires_grad_(True)
+        opt = torch.optim.Adam([k], lr=0.02)
+        for _ in range(steps):
+            ku = F.normalize(k, dim=-1)
+            loss = tau * torch.logsumexp((near @ ku) / tau, 0) - v @ ku
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+        return F.normalize(k.detach(), dim=-1)

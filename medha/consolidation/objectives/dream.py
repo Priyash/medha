@@ -1,38 +1,17 @@
-"""How a write teaches the model.
-
-SupervisedObjective: cross-entropy on the given answers (standard finetuning).
-
-DreamDistillation: the frozen pre-write model *reading the memory in its context* is the
-teacher; the model *without* the context is the student, trained to match the teacher's full
-next-token distribution. Part of each batch follows the student's own sampled answers
-(on-policy). Rationale: forgetting tracks how far an update moves the model's own distribution,
-and on-policy updates move it least (RL's Razor, Shenfeld et al. 2025); a model conditioned on a
-demonstration is a teacher close to the model itself (SDFT, Shenfeld et al. 2026).
+"""Dream distillation: the frozen original model reads the memory in its context (teacher), and the
+model without the context (student) learns to match its full next-token distribution, partly on its
+own samples (on-policy).
 """
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-
 import torch
 
-from ..cortex import activate
-from ..utils import continuation_batch, kl_to_teacher, model_batch, per_sample_loss
-from .context import WriteContext
-from .item import QueryRow, in_context
-
-
-class Objective(ABC):
-    @abstractmethod
-    def loss(self, ctx: WriteContext, rows: list[QueryRow]) -> torch.Tensor:
-        ...
-
-
-class SupervisedObjective(Objective):
-    def loss(self, ctx, rows):
-        b = model_batch(ctx.model, [(r.prompt, r.answer) for r in rows])
-        with activate(ctx.model, *ctx.student_extras):
-            return per_sample_loss(ctx.model(b.inp), b.tgt, b.mask).mean()
+from ...cortex import activate
+from ...utils import continuation_batch, kl_to_teacher
+from ..context import WriteContext
+from ..item import QueryRow, in_context
+from .base import Objective
 
 
 class DreamDistillation(Objective):

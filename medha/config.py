@@ -41,13 +41,16 @@ class WriteConfig:
                                   # "prewrite": the model as it was just before this write
     target: str = "sparse"        # "full" | "lora" | "sparse" (memory slots) | "overlay" (private slots)
     steps: int = 20
+    max_steps: int = 0            # >steps: keep training (checking every 5 steps) until the new memory is recalled
     lr: float | None = None       # None = the target's default
     samples_per_query: int = 3
     onpolicy_frac: float = 0.5
     temperature: float = 1.0
     max_new: int = 10
     topt: int = 64                # memory slots per write (sparse / overlay)
-    iso_margin: float = 0.02      # isolated target: cosine margin below every preserved query's k-th slot
+    cps_delta: float = 0.02       # certified target: radius margin above the closest preserved address
+    cps_cover: str = "all"        # certified target: answer offsets that get slots ("all" or "wrong")
+    cps_siblings: int = 6         # certified target: re-spelled copies of background prompts added to the bank
     lora_rank: int = 8
     anchor_weight: float = 4.0    # drift budget: KL to the pre-write model on background prompts
     anchor_batch: int = 16

@@ -1,0 +1,84 @@
+"""Certified side slots: appended write-slots behind a whitened address and a hard gate.
+
+Research lead "CPS" (research/LEADS.md). The native memory layer's read queries encode template and
+position far more than subject, so new knowledge cannot be separated from old knowledge in that
+space. After centring and whitening (fitted once on preserved queries, then frozen), the subject
+dominates. A side slot opens only for addresses closer to its key than its radius, and the radius is
+set just above the closest *preserved* address. Read queries depend only on frozen layers below the
+memory, so every preserved sequence keeps bit-identical outputs, however many slots are added.
+"""
+
+from __future__ import annotations
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+
+class SideSlots(nn.Module):
+    def __init__(self, d_q: int, d_v: int):
+        super().__init__()
+        self.register_buffer("mu", torch.zeros(d_q))
+        self.register_buffer("W", torch.eye(d_q))
+        self.register_buffer("fitted", torch.zeros((), dtype=torch.bool))
+        self.register_buffer("keys", torch.zeros(0, d_q))
+        self.register_buffer("theta", torch.zeros(0))
+        self.register_buffer("owner", torch.zeros(0, dtype=torch.long))
+        self.values = nn.Parameter(torch.zeros(0, d_v))
+
+    def __len__(self) -> int:
+        return self.keys.shape[0]
+
+    # ----------------------------------------------------------------- address space
+    @torch.no_grad()
+    def fit_address(self, q: torch.Tensor, eps: float = 1e-3) -> None:
+        """Centre and ZCA-whiten on preserved queries. Done once: refitting would void every certificate."""
+        if bool(self.fitted):
+            return
+        self.mu = q.mean(0)
+        cov = torch.cov((q - self.mu).t()) + eps * torch.eye(q.shape[1], device=q.device)
+        ev, U = torch.linalg.eigh(cov)
+        self.W = U @ torch.diag(ev.clamp(min=eps).rsqrt()) @ U.t()
+        self.fitted.fill_(True)
+
+    def address(self, q: torch.Tensor) -> torch.Tensor:
+        return F.normalize((q - self.mu) @ self.W, dim=-1)
+
+    # ----------------------------------------------------------------- reading
+    def gates(self, q: torch.Tensor) -> torch.Tensor:
+        return (self.address(q) @ self.keys.t() > self.theta).to(self.values.dtype)
+
+    def forward(self, q: torch.Tensor):
+        if len(self) == 0:
+            return None
+        return self.gates(q) @ self.values
+
+    # ----------------------------------------------------------------- writing and forgetting
+    @torch.no_grad()
+    def grow(self, keys: torch.Tensor, theta: torch.Tensor, owner: int) -> torch.Tensor:
+        start = len(self)
+        self.keys = torch.cat([self.keys, keys])
+        self.theta = torch.cat([self.theta, theta])
+        self.owner = torch.cat([self.owner, torch.full((len(keys),), owner, dtype=torch.long, device=keys.device)])
+        self.values = nn.Parameter(torch.cat([self.values.data, keys.new_zeros(len(keys), self.values.shape[1])]))
+        return torch.arange(start, start + len(keys), device=keys.device)
+
+    @torch.no_grad()
+    def remove(self, owner: int) -> int:
+        """Forget one memory exactly: drop its slots. Other memories' certificates stay valid."""
+        keep = self.owner != owner
+        removed = int((~keep).sum())
+        self.keys, self.theta, self.owner = self.keys[keep], self.theta[keep], self.owner[keep]
+        self.values = nn.Parameter(self.values.data[keep])
+        return removed
+
+    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
+        """Accept a state with a different number of slots (after more writes, or a rollback)."""
+        n = state_dict[prefix + "keys"].shape[0] if prefix + "keys" in state_dict else len(self)
+        if n != len(self):
+            dev = self.keys.device
+            self.keys = torch.zeros(n, self.keys.shape[1], device=dev)
+            self.theta = torch.zeros(n, device=dev)
+            self.owner = torch.zeros(n, dtype=torch.long, device=dev)
+            self.values = nn.Parameter(torch.zeros(n, self.values.shape[1], device=dev))
+        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)

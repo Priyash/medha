@@ -13,7 +13,7 @@ from contextlib import contextmanager
 import torch.nn as nn
 
 from .layers import ActiveSet, AdaptiveLinear
-from .memory_layer import SparseMemoryLayer
+from .memory.sparse_memory import SparseMemoryLayer
 
 
 class Backbone(nn.Module):

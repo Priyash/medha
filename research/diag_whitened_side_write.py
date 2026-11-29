@@ -70,6 +70,8 @@ def main():
     ap.add_argument("--lr", type=float, default=0.05)
     ap.add_argument("--train_templates", default="0,1,2")
     ap.add_argument("--no_whiten", action="store_true")
+    ap.add_argument("--whiten_on", default="all", help="all | answer: estimate mu, W from answer-region bank queries")
+    ap.add_argument("--siblings", type=int, default=0, help="add N 'dream' sibling keys x 3 templates, answered by the original model")
     a = ap.parse_args()
     torch.manual_seed(0)
     model, ck = load_backbone(a.ckpt)
@@ -81,8 +83,15 @@ def main():
     bg_in, bg_out = world.background_closed()[:600], world.background_closed()[600:]
     reading_eval = world.background_reading(random.Random(77), 200)
     bank_pairs = bg_in + world.background_reading(random.Random(5), 200)
-    Q, valid, _, logits0 = addresses(model, None, bank_pairs)
-    q = Q[valid]
+    if a.siblings:  # dreams: same templates, random unseen subjects, answers from the frozen original model
+        from medha.world.facts import TEMPLATES, word
+        r = random.Random(99)
+        sib = [t(word(r, world.key_len)) for _ in range(a.siblings) for t in TEMPLATES]
+        outs = reader.generate(sib, (), 0.0, world.val_len + 1)
+        tok = model.tokenizer
+        bank_pairs += [(p, tok.decode([t for t in o if t != tok.eos])) for p, o in zip(sib, outs)]
+    Q, valid, amask, logits0 = addresses(model, None, bank_pairs)
+    q = Q[amask] if a.whiten_on == "answer" else Q[valid]
     mu = q.mean(0)
     C = torch.cov((q - mu).t()) + 1e-3 * torch.eye(q.shape[1])
     ev, U = torch.linalg.eigh(C)

@@ -1,0 +1,385 @@
+# Medha research leads — continual knowledge writes without forgetting (2026-11-29)
+
+Status: **one lead meets all four stopping criteria (Lead 1).** Lead 2 meets (a), (c) and (d), but its prior-art margin is
+thin. Lead 3 is a near-miss: the principle is published, and only a specific increment is left. The full trail (rounds
+0–11, about 90 searches and fetches, the kill-searches, and the coordinator's results) is in `research/LOG.md`. The
+diagnostics behind the numbers below are `research/diag_separability.py`, `research/diag_subject_gated_write.py` and
+`research/diag_whitened_side_write.py`, all run on `results/base_world.pt`.
+
+Notation: "bank" = the set of read-queries (at every position) of sequences we promise to preserve exactly: background
+probes, reading-task sequences, every consolidated memory's probes, and optional self-generated "dream siblings".
+
+---------------------------------------------------------------------------------------------------------------------
+
+## Lead 1 — Certified Pattern-Separated Slots (CPS)
+
+**Mechanism.** Leave the pretrained memory layer and every pretrained weight frozen. Each write appends a few
+*side slots* `(kappa_j, theta_j, v_j)`. These are read through a second address, never through the native top-k:
+
+    a(x)   = normalise( W (q(x) - mu) )        q(x) = the memory layer's own unit read-query (frozen layers below)
+    out(x) = native_topk(x) + sum_j  1[cos(a(x), kappa_j) > theta_j] * v_j
+
+- `mu`, `W` are the mean and ZCA whitening of the bank's queries. They are fitted once and then never changed, because
+  changing them would void every certificate.
+- For a new memory m: take m's addresses at each answer offset, using teacher-forced and on-policy continuations. Set
+  one key per offset, `kappa` = the centroid over m's phrasings. Set the radius from the bank:
+  `theta = max_b cos(a_b, kappa) + delta`, with delta = 0.02.
+- The key is admitted only if every one of m's own addresses still clears `theta`. Otherwise, fall back to one key per
+  phrasing, which gives a smaller radius.
+- Train only the new `v_j`, using dream distillation or CE. Then add m's addresses at all positions to the bank.
+
+**Certificate (exact, not approximate).** Read-queries depend only on frozen layers below the memory, so a bank
+sequence's queries never change. Every side key sits strictly outside every bank query's radius, so no bank sequence
+ever opens a side gate. Its logits are therefore bit-identical after any number of writes, and so is its greedy
+decoding, by induction. Admitted writes never change an existing slot, so certificates compose. Deleting a write means
+deleting its slots. That is exactly the "deleting the newer fact restores the old" property reported by Base Labs
+(https://labs.baseten.co/articles/why-do-models-forget-facts-that-they-iteratively-learn).
+
+**Why it should work: the failure it targets.**
+- *Same-kind displacement through a shared readout.* A later fact of the same kind drops an earlier fact's true-answer
+  log-prob by 25.6 nats, against 4.9 for an unrelated fact (Base Labs, above).
+- *Intrusions.* 68.8% of wrong answers on forgotten facts contain a later fact's content (O'Neill et al. 2607.11020v3).
+  "Interference is caused by the incoming write" (2607.11020v1 §7.2).
+- *"Concentrated collision" forgetting* (Ren et al. 2609.33620).
+- *Interference inside the memory.* A memory-only update method "interferes with itself" (2610.14921).
+- *Our own background damage.* TF-IDF sparse writes damage background more than LoRA: dream-sparse+replay 0.63 retention
+  / 0.59 background at 40 writes, against dream-lora+replay 0.80 / 0.80 (coordinator run).
+- *Why naive exclusion fails.* The coordinator's raw-query exclusion (EDN) admitted zero keys. Read-queries at answer
+  positions are dominated by template and byte position: the nearest bank cosine is 0.80–0.999. My diagnostics show
+  that the subject is still present. After mean-centring, the same fact is the nearest neighbour across templates
+  95% of the time at answer start and 82–98% at later answer bytes (chance is 0.5%). The whitened address removes the
+  shared component, which is the dentate-gyrus decorrelation step, so separation becomes certifiable.
+
+**Measured (CE value training, 200 steps, lr 0.1, seed 0, tiny cortex, FactWorld):**
+
+| run | writes | retention | mean at-write | held-out template | bg in bank | bg held-out | reading | max \|dlogit\| bank | side slots |
+|---|---|---|---|---|---|---|---|---|---|
+| raw-query exclusion (coordinator EDN) | 3 | 0 | 0 | – | – | – | – | – | 0–3 |
+| keys at subject positions only, no bank (pathway bound) | 3 | 0 | 0 | – | 0.64 | 0.61 | 1.00 | 18 | 18 |
+| keys at all answer positions, no bank, no whitening | 3 | 0.33 | 0.89 | – | 0.46 | 0.42 | 0.99 | 16 | 45 |
+| **CPS** | 20 | **0.950** | 0.950 | – | **1.000** | 0.953 | 1.000 | **0.0** | 132 |
+| **CPS** | 100 | **0.817** | 0.817 | – | **1.000** | 0.867 | 1.000 | **0.0** | 670 |
+| CPS, templates 0,1 trained; template 2 held out | 60 | 0.850 | 0.850 | **0.833** | 1.000 | 0.910 | 1.000 | 0.0 | 320 |
+| CPS + 300 dream siblings in bank | 100 | 0.740 | 0.740 | – | 1.000 | **0.950** | 1.000 | 0.0 | 697 |
+| CPS, whitening fitted on answer-region queries | 40 | 0.900 | 0.900 | – | 1.000 | 0.937 | 1.000 | 0.0 | 245 |
+| same + 300 dream siblings | 40 | 0.800 | 0.800 | – | 1.000 | 0.977 | 1.000 | 0.0 | 246 |
+
+At the coordinator's 40-write horizon, CPS gives 0.90 retention with background 1.000 in the bank and 0.937 held out.
+The comparisons are sft-lora+replay 0.87 / 0.75 and dream-lora+replay 0.80 / 0.80. Fitting the whitening on
+answer-region queries instead of all positions makes no measurable difference (0.900 vs 0.883 over the same 40 writes).
+
+Retention equals at-write recall in every CPS run: no written fact was ever forgotten. Background inside the bank is
+exactly preserved. For comparison, the coordinator's 40-write numbers are: dream-sparse+replay 0.63 retention / 0.59
+background, and dream-lora+replay 0.80 / 0.80.
+
+**Remaining failures, measured.**
+1. *Leak into inputs not in the bank.* Held-out background drops 4.7 points at 20 writes and 13.3 at 100. Adding dream
+   siblings to the bank (random unseen subjects × templates, answered by the frozen original model) cuts this to 5.0.
+2. *Plasticity loss by crowding.* At-write recall falls from 0.95 (writes 1–20) to 0.75 (writes 81–100), and to 0.63
+   with siblings. Radii shrink as the bank grows, and in about 40% of writes one answer offset, usually the
+   EOS-predicting one, cannot be covered. This is a different mechanism from dormant-unit plasticity loss (Dohare et al.
+   2306.13812; 2606.24752).
+3. The value objective here was CE. Dream distillation is a drop-in objective but is untested with CPS.
+
+**Closest prior art and the gap** (14 distinct prior-art searches; list in LOG.md rounds 1b, 2b, 3, 3b, 4):
+- GRACE 2211.11031: a discrete codebook with a deferral radius on raw layer activations; the radius is adjusted on
+  conflicts. *Gap:* the radius is not certified against a stored preserved-query bank, and raw activations collide
+  (as we measured).
+- "Keys to Robust Edits" / REP (Yan et al., ACL 2025, https://aclanthology.org/2025.acl-long.1099v2.pdf): native keys
+  cannot be both robust and specific. REP adds a gated projection that separates edit keys from native representations,
+  trained on whitened similarity. This is the closest work to our separate-address idea. *Gap:* it has no exact
+  certificate and no per-position slots, and it is a dense locate-then-edit method.
+- MEMOIR 2506.07899 (activations centred by an irrelevant-prompt mean, TopHash masks, overlap-threshold routing; masks
+  of similar prompts overlap *by design*); WISE 2405.14768 (side memory + router); ALOE 2609.29269 (learned addresses
+  from paraphrases + same-subject hard negatives, calibrated gate); HoReN 2605.08143 (Hopfield codebook, angular
+  similarity). *Gap:* all are heuristic routers. None proves bit-identical outputs on a preserved set, and none is
+  built on a native top-k memory layer with per-answer-offset keys.
+- Cortex-Structural 2610.20399: appends k new SwiGLU channels per edit and freezes old ones, with no gating. It needs
+  replay: without replay it reaches 40.5% after 25 subsequent edits, against >96% with replay. *Gap:* CPS's appended
+  capacity is gated and certified, so no replay is needed.
+- AlphaEdit 2410.02355 and BetaEdit 2605.09285: the null space is only approximate in dense layers and leaks. The
+  AlphaEdit reproducibility study (2606.26783) finds the protection is bounded. *Gap:* with a hard gate, CPS's
+  "null space" is exact.
+- LLaVA-DyMoE 2603.27481 (routing drift: old tokens routed to new experts); Certified Mechanistic Edits 2610.03502
+  (SMT/CROWN certificates for small networks and skill removal); EVK 2602.01977 (embedding perturbation to explore
+  and preserve neighbourhoods).
+- **What is new:** (i) an exact, compositional, finite-bank certificate for knowledge writes; (ii) the radius set from
+  the bank's nearest match after whitening; (iii) one key per answer offset inside a native memory layer, trained by
+  distillation; (iv) the measured result that raw read-queries are template-dominated while the centred residual
+  carries the subject (95%).
+
+**Falsifiable predictions** (main thread's fact_stream protocol, results/base_world.pt, seeds 0–2, 100 writes, same
+step budget):
+- P1, exactness: max |dlogit| on bank sequences = 0 at every write. Any non-zero value means a bug or a flawed premise.
+- P2, retention: CPS retention ≥ 0.75 and ≥ at-write recall − 0.01 (no forgetting). Frozen-teacher dream-sparse+replay
+  ≤ 0.55, and dream-lora+replay ≤ 0.72 (they are 0.63 and 0.80 at 40 writes).
+- P3, background: in-bank background stays at base exactly (1.000), against 0.59 / 0.80 at 40 writes for sparse /
+  LoRA. Held-out background drop ≤ 15 points without dream siblings and ≤ 6 points with 300 siblings.
+- P4, generalisation: held-out-template retention within 3 points of trained-template retention.
+- P5, kill switch: with `--no_whiten` the admission rate is about 0 and retention is about 0, which is the coordinator's
+  EDN result. With whitening but the radius set without the bank (θ = 0.5 fixed), background in the bank drops by more
+  than 10 points by write 20. Either failing to occur would mean the certificate is not what is doing the work.
+- P6, the lead fails if: with dream distillation as the value objective, mean at-write recall at 100 writes is below
+  0.60.
+
+**Implementation sketch (about 130 lines against medha).**
+
+```python
+# medha/cortex/side_slots.py ---------------------------------------------------------------------------
+import torch, torch.nn as nn, torch.nn.functional as F
+
+class SideSlots(nn.Module):
+    """Appended write-slots read through a whitened address and a hard, bank-certified gate."""
+    def __init__(self, d_q: int, d_v: int):
+        super().__init__()
+        self.register_buffer("mu", torch.zeros(d_q)); self.register_buffer("W", torch.eye(d_q))
+        self.register_buffer("keys", torch.zeros(0, d_q)); self.register_buffer("theta", torch.zeros(0))
+        self.register_buffer("owner", torch.zeros(0, dtype=torch.long))
+        self.values = nn.Parameter(torch.zeros(0, d_v))
+        self.fitted = False
+
+    @torch.no_grad()
+    def fit_address(self, q):                      # once, before the first write; never refit afterwards
+        self.mu = q.mean(0)
+        C = torch.cov((q - self.mu).t()) + 1e-3 * torch.eye(q.shape[1], device=q.device)
+        ev, U = torch.linalg.eigh(C)
+        self.W, self.fitted = U @ torch.diag(ev.rsqrt()) @ U.t(), True
+
+    def address(self, q):                          # q: unit read queries from SparseMemoryLayer.queries
+        return F.normalize((q - self.mu) @ self.W, dim=-1)
+
+    def forward(self, q):
+        if self.keys.shape[0] == 0:
+            return 0.0
+        gate = (self.address(q) @ self.keys.t() > self.theta).to(q.dtype)
+        return gate @ self.values
+
+    @torch.no_grad()
+    def grow(self, keys, theta, owner: int):
+        start = self.keys.shape[0]
+        self.keys = torch.cat([self.keys, keys]); self.theta = torch.cat([self.theta, theta])
+        self.owner = torch.cat([self.owner, torch.full((len(keys),), owner, device=keys.device)])
+        self.values = nn.Parameter(torch.cat([self.values.data, keys.new_zeros(len(keys), self.values.shape[1])]))
+        return torch.arange(start, start + len(keys), device=keys.device)
+
+    @torch.no_grad()
+    def remove(self, owner: int):                  # delete a memory = delete its slots (certificates stay valid)
+        keep = self.owner != owner
+        self.keys, self.theta, self.owner = self.keys[keep], self.theta[keep], self.owner[keep]
+        self.values = nn.Parameter(self.values.data[keep])
+
+# in SparseMemoryLayer.__init__:  self.side = None
+# in SparseMemoryLayer.forward, before return:   if self.side is not None: out = out + self.side(q)
+
+# medha/consolidation/certified.py ---------------------------------------------------------------------
+from ..utils import continuation_batch
+from ..cortex import activate
+from .targets import ParameterTarget
+
+class Bank:
+    def __init__(self): self.A = None
+    def add(self, a): self.A = a if self.A is None else torch.cat([self.A, a])
+    def max_cos(self, k): return (self.A @ k.t()).max(0).values          # per key
+
+def read_q(model, prompts, conts, extras=()):
+    b = continuation_batch(model, prompts, conts)
+    with torch.no_grad(), model.record_slots() as mem, activate(model, *extras):
+        model(b.inp)
+    return mem.last_q, b.inp != model.tokenizer.pad, b.mask.bool()
+
+class CertifiedSlotTarget(ParameterTarget):
+    default_lr = 0.1
+
+    def __init__(self, preserve_pairs, dreams=(), delta: float = 0.02):
+        self.preserve, self.dreams, self.delta = list(preserve_pairs), list(dreams), delta
+        self.bank, self._new, self._pending, self.owner = Bank(), None, None, 0
+
+    def _pairs_q(self, model, pairs, extras):
+        tok = model.tokenizer
+        return read_q(model, [p for p, _ in pairs], [tok.encode(a) + [tok.eos] for _, a in pairs], extras)
+
+    def prepare(self, ctx, rows):
+        model, mem = ctx.model, ctx.model.memory
+        if mem.side is None:
+            mem.side = SideSlots(mem.keys.shape[1], mem.values.shape[1]).to(ctx.device)
+        side = mem.side
+        if self.bank.A is None:                                    # build bank + address once
+            q, v, ans = self._pairs_q(model, self.preserve + self.dreams, ctx.student_extras)
+            side.fit_address(q[ans])                               # whiten on answer-region queries
+            self.bank.add(side.address(q[v]))
+        if self._pending is not None:                              # previous memory becomes protected
+            self.bank.add(self._pending); self._pending = None
+        tok = model.tokenizer
+        conts = [r.teacher_tokens or tok.encode(r.answer) + [tok.eos] for r in rows]
+        q, v, ans = read_q(model, [r.prompt for r in rows], conts, ctx.student_extras)
+        A = side.address(q)
+        start = ans.float().argmax(1)
+        n_off = int(ans.sum(1).min())
+        keys, thetas = [], []
+        for off in range(n_off):
+            own = A[torch.arange(len(rows)), start + off]          # this offset, every phrasing
+            k = F.normalize(own.mean(0), dim=0)[None]
+            th = self.bank.max_cos(k) + self.delta
+            if bool((own @ k.t() > th).all()):
+                keys.append(k); thetas.append(th)
+            else:                                                  # fallback: one key per phrasing
+                for o in own:
+                    th1 = self.bank.max_cos(o[None]) + self.delta
+                    if th1.item() < 1 - 1e-4:
+                        keys.append(o[None]); thetas.append(th1)
+        self.owner += 1
+        self._new = side.grow(torch.cat(keys), torch.cat(thetas), self.owner) if keys else None
+        self._pending = A[v]                                       # all positions of m's probes
+        self._side = side
+
+    def parameters(self, model):
+        return [model.memory.side.values] if model.memory.side is not None else []
+
+    def mask_gradients(self):
+        g = self._side.values.grad
+        if g is not None:
+            m = torch.zeros(g.shape[0], 1, device=g.device)
+            if self._new is not None: m[self._new] = 1.0
+            g.mul_(m)
+
+    def changed_params(self, model):
+        s = model.memory.side
+        return 0 if s is None else s.keys.numel() + s.values.numel()
+
+    @torch.no_grad()
+    def verify(self, model, logits_before, pairs):                 # the certificate, as a test
+        tok = model.tokenizer
+        b = continuation_batch(model, [p for p, _ in pairs], [tok.encode(a) + [tok.eos] for _, a in pairs])
+        return (model(b.inp) - logits_before).abs()[b.inp != tok.pad].max().item()
+```
+
+Wire it in with `Writer.build(..., target="certified")`, using anchor_weight 0 and replay "none". Note: the writer
+rebuilds the optimiser each write, which matters because `values` is re-created by `grow`. Elastic width and
+think_steps > 1 change the read-queries, so each mode needs its own bank, or CPS is restricted to width 1.0 and
+think_steps 1.
+
+**Experiment to run (about 2 CPU-hours).** Run the fact_stream protocol with 100 writes and seeds 0–2. Compare
+{medha default, dream-sparse+replay, dream-lora+replay, CPS-CE, CPS-dream, CPS-dream+300 siblings,
+CPS-dream --no_whiten, CPS with fixed θ}. Add two columns: held-out background (background facts 200–299 kept out of
+the bank) and held-out template. Log per write: admission, uncovered offsets, side slots, and max |dlogit| on the bank.
+
+---------------------------------------------------------------------------------------------------------------------
+
+## Lead 2 — Pathway pretraining: make subject positions writable, so CPS needs about 2 slots per fact instead of 6.7 and stops crowding
+
+**Failure targeted.** CPS has to write at every answer byte. A write at the subject positions (last key byte plus answer
+start) gives at-write recall 0, even with no bank constraint: CE only falls from 5.5 to 2.4 (diag_subject_gated_write).
+The frozen downstream layer never learned to *read* an attribute from the subject position. Yet those positions are
+the *separable* ones. The optimised-key max-min margin is +0.032 at the last key byte (10/12 admissible) and +0.045 at
+answer start (11/12), against −0.05 to −0.06 at template, key-interior and later answer bytes (diag_separability).
+Because answer-byte queries are crowded, plasticity decays from 0.95 to 0.75 over 100 writes.
+
+**Mechanism.** Pretrain the cortex on an augmented FactWorld, following Physics of LMs 3.1 (2309.14316): knowledge is
+extractable only if augmented, and is then linearly encoded at entity-name tokens. Use 8+ templates, including
+attribute-first and shuffled forms such as "{v} is what {k} maps to" and "{k} ... ={v}", and multi-fact documents. The
+attributes then have to be stored at, and read from, the subject positions. Then run CPS with keys only at
+{key-last, answer-start}.
+
+**Prior art and gap.** Physics 3.1 covers pretraining augmentation and probing, not continual writes. "Write Facts the
+Way Models Read Them" (Legible, 2611.01519) writes at the layer and position where the second hop reads the bridge
+entity. Editable Neural Networks (Sinitsin et al. 2020, id from memory 2004.00345) pretrains for editability. Gradient
+localization (2411.04448) finds that entity spans give 4–15× larger gradients in early and middle layers. Ordo-M
+(alphaXiv, no arXiv id) and EngramEdit 2610.10533 use entity- or n-gram-addressed memory. *Gap:* none measures the
+"pathway bound" (whether a single subject-position write can drive the answer). None combines augmentation-pretraining
+with certified subject-addressed slots. The prior-art margin is thin. Three of the five searches hit close neighbours.
+
+**Prediction.** Compare a cortex pretrained with augmentation (same steps) against the current base, on 100 writes:
+- the subject-only pathway bound rises from 0 to ≥ 0.7 at-write;
+- CPS uses ≤ 3 side slots per fact (against 6.7);
+- at-write recall over writes 81–100 stays ≥ 0.90 (against 0.75);
+- held-out-template retention rises by ≥ 5 points;
+- background is unchanged (in-bank exact).
+If the pathway bound stays below 0.3 even with augmentation, the lead is dead.
+
+**Implementation sketch (about 40 lines).** Add `AUG_TEMPLATES` to `world/facts.py`, and an `aug` flag in
+`pretrain_pairs` that samples from them. In `CertifiedSlotTarget.prepare`, add an option to `positions=("key_last",
+"answer_start")` that takes `own` at `s+len(key)` and `P` (the index logic is in diag_subject_gated_write.py).
+
+---------------------------------------------------------------------------------------------------------------------
+
+## Lead 3 (near-miss) — Sibling-Subtracted Teacher (SST) for dream distillation
+
+**Mechanism.** The teacher's target is the context effect minus its prompt-independent part, estimated on sibling
+prompts (same template, different subject, same continuation prefix):
+
+    l*(·|x,y<t) = l_T(·|m,x,y<t) − λ·mean_{x'}[ l_T(·|m,x',y<t) − l_T(·|x',y<t) ]
+
+**Failure targeted.** Privileged-information teachers pull targets toward the in-context content (bias score 0.52;
+55.4% of the loss falls on stopwords; "Privileged, but Biased", 2608.04794). A student that never sees the context can
+only learn that bias as an unconditional shift. This is plausibly one source of the intrusions (2607.11020v3) and of the
+finding that distillation retains worse than varied SFT (27–31% vs 46% at 20 writes, 2607.11020v3).
+
+**Prior art.** Contrastive self-distillation, which attracts toward a correct-solution teacher and repels from an
+incorrect-solution teacher so that shared shifts cancel (2609.21561). Also CPSD 2611.31932 (the with-vs-without-context
+direction, reversed for unlearning), RoCo-ACE 2607.24771 (reweighting by a with/without-reference contrast), COPD
+2607.19046, MixSD 2605.16865, CAD 2305.14739, and Legible's same-relation locality constraint (2611.01519). *Increment
+left:* subtraction on sibling *prompts* (not alternative contexts), aimed at same-kind intrusion in sequential knowledge
+writes.
+
+**Prediction.** First, a pre-test: teacher priming PI = E[log p_T(o_m|m,x') − log p_T(o_m|x')] > 1 nat on the first
+answer byte. Then, under the SMF target, SST cuts the intrusion rate by ≥ 50% and adds ≥ 10 retention points at 100
+writes. Under CPS it adds ≤ 2 points, because CPS already blocks the readout path. About 40 lines in
+`DreamDistillation.loss`.
+
+---------------------------------------------------------------------------------------------------------------------
+
+## Killed candidates (and what killed them)
+
+| candidate | killed by |
+|---|---|
+| EDN v1: raw-query exclusion of appended slots | coordinator measurement plus diag_separability: 0 admissible keys; raw margins −0.6 to −0.96 |
+| Readout null-space projection of slot values | analysis: dv_j enters every co-reader additively, so it reduces to slot choice |
+| Own-input snapshot anchor (store logits at gate time, replay them) | DER/DER++ 2004.07211 |
+| Interference-targeted replay via slot overlap | MIR 1908.04742 (only a cheap proxy is left) |
+| Sibling-contrast distillation loss (teacher-with-m on same-relation prompts) | Legible 2611.01519 same-relation locality constraint; ROME/MEMIT-style neighbourhood KL; risk of teacher priming |
+| Append dense capacity per write | Cortex-Structural 2610.20399 (and it needs replay: 40.5% without) |
+| Key-allocation codebook with hard negatives | GRACE 2211.11031, ALOE 2609.29269, HoReN 2605.08143 |
+| Subject-position addressing alone | pathway test (recall 0); Ordo-M / EngramEdit 2610.10533 for the addressing idea |
+| Composition-at-write | Legible 2611.01519; two-hop curse 2411.16353 |
+| TTT/Titans as the long-term store | "What should Titans forget?" (NeurIPS 2026): memories clear nearly every chunk |
+| Sibling-IDF as a *replacement* background | SMF 2510.15103 §6: a same-domain background gives "significantly more forgetting"; it survives only as a multiplier (folded into CPS dreams) |
+| Query whitening at pretraining for collapse | Lample 2019 query BatchNorm (1907.05242) and the coordinator's anti-collapse fixes; it is now used only as CPS's separate address |
+
+## Cross-field takeaways that shaped the leads (details in LOG.md rounds 5–11)
+
+- **CLS** (Kumaran, Hassabis, McClelland 2016): schema-inconsistent facts, which FactWorld's random values are, need an
+  isolated fast store. CPS side slots are that store.
+- **Dentate gyrus** (Santoro 2013): decorrelate before storing. Whitening is that step, and it is what made
+  certification feasible.
+- **Engram allocation** (Josselyn & Frankland 2018, PubMed 29709212): memories are allocated to *available* units
+  rather than best-matching ones. That is the CPS append rule.
+- **Delta-rule capacity** (Schlag et al. 2102.11174): at most d orthogonal keys, so additive writes into shared slots
+  must collide. CPS capacity scales with the number of slots, not with d.
+- **Capacity is not our limit** (Physics 3.3, 2404.05405: about 2 bits per parameter, roughly 2.4 Mbit for 1.2M
+  parameters against roughly 5 kbit of facts). Our limit is addressing.
+- **Physics 3.1 (2309.14316)** explains the pathway failure, which motivates Lead 2.
+- **Merging literature** (TIES, DARE; PS-LoRA 2512.08960; Audit-before-merge 2611.10684, where a naive merge costs 10.5
+  points on GSM8K): merge-per-write inherits sign conflicts. CPS never merges, and a write is deleted by deleting its
+  slots.
+
+## Open questions
+
+1. **Crowding.** Can radii be made per-offset adaptive, keys clustered with k-means over on-policy samples, or a
+   conjunctive address used (offset query concatenated with an answer-start summary)? Any of these could stop the
+   plasticity decay without Lead 2. This is the most important open measurement.
+2. **The dreams trade-off** (held-out leak 13.3 → 5.0 points, at a cost of 8 retention points). Can the bank hold
+   leak-triggering dreams found *during sleep*? That means sample, detect gate openings, then add to the bank only the
+   dreams that fire, instead of 300 fixed siblings.
+3. **Supersession / reconsolidation.** CPS protects old answers even when a new fact should overwrite them. One rule is
+   to compare the teacher with [n; m] in context against the teacher with n alone. On disagreement, delete n's slots
+   (`SideSlots.remove`) and its bank entries.
+4. **Scale.** The bank grows by about 13 queries per probe. At real scale this needs an ANN or product-quantised max-cos
+   query, and a region certificate (cosine-cap margins, cf. 2610.03502) rather than a finite set.
+5. **Whitening.** Does a fixed W, fitted on the initial bank, stay a good separator once hundreds of new facts shift the
+   query distribution? W cannot be refit without re-certifying every slot.
+6. **Unread paper.** "Decoupled Knowledge Retrieval and Compact Memory Enable Reliable Lifelong Model Editing"
+   (2611.25861, November 2026) appeared in the last CPS kill-search, but every fetch was rate-limited. Its title
+   suggests a decoupled retrieval space for edits. It **must be read** before CPS is called novel. The likely overlap
+   is the separate-address part, not the bank certificate.
+7. **Unverified numbers.** The O'Neill numbers we quote (25–28% plateau at 100 writes; frozen teacher 54% vs 21%;
+   rho = 0.83) appear only in v1 (2607.11020v1). v3 revised the text.

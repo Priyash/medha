@@ -19,9 +19,9 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 
-from ..cortex.backbone import Backbone
-from ..cortex.layers import ActiveSet
-from ..cortex.memory_layer import SparseMemoryLayer
+from ..backbone import Backbone
+from ..layers import ActiveSet
+from ..memory.sparse_memory import SparseMemoryLayer
 from .tokenizer import HFTokenizer
 
 

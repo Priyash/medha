@@ -206,3 +206,167 @@ update), anchor = KL to pre-write model on background. PIGEONHOLE: 100 writes x 
   in the brain 2501.02950 (review). None kills EDN.
 - Diagnostic run started: short pretrain (1500 steps) of tiny cortex to /tmp/medha_diag/base.pt to measure slot overlap of
   same-template facts (all FactWorld facts share 3 templates = one "relation").
+
+## Round 4 — EDN separability failure (coordinator results) and repair experiments (on results/base_world.pt)
+Coordinator (main thread) reported: IsolatedSlotTarget admits ZERO raw-query keys (bank 7600 queries, kth cos mean 0.26,
+min 0.06, max 0.59; answer-position queries of a new fact have nearest-bank cos 0.80-0.999; each key violates 2.4k-4.9k bank
+queries). Per-key optimisation (repair d) gets 12/15 answer positions near-feasible on a background-only bank, but with the
+full 15.6k bank strict allocation gives 0/3/0 slots and recall 0; EOS positions infeasible.
+Head-to-head (40 writes, seed 0): sft-lora+replay ret .87/bg .75; dream-lora+replay .80/.80; dream-sparse+replay .63/.59;
+sft-sparse .55/.55 -> TF-IDF sparse writes at 2048 slots damage background MORE than LoRA (pigeonhole).
+
+My diagnostics (scripts in research/):
+1. diag_separability.py (12 new facts, bank = 200 bg facts x 3 templates, all positions, 7600 q): optimised-key max-min
+   margin by position type: bos -0.053 (0/12 admissible), template -0.056 (0/12), key bytes -0.050 (0/12),
+   KEY-LAST +0.032 (10/12), ANSWER-START +0.045 (11/12), later answer bytes -0.062 (0/12). Raw-query margins all -0.6..-0.96.
+2. diag_subject_gated_write.py: keys only at key-last + answer-start. With the full bank (12.9k incl. reading tasks) only
+   0-3 of 6 keys admitted; bank logits bit-identical (max|dlogit| = 0) but at-write recall 0. PATHWAY UPPER BOUND (no bank
+   check): writing only at these 2 positions still gives recall 0 (CE 5.5 -> 2.4): the frozen downstream layer does not
+   carry a single-position write to later answer bytes. Keys at ALL answer positions without a bank check: recall ~0.9 but
+   background 1.00 -> 0.45 after 3 writes (raw keys leak massively). => in this model a fact MUST be written at answer-byte
+   positions, where raw queries are template/position dominated.
+3. /tmp nn test: after MEAN-CENTRING, fact identity is present at answer positions: template0->template1 nearest-neighbour
+   same-fact rate 0.95 (answer start), 0.82-0.93 (answer bytes, query), 0.93-0.98 (hidden), 0.40 at EOS (chance 0.005).
+   => subject information is there, it is just a small component riding on a huge shared template/position component.
+4. REPAIR = second, whitened address for appended slots (diag_whitened_side_write.py): native top-k untouched; appended
+   slots read via a(x)=normalise(W(q-mu)), W = ZCA of bank queries; hard gate cos(a,kappa)>theta with theta = bank max + 0.02;
+   one key per answer offset (centroid over templates), fallback per-template keys. 20 writes: RETENTION 0.950 = at-write
+   0.950; bg_in 1.000 (in bank, exact); bg_out 0.953 (held-out bg facts NOT in bank: -4.7 pts); reading 1.000; bank
+   max|dlogit| = 0.0; 132 side slots (6.6/fact). Uncoverable offset is almost always 4 (EOS-predicting) — harmless when the
+   native model already ends 4-byte answers.
+   Without fallback (centroid only): retention 0.15 (a missing offset kills recall).
+Running: 100-write version -> /tmp/medha_diag/wax100.log.
+5. 100-WRITE RUN (diag_whitened_side_write.py --writes 100 --lr 0.1 --steps 200), seed 0:
+   retention 0.817 = mean at-write 0.817 (ZERO forgetting of any written fact: every written fact's probes are in the
+   bank); bg_in 1.000 (exact); bg_out 0.867 (held-out background facts outside the bank: -13.3 pts, leak grows with
+   writes: -4.7 at 20); reading 1.000; bank max|dlogit| = 0.0; 670 side slots (6.7/fact, +86K params).
+   Plasticity declines with crowding: at-write 0.95 (writes 1-20), .82, .80, .77, .75 (81-100). EOS offset uncoverable in
+   ~40% of writes; at-write when coverable 1.0 -> 0.83.
+   Compare coordinator 40-write numbers: dream-sparse+replay .63/bg .59, dream-lora+replay .80/.80.
+   Remaining failures = (i) leak to inputs NOT in the bank, (ii) plasticity loss by crowding (thresholds rise as bank grows).
+Running: held-out-template generalisation (train templates 0,1; eval template 2), 60 writes -> /tmp/medha_diag/wax_heldout.log
+
+Prior-art for the repaired mechanism ("separate whitened address + exact bank-set radius"):
+- REP, "Keys to Robust Edits" (Yan et al., ACL 2025, https://aclanthology.org/2025.acl-long.1099v2.pdf): native keys of
+  locate-then-edit CANNOT be both robust and specific (whitened similarity of rephrased subjects < 0.4; unrelated subjects
+  collide); fix = Robust Edit Pathway: per-token gate + projection that SEPARATES editing keys from native representations,
+  trained with aggregation loss on whitened similarity. CLOSEST to the repair (separate address space). Gap: no exact
+  certificate, no per-position slots, dense editing not memory layer.
+- ROME/MEMIT use whitened keys (C^-1 k) — whitening itself is standard (2202.05262, 2210.07229 — ids from memory).
+- GRACE 2211.11031: codebook + deferral radius on raw activations; radius adapted on conflicts, not certified vs a bank.
+- WISE 2405.14768 side memory + activation-based router; MEMOIR 2506.07899 centres activations by irrelevant-prompt mean.
+- UltraEdit 2505.14679, REPAIR 2510.01879, UniAdapt 2410.00454: lifelong editors; no exact bank certificate (abstract-level).
+=> Repaired EDN = GRACE-style hard-radius codebook + REP/MEMIT-style whitened separate address + EXACT radius certificate
+   against a stored preserved-query bank, per answer position, inside a native memory layer. The certificate part is new
+   (no paper found); the address part is not.
+6. HELD-OUT TEMPLATE (train templates 0,1 only; template 2 never trained, never in bank), 60 writes:
+   retention (trained) 0.850 = at-write; HELD-OUT TEMPLATE 0.833; bg_in 1.000; bg_out 0.910; reading 1.000; drift 0.0;
+   320 side slots. => centroid keys in the whitened address generalise to an unseen paraphrase template.
+Running: 100 writes with 300 "dream siblings" (random unseen keys x 3 templates, answered by the frozen original model)
+added to the bank -> /tmp/medha_diag/wax100_sib.log (tests whether certified radii vs dreams stop the held-out leak).
+
+---------------------------------------------------------------------------------------------------------------
+Coordinator/user request: diversify beyond editing/memory layers. One round per field. "(opened)" = page fetched;
+"(search)" = seen in search results only; "(memory)" = id from my own knowledge, not verified this session.
+
+## Round 5 — Neuroscience / complementary learning systems
+- Kumaran, Hassabis, McClelland 2016, TiCS, "What learning systems do intelligent agents need? CLS theory updated"
+  (opened: https://web.stanford.edu/~jlmcc/papers/KumaranHassabisMcClelland16FinalMS.pdf): schema-CONSISTENT info can be
+  learned fast in cortex without disruption; inconsistent info needs slow interleaving; replay can be biased toward
+  surprising/significant events. Takeaway: keep fast, isolated hippocampal-like store (side slots) + let sleep decide what
+  to integrate; our FactWorld facts are schema-inconsistent (random values) -> isolation, not integration, is right.
+- McClelland, McNaughton, O'Reilly 1995 Psych Rev (CLS) (memory, no arXiv): interleaved replay prevents interference in cortex.
+- Josselyn & Frankland 2018, "Memory Allocation: Mechanisms and Function", Annu Rev Neurosci (search: PubMed 29709212;
+  content from memory): neurons with higher CREB/excitability at encoding win allocation; memories close in time
+  co-allocate (linking), distant ones separate. Takeaway: allocation by AVAILABILITY, not input match = our appended-slot
+  rule; suggests time-linked co-allocation as an option for related facts.
+- DG pattern separation: Santoro 2013 Front Behav Neurosci "Reassessing pattern separation in the DG" (opened:
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC3726960): DG orthogonalises/decorrelates inputs before CA3 (Marr, Rolls,
+  Treves); expansion + sparse coding. Takeaway: our measured fix (whitening the read query before addressing new slots)
+  IS a decorrelation stage; validated empirically (raw margins -0.6..-0.96 -> admissible).
+- Synaptic tagging & capture: Luboeinski & Tetzlaff 2021, "Memory consolidation and improvement by STC in recurrent
+  networks" (search: https://pmc.ncbi.nlm.nih.gov/articles/PMC7977149). Takeaway: two-stage (tag, later capture) = write to
+  side slots now, consolidate later; no direct fix for collisions.
+- Sleep replay: Tadros, Krishnan, Ramyaa, Bazhenov 2022 Nat Commun "Sleep-like unsupervised replay reduces catastrophic
+  forgetting in ANNs" (search: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9755223/). Takeaway: offline, self-generated
+  activity can protect old tasks -> motivates "dream siblings" certifying radii against self-generated inputs.
+- Reconsolidation: Nader, Schafe, LeDoux 2000 Nature (memory): retrieval makes memory labile -> bank release on supersession.
+
+## Round 6 — Classical continual learning
+- Dohare et al., "Loss of plasticity in deep continual learning", Nature 632 (2024) (opened arXiv 2306.13812): ImageNet
+  binary tasks 89% -> 77% by task 2000; L2 + perturbation helps; continual backprop reinitialises a small fraction of
+  less-used units. Takeaway: our crowding-driven plasticity loss (at-write .95 -> .75) is a different mechanism
+  (address crowding, not dormant units) -> fix is radius/capacity management, not reinit.
+- GPM, Saha et al. ICLR 2021 (search: arXiv 2103.09762): store old-task representation subspace (SVD), project gradients
+  orthogonal. OGD (search: 1910.07104). Takeaway: GPM's "use directions old inputs do not occupy" = whitening's effect on
+  the address; variant: project q onto the complement of the bank's top-r principal subspace instead of full ZCA.
+- HAT, Serra et al. ICML 2018 (search: 1801.01423); PackNet (memory: 1711.05769); Progressive Nets (memory: 1606.04671):
+  parameter isolation with exact protection for TASKS. Takeaway: our certificate is the per-query analogue.
+- EWC 1612.00796, SI 1703.04200, MAS 1711.09601, GEM 1706.08840, A-GEM 1812.00420, DER++ 2004.07211 (all memory):
+  regularisation/replay; STOC theory 2605.10640 says regularisation only slows forgetting. Not adopted.
+- Zyphra 2606.24752 (opened, see Round 3) plasticity loss in GPTs; Ren et al. 2609.33620 (opened) collision vs erosion.
+
+## Round 7 — Associative-memory theory
+- Ramsauer et al. 2020 "Hopfield Networks is All You Need" (opened abs 2008.02217): exponential capacity, one-step
+  retrieval; metastable states average subsets of patterns (from memory: arise when patterns are not well separated).
+  Takeaway: same-kind facts = poorly separated patterns -> blended/intruding retrieval; cure is separation (whitening) or
+  sharper beta.
+- Krotov & Hopfield 2016 dense associative memory (memory: 1606.01164).
+- Bietti et al. 2023 "Birth of a Transformer: a memory viewpoint" (search: 2306.00802): weight matrices act as associative
+  memories of outer products of near-orthogonal embeddings. Cabannes, Dohmatob, Bietti ICLR 2024 "Scaling laws for
+  associative memories" (opened abs 2310.02984). Takeaway: interference depends on embedding (key) geometry; our raw keys are
+  far from orthogonal (cos 0.8-0.999), whitened ones are near-orthogonal enough to certify.
+- Bricken et al. 2023 "SDM is a continual learner" (opened abs 2303.11934): Top-K SDM MLP continual learning w/o replay.
+- Kanerva SDM (1988, memory): capacity requires random, well-spread addresses.
+
+## Round 8 — Test-time learning / fast weights
+- Schlag, Irie, Schmidhuber 2021 "Linear Transformers are secretly fast weight programmers" (opened 2102.11174v3): with
+  d_dot-dim keys there can be at most d_dot orthogonal keys; "storing more than d_dot associations will result in a retrieval
+  error" (errors from 60 assoc. at d=64); delta rule "learns to correct the current key to value association".
+  Takeaway: additive writes into shared slots = linear-attention failure; our side memory avoids it by allocation + hard
+  gate (capacity = #slots, not d).
+- TTT layers (search: 2407.04620), Titans (2501.00663), ATLAS (search: 2505.23735, ICML 2026). "What should Titans forget?"
+  (NeurIPS 2026, opened https://neurips.cc/virtual/2026/180037): two of three memory layers clear nearly every chunk;
+  learned forgetting = timescale, not content selection. Takeaway: TTT memories are short-term; not a long-term store.
+- Larimar 2403.11901 (search), FwPKM 2601.00671 (opened abs). Gated DeltaNet (memory: 2412.06464).
+
+## Round 9 — MoE routing / continual MoE
+- Hash Layers, Roller et al. NeurIPS 2021 (search: 2106.04426): fixed hash routing competitive with learned routing.
+  Takeaway: deterministic, content-independent addressing avoids router drift but cannot generalise to paraphrases;
+  Ordo-M (alphaXiv) and EngramEdit 2610.10533 are the knowledge-update versions.
+- LLaVA-DyMoE 2603.27481 (opened, Round 1b): routing drift = old tokens routed to new experts. Our bank certificate is the
+  exact cure for routing drift on stored inputs.
+
+## Round 10 — Industry / knowledge-injection practice
+- Ovadia et al. "Fine-tuning or retrieval?" (search: 2312.05934, EMNLP 2024; content from memory): RAG beats unsupervised FT
+  for new and existing knowledge; FT benefits from many paraphrases.
+- Allen-Zhu & Li, Physics of LMs 3.1 (opened abs 2309.14316): knowledge is extractable only if augmented (paraphrase,
+  shuffling); otherwise memorised but 0% extractable; with augmentation it is linearly encoded at ENTITY-NAME tokens.
+  Part 3.3 (opened abs 2404.05405): ~2 bits/parameter. Takeaways: (1) capacity is not our bottleneck (1.2M params ~2.4
+  Mbit vs ~400 facts x ~13 bits); (2) our pathway failure (writes at subject positions do not reach the answer) is the
+  3.1 phenomenon: FactWorld pretraining has only 3 rigid templates, so the model never learned to READ attributes from the
+  subject position -> subject-addressed writes need augmentation-rich pretraining.
+- Gekhman et al. EMNLP 2024 (search: 2405.05904): new-knowledge examples are learned slowly and, once learned, increase
+  hallucination. Kaplan et al. 2604.15574 (opened) same, cause = overlap interference.
+
+## Round 11 — Model merging / task arithmetic
+- TIES (memory: 2306.01708), DARE (memory: 2311.03099), model soups (memory: 2203.05482): sign conflicts and redundant
+  deltas cause merge interference.
+- PS-LoRA "Resolving conflicts in lifelong learning via aligning updates in subspaces" (opened html 2512.08960): magnitude +
+  sign-alignment loss, max-magnitude merge; opposite-sign updates 22.3% -> 2.17%.
+- "Audit Before You Merge" 2611.10684 (opened): naive LoRA merging drops GSM8K 10.5, HumanEval 18.3 (Llama-3.1-8B); task
+  arithmetic at 0.5 within 1 s.e.; near-zero adapters inflate measured interference ~10 pts.
+  Takeaway: merge-per-write (O'Neill, Base Labs) inherits these conflicts; side slots never merge, so this failure is avoided
+  by construction (and deleting a write = deleting its slots, cf. Base Labs "deleting the newer fact restores the old").
+
+## Round 12 — final CPS checks
+- Answer-region whitening variant, 40 writes: retention .900 = at-write, bg_in 1.000, bg_out .937, drift 0, 245 slots;
+  + 300 siblings: .800 / 1.000 / .977. vs all-position whitening first-40 at-write .883 -> no material difference.
+- Extra kill-searches: "certified locality model editing provable guarantee" -> Certified Mechanistic Edits 2610.03502
+  (opened: SMT/CROWN certificates over input regions for small nets, skill removal), BalancEdit 2505.01343 (search);
+  "lifelong editing exact preservation ... hard gate side memory whitened keys" -> EVK 2602.01977 (opened: embedding-
+  perturbation neighbourhoods + KL), Soft RLS 2601.15686 (search), "Lifelong normalization" 2605.11836 (search), Frozen-12B
+  verified store 2607.23806 (opened: proprietary verified-method memory; exact content addressing; approx matcher wrong
+  94.3% on 4,500 items), and "Decoupled Knowledge Retrieval and Compact Memory Enable Reliable Lifelong Model Editing"
+  2611.25861 — COULD NOT READ (rate limited x3). Must be checked before claiming novelty of the separate address.
+- Final ranking written to LEADS.md: 1 CPS (meets a-d), 2 pathway pretraining (a,c,d; thin margin), 3 SST (near-miss).
