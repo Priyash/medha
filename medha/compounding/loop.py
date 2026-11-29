@@ -96,7 +96,7 @@ class CACRun:
                 if self.arm == "cac":
                     d = self.admission.decide(name, src, self.library, validation, c, baseline)
                 else:
-                    reason = self.admission.safe(name, src)
+                    reason = "duplicate name" if name in self.library.entries else self.admission.safe(name, src)
                     d = type("D", (), {"name": name, "admitted": not reason, "reason": reason or "admitted",
                                        "evidence": {}})()
                 decisions.append({"name": d.name, "admitted": d.admitted, "reason": d.reason, **d.evidence})

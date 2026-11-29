@@ -120,4 +120,7 @@ A positive result here shows compounding *in one infinite but simple domain* wit
 
 ## Deviations log
 
-(none yet)
+- **2026-11-30. GitHub Actions CPU pilot** (`actions-cpu`, Qwen3-0.6B, seed 0, 8 cycles; run 46286513659).
+  - **Result: uninformative.** The model solved 0 of 48 sealed tasks in every arm, and only 0–3 of 12 depth-1 training tasks per cycle. Every sealed cost was therefore censored at the full budget, and β measures nothing (cac 0.007, exemplars 0.054, everything 0.065). The `cac` arm admitted no helpers, because nothing was solved to mine from.
+  - **Changes, for the pilot preset only:** `actions-cpu` now uses sealed depths (1, 2), so a weak pilot model can produce uncensored costs. The main-run presets are unchanged.
+  - **Bug fixed:** the `everything` arm re-admitted helpers with duplicate names.
