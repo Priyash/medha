@@ -1,0 +1,51 @@
+"""Run the continual fact-writing experiment for several methods and seeds, in parallel.
+
+    python scripts/run_fact_stream.py --base results/base_world.pt --seeds 0 1 2 --writes 40
+"""
+
+import argparse
+import json
+import sys
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+def _job(args):
+    base, method, seed, writes, overrides, out_dir = args
+    import torch
+
+    torch.set_num_threads(1)
+    from medha.experiments import FactStreamExperiment
+
+    res = FactStreamExperiment(base, n_writes=writes).run(method, seed, **overrides)
+    (Path(out_dir) / f"{method}__s{seed}.json").write_text(json.dumps(res.to_dict(), indent=1))
+    f = res.final
+    return (f"{method:20s} seed {seed}  retention {f['retention']:.3f}  first10 {f['first10']:.3f}  "
+            f"plasticity {res.plasticity:.3f}  background {f['background']:.3f}  reading {f['reading']:.3f}  "
+            f"{f['seconds']:.0f}s")
+
+
+def main():
+    from medha.experiments import METHODS
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--base", default="results/base_world.pt")
+    ap.add_argument("--methods", nargs="*", default=list(METHODS))
+    ap.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2])
+    ap.add_argument("--writes", type=int, default=40)
+    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--out", default="results/fact_stream")
+    ap.add_argument("--override", default="{}", help='JSON WriteConfig overrides, e.g. {"steps": 30}')
+    args = ap.parse_args()
+    Path(args.out).mkdir(parents=True, exist_ok=True)
+    jobs = [(args.base, m, s, args.writes, json.loads(args.override), args.out) for s in args.seeds for m in args.methods]
+    with ProcessPoolExecutor(args.workers) as ex:
+        for line in ex.map(_job, jobs):
+            print(line, flush=True)
+
+
+if __name__ == "__main__":
+    main()
