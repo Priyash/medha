@@ -517,3 +517,38 @@ continuations that leave the teacher path open no gate, or the wrong one.
    conformal or conditional extension. The decisive test is P3 and P4 in the main code.
 2. Pathway pretraining (Lead 2): unchanged.
 3. SST (Lead 3, near-miss): unchanged.
+
+
+---------------------------------------------------------------------------------------------------------------------
+
+## Phase 3: the main-thread implementation (2026-11-29)
+
+CPS is implemented in `medha/cortex/memory/side_slots.py` and `medha/consolidation/targets/certified.py`. It differs
+from the Phase 1 sketch in five ways:
+1. Keys cover *all* answer offsets, not only the wrong ones. A write at one offset changes later offsets through attention.
+2. When a centroid key collides, each phrasing gets its own key, optimised by Adam to maximise own cosine minus the
+   soft-max bank cosine.
+3. Conjunctive subject gates (P4), with stage-2 radius max(own-other-positions + δ, 0.8).
+4. A two-position address: [whitened(t), whitened(t−1)].
+5. Train-until-recalled (≤ 60 steps), applied to every method.
+
+Results (protocol B, 100 writes): `results/final`.
+- Medha, 6 seeds: retention 0.996 ± 0.004 and held-out background 0.971 ± 0.013. On untouched seeds 3–5: 0.999 / 0.971.
+- SFT-LoRA+replay: 0.706 / 0.158.
+
+Checks against the Phase 1/2 predictions:
+- **P1 (exactness): holds.** Bank logits stay bit-identical (unit test).
+- **P2 (retention ≥ 0.75, no forgetting): holds.** 0.996, and retention equals at-write recall.
+- **P3 (held-out background ≥ 0.97 with conjunctive gates + bank growth): holds at the boundary.** 0.971.
+- **P4 (unseen template within 2 points): not met.** It was −3.8 points, measured on the one-position CPS version
+  (0.947 vs 0.985). It has not yet been measured with the final two-position address.
+- **P5 (|dream − sft| ≤ 2 points): holds.** They are identical to 3 decimals.
+
+Measured trade-offs:
+- Each doubling of sibling copies raises held-out background by about 3 points and costs about 1–4 points of
+  plasticity with a one-position address. The two-position address removes most of that plasticity cost: with
+  48 siblings, plasticity is 0.99–1.00.
+- Delta = 0.05 hurt plasticity without helping background.
+
+Next: the P2 bank-scaling design on Gemma 4 E2B/E4B (`scripts/retrofit_base.py`), and the unseen-template test with
+the final address.

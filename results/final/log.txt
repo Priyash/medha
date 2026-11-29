@@ -1,0 +1,9 @@
+medha                seed 3  retention 1.000  first10 1.000  plasticity 1.000  background 0.977  reading 1.000  852s
+sft-lora+replay      seed 3  retention 0.703  first10 0.800  plasticity 1.000  background 0.163  reading 1.000  316s
+medha                seed 4  retention 0.997  first10 1.000  plasticity 0.997  background 0.950  reading 1.000  686s
+sft-lora+replay      seed 4  retention 0.693  first10 1.000  plasticity 1.000  background 0.150  reading 0.995  173s
+medha                seed 5  retention 1.000  first10 1.000  plasticity 1.000  background 0.987  reading 1.000  504s
+sft-lora+replay      seed 5  retention 0.587  first10 0.567  plasticity 1.000  background 0.200  reading 1.000  168s
+medha                seed 0  retention 0.997  first10 1.000  plasticity 0.997  background 0.980  reading 1.000  524s
+medha                seed 1  retention 0.990  first10 1.000  plasticity 0.990  background 0.957  reading 1.000  520s
+medha                seed 2  retention 0.993  first10 1.000  plasticity 0.993  background 0.973  reading 1.000  507s

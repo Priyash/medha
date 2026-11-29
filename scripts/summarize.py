@@ -29,7 +29,7 @@ def load(folders):
 
 
 def ms(vals):
-    return f"{st.mean(vals):.2f} ± {st.pstdev(vals):.2f}" if len(vals) > 1 else f"{vals[0]:.2f}"
+    return f"{st.mean(vals):.3f} ± {st.pstdev(vals):.3f}" if len(vals) > 1 else f"{vals[0]:.3f}"
 
 
 def table(runs):
@@ -82,8 +82,9 @@ def figure(runs, path):
         ax.tick_params(colors="#555555", labelsize=9)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False, fontsize=9, bbox_to_anchor=(0.5, 0.0))
-    seeds = len(next(iter(runs.values())))
-    fig.suptitle(f"Continual fact writing on the test-bench cortex (mean of {seeds} seeds)", x=0.01, ha="left",
+    counts = sorted({len(rs) for rs in runs.values()})
+    seeds = f"{counts[0]}" if len(counts) == 1 else f"{counts[0]}–{counts[-1]}"
+    fig.suptitle(f"Continual fact writing on the test-bench cortex (mean of {seeds} seeds per method)", x=0.01, ha="left",
                  fontsize=12, color="#111111")
     fig.tight_layout(rect=(0, 0.13, 1, 0.97))
     fig.savefig(path, dpi=150)

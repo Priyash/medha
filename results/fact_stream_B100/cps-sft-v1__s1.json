@@ -1,6 +1,6 @@
 {
- "method": "cps-sft",
- "seed": 0,
+ "method": "cps-sft-v1",
+ "seed": 1,
  "config": {
   "objective": "supervised",
   "teacher": "original",
@@ -37,172 +37,172 @@
    "writes": 5,
    "retention": 1.0,
    "first10": 0.5,
-   "background": 1.0,
+   "background": 0.99,
    "reading": 1.0,
-   "seconds": 34.6
+   "seconds": 32.9
   },
   {
    "writes": 10,
    "retention": 1.0,
    "first10": 1.0,
-   "background": 1.0,
+   "background": 0.99,
    "reading": 1.0,
-   "seconds": 41.4
+   "seconds": 37.1
   },
   {
    "writes": 15,
    "retention": 1.0,
    "first10": 1.0,
-   "background": 0.99,
+   "background": 0.9866666666666667,
    "reading": 1.0,
-   "seconds": 46.7
+   "seconds": 42.9
   },
   {
    "writes": 20,
    "retention": 1.0,
    "first10": 1.0,
-   "background": 0.99,
+   "background": 0.9866666666666667,
    "reading": 1.0,
-   "seconds": 51.2
+   "seconds": 48.6
   },
   {
    "writes": 25,
    "retention": 1.0,
    "first10": 1.0,
-   "background": 0.99,
+   "background": 0.9866666666666667,
    "reading": 1.0,
-   "seconds": 56.6
+   "seconds": 56.2
   },
   {
    "writes": 30,
    "retention": 1.0,
    "first10": 1.0,
-   "background": 0.99,
+   "background": 0.9766666666666667,
    "reading": 1.0,
-   "seconds": 61.5
+   "seconds": 62.2
   },
   {
    "writes": 35,
    "retention": 0.9809523809523809,
    "first10": 1.0,
-   "background": 0.99,
+   "background": 0.9633333333333334,
    "reading": 1.0,
-   "seconds": 69.0
+   "seconds": 68.6
   },
   {
    "writes": 40,
    "retention": 0.9833333333333333,
    "first10": 1.0,
-   "background": 0.99,
+   "background": 0.9633333333333334,
    "reading": 1.0,
-   "seconds": 74.0
+   "seconds": 73.6
   },
   {
    "writes": 45,
    "retention": 0.9851851851851852,
    "first10": 1.0,
-   "background": 0.98,
+   "background": 0.9633333333333334,
    "reading": 1.0,
-   "seconds": 80.2
+   "seconds": 79.9
   },
   {
    "writes": 50,
    "retention": 0.9866666666666667,
    "first10": 1.0,
-   "background": 0.9766666666666667,
+   "background": 0.9633333333333334,
    "reading": 1.0,
-   "seconds": 85.6
+   "seconds": 86.0
   },
   {
    "writes": 55,
-   "retention": 0.9878787878787879,
+   "retention": 0.9757575757575757,
    "first10": 1.0,
-   "background": 0.9766666666666667,
+   "background": 0.9433333333333334,
    "reading": 1.0,
-   "seconds": 92.2
+   "seconds": 94.6
   },
   {
    "writes": 60,
-   "retention": 0.9888888888888889,
+   "retention": 0.9722222222222222,
    "first10": 1.0,
-   "background": 0.9766666666666667,
+   "background": 0.9433333333333334,
    "reading": 1.0,
-   "seconds": 97.9
+   "seconds": 101.6
   },
   {
    "writes": 65,
-   "retention": 0.9897435897435898,
+   "retention": 0.9743589743589743,
    "first10": 1.0,
-   "background": 0.9766666666666667,
+   "background": 0.93,
    "reading": 1.0,
-   "seconds": 102.9
+   "seconds": 106.6
   },
   {
    "writes": 70,
-   "retention": 0.9904761904761905,
+   "retention": 0.9619047619047619,
    "first10": 1.0,
-   "background": 0.97,
+   "background": 0.93,
    "reading": 1.0,
-   "seconds": 109.7
+   "seconds": 115.2
   },
   {
    "writes": 75,
-   "retention": 0.9911111111111112,
+   "retention": 0.9644444444444444,
    "first10": 1.0,
-   "background": 0.97,
+   "background": 0.92,
    "reading": 1.0,
-   "seconds": 115.6
+   "seconds": 120.1
   },
   {
    "writes": 80,
-   "retention": 0.9916666666666667,
+   "retention": 0.9666666666666667,
    "first10": 1.0,
-   "background": 0.97,
+   "background": 0.92,
    "reading": 1.0,
-   "seconds": 122.6
+   "seconds": 125.5
   },
   {
    "writes": 85,
-   "retention": 0.9921568627450981,
+   "retention": 0.9686274509803922,
    "first10": 1.0,
-   "background": 0.9633333333333334,
+   "background": 0.92,
    "reading": 1.0,
-   "seconds": 128.9
+   "seconds": 132.1
   },
   {
    "writes": 90,
-   "retention": 0.9925925925925926,
+   "retention": 0.9703703703703703,
    "first10": 1.0,
-   "background": 0.9633333333333334,
+   "background": 0.92,
    "reading": 1.0,
-   "seconds": 136.2
+   "seconds": 138.1
   },
   {
    "writes": 95,
-   "retention": 0.9824561403508771,
+   "retention": 0.9719298245614035,
    "first10": 1.0,
-   "background": 0.9633333333333334,
+   "background": 0.91,
    "reading": 1.0,
-   "seconds": 147.1
+   "seconds": 143.8
   },
   {
    "writes": 100,
-   "retention": 0.9833333333333333,
+   "retention": 0.9733333333333334,
    "first10": 1.0,
-   "background": 0.9633333333333334,
+   "background": 0.9,
    "reading": 1.0,
-   "seconds": 154.3
+   "seconds": 150.3
   }
  ],
  "final": {
   "writes": 100,
-  "retention": 0.9833333333333333,
+  "retention": 0.9733333333333334,
   "first10": 1.0,
-  "background": 0.9633333333333334,
+  "background": 0.9,
   "reading": 1.0,
-  "seconds": 154.3
+  "seconds": 150.3
  },
- "plasticity": 0.9833333333333333,
- "params_changed": 148546,
- "params_total": 1287937
+ "plasticity": 0.9733333333333333,
+ "params_changed": 150345,
+ "params_total": 1288833
 }

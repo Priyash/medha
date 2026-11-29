@@ -9,21 +9,45 @@ Medha is a research language model that **keeps learning after it is deployed**,
 - **Before keeping any self-update**, Medha runs a frozen test suite and rolls back if anything regressed. These are tests of capability, privacy and safety.
 - **Private by construction:** each person's knowledge lives in their own removable overlay. "Forget me" is an exact deletion, not a hope.
 
-> Status: research code. The mechanism is tested on a small transformer first, then on pretrained bases (Gemma 4, Qwen3) with a retrofitted memory layer. Results, including negative ones, are reported in `results/`.
+> Status: research code. Mechanisms are proven first on a small test-bench transformer. The pretrained-base path (Gemma 4, Qwen3 with a retrofitted memory layer) is built and tested on tiny random models; full-size runs are next. Results, including negative ones, are in `results/`.
 
 ## The research question
 
 Can a language model write hundreds of new facts into its own weights, one after another, without forgetting the earlier ones and without losing general ability?
 
-Published methods plateau. Plain fine-tuning keeps under 30% of facts after about 100 sequential writes ([O'Neill et al. 2026](https://arxiv.org/abs/2607.11020)).
+Published methods plateau. Plain fine-tuning keeps under 30% of facts after about 100 sequential writes ([O'Neill et al. 2026](https://arxiv.org/abs/2607.11020)). Replay slows forgetting, but only for what is replayed.
 
-Medha's write rule is **dream distillation**:
-- **Teacher:** the frozen original model, with the new memory in its context.
-- **Student:** the same model without the context. It is trained to match the teacher's whole next-token distribution, partly on its own samples (on-policy).
-- **Where the writes go:** only into memory slots specific to this knowledge, chosen by TF-IDF as in [Sparse Memory Finetuning](https://arxiv.org/abs/2510.15103).
-- **Two further safeguards:** a KL "drift budget" on ordinary prompts, and replay of the memories the model is least confident about.
+## Medha's answer: dream into certified, pattern-separated slots
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for prior art and what is new.
+During sleep, each new memory is written by two parts:
+- **Dream distillation (what to learn).** The frozen original model reads the memory in its context. The sleeping model learns to give the same answers without it. No answer labels are needed.
+- **Certified pattern-separated slots, CPS (where to write).** The memory gets its own new slots in the memory layer. They are reached through a decorrelated (whitened) address, as the dentate gyrus does. Each slot sits behind a hard gate whose radius is *certified* against a bank of everything the model must keep. A fact's later slots open only after its subject's slot has opened.
+
+Read queries come only from frozen layers, so a prompt in the bank can never open a new gate. Its outputs stay **bit-identical** after any number of writes, with no replay; `tests/test_certified_slots.py` checks this with `torch.equal`. Forgetting a memory means deleting its slots, which is exact.
+
+## Results
+
+100 facts written one at a time to the test-bench cortex. The probes for old knowledge are **held out** from every method. Medha and the best baseline use 6 seeds; the other baselines use 3.
+
+| Method | Facts kept | Old knowledge kept (held out) | Reading skill kept |
+| --- | --- | --- | --- |
+| **Medha** (dream → certified slots, no replay) | **0.996 ± 0.004** | **0.971 ± 0.013** | 1.000 |
+| LoRA + replay (SFT) | 0.706 ± 0.065 | 0.158 ± 0.020 | 0.999 |
+| LoRA + replay (dream) | 0.64 | 0.17 | 1.00 |
+| Sparse memory finetuning + replay | 0.26–0.29 | 0.16 | 0.99 |
+| Full finetuning | 0.10 | 0.38 | 1.00 |
+
+![results](results/final/figure.png)
+
+- **Unseen phrasing.** Written in 2 question forms and asked in a 3rd: Medha 0.947 vs 0.747 (`results/paraphrase_B100`).
+- **Dream vs supervised writes.** Dream distillation and supervised training give the same accuracy into CPS slots. The gain comes from *where* knowledge is written. Dream is kept because it needs no labels.
+- **Honest caveats.**
+  - This is a 1.2M-parameter test bench with synthetic facts.
+  - The final settings were tuned on seeds 1–2; untouched seeds 3–5 give 0.999 / 0.971.
+  - The certificate is exact only for prompts in the bank. Unseen prompts are protected statistically, which is why old knowledge is 0.97 and not 1.00.
+  - Scaling the bank to billion-parameter bases is designed but not yet run (`research/LEADS.md`, P2).
+
+Details are in [`results/README.md`](results/README.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`research/LEADS.md`](research/LEADS.md).
 
 ## Layout
 
@@ -55,8 +79,8 @@ medha/
 pip install -e ".[dev]"
 pytest                                                    # 29 tests
 python scripts/pretrain_world.py --steps 4000             # small test-bench model (CPU, ~25 min)
-python scripts/run_fact_stream.py --seeds 0 1 2           # head-to-head: all methods
-python scripts/summarize.py results/fact_stream           # table + retention plot
+python scripts/run_fact_stream.py --seeds 0 1 2 --writes 100 --override '{"max_steps": 60}'   # head-to-head
+python scripts/summarize.py results/fact_stream           # table + figure
 python scripts/demo.py                                    # privacy, forgetting, injection, sleep
 python scripts/retrofit_base.py --base gemma4-e2b --corpus data/corpus.txt   # Mac (MPS) or GPU
 ```

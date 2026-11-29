@@ -1,5 +1,5 @@
 {
- "method": "medha",
+ "method": "medha-v0",
  "seed": 1,
  "config": {
   "objective": "dream",
