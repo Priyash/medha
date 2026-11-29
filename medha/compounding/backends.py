@@ -1,0 +1,171 @@
+"""Where completions come from. One interface, four providers:
+
+    ScriptedBackend   deterministic stand-in for tests and smoke runs (no model; NOT evidence)
+    HFBackend         Hugging Face transformers on CUDA, Apple MPS or CPU (Mac or Colab)
+    MLXBackend        mlx-lm on Apple Silicon: the fast path on a Mac
+    VLLMBackend       vLLM on an NVIDIA GPU: the fast path on Colab / H100
+
+Every call returns the completions and the token counts, because CAC's endpoint is cost in tokens.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+import zlib
+from dataclasses import dataclass
+
+
+@dataclass
+class Completion:
+    text: str
+    prompt_tokens: int
+    output_tokens: int
+
+
+class LLMBackend:
+    name = "base"
+
+    def generate(self, prompt: str, n: int, max_tokens: int, temperature: float) -> list[Completion]:
+        raise NotImplementedError
+
+
+def make_backend(kind: str, model: str | None = None, **kw) -> LLMBackend:
+    if kind == "scripted":
+        return ScriptedBackend(**kw)
+    if kind == "hf":
+        return HFBackend(model, **kw)
+    if kind == "mlx":
+        return MLXBackend(model, **kw)
+    if kind == "vllm":
+        return VLLMBackend(model, **kw)
+    raise ValueError(f"unknown backend {kind!r}")
+
+
+class HFBackend(LLMBackend):
+    name = "hf"
+
+    def __init__(self, model: str, device: str | None = None, dtype: str | None = None, thinking: bool = False):
+        import torch
+
+        self.thinking = thinking
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        from ..utils import pick_device, pick_dtype
+
+        self.device = pick_device(device)
+        self.tok = AutoTokenizer.from_pretrained(model)
+        self.model = AutoModelForCausalLM.from_pretrained(
+            model, dtype=getattr(torch, dtype or pick_dtype(self.device))).to(self.device).eval()
+
+    def generate(self, prompt, n, max_tokens, temperature):
+        import torch
+
+        text = self.tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
+                                            add_generation_prompt=True, enable_thinking=self.thinking) \
+            if self.tok.chat_template else prompt
+        enc = self.tok(text, return_tensors="pt").to(self.device)
+        with torch.no_grad():
+            out = self.model.generate(**enc, do_sample=temperature > 0, temperature=max(temperature, 1e-5),
+                                      top_p=0.95, max_new_tokens=max_tokens, num_return_sequences=n,
+                                      pad_token_id=self.tok.pad_token_id or self.tok.eos_token_id)
+        plen = enc["input_ids"].shape[1]
+        return [Completion(self.tok.decode(o[plen:], skip_special_tokens=True), plen,
+                           int((o[plen:] != (self.tok.pad_token_id or -1)).sum())) for o in out]
+
+
+class MLXBackend(LLMBackend):
+    name = "mlx"
+
+    def __init__(self, model: str, thinking: bool = False):
+        from mlx_lm import load
+
+        self.model, self.tok = load(model)
+        self.thinking = thinking
+
+    def generate(self, prompt, n, max_tokens, temperature):
+        from mlx_lm import generate
+        from mlx_lm.sample_utils import make_sampler
+
+        text = self.tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
+                                            add_generation_prompt=True, enable_thinking=self.thinking)
+        plen = len(self.tok.encode(text))
+        outs = []
+        for _ in range(n):
+            s = generate(self.model, self.tok, prompt=text, max_tokens=max_tokens,
+                         sampler=make_sampler(temp=temperature, top_p=0.95))
+            outs.append(Completion(s, plen, len(self.tok.encode(s))))
+        return outs
+
+
+class VLLMBackend(LLMBackend):
+    name = "vllm"
+
+    def __init__(self, model: str, gpu_memory_utilization: float = 0.85, thinking: bool = False):
+        from vllm import LLM
+
+        self.llm = LLM(model=model, gpu_memory_utilization=gpu_memory_utilization)
+        self.thinking = thinking
+
+    def generate(self, prompt, n, max_tokens, temperature):
+        from vllm import SamplingParams
+
+        out = self.llm.chat([{"role": "user", "content": prompt}],
+                            SamplingParams(n=n, max_tokens=max_tokens, temperature=temperature, top_p=0.95),
+                            chat_template_kwargs={"enable_thinking": self.thinking})[0]
+        return [Completion(o.text, len(out.prompt_token_ids), len(o.token_ids)) for o in out.outputs]
+
+
+class ScriptedBackend(LLMBackend):
+    """A pipeline test double. It reads the hidden program from the prompt's `# reference:` hint (which only
+    the smoke runner adds), writes a solution that calls library helpers where they match, and fails with a
+    probability that grows with the number of steps it must write itself. Useful to test the machinery;
+    it says nothing about whether real models compound."""
+
+    name = "scripted"
+
+    def __init__(self, seed: int = 0, step_success: float = 0.8):
+        self.rng, self.p = random.Random(seed), step_success
+
+    def generate(self, prompt, n, max_tokens, temperature):
+        m = re.search(r"# reference: (.*)", prompt)
+        if "Propose helper" in prompt:
+            return [Completion(self._propose(prompt), len(prompt) // 4, 60)]
+        if not m:
+            return [Completion("def solve(xs):\n    return xs\n", len(prompt) // 4, 10) for _ in range(n)]
+        steps = [s for s in m.group(1).split(" | ") if s]
+        helpers = dict(re.findall(r"def (\w+)\(xs\):  # steps: (.*)", prompt))
+        out = []
+        for _ in range(n):
+            calls, i = [], 0
+            while i < len(steps):
+                for name, hs in sorted(helpers.items(), key=lambda kv: -len(kv[1].split(" | "))):
+                    hsteps = hs.split(" | ")
+                    if steps[i:i + len(hsteps)] == hsteps:
+                        calls.append(f"    xs = {name}(xs)")
+                        i += len(hsteps)
+                        break
+                else:
+                    calls.append(f"    xs = {steps[i]}")
+                    i += 1
+            own = sum(1 for c in calls if "(xs)" not in c)
+            ok = self.rng.random() < self.p ** own
+            body = "\n".join(calls) if ok else "    xs = xs[::-1]"
+            code = f"def solve(xs):\n{body}\n    return xs\n"
+            out.append(Completion(f"```python\n{code}```", len(prompt) // 4, len(code) // 4))
+        return out
+
+    def _propose(self, prompt):
+        seqs = re.findall(r"# steps: (.*)", prompt)
+        pairs: dict[str, int] = {}
+        for s in seqs:
+            st = s.split(" | ")
+            for a, b in zip(st, st[1:]):
+                pairs[f"{a} | {b}"] = pairs.get(f"{a} | {b}", 0) + 1
+        best = sorted(pairs.items(), key=lambda kv: -kv[1])[:2]
+        out = []
+        for j, (pair, _) in enumerate(best):
+            a, b = pair.split(" | ")
+            name = f"h{zlib.crc32(pair.encode()) % 10**6}"
+            out.append(f"```python\ndef {name}(xs):  # steps: {pair}\n    xs = {a}\n    xs = {b}\n    return xs\n```")
+        return "\n".join(out)

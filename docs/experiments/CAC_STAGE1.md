@@ -1,0 +1,107 @@
+# CAC Stage 1: does each new skill get cheaper to learn?
+
+**Certified Abstraction Compounding (CAC)** is the primary lead from the research report *Unbounded self-evolving intelligence* (29 Nov 2026). Stage 1 tests its central claim on list-program synthesis: a loop that mines abstractions and admits them under ground truth makes later tasks cheaper to solve. Code: `medha/compounding/`, runner: `scripts/run_cac.py`.
+
+This file is the **pre-registration**. It was written before any real-model run. Do not change the hypotheses or endpoints after seeing results; record any deviation at the bottom.
+
+## Design
+
+**Domain.** Each task is a hidden composition of 12 list primitives (add, multiply, filter, sort, take, cumsum, ...), with depth 1–8.
+- The solver sees 4 input/output examples and must write `solve(xs)`.
+- Correctness is checked only by executing the code on 8 hidden tests in a sandbox. No model judges.
+- The space is combinatorially unbounded, so the domain cannot be exhausted.
+
+**Cycle (one wake–sleep round).**
+1. **Wake.** Solve 24–48 training tasks at the *frontier*: depths the solver currently solves 10–60% of the time, plus the next depth up.
+2. **Sleep.**
+   - The model proposes helper functions from its verified solutions.
+   - A helper is admitted only if, on a fresh *validation* stream the miner never saw, all three hold:
+     - **safe:** it passes the sandbox's static check and runs deterministically;
+     - **extends:** the solver solves at least as many validation tasks at lower total cost, with the helper's own prompt tokens included (amortised compression);
+     - **used:** the solver actually calls it.
+3. **Sealed evaluation.** Attempt the next 10–20 tasks of a *sealed* stream, a fixed depth mix of 2–5 that is never used for training or admission. Record each task's cost.
+
+**Cost.** Prompt tokens plus output tokens across all sampled attempts, up to and including the first attempt that passes the hidden tests. Unsolved tasks enter at the full budget spent (censored).
+
+**Arms.** Same backend, budgets and task streams for each.
+
+| Arm | What it does |
+| --- | --- |
+| `cac` | Mine helpers, admit only those that pass the admission test. |
+| `exemplars` | No abstraction. The prompt holds the 3 latest verified solutions (Voyager-style memory). |
+| `everything` | Mine helpers, admit every safe one, with no extension or use test. |
+
+**Streams.** Training, validation and sealed streams use disjoint seeds: `1000·seed + 1/2/3`.
+
+## Hypotheses and endpoints
+
+**Primary (H1).** Fit log c(k) = α + β·log k over the sealed stream (k = 1…K in order).
+
+| | |
+| --- | --- |
+| **Prediction** | β_cac < 0, with the 95% bootstrap CI below 0 in every seed, and mean β_cac < mean β_exemplars. |
+| **Falsified if** | β_cac ≥ 0, or β_cac ≥ β_exemplars. Either means admitted abstractions do not make later tasks cheaper than plain example memory does. |
+
+**Secondary endpoints.**
+- **H2.** Metaproductivity elasticity > 0 over cycles 5–20. Elasticity = the slope of log(admitted helpers per 1M tokens) against log(library size).
+- **H3.** Non-saturation: the sealed solve-rate gain in cycles 11–20 is at least 50% of the gain in cycles 1–10.
+- **H4.** `everything` has a higher β than `cac`. Bloat costs tokens, so admission must matter.
+- **H5 (anti-sharpening check, Colab main run only).** On 50 sealed depth-5 tasks after cycle 20, pass@64 with the library exceeds the base model's pass@64 without it. If not, gains are only sharpening, as in Yue et al. 2025.
+
+**Analysis.** Mean β over seeds is reported with per-seed bootstrap CIs (`scripts/run_cac.py --report`). No outlier removal; every seed and arm is reported, including failed runs.
+
+## How to run
+
+### Anywhere: pipeline check (no model, about 1 minute; results are NOT evidence)
+
+```bash
+pip install -e ".[dev]"
+python scripts/run_cac.py --preset smoke --seeds 0 1
+```
+
+The `scripted` backend is a test double that reads the hidden program. It exists only to check the machinery.
+
+### Mac (Apple Silicon, M2 Max 32 GB): pilot
+
+```bash
+pip install -e ".[dev]" mlx-lm
+python scripts/run_cac.py --preset mac --seeds 0          # Qwen3-1.7B 4-bit via MLX, ~1 day for 3 arms
+# without MLX: transformers on MPS (slower)
+PYTORCH_ENABLE_MPS_FALLBACK=1 python scripts/run_cac.py --preset mac-hf --seeds 0
+```
+
+- Leave the Mac plugged in, and run in `tmux` or `caffeinate -i` so it doesn't sleep.
+- Results are saved after every cycle in `results/cac/mac/`, so an interrupted run keeps its data.
+
+### Colab
+
+Open `notebooks/cac_stage1_colab.ipynb` and choose a runtime.
+
+| Runtime | Preset | Model | Expected time |
+| --- | --- | --- | --- |
+| T4 | `colab-t4` | Qwen3-1.7B, transformers fp16 | slow, pilot only |
+| L4 / A100 / H100 | `colab` | Qwen3-4B, vLLM | the **main run**: 3 arms × 3 seeds × 20 cycles, about 10–20 GPU-hours |
+| L4 / A100 / H100 | `colab-gemma` | Gemma 4 E4B, vLLM | accept the license on Hugging Face first |
+
+Colab sessions time out, so the notebook saves results to Google Drive after every arm.
+
+### Compare arms
+
+```bash
+python scripts/run_cac.py --report results/cac/colab
+```
+
+## Safety
+
+- **Execution.** All model-written code runs in a separate process (`python -I`, empty environment, temporary directory, CPU and memory limits, timeout). An allow-list static check forbids imports, file and network access, dunder attributes, `eval`/`exec`, and similar escapes.
+- **Sealed evaluation.** The verifier, the hidden tests and the sealed stream are outside the loop's control. The loop never edits them, and helpers cannot read them.
+- **Provenance.** Admitted helpers are logged in a ledger with the evidence that admitted them, and can be removed exactly.
+- **Out of scope for Stage 1.** No network, no tool classes beyond pure list code, and no writes to Medha's weights. Writing admitted skills into CPS slots is Stage 2.
+
+## Honest scope
+
+A positive result here shows compounding *in one infinite but simple domain* with a perfect verifier. It does not show compounding on unverifiable knowledge, on frontier-level reasoning, or at scale. Those are Stages 2–3 and the open problems in the research report.
+
+## Deviations log
+
+(none yet)

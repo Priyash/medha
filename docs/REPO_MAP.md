@@ -11,6 +11,16 @@ medha/                         Medha: a small brain-like language model that kee
     brain/                     Medha, the brain that ties every component together
         medha.py               Medha: the brain that ties every component together
         reports.py             What the brain returns: an answer with its provenance, and the report of one sleep
+    compounding/               Certified Abstraction Compounding (CAC), Stage 1: does each new skill get cheaper to learn?
+        abstraction.py         Sleep: mine verified solutions for abstractions, and admit only those that earn their place
+        backends.py            Where completions come from
+        dsl.py                 A procedural world of list programs: the Stage 1 domain for Certified Abstraction Compounding (CAC)
+        library.py             The growing library of abstractions, with provenance and exact removal
+        loop.py                One CAC run: wake (solve at the frontier) -> sleep (mine, admit) -> sealed evaluation, for N cycles
+        metrics.py             Pre-registered endpoints for compounding (docs/experiments/CAC_STAGE1.md)
+        presets.py             Ready-made configurations for each place the experiment runs
+        sandbox.py             Running model-written code safely: the ground-truth verifier for CAC
+        solver.py              The solver: write `solve(xs)` from input/output examples, optionally calling library helpers
     consolidation/             Consolidation: moving knowledge from episodic memory into weights (what happens during sleep)
         objectives/            What a write optimises
             base.py            The interface every write objective implements: the loss that puts a memory into the target
@@ -86,12 +96,12 @@ medha/                         Medha: a small brain-like language model that kee
 Outside the package:
 
 ```
-scripts/      pretrain, run experiments, summarise, demo, self-evolution benchmark, retrofit a pretrained base
+scripts/      pretrain, experiments, summarise, demo, self-evolution and CAC runners, retrofit a pretrained base
 notebooks/    Google Colab notebook (the whole pipeline on a GPU)
 tests/        unit and integration tests (pytest)
 research/     CPS research leads (LEADS.md), the full log (LOG.md), diagnostics
 research_notes/  notes from the six self-evolution research tracks (~300 sources)
 reports/      research reports
 results/      experiment outputs (JSON, summary tables, plots)
-docs/         ARCHITECTURE.md, RUNNING.md, REPO_MAP.md
+docs/         ARCHITECTURE.md, RUNNING.md, REPO_MAP.md, experiments/ (pre-registrations)
 ```

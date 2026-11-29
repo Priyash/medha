@@ -67,6 +67,16 @@ The research behind it (six tracks, ~300 sources) and the billion-parameter desi
 
 The agent can **spawn sub-agents**, which get a subset of tools, a depth limit and a step budget. **Users can add tools**: wrap any function with `FunctionTool` and call `register_tool`; irreversible tools always need approval. Sub-agent findings reach the weights only through the verified sleep cycle.
 
+## Next experiment: does each new skill get cheaper to learn? (CAC Stage 1)
+
+The lead from the *unbounded self-evolution* research is **Certified Abstraction Compounding**. A wake–sleep loop solves program tasks at its frontier, checked only by a sandboxed executor. It mines helper functions from its verified solutions and admits a helper only if it lets more tasks be solved, or the same tasks at lower cost, on a stream it never saw. The pre-registered test is whether the cost of the k-th sealed task falls as k grows (slope β < 0) faster than with plain example memory. See [`docs/experiments/CAC_STAGE1.md`](docs/experiments/CAC_STAGE1.md).
+
+```bash
+python scripts/run_cac.py --preset smoke            # pipeline check, no model (not evidence)
+bash scripts/cac_mac.sh                             # Mac (MLX, Qwen3-1.7B 4-bit)
+# Colab: notebooks/cac_stage1_colab.ipynb           # T4 pilot, or the vLLM main run on L4/A100/H100
+```
+
 ## Layout
 
 One package per component and one sub-package or module per sub-component. Each `__init__.py` docstring lists its parts, and [`docs/REPO_MAP.md`](docs/REPO_MAP.md) shows all of them on one page.
@@ -89,6 +99,7 @@ medha/
   agent/             tools, quarantine of untrusted text, approvals
   brain/             Medha: remember, recall, sleep, forget
   evolution/         self-evolving sleep: decide what to learn, verify, write, self-test, keep or undo
+  compounding/       CAC Stage 1: tasks, sandboxed verifier, model backends, library, admission test, endpoints
   inference/ training/ world/ experiments/ utils/   decoding, pretraining, synthetic facts, benchmarks, helpers
 ```
 
@@ -96,7 +107,7 @@ medha/
 
 ```bash
 pip install -e ".[dev]"
-pytest                                                    # 31 tests
+pytest                                                    # 35 tests
 python scripts/pretrain_world.py --steps 4000             # small test-bench model (CPU, ~25 min)
 python scripts/run_fact_stream.py --seeds 0 1 2 --writes 100 --override '{"max_steps": 60}'   # head-to-head
 python scripts/summarize.py results/fact_stream           # table + figure

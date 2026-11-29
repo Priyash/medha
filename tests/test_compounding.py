@@ -1,0 +1,43 @@
+"""CAC Stage 1 machinery: the sandbox must hold, the task streams must be reproducible, the endpoints right."""
+
+import json
+
+from medha.compounding import PRESETS, CACRun
+from medha.compounding.dsl import TaskGenerator, run_steps
+from medha.compounding.metrics import cost_slope
+from medha.compounding.sandbox import Executor, static_check
+
+
+def test_sandbox_rejects_escapes_and_survives_hostile_code():
+    for bad in ["import os\ndef solve(xs):\n    return xs",
+                "def solve(xs):\n    return open('/etc/passwd').read()",
+                "def solve(xs):\n    return xs.__class__.__bases__",
+                "def solve(xs):\n    return eval('1')"]:
+        assert static_check(bad), bad
+    ex = Executor(timeout=3)
+    assert ex.run("def solve(xs):\n    while True:\n        pass\n", [[1]]) is None  # killed, not hung
+    v = ex.verify("def solve(xs):\n    return sorted(xs)\n", [([3, 1, 2], [1, 2, 3])])
+    assert v.ok
+
+
+def test_task_streams_are_reproducible_and_ground_truth_holds():
+    a, b = TaskGenerator(7).batch([3, 3]), TaskGenerator(7).batch([3, 3])
+    assert [t.steps for t in a] == [t.steps for t in b]
+    t = a[0]
+    assert all(run_steps(t.steps, xs) == ys for xs, ys in t.examples + t.tests)
+    assert Executor().verify(t.reference_code(), t.examples + t.tests).ok
+
+
+def test_cost_slope_sign():
+    falling = [1000 / (k + 1) ** 0.5 for k in range(60)]
+    assert cost_slope(falling)["beta"] < -0.4 and cost_slope(falling)["ci"][1] < 0
+    assert abs(cost_slope([500.0] * 60)["beta"]) < 1e-9
+
+
+def test_smoke_run_writes_a_complete_record(tmp_path):
+    cfg = PRESETS["smoke"]
+    run = CACRun(type(cfg)(**{**cfg.__dict__, "cycles": 2}), "cac", 0, tmp_path)
+    run.run(log=lambda *_: None)
+    rec = json.loads((tmp_path / "cac__s0.json").read_text())
+    assert len(rec["cycles"]) == 2 and len(rec["sealed_costs"]) == 2 * cfg.sealed_per_cycle
+    assert "beta" in rec["slope"]

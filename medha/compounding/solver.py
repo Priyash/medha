@@ -1,0 +1,63 @@
+"""The solver: write `solve(xs)` from input/output examples, optionally calling library helpers.
+
+Cost accounting is the experiment's currency: every attempt adds its prompt and output tokens, and a
+task's cost is the total spent up to (and including) the first attempt that passes the hidden tests.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .backends import LLMBackend
+from .dsl import Task
+from .library import Library, parse_functions
+from .sandbox import Executor
+
+PROMPT = """Write a Python function `solve(xs)` that maps each input list to its output list.
+
+Examples:
+{examples}
+
+Helper functions you may call (already defined):
+{library}
+{exemplars}
+Rules: plain Python only, no imports. Reply with one ```python block defining solve(xs).
+{hint}"""
+
+
+@dataclass
+class Attempt:
+    solved: bool
+    cost: int            # tokens (prompt + output) until the first verified solution, or all spent
+    samples: int
+    code: str = ""
+    used: tuple = ()
+
+
+class Solver:
+    def __init__(self, backend: LLMBackend, executor: Executor, samples: int = 8, max_tokens: int = 384,
+                 temperature: float = 0.8, reveal_reference: bool = False):
+        """reveal_reference: only for the scripted pipeline test (the double reads the hidden program)."""
+        self.backend, self.executor = backend, executor
+        self.samples, self.max_tokens, self.temperature = samples, max_tokens, temperature
+        self.reveal = reveal_reference
+
+    def prompt(self, task: Task, library: Library, exemplars=()) -> str:
+        ex = "\n".join(f"  {xs} -> {ys}" for xs, ys in task.examples)
+        shown = ("\nSolved examples of similar tasks:\n" + "\n".join(exemplars) + "\n") if exemplars else ""
+        hint = ("# reference: " + " | ".join(s.code() for s in task.steps)) if self.reveal else ""
+        return PROMPT.format(examples=ex, library=library.render(), exemplars=shown, hint=hint)
+
+    def attempt(self, task: Task, library: Library, exemplars=(), samples: int | None = None) -> Attempt:
+        prompt = self.prompt(task, library, exemplars)
+        cost, n = 0, 0
+        for comp in self.backend.generate(prompt, samples or self.samples, self.max_tokens, self.temperature):
+            n += 1
+            cost += comp.prompt_tokens + comp.output_tokens
+            fns = [src for name, src in parse_functions(comp.text) if name == "solve"]
+            if not fns:
+                continue
+            verdict = self.executor.verify(fns[0], task.examples + task.tests, library.source(), library.names)
+            if verdict.ok:
+                return Attempt(True, cost, n, fns[0], tuple(library.count_uses(fns[0])))
+        return Attempt(False, cost, n)
