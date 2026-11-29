@@ -14,6 +14,11 @@ PRESETS = {
     # Mac without mlx-lm: transformers on MPS (slower)
     "mac-hf": Config(backend="hf", model="Qwen/Qwen3-1.7B", cycles=20, train_per_cycle=16, validation_per_cycle=6,
                      sealed_per_cycle=8, samples=6, admission_samples=3),
+    # GitHub Actions standard runner (private repo: 2 vCPU, 8 GB, no GPU): Qwen3-0.6B on CPU, sized to
+    # finish one arm well inside the 6-hour job limit. A small pilot, not the pre-registered main run.
+    "actions-cpu": Config(backend="hf", model="Qwen/Qwen3-0.6B", cycles=8, train_per_cycle=12,
+                          validation_per_cycle=4, sealed_per_cycle=6, samples=4, admission_samples=2,
+                          max_tokens=256),
     # Colab T4 (16 GB): transformers fp16 on CUDA
     "colab-t4": Config(backend="hf", model="Qwen/Qwen3-1.7B", cycles=20, train_per_cycle=24, validation_per_cycle=8,
                        sealed_per_cycle=10, samples=8, admission_samples=4),

@@ -75,6 +75,7 @@ The lead from the *unbounded self-evolution* research is **Certified Abstraction
 python scripts/run_cac.py --preset smoke            # pipeline check, no model (not evidence)
 bash scripts/cac_mac.sh                             # Mac (MLX, Qwen3-1.7B 4-bit)
 # Colab: notebooks/cac_stage1_colab.ipynb           # T4 pilot, or the vLLM main run on L4/A100/H100
+gh workflow run cac.yml -f preset=actions-cpu       # GitHub Actions CPU pilot (or a self-hosted Mac/GPU runner)
 ```
 
 ## Layout

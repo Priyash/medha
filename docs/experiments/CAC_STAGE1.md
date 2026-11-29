@@ -85,6 +85,22 @@ Open `notebooks/cac_stage1_colab.ipynb` and choose a runtime.
 
 Colab sessions time out, so the notebook saves results to Google Drive after every arm.
 
+### GitHub Actions
+
+`.github/workflows/cac.yml` runs each arm × seed as its own job and builds the comparison in the run summary. Start it from the **Actions** tab ("cac-stage1" → *Run workflow*), or:
+
+```bash
+gh workflow run cac.yml -f preset=actions-cpu -f seeds="0" -f runner=ubuntu-latest
+```
+
+| Runner | Preset | What it is |
+| --- | --- | --- |
+| `ubuntu-latest` | `actions-cpu` | GitHub's CPU machines: 2 vCPU and 8 GB for a private repo, no GPU. Qwen3-0.6B, 8 cycles; about 1.5–3 h per job. A **pilot**, not the main run. |
+| `self-hosted` | `mac` | Your M2 Max registered as a runner (Settings → Actions → Runners → New self-hosted runner → macOS ARM64). The workflow then drives the MLX run on the Mac. |
+| `self-hosted` | `colab` | Any NVIDIA machine registered as a runner, with vLLM. |
+
+Minutes: a private repo spends the plan's monthly allowance (2,000 minutes on GitHub Free). One seed × 3 arms is roughly 300–550 minutes; three seeds may exhaust a Free plan. Self-hosted runners don't use hosted minutes. GPU runners on GitHub need a Team or Enterprise plan.
+
 ### Compare arms
 
 ```bash
