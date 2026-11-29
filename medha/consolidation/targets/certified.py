@@ -32,17 +32,22 @@ class CertifiedSlotTarget(ParameterTarget):
     default_lr = 1.0
 
     def __init__(self, background=(), delta: float = 0.02, siblings: int = 1, cover: str = "all",
-                 conjunctive: bool = True, floor: float = 0.8):
+                 conjunctive: bool = True, floor: float = 0.8, context: int = 1):
         """cover: "all" answer offsets (a write at one offset can change later offsets through attention)
         or only the offsets the model gets "wrong" before the write.
         conjunctive: later offsets open only after this memory's subject gate (stage 2 slots), with a
         radius of at least `floor`. Fewer accidental openings, better recall under new phrasings."""
         self.background, self.delta, self.siblings, self.cover = list(background), delta, siblings, cover
-        self.conjunctive, self.floor = conjunctive, floor
+        self.conjunctive, self.floor, self.context = conjunctive, floor, context
+        self._pending: list = []  # memories consolidated before this target existed (e.g. after a reload)
         self.bank: torch.Tensor | None = None  # whitened addresses of everything preserved
         self.owner = 0
         self.touched: set = set()
         self._tensor, self._mask, self.stats = None, None, {}
+
+    def preserve(self, items) -> None:
+        """Protect memories already in the weights (their sequences join the bank at the next write)."""
+        self._pending.extend(items)
 
     # ----------------------------------------------------------------- target interface
     def tensor(self, model):
@@ -71,12 +76,13 @@ class CertifiedSlotTarget(ParameterTarget):
             logits = model(b.inp)
         return b, logits, mem.last_q
 
-    def _queries(self, model, pairs, extras):
+    def _queries(self, model, pairs, extras, side=None):
+        """Read queries at every real position of these sequences: raw (flattened) or, given `side`, as addresses."""
         out = []
         for i in range(0, len(pairs), 256):
             chunk = pairs[i:i + 256]
             b, _, q = self._read(model, [p for p, _ in chunk], [c for _, c in chunk], extras)
-            out.append(q[b.inp != model.tokenizer.pad])
+            out.append((side.address(q) if side is not None else q)[b.inp != model.tokenizer.pad])
         return torch.cat(out) if out else None
 
     def _siblings(self, ctx, prompts):
@@ -97,13 +103,16 @@ class CertifiedSlotTarget(ParameterTarget):
         mem, tok = model.memory, model.tokenizer
         if mem is None:
             raise ValueError("certified targets need a cortex with a memory layer")
-        side = mem.enable_side()
+        side = mem.enable_side(self.context)
         if self.bank is None:
             pairs = [(p, tok.encode(a) + [tok.eos]) for p, a in self.background]
             pairs += self._siblings(ctx, [p for p, _ in self.background]) if self.siblings else []
-            q = self._queries(model, pairs, ctx.student_extras)
-            side.fit_address(q)
-            self.bank = side.address(q)
+            side.fit_address(self._queries(model, pairs, ctx.student_extras))
+            self.bank = self._queries(model, pairs, ctx.student_extras, side)
+        if self._pending:
+            pairs = [(p, tok.encode(a) + [tok.eos]) for it in self._pending for p, a in it.queries]
+            self.bank = torch.cat([self.bank, self._queries(model, pairs, ctx.student_extras, side)])
+            self._pending = []
         conts = [r.teacher_tokens if r.teacher_tokens is not None else tok.encode(r.answer) + [tok.eos] for r in rows]
         b, logits, q = self._read(model, [r.prompt for r in rows], conts, ctx.student_extras)
         a = side.address(q)
@@ -137,7 +146,7 @@ class CertifiedSlotTarget(ParameterTarget):
                     keys.append(key), thetas.append(theta), stages.append(2)
                     continue
             certified(sel, 0)
-        self.owner += 1
+        self.owner = max(self.owner, int(side.owner.max()) if len(side) else 0) + 1  # unique, also after a reload
         if keys:
             new = side.grow(torch.stack(keys), torch.stack(thetas), self.owner, torch.tensor(stages))
         else:

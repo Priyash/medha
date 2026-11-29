@@ -52,7 +52,8 @@ class WriteConfig:
     cps_cover: str = "all"        # certified target: answer offsets that get slots ("all" or "wrong")
     cps_conjunctive: bool = True  # certified target: later answer offsets open only after the subject gate
     cps_floor: float = 0.8        # certified target: minimum radius of those conditional slots
-    cps_siblings: int = 6         # certified target: re-spelled copies of background prompts added to the bank
+    cps_context: int = 2          # certified target: positions joined into one address (2 = this + previous)
+    cps_siblings: int = 48        # certified target: re-spelled copies of background prompts added to the bank
     lora_rank: int = 8
     anchor_weight: float = 4.0    # drift budget: KL to the pre-write model on background prompts
     anchor_batch: int = 16
@@ -66,7 +67,7 @@ class WriteConfig:
 
 
 def _shared_default() -> WriteConfig:
-    return WriteConfig(objective="dream", target="sparse", replay="weakest")
+    return WriteConfig(objective="dream", target="certified", replay="none", max_steps=60)
 
 
 def _private_default() -> WriteConfig:

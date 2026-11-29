@@ -1,0 +1,1 @@
+sft-lora+replay      seed 0  retention 0.713  first10 0.933  plasticity 1.000  background 0.150  reading 1.000  182s

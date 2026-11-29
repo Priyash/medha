@@ -23,12 +23,16 @@ import torch.nn.functional as F
 
 
 class SideSlots(nn.Module):
-    def __init__(self, d_q: int, d_v: int):
+    """context: the address at position t joins the whitened queries of positions t-context+1 .. t, so a
+    gate can require "this answer position, right after that subject" (more separable than one position)."""
+
+    def __init__(self, d_q: int, d_v: int, context: int = 1):
         super().__init__()
+        self.context = context
         self.register_buffer("mu", torch.zeros(d_q))
         self.register_buffer("W", torch.eye(d_q))
         self.register_buffer("fitted", torch.zeros((), dtype=torch.bool))
-        self.register_buffer("keys", torch.zeros(0, d_q))
+        self.register_buffer("keys", torch.zeros(0, d_q * context))
         self.register_buffer("theta", torch.zeros(0))
         self.register_buffer("owner", torch.zeros(0, dtype=torch.long))
         self.register_buffer("stage", torch.zeros(0, dtype=torch.long))
@@ -50,7 +54,10 @@ class SideSlots(nn.Module):
         self.fitted.fill_(True)
 
     def address(self, q: torch.Tensor) -> torch.Tensor:
-        return F.normalize((q - self.mu) @ self.W, dim=-1)
+        """q: (..., T, d) unit read queries of whole sequences -> (..., T, d * context) unit addresses."""
+        w = F.normalize((q - self.mu) @ self.W, dim=-1)
+        parts = [w] + [F.pad(w[..., :-k, :], (0, 0, k, 0)) for k in range(1, self.context)]
+        return F.normalize(torch.cat(parts, dim=-1), dim=-1) if self.context > 1 else w
 
     # ----------------------------------------------------------------- reading
     def gates(self, q: torch.Tensor) -> torch.Tensor:
@@ -96,9 +103,11 @@ class SideSlots(nn.Module):
     def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
         """Accept a state with a different number of slots (after more writes, or a rollback)."""
         n = state_dict[prefix + "keys"].shape[0] if prefix + "keys" in state_dict else len(self)
-        if n != len(self):
+        if prefix + "keys" in state_dict:
+            self.context = state_dict[prefix + "keys"].shape[1] // self.mu.shape[0]
+        if n != len(self) or self.keys.shape[1] != self.mu.shape[0] * self.context:
             dev = self.keys.device
-            self.keys = torch.zeros(n, self.keys.shape[1], device=dev)
+            self.keys = torch.zeros(n, self.mu.shape[0] * self.context, device=dev)
             self.theta = torch.zeros(n, device=dev)
             self.owner = torch.zeros(n, dtype=torch.long, device=dev)
             self.stage = torch.zeros(n, dtype=torch.long, device=dev)

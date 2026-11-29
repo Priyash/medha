@@ -48,9 +48,9 @@ class SparseMemoryLayer(nn.Module):
         self.aux_loss = None
         self.side: SideSlots | None = None  # certified write-slots, created by the first certified write
 
-    def enable_side(self) -> SideSlots:
+    def enable_side(self, context: int = 1) -> SideSlots:
         if self.side is None:
-            self.side = SideSlots(self.keys.shape[1], self.values.shape[1]).to(self.keys.device)
+            self.side = SideSlots(self.keys.shape[1], self.values.shape[1], context).to(self.keys.device)
         return self.side
 
     def queries(self, x):

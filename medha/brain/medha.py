@@ -5,7 +5,7 @@ Wake (instant, no weight change)
   recall(prompt, owner)                    -> answers from weights, or by reading the best-matching
                                               memory into context; abstains when unsure
 Sleep (offline)
-  sleep() -> dream-distils new shared episodes into sparse cortex slots and new private episodes
+  sleep() -> dream-distils new shared episodes into certified side slots and new private episodes
              into each owner's private overlay, then runs the gate: recall of older memories,
              background knowledge and the frozen test suite must hold, or everything rolls back.
 Privacy
@@ -170,4 +170,7 @@ class Medha:
             ep = brain.store.add(Episode(Item(ctx, [tuple(q) for q in queries]), owner, shareable, source, t))
             ep.consolidated = consolidated
         brain.versions.version, brain.t = ck["version"], ck["t"]
+        if hasattr(brain.shared_writer.target, "preserve"):  # keep protecting what was consolidated before saving
+            brain.shared_writer.target.preserve(
+                [e.item for e in brain.store.episodes(shareable=True, consolidated=True)])
         return brain
