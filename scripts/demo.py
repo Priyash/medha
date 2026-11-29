@@ -12,9 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from medha.agent import Agent  # noqa: E402
 from medha.brain import Medha  # noqa: E402
-from medha.cortex import Cortex  # noqa: E402
+from medha.backbones import load_backbone  # noqa: E402
 from medha.privacy import ExposureTest  # noqa: E402
 from medha.safety import KeepsBehaviour, NoPrivateLeak, TestSuite  # noqa: E402
+from medha.utils import pick_device  # noqa: E402
 from medha.world import FactWorld, word  # noqa: E402
 
 
@@ -22,6 +23,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="results/base_world.pt")
     ap.add_argument("--out", default="results/demo.md")
+    ap.add_argument("--device", default=None)
     args = ap.parse_args()
     log = []
 
@@ -29,7 +31,7 @@ def main():
         print(line, flush=True)
         log.append(line)
 
-    model, ck = Cortex.load(args.base)
+    model, ck = load_backbone(args.base, pick_device(args.device))
     world = FactWorld(seed=ck.get("world_seed", 0))
     world.rng = random.Random(4242)
     background = world.background_closed()

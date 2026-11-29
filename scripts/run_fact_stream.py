@@ -5,6 +5,7 @@
 
 import argparse
 import json
+import multiprocessing
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -14,13 +15,14 @@ sys.path.insert(0, str(ROOT))
 
 
 def _job(args):
-    base, method, seed, writes, overrides, out_dir = args
+    base, method, seed, writes, overrides, out_dir, device = args
     import torch
 
-    torch.set_num_threads(1)
+    if device == "cpu":
+        torch.set_num_threads(1)
     from medha.experiments import FactStreamExperiment
 
-    res = FactStreamExperiment(base, n_writes=writes).run(method, seed, **overrides)
+    res = FactStreamExperiment(base, n_writes=writes, device=device).run(method, seed, **overrides)
     (Path(out_dir) / f"{method}__s{seed}.json").write_text(json.dumps(res.to_dict(), indent=1))
     f = res.final
     return (f"{method:20s} seed {seed}  retention {f['retention']:.3f}  first10 {f['first10']:.3f}  "
@@ -36,13 +38,20 @@ def main():
     ap.add_argument("--methods", nargs="*", default=list(METHODS))
     ap.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2])
     ap.add_argument("--writes", type=int, default=40)
-    ap.add_argument("--workers", type=int, default=2)
+    ap.add_argument("--workers", type=int, default=None, help="parallel runs (default: CPU cores on CPU, 1 on a GPU)")
+    ap.add_argument("--device", default=None, help="cpu, cuda or mps (default: best available)")
     ap.add_argument("--out", default="results/fact_stream")
     ap.add_argument("--override", default="{}", help='JSON WriteConfig overrides, e.g. {"steps": 30}')
     args = ap.parse_args()
+    import os
+
+    from medha.utils import pick_device
+
+    device = pick_device(args.device)
+    workers = args.workers or (max(1, (os.cpu_count() or 2)) if device == "cpu" else 1)
     Path(args.out).mkdir(parents=True, exist_ok=True)
-    jobs = [(args.base, m, s, args.writes, json.loads(args.override), args.out) for s in args.seeds for m in args.methods]
-    with ProcessPoolExecutor(args.workers) as ex:
+    jobs = [(args.base, m, s, args.writes, json.loads(args.override), args.out, device) for s in args.seeds for m in args.methods]
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as ex:  # spawn: safe with CUDA/MPS
         for line in ex.map(_job, jobs):
             print(line, flush=True)
 

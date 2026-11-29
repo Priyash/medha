@@ -15,7 +15,7 @@ from .context import WriteContext
 from .item import Item, QueryRow
 from .objectives import DreamDistillation, Objective, SupervisedObjective
 from .replay import NoReplay, RandomReplay, ReplayPolicy, WeakestFirstReplay
-from .targets import FullTarget, LoRATarget, OverlayTarget, ParameterTarget, SparseSlotTarget
+from .targets import FullTarget, IsolatedSlotTarget, LoRATarget, OverlayTarget, ParameterTarget, SparseSlotTarget
 
 
 class Writer:
@@ -34,6 +34,8 @@ class Writer:
             target = LoRATarget(adapter if adapter is not None else LoRAAdapter(model, cfg.lora_rank))
         elif cfg.target == "sparse":
             target = SparseSlotTarget(cfg.topt)
+        elif cfg.target == "isolated":
+            target = IsolatedSlotTarget(background, cfg.iso_margin)
         elif cfg.target == "overlay":
             if overlay is None:
                 raise ValueError("target='overlay' needs a SlotOverlay")

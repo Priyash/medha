@@ -15,6 +15,20 @@ def pick_device(prefer: str | None = None) -> str:
     return "cpu"
 
 
+def pick_dtype(device: str) -> str:
+    """Weights dtype for a frozen pretrained base: bf16 where the hardware has it (A100/H100, Apple M2+),
+    fp16 on older GPUs such as Colab's T4, fp32 on CPU."""
+    if device == "cpu":
+        return "float32"
+    if device.startswith("cuda"):
+        return "bfloat16" if torch.cuda.is_bf16_supported() else "float16"
+    try:
+        torch.zeros(1, dtype=torch.bfloat16, device=device)
+        return "bfloat16"
+    except (RuntimeError, TypeError):
+        return "float16"
+
+
 class TrainOnly:
     """Context manager: inside it, only `keep` (and nothing else in `module`) receives gradients."""
 

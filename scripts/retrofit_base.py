@@ -30,7 +30,7 @@ from medha.config import WriteConfig  # noqa: E402
 from medha.consolidation import Item, Writer  # noqa: E402
 from medha.inference import Decoder  # noqa: E402
 from medha.training import Pretrainer  # noqa: E402
-from medha.utils import model_batch, per_sample_loss, pick_device  # noqa: E402
+from medha.utils import model_batch, per_sample_loss, pick_device, pick_dtype  # noqa: E402
 
 SAMPLE = [
     "The Ganga rises at Gangotri in the Himalaya and flows into the Bay of Bengal.",
@@ -85,7 +85,7 @@ def main():
                                  PretrainedConfig(model_id="tiny-random", mem_slots=args.slots, max_len=args.max_len))
     else:
         model = PretrainedCortex.from_pretrained(model_id, device=device, mem_slots=args.slots, max_len=args.max_len,
-                                                 dtype="float32" if device == "cpu" else "bfloat16")
+                                                 dtype=pick_dtype(device))
     print(f"{model_id}: {model.base_params() / 1e9:.2f}B frozen, memory layer "
           f"{sum(p.numel() for p in model.mem.parameters()) / 1e6:.1f}M after decoder layer {model.mem_index}", flush=True)
 

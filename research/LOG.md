@@ -134,3 +134,75 @@ averaged over sibling prompts x' (same template/relation, different subject), sa
 Kill-searches so far: (1) "context distillation teacher priming bias ... debiased teacher" -> 2608.04794 (no fix), (2)
 "context-aware decoding as distillation target contrastive teacher" -> RoCo-ACE 2607.24771 (reweighting, not subtraction),
 CAD 2305.14739, (3) "in-context priming effect frozen teacher ..." -> only student-side priming 2504.09522.
+
+### Round 2b — more kill-searches for E (SST) and EDN, + repo facts
+SST kill-searches 4-7:
+- "contrastive context distillation negative contexts subtract counterfactual ..." -> COPD 2607.19046 (contrasts low- vs high-
+  effort PROMPTS under a frozen teacher as token advantage; reasoning length) ; "On Repulsive and Attractive Teachers" 2609.21561
+  (Baumann, Hübotter, Krause et al.): contrastive self-distillation = attract to teacher w/ correct solution, repel from teacher
+  w/ incorrect one -> SHARED behavioural shifts cancel. CLOSEST in principle (cancel context-presence shift by contrast).
+  Gap: they contrast two CONTEXTS on the same prompt (reasoning); SST contrasts the SAME memory on target vs SIBLING PROMPTS to
+  cancel template-level priming, for knowledge writes and sequential retention.
+- "self-distillation knowledge injection cancel context-induced shift ..." -> MixSD 2605.16865 (mix tokens of expert (fact in
+  context) and naive conditionals; no sequential), iSDFT 2609.24646 (budgeted teacher information, closed-form exponential tilt,
+  base anchor), CPSD 2611.31932 (unlearning: with-vs-without-context difference = knowledge direction, reversed).
+- "pointwise mutual information teacher target ... subject swap" -> nothing on point.
+=> SST is a NEAR-MISS: principle ("difference of two teacher conditionals cancels shared shift") is now well populated in 2026
+   (2609.21561, 2611.31932, 2607.24771, 2607.19046). Remaining increment = sibling-PROMPT subtraction specifically against
+   same-kind intrusion in sequential knowledge writes. Keep as Lead 3 / ablation, honest about closeness.
+
+EDN kill-searches 6-8:
+- GRACE 2211.11031 (codebook, deferral radius; known paraphrase-generalisation weakness).
+- Larimar 2403.11901 (Kanerva-style episodic memory, one-shot writes; external memory matrix, not native slots).
+- "top-k sparse retrieval memory editing guarantee unchanged outputs ..." -> nothing; only agent-memory 2611.03289 (top-k logs
+  leave memory value undetermined). 2605.03229v2 html: keys frozen, values only, AdamW + boolean grad mask hook; 16,384 slots,
+  T=512 (3.1%) per step; "we do not isolate update locality"; NO guarantee claimed.
+=> EDN still SURVIVES (8 searches).
+
+Repo facts (medha/config.py, consolidation/writer.py, targets.py): tiny cortex d=128, 3 layers, 2048 slots, mem_topk=8,
+topt=32 per write, fresh Adam per write on memory.values with row mask (keys frozen; fresh Adam => masked rows get exactly 0
+update), anchor = KL to pre-write model on background. PIGEONHOLE: 100 writes x 32 slots = 3200 slot-writes into 2048 slots
+(fewer live slots after collapse) => cross-write collisions are GUARANTEED under the current config, independent of method.
+
+## Round 3 — plasticity/capacity, composition, addressing position; more kill-searches
+- Plasticity: Zyphra 2606.24752 (plasticity loss in GPT models 5M-314M; onset T=1.3e-5*P^0.8269 task instances; >95% dormant
+  units in one layer of 53M model; no smoking gun; remedies untested). Ren, Deng, Hong, Lyle, Gal 2609.33620: forgetting =
+  "concentrated collision" (one update sharply disrupts a specific prediction) vs "accumulated erosion"; plasticity loss =
+  updates reshape SHARED READOUT geometry. => EDN only adds value rows behind frozen readout: no backbone plasticity loss;
+  capacity = appendable rows (~2 KB per memory at d=128, 4 slots).
+- Composition is crowded: Two-hop curse 2411.16353; "Write Facts the Way Models Read Them" (Legible) 2611.01519 — representation
+  loss at the bridge-reading layer + constraint keeping OTHER SUBJECTS OF THE SAME RELATION unchanged (=> candidate B's
+  same-relation locality constraint is PRIOR ART as a loss); NeurIPS 2026 "Anchoring the Bridge Across Hops". Dropped as a lead;
+  kept as an EDN RISK (isolated atoms may compose worse; cf. Atoms 2610.25317).
+- Reconsolidation: only agent-external-memory versions (2609.16053). Folded into EDN as "bank release on supersession".
+- Addressing position (SPA = write at subject positions): Ordo-M (alphaXiv 2608.ordo-m..., no arXiv id; entity-name-addressed
+  slots on frozen model, 89.0% own-address vs 2.2% foreign, "zero drift" on stored records); EngramEdit 2610.10533 (n-gram
+  addressed). => SPA partially covered; kept as an EDN ablation ("address at answer-start vs subject-last").
+  Medha-specific: byte-level tokenizer; prepare() selects slots from queries at ANSWER-BYTE positions (mask = continuation),
+  so selected slots are partly "spelling" slots shared by any facts whose answers share byte prefixes.
+- EDN kill-searches 9-11: "expandable memory layer append new slots keys from queries" -> Trained Persistent Memory 2603.22329,
+  Mixture-of-Memories 2610.25425 (external explicit memory outside router), Expandable dual memories 2511.09871 (vision);
+  ELDER 2408.11869 (mixture-of-LoRA continuous association), RECIPE 2405.03279. None: exact top-k isolation in a native memory layer.
+- Candidate A (sibling-selective slot scoring, "SSS") kill-searches: saliency(target)-minus-saliency(same-relation counterfactual)
+  -> Causal Path Alignment 2506.04042 (Subject-Dominant Memory Interference; route updates via relation-aware states), Relation-
+  specific neurons 2502.17355 (exist; deactivating one relation's neurons can IMPROVE other relations -> shared relation
+  substrate), RaKE 2311.09053, NMKE 2510.22139, FiNE 2503.01090. None scores memory slots by selectivity vs same-relation siblings.
+  COUNTER-EVIDENCE: SMF 2510.15103 Sec 6: ranking against TriviaQA itself (same domain) -> "slightly less retention and
+  significantly more forgetting" (pretraining knowledge not protected). => SSS must MULTIPLY generic IDF by sibling selectivity,
+  never replace the generic background.
+
+### Round 3b — closest prior art for EDN's allocation step found
+- Cortex 2610.20399 (html) Cortex-Structural: adds k NEW SwiGLU channels per edit in parallel to each FFN (k=1 headline,
+  0.74M params/edit on Qwen2.5-14B), freezes backbone + all earlier channels; NO selection, gating or exclusion — new channels
+  respond to every input; retention relies on KL + hidden MSE + REPLAY of historical queries. Ablation WITHOUT replay:
+  40.5% accuracy after 25 subsequent edits vs >96% with replay. 50 edits: CR 88.9%, RR 99.8%. No 100-edit results.
+  => This is the closest prior art for "append capacity per write". EDN's increment = new capacity is reachable ONLY through
+  hard top-k (exact exclusion of a stored preserved-query bank, margin-verified), so protection does not depend on replay.
+  Sharp comparative prediction: EDN with NO replay ~ Cortex-Structural WITH replay; Cortex-Structural-style dense append
+  without replay ~40% (as reported).
+- Other "zero-forgetting by construction" claims (task-level, not facts in native memory): NIWF 2602.18628 (weight field,
+  committed regions, Mistral-7B), MoRAM 2506.21035 (rank-1 associative-memory experts with intrinsic keys), zero-leakage
+  reconstruction routing 2604.14375, Brainstacks 2604.01152. Hippocampal-indexing searches -> HippoRAG 2405.14831 (RAG), KV memory
+  in the brain 2501.02950 (review). None kills EDN.
+- Diagnostic run started: short pretrain (1500 steps) of tiny cortex to /tmp/medha_diag/base.pt to measure slot overlap of
+  same-template facts (all FactWorld facts share 3 templates = one "relation").

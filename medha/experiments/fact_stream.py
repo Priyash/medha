@@ -48,8 +48,12 @@ class StreamResult:
 
 
 class FactStreamExperiment:
-    def __init__(self, base_checkpoint: str, n_writes: int = 40, eval_every: int = 5, device: str = "cpu"):
+    def __init__(self, base_checkpoint: str, n_writes: int = 40, eval_every: int = 5, device: str = "cpu",
+                 held_out_probes: bool = True):
+        """held_out_probes: the 100 background facts used to measure damage are kept out of the drift anchor,
+        so "background kept" measures protection of knowledge no method was shown while writing."""
         self.base_checkpoint, self.n_writes, self.eval_every, self.device = base_checkpoint, n_writes, eval_every, device
+        self.held_out_probes = held_out_probes
 
     def run(self, method: str, seed: int = 0, **overrides) -> StreamResult:
         cfg = method_config(method, **overrides)
@@ -61,14 +65,17 @@ class FactStreamExperiment:
 
         probe_closed = world.background_closed(100)
         probe_reading = world.background_reading(random.Random(77), 200)
-        anchor = random.Random(6 + seed).sample(world.background_closed(), 300) + \
+        known = world.background_closed()
+        if self.held_out_probes:
+            known = [q for q in known if q not in set(probe_closed)]
+        anchor = random.Random(6 + seed).sample(known, min(300, len(known))) + \
             world.background_reading(random.Random(5 + seed), 300)
 
         writer = Writer.build(cfg, model, background=anchor)
         extras = writer.extras()
         reader = Decoder(model)
         rng = random.Random(1000 + seed)
-        result = StreamResult(method, seed, cfg.to_dict(), base={
+        result = StreamResult(method, seed, cfg.to_dict() | {"held_out_probes": self.held_out_probes}, base={
             "background": reader.evaluate(probe_closed, extras), "reading": reader.evaluate(probe_reading, extras)})
 
         plasticity, t0 = [], time.time()

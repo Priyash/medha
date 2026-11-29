@@ -1,0 +1,104 @@
+{
+ "method": "dream-lora+replay",
+ "seed": 1,
+ "config": {
+  "objective": "dream",
+  "teacher": "original",
+  "target": "lora",
+  "steps": 20,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "random",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 1.0,
+   "first10": 0.5,
+   "background": 0.9366666666666666,
+   "reading": 1.0,
+   "seconds": 25.8
+  },
+  {
+   "writes": 10,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9066666666666666,
+   "reading": 1.0,
+   "seconds": 67.6
+  },
+  {
+   "writes": 15,
+   "retention": 0.8888888888888888,
+   "first10": 0.8333333333333334,
+   "background": 0.86,
+   "reading": 1.0,
+   "seconds": 98.0
+  },
+  {
+   "writes": 20,
+   "retention": 0.9166666666666666,
+   "first10": 0.9333333333333333,
+   "background": 0.8633333333333333,
+   "reading": 1.0,
+   "seconds": 134.2
+  },
+  {
+   "writes": 25,
+   "retention": 0.84,
+   "first10": 0.9333333333333333,
+   "background": 0.78,
+   "reading": 1.0,
+   "seconds": 169.5
+  },
+  {
+   "writes": 30,
+   "retention": 0.8555555555555555,
+   "first10": 0.9333333333333333,
+   "background": 0.8,
+   "reading": 1.0,
+   "seconds": 207.8
+  },
+  {
+   "writes": 35,
+   "retention": 0.7238095238095238,
+   "first10": 0.8333333333333334,
+   "background": 0.79,
+   "reading": 1.0,
+   "seconds": 255.4
+  },
+  {
+   "writes": 40,
+   "retention": 0.85,
+   "first10": 1.0,
+   "background": 0.83,
+   "reading": 1.0,
+   "seconds": 296.7
+  }
+ ],
+ "final": {
+  "writes": 40,
+  "retention": 0.85,
+  "first10": 1.0,
+  "background": 0.83,
+  "reading": 1.0,
+  "seconds": 296.7
+ },
+ "plasticity": 1.0,
+ "params_changed": 63488,
+ "params_total": 1213953
+}

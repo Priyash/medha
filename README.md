@@ -51,11 +51,13 @@ tests/            unit and integration tests
 pip install -e ".[dev]"
 pytest                                                    # 25 tests
 python scripts/pretrain_world.py --steps 4000             # small test-bench model (CPU, ~25 min)
-python scripts/run_fact_stream.py --seeds 0 1 2           # head-to-head: 7 methods
+python scripts/run_fact_stream.py --seeds 0 1 2           # head-to-head: all methods
 python scripts/summarize.py results/fact_stream           # table + retention plot
 python scripts/demo.py                                    # privacy, forgetting, injection, sleep
-python scripts/retrofit_base.py --base gemma4-e2b --device mps --corpus data/corpus.txt   # on a Mac
+python scripts/retrofit_base.py --base gemma4-e2b --corpus data/corpus.txt   # Mac (MPS) or GPU
 ```
+
+Runs on a Mac (Apple MPS), Google Colab (`notebooks/medha_colab.ipynb`) or any CUDA machine; see [`docs/RUNNING.md`](docs/RUNNING.md).
 
 ## Base models
 

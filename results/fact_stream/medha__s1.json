@@ -1,0 +1,104 @@
+{
+ "method": "medha",
+ "seed": 1,
+ "config": {
+  "objective": "dream",
+  "teacher": "original",
+  "target": "sparse",
+  "steps": 20,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "weakest",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 0.9333333333333333,
+   "first10": 0.4666666666666667,
+   "background": 0.9166666666666666,
+   "reading": 1.0,
+   "seconds": 31.5
+  },
+  {
+   "writes": 10,
+   "retention": 0.7,
+   "first10": 0.7,
+   "background": 0.86,
+   "reading": 1.0,
+   "seconds": 55.5
+  },
+  {
+   "writes": 15,
+   "retention": 0.7555555555555555,
+   "first10": 0.8,
+   "background": 0.7366666666666667,
+   "reading": 1.0,
+   "seconds": 70.1
+  },
+  {
+   "writes": 20,
+   "retention": 0.4666666666666667,
+   "first10": 0.4,
+   "background": 0.6166666666666667,
+   "reading": 1.0,
+   "seconds": 80.4
+  },
+  {
+   "writes": 25,
+   "retention": 0.4533333333333333,
+   "first10": 0.3333333333333333,
+   "background": 0.6233333333333333,
+   "reading": 1.0,
+   "seconds": 90.2
+  },
+  {
+   "writes": 30,
+   "retention": 0.4666666666666667,
+   "first10": 0.3333333333333333,
+   "background": 0.66,
+   "reading": 1.0,
+   "seconds": 109.3
+  },
+  {
+   "writes": 35,
+   "retention": 0.49523809523809526,
+   "first10": 0.3333333333333333,
+   "background": 0.61,
+   "reading": 1.0,
+   "seconds": 137.4
+  },
+  {
+   "writes": 40,
+   "retention": 0.5166666666666667,
+   "first10": 0.5,
+   "background": 0.62,
+   "reading": 1.0,
+   "seconds": 161.0
+  }
+ ],
+ "final": {
+  "writes": 40,
+  "retention": 0.5166666666666667,
+  "first10": 0.5,
+  "background": 0.62,
+  "reading": 1.0,
+  "seconds": 161.0
+ },
+ "plasticity": 0.775,
+ "params_changed": 118784,
+ "params_total": 1213953
+}

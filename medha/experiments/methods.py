@@ -18,6 +18,9 @@ METHODS: dict[str, dict] = {
     "dream-lora+replay": dict(objective="dream", target="lora", replay="random"),
     "dream-sparse+replay": dict(objective="dream", target="sparse", replay="random"),
     "medha": dict(objective="dream", target="sparse", replay="weakest"),
+    # research lead EDN: exact non-interference writes into appended slots, no replay
+    "isolated-sft": dict(objective="supervised", target="isolated"),
+    "isolated-dream": dict(objective="dream", target="isolated"),
 }
 
 
