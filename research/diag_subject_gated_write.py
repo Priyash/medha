@@ -56,7 +56,8 @@ def main():
     ap.add_argument("--own_margin", type=float, default=0.05)
     ap.add_argument("--steps", type=int, default=150)
     ap.add_argument("--lr", type=float, default=0.3)
-    ap.add_argument("--positions", default="key_last,answer_start")
+    ap.add_argument("--positions", default="key_last,answer_start")  # also: answer_all
+    ap.add_argument("--no_bank", action="store_true", help="pathway upper bound: skip the exclusion check")
     a = ap.parse_args()
     torch.manual_seed(0)
     model, ck = load_backbone(a.ckpt)
@@ -83,12 +84,16 @@ def main():
         own = []
         for j, (p, _) in enumerate(qs):
             P, s = len(p.encode()), p.index(key)
-            pos = {"key_last": s + len(key), "answer_start": P}  # input index (BOS at 0)
-            own += [q[j, pos[t]] for t in want]
+            pos = {"key_last": [s + len(key)], "answer_start": [P],
+                   "answer_all": list(range(P, int(v[j].sum())))}  # input index (BOS at 0)
+            own += [q[j, i] for t in want for i in pos[t]]
         own = torch.stack(own)
         bank_kth = mem.kth_cosine(bank)
         keys = separate(own, mem.kth_cosine(own), bank, bank_kth, a.margin, a.own_margin)
-        ok = (bank @ keys.t() < (bank_kth - a.margin)[:, None]).all(0) & ((own * keys).sum(-1) > mem.kth_cosine(own))
+        if a.no_bank:
+            keys = own
+        ok = (bank @ keys.t() < (bank_kth - a.margin)[:, None]).all(0) | a.no_bank
+        ok &= (own * keys).sum(-1) > mem.kth_cosine(own) - 1e-6
         new = mem.grow(keys[ok]) if ok.any() else torch.zeros(0, dtype=torch.long)
         if len(new):
             mem.values.requires_grad_(True)
@@ -96,8 +101,10 @@ def main():
             mask[new] = 1
             opt = torch.optim.Adam([mem.values], lr=a.lr)
             b = model_batch(model, qs)
-            for _ in range(a.steps):
+            for st in range(a.steps):
                 loss = per_sample_loss(model(b.inp), b.tgt, b.mask).mean()
+                if st in (0, a.steps - 1):
+                    print(f"   step {st} loss {loss.item():.3f}")
                 opt.zero_grad()
                 loss.backward()
                 mem.values.grad.mul_(mask)
