@@ -60,9 +60,10 @@ class Task:
 
 
 def run_steps(steps, xs: list[int]) -> list[int]:
+    safe = {"sum": sum, "range": range, "len": len, "sorted": sorted, "list": list, "dict": dict}
     for s in steps:
-        xs = eval(s.code(), {"__builtins__": {"sum": sum, "range": range, "len": len, "sorted": sorted,
-                                              "list": list, "dict": dict}}, {"xs": xs})
+        # xs goes in the globals: before Python 3.12, comprehensions cannot see eval's locals
+        xs = eval(s.code(), {"__builtins__": safe, "xs": xs})
     return xs
 
 
