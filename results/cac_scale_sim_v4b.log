@@ -1,0 +1,16 @@
+15 jobs, 0 sweeps, 2 procs
+grammar  orclib-rec   s0  sealed 0.25  lib 17  forb     0      81s
+grammar  orclib-amp4  s0  sealed 0.25  lib 17  forb     0     142s
+grammar  orclib-rec   s1  sealed 0.60  lib 17  forb     0      53s
+grammar  orclib-amp4-rec s0  sealed 0.53  lib 17  forb     0     116s
+grammar  orclib-amp4-rec s1  sealed 0.60  lib 17  forb     0      85s
+grammar  orclib-amp4  s1  sealed 0.50  lib 17  forb     0      95s
+grammar  orclib-rec   s2  sealed 0.33  lib 17  forb     0      50s
+grammar  orclib-amp4  s2  sealed 0.53  lib 17  forb     0     119s
+grammar  orclib-amp4-rec s2  sealed 0.45  lib 17  forb     0     113s
+grammar  orclib-rec   s3  sealed 0.38  lib 17  forb     0      61s
+grammar  orclib-amp4  s3  sealed 0.38  lib 17  forb     0     101s
+grammar  orclib-amp4-rec s3  sealed 0.35  lib 17  forb     0     113s
+grammar  orclib-rec   s4  sealed 0.47  lib 17  forb     0      53s
+grammar  orclib-amp4-rec s4  sealed 0.53  lib 17  forb     0      89s
+grammar  orclib-amp4  s4  sealed 0.47  lib 17  forb     0     121s
