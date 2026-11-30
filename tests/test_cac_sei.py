@@ -45,6 +45,9 @@ def test_behavioural_aliases_are_rejected():
     assert "reverse" in fp.alias("flip", alias, {})
     new = "def evens_sorted(xs):\n    return sorted([x for x in xs if x % 2 == 0])\n"
     assert fp.alias("evens_sorted", new, {}) == ""
+    from medha.compounding.library import Entry
+    same = "def sort_evens(xs):\n    return [x for x in sorted(xs) if x % 2 == 0]\n"
+    assert "evens_sorted" in fp.alias("sort_evens", same, {"evens_sorted": Entry("evens_sorted", new, 0)})
 
 
 def test_model_tests_reject_only_when_the_reference_confirms():

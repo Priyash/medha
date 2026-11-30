@@ -58,6 +58,6 @@ class BehaviouralFingerprint:
         if chunk is not None and len(chunk) == 1:
             return f"alias of primitive {chunk[0]}"
         for other, entry in library_entries.items():
-            if self.of(other, entry.src) == fp:
+            if self.of(other, entry.code) == fp:
                 return f"alias of library entry {other}"
         return ""
