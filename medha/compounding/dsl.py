@@ -68,23 +68,49 @@ def run_steps(steps, xs: list[int]) -> list[int]:
 
 
 class TaskGenerator:
-    """Deterministic streams of tasks. Separate seeds give disjoint training, validation and sealed streams."""
+    """Deterministic streams of tasks. Separate seeds give disjoint training, validation and sealed streams.
 
-    def __init__(self, seed: int, n_examples: int = 4, n_tests: int = 8):
+    grammar="iid": every step is drawn independently. There are no shared subroutines, so this is the
+        NULL stream: a library can only memorise, not compress (the source-coding guardrail should refuse
+        to mine it).
+    grammar="latent": tasks are built from a hidden set of routines (2-3 step chunks, Zipf-weighted,
+        fixed by `grammar_seed` and shared by every stream with that seed), with occasional single
+        primitives. This is the STRUCTURED stream, where abstractions can genuinely compound.
+    """
+
+    def __init__(self, seed: int, n_examples: int = 4, n_tests: int = 8, grammar: str = "iid",
+                 grammar_seed: int = 0, n_routines: int = 8, p_primitive: float = 0.2):
+        if grammar not in ("iid", "latent"):
+            raise ValueError("grammar must be 'iid' or 'latent'")
         self.rng = random.Random(seed)
-        self.seed, self.n_examples, self.n_tests = seed, n_examples, n_tests
-        self.count = 0
+        self.seed, self.n_examples, self.n_tests, self.grammar = seed, n_examples, n_tests, grammar
+        self.count, self.p_primitive = 0, p_primitive
+        g = random.Random(10_000 + grammar_seed)
+        self.routines = [tuple(self._step(g) for _ in range(g.choice([2, 3]))) for _ in range(n_routines)]
+        self.weights = [1 / (i + 1) for i in range(n_routines)]   # Zipf: a few routines dominate
 
-    def _step(self) -> Step:
-        op = self.rng.choice(sorted(PRIMITIVES))
-        return Step(op, self.rng.choice(PRIMITIVES[op][0]))
+    def _step(self, rng=None) -> Step:
+        rng = rng or self.rng
+        op = rng.choice(sorted(PRIMITIVES))
+        return Step(op, rng.choice(PRIMITIVES[op][0]))
+
+    def _steps(self, depth: int) -> tuple:
+        if self.grammar == "iid":
+            return tuple(self._step() for _ in range(depth))
+        out: list = []
+        while len(out) < depth:
+            if self.rng.random() < self.p_primitive:
+                out.append(self._step())
+            else:
+                out.extend(self.rng.choices(self.routines, self.weights)[0])
+        return tuple(out[:depth])
 
     def _input(self) -> list[int]:
         return [self.rng.randint(0, 9) for _ in range(self.rng.randint(5, 8))]
 
     def task(self, depth: int) -> Task:
         while True:
-            steps = tuple(self._step() for _ in range(depth))
+            steps = self._steps(depth)
             pairs = [(xs, run_steps(steps, xs)) for xs in (self._input() for _ in range(self.n_examples + self.n_tests))]
             outs = {tuple(o) for _, o in pairs}
             if len(outs) > 2 and all(len(o) > 0 for _, o in pairs):  # informative, non-degenerate

@@ -46,6 +46,8 @@ class Config:
     band: tuple = (0.1, 0.6)            # frontier: depths solved this often are where learning happens
     max_match_factor: float = 8.0       # matched arm: at most this many times the normal sealed samples
     backend_kwargs: dict = field(default_factory=dict)
+    grammar: str = "iid"                # "iid" = the null stream (no shared routines); "latent" = structured
+    alias_check: bool = False           # reject helpers that behave exactly like a primitive or an entry
 
 
 class CACRun:
@@ -61,11 +63,16 @@ class CACRun:
         reveal = cfg.backend == "scripted"
         self.solver = Solver(self.backend, self.executor, cfg.samples, cfg.max_tokens, cfg.temperature, reveal)
         self.miner = Miner(self.backend)
-        self.admission = AdmissionTest(self.solver, self.executor, samples=cfg.admission_samples)
+        fp = None
+        if cfg.alias_check:
+            from .equivalence import BehaviouralFingerprint
+            fp = BehaviouralFingerprint(self.executor)
+        self.admission = AdmissionTest(self.solver, self.executor, samples=cfg.admission_samples, fingerprint=fp)
         self.library = Library(cfg.library_max)
-        self.train = TaskGenerator(1000 * seed + 1)
-        self.valid = TaskGenerator(1000 * seed + 2)
-        self.sealed = TaskGenerator(1000 * seed + 3)
+        # one hidden grammar per seed, shared by the train, validation and sealed streams
+        self.train = TaskGenerator(1000 * seed + 1, grammar=cfg.grammar, grammar_seed=seed)
+        self.valid = TaskGenerator(1000 * seed + 2, grammar=cfg.grammar, grammar_seed=seed)
+        self.sealed = TaskGenerator(1000 * seed + 3, grammar=cfg.grammar, grammar_seed=seed)
         self.rates: dict[int, list[int]] = {}
         self.corpus: list[str] = []
         self.sealed_costs: list[float] = []

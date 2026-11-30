@@ -27,13 +27,16 @@ class SleepLog:
     committed: int = 0
     rolled_back: int = 0
     ledger: list = field(default_factory=list)     # (slot owner, subject, episode uids)
+    answers: dict = field(default_factory=dict)    # slot owner -> the answer written
 
 
 class SelfEvolver:
-    def __init__(self, model, writer, original, budget: int = 50, check_form: int = -1, seed: int = 0):
-        """writer: a Writer with a certified target. check_form: the question form held out for self-testing."""
+    def __init__(self, model, writer, original, budget: int = 50, check_form: int = -1, seed: int = 0,
+                 policy=None):
+        """writer: a Writer with a certified target. check_form: the question form held out for self-testing.
+        policy: how candidates are triaged (default: label-free teacher agreement; GroundedPolicy for WACS)."""
         self.model, self.writer, self.budget, self.check_form = model, writer, budget, check_form
-        self.policy = ConsolidationPolicy(original, model)
+        self.policy = policy or ConsolidationPolicy(original, model)
         self.reader = Decoder(model)
         self.rng = random.Random(seed)
         self.learned: set[str] = set()
@@ -65,8 +68,26 @@ class SelfEvolver:
         if ok:
             log.committed += 1
             log.ledger.append((owner, c.subject, [e.uid for e in c.episodes]))
+            log.answers[owner] = c.answer
         else:
             if owner is not None:
-                side.remove(owner)  # exact undo: the model is again what it was before this write
+                self._release(owner)  # exact undo: the model is again what it was before this write
             log.rolled_back += 1
         return ok
+
+    def _release(self, owner: int) -> None:
+        release = getattr(self.writer.target, "release", None)
+        if release is not None:
+            release(self.model, owner)
+        elif self.model.memory.side is not None:
+            self.model.memory.side.remove(owner)
+
+    def undo(self, log: SleepLog) -> int:
+        """Exactly remove everything one sleep committed (used by the safety sentinel's rollback)."""
+        for owner, subject, _ in log.ledger:
+            self._release(owner)
+            self.learned.discard(subject)
+        n = len(log.ledger)
+        log.rolled_back += n
+        log.committed -= n
+        return n

@@ -11,10 +11,15 @@ from ..tokenizer import PAD, ByteTokenizer
 BYTES = ByteTokenizer()
 
 
+def answer_ids(tok, answer: str) -> list[int]:
+    """The answer's token ids, EOS-terminated when the model is trained to end answers that way."""
+    return tok.encode(answer) + ([tok.eos] if getattr(tok, "terminate_answers", True) else [])
+
+
 def encode_pair(prompt: str, answer: str, tok=BYTES):
     """[BOS] prompt answer [EOS]; the mask (aligned to targets seq[1:]) covers answer + EOS."""
-    p, a = tok.encode(prompt), tok.encode(answer)
-    return [tok.bos] + p + a + [tok.eos], [0] * len(p) + [1] * (len(a) + 1)
+    p, a = tok.encode(prompt), answer_ids(tok, answer)
+    return [tok.bos] + p + a, [0] * len(p) + [1] * len(a)
 
 
 def encode_continuation(prompt: str, continuation: list[int], tok=BYTES):

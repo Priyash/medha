@@ -50,7 +50,7 @@ class Decoder:
                     outs[i].append(t)
                     buf[i, lens[i]] = t
                     lens[i] += 1
-                    done[i] = t == self.tok.eos
+                    done[i] = t == self.tok.eos or self._stopped(outs[i])
                 if all(done):
                     break
         return outs
@@ -89,7 +89,18 @@ class Decoder:
                 if tok == self.tok.eos:
                     break
                 seq.append(tok)
-        return self.tok.decode(seq[start:]), (min(probs) if probs else 0.0)
+                if self._stopped(seq[start:]):
+                    break
+        return self._cut(self.tok.decode(seq[start:])), (min(probs) if probs else 0.0)
+
+    def _stopped(self, ids) -> bool:
+        stops = getattr(self.tok, "stops", ())
+        return bool(stops) and any(s in self.tok.decode(ids) for s in stops)
+
+    def _cut(self, text: str) -> str:
+        """For models that do not end answers with EOS: keep the answer up to its first stop."""
+        idx = [text.find(s) for s in getattr(self.tok, "stops", ()) if s in text]
+        return text[: min(idx)] if idx else text
 
     def _batch(self, pairs):
         return model_batch(self.model, pairs)

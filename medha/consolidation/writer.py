@@ -83,6 +83,8 @@ class Writer:
                 r.teacher_tokens = toks
         self.target.prepare(ctx, rows)
         params = self.target.parameters(model)
+        if not any(p.numel() for p in params):  # nothing trainable (e.g. no slot could be certified)
+            return dict(self.target.report(), steps=0)
         opt = torch.optim.Adam(params, lr=cfg.lr or self.target.default_lr)
         candidates = self.replay.candidates(ctx, list(replay_pool))
         frozen_extras = [p for e in student_extras for p in e.parameters() if all(p is not q for q in params)]

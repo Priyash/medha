@@ -131,6 +131,18 @@ Added after the *CAC at scale* research. It found that LLM library-learning gain
 - **H7 (reuse audit).** At least 5% of solved sealed tasks in `cac` call an admitted helper. If fewer do, any gain is not from abstraction.
 - **H1 needs H6 and H7.** H1 counts as supported only if H6 and H7 also hold.
 
+## Amendment 2 (2026-11-30, before any informative run)
+
+An audit of the design spec "CAC-SEI v2" against the library-learning literature found a flaw in our own task stream. `TaskGenerator` draws every step independently, so the Stage 1 stream has **no shared subroutines**. It is the null stream, where a library can only memorise and cannot compress. A positive H1 on it would be suspicious, and a null would be uninformative.
+
+1. **Two streams.** `Config.grammar = "latent"` builds tasks from a hidden, Zipf-weighted set of 2–3-step routines, fixed per seed and shared by the train, validation and sealed streams. `"iid"` is kept as the null.
+   - Primary hypotheses H1/H6/H7 are tested on `latent`.
+   - On `iid`, the prediction is that no arm beats compute-matched sampling (CI includes 0).
+2. **Guardrail.** Before mining, `compounding/structure.py` measures held-out compression against a shuffled null. It must say MINE on `latent` and DONT_MINE on `iid` in ≥ 95% of windows, or the guardrail is falsified.
+3. **Measured MDL.** `compounding/mdl.py` computes held-out ΔDL under a refit unigram code, with a library-size penalty and a bootstrap lower bound. It is a secondary endpoint: report ΔDL and held-out reuse of every admitted helper (reuse ≥ 2 distinct programs). The spec's uniform log2(|V|+1) penalty is not used. Under a fitted code it is the wrong accounting: the marginal cost of one more symbol is about 1/(|V| ln 2) bits, not the binding constraint.
+4. **Aliases.** `Config.alias_check = True` rejects helpers that behave exactly like a primitive or an existing entry on orchestrator-owned probe inputs (`compounding/equivalence.py`).
+5. **Model-written tests** may only reject, and only when the reference confirms (`compounding/harness.py`).
+
 ## Deviations log
 
 - **2026-11-30. GitHub Actions CPU pilot** (`actions-cpu`, Qwen3-0.6B, seed 0, 8 cycles; run 46286513659).

@@ -10,7 +10,7 @@ import torch
 import torch.nn.functional as F
 
 from ...cortex import activate
-from ...utils import continuation_batch
+from ...utils import answer_ids, continuation_batch
 from .base import ParameterTarget
 
 
@@ -44,6 +44,7 @@ class CertifiedSlotTarget(ParameterTarget):
         self.owner = 0
         self.touched: set = set()
         self._tensor, self._mask, self.stats = None, None, {}
+        self.rows: dict = {}  # owner -> (start, end): the bank rows that write added
 
     def preserve(self, items) -> None:
         """Protect memories already in the weights (their sequences join the bank at the next write)."""
@@ -105,15 +106,17 @@ class CertifiedSlotTarget(ParameterTarget):
             raise ValueError("certified targets need a cortex with a memory layer")
         side = mem.enable_side(self.context)
         if self.bank is None:
-            pairs = [(p, tok.encode(a) + [tok.eos]) for p, a in self.background]
+            pairs = [(p, answer_ids(tok, a)) for p, a in self.background]
             pairs += self._siblings(ctx, [p for p, _ in self.background]) if self.siblings else []
+            if not pairs:
+                raise ValueError("certified writes need a non-empty background bank (sequences to preserve)")
             side.fit_address(self._queries(model, pairs, ctx.student_extras))
             self.bank = self._queries(model, pairs, ctx.student_extras, side)
         if self._pending:
-            pairs = [(p, tok.encode(a) + [tok.eos]) for it in self._pending for p, a in it.queries]
+            pairs = [(p, answer_ids(tok, a)) for it in self._pending for p, a in it.queries]
             self.bank = torch.cat([self.bank, self._queries(model, pairs, ctx.student_extras, side)])
             self._pending = []
-        conts = [r.teacher_tokens if r.teacher_tokens is not None else tok.encode(r.answer) + [tok.eos] for r in rows]
+        conts = [r.teacher_tokens if r.teacher_tokens is not None else answer_ids(tok, r.answer) for r in rows]
         b, logits, q = self._read(model, [r.prompt for r in rows], conts, ctx.student_extras)
         a = side.address(q)
         wrong = b.mask.bool() & (logits.argmax(-1) != b.tgt)
@@ -154,10 +157,22 @@ class CertifiedSlotTarget(ParameterTarget):
         self._mask = torch.zeros(len(side), 1, device=ctx.device)
         self._mask[new] = 1.0
         self.touched.update(new.tolist())
+        start = int(self.bank.shape[0])
         self.bank = torch.cat([self.bank, a[b.inp != tok.pad]])  # this memory is preserved from now on
+        self.rows[self.owner] = (start, int(self.bank.shape[0]))
         self.stats = {"offsets_wrong": len(set(offset[wrong].tolist())), "slots_added": len(keys),
                       "conditional": stages.count(2),
                       "side_slots": len(side), "bank": int(self.bank.shape[0])}
+
+    def release(self, model, owner: int) -> None:
+        """Exactly undo one write: delete its slots, and stop preserving its sequences (so the subject
+        can be learned again later). Other writes' slots and bank rows are untouched."""
+        if model.memory.side is not None:
+            model.memory.side.remove(owner)
+        if owner in self.rows:
+            s, e = self.rows.pop(owner)
+            self.bank = torch.cat([self.bank[:s], self.bank[e:]])
+            self.rows = {o: (a - (e - s), b - (e - s)) if a >= e else (a, b) for o, (a, b) in self.rows.items()}
 
     def _keys_for(self, sel: torch.Tensor):
         """One shared key at the centroid if every phrasing clears its radius, else one key per phrasing."""

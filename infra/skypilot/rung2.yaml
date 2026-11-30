@@ -1,0 +1,18 @@
+# Rung 2: Gemma 4 12B on one H100 80GB (bf16 weights ~27 GB). ~8-15 GPU-hours.
+name: medha-rung2
+resources:
+  accelerators: H100:1
+  use_spot: true
+  disk_size: 200
+envs:
+  HF_TOKEN: ""
+  SEEDS: "0 1 2"
+workdir: .
+setup: |
+  pip install -e ".[models,dev]" peft accelerate
+run: |
+  set -e
+  M=gemma4-12b
+  python scripts/validate_at_scale.py --model $M --bench facts    --writes 300 --seeds $SEEDS --out results/scale/$M
+  python scripts/validate_at_scale.py --model $M --bench evolve   --budget 120 --seeds $SEEDS --out results/scale/$M
+  python scripts/validate_at_scale.py --model $M --bench autonomy --cycles 30 --budget 30 --seeds $SEEDS --out results/scale/$M

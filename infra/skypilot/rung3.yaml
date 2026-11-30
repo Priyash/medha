@@ -1,0 +1,17 @@
+# Rung 3: Gemma 4 31B dense (bf16 ~70 GB) on 2x H100 80GB, device_map=auto. ~20-40 GPU-hours.
+name: medha-rung3
+resources:
+  accelerators: H100:2
+  use_spot: false            # long unattended autonomy runs: avoid preemption mid-cycle
+  disk_size: 300
+envs:
+  HF_TOKEN: ""
+  SEEDS: "0 1 2"
+workdir: .
+setup: |
+  pip install -e ".[models,dev]" peft accelerate
+run: |
+  set -e
+  M=gemma4-31b
+  python scripts/validate_at_scale.py --model $M --device cuda --bench facts    --writes 300 --seeds $SEEDS --out results/scale/$M
+  python scripts/validate_at_scale.py --model $M --device cuda --bench autonomy --cycles 30 --budget 30 --seeds $SEEDS --out results/scale/$M

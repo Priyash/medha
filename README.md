@@ -80,6 +80,8 @@ gh workflow run cac.yml -f preset=actions-cpu       # GitHub Actions CPU pilot (
 
 ## Status of the research leads
 
+How to prove these at large-model scale, and where to run it: [`docs/VALIDATION_AT_SCALE.md`](docs/VALIDATION_AT_SCALE.md). The unified thesis and its falsifiable test: `research/LEADS.md`, Lead 5.
+
 | Lead (from the research reports) | Status |
 | --- | --- |
 | CPS: certified pattern-separated slots | **Implemented and tested.** 100-write benchmark, 6 seeds (`results/final`) |
@@ -88,7 +90,9 @@ gh workflow run cac.yml -f preset=actions-cpu       # GitHub Actions CPU pilot (
 | Agent: user tools, sub-agents with depth and step limits | **Implemented and tested** |
 | Pretrained base adapter (Gemma 4, Qwen3) with retrofitted memory | **Implemented**, tested only on tiny random models |
 | CAC Stage 1: abstraction compounding, with capability gate, compute-matched control and reuse audit | **Implemented.** The only real-model run (0.6B CPU pilot) was uninformative, and a 4B run is next |
-| CEI-LCG: compile library into weights, restart from base, grow, switch domains | Designed (`reports/`), **not implemented** |
+| WACS: world-anchored autonomous self-evolution (grounded oracles, independence clustering, LP curriculum, sealed sentinel, exact auto-rollback, hash-chained ledger) | **Implemented and tested** on tiny models. Real-model bench: `validate_at_scale.py --bench autonomy` |
+| CAC-SEI v2 audit: measured MDL, compressibility guardrail, behavioural alias check, reject-only model tests, η and collapse guard, bounded heuristic self-tuning | **Implemented and tested** (`tests/test_cac_sei.py`). Rejected parts are listed in `research/LEADS.md` |
+| CEI-LCG: compile library into weights, restart from base, grow, switch domains | Designed. The η estimator and stop rules are implemented; **the compile step is not** |
 | Indian-knowledge verifier stack (MILU, SANSKRITI, cited retrieval, expert panel) | Designed, **not implemented** |
 | Skill slots (procedures, not facts) | Designed, **not implemented**. The `SkillWorld` test bench exists |
 | Three-key admission, value bank, statistical CPS certificates, federated library | Designed, **not implemented** |

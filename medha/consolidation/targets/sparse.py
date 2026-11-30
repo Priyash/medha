@@ -7,7 +7,7 @@ from __future__ import annotations
 import torch
 
 from ...cortex import activate
-from ...utils import continuation_batch
+from ...utils import answer_ids, continuation_batch
 from .base import ParameterTarget
 
 
@@ -36,7 +36,7 @@ class SparseSlotTarget(ParameterTarget):
             raise ValueError("sparse targets need a cortex with a memory layer")
         tok = model.tokenizer
         b = continuation_batch(model, [r.prompt for r in rows], [
-            r.teacher_tokens if r.teacher_tokens is not None else tok.encode(r.answer) + [tok.eos] for r in rows])
+            r.teacher_tokens if r.teacher_tokens is not None else answer_ids(tok, r.answer) for r in rows])
         with torch.no_grad(), model.record_slots() as mem, activate(model, *ctx.student_extras):
             model(b.inp)
             chosen = mem.select_slots(mem.last_idx, b.mask, self.topt)

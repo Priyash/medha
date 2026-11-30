@@ -15,6 +15,8 @@ SPECIALS = (PAD, BOS, EOS, SEP)
 class ByteTokenizer:
     pad, bos, eos, sep = PAD, BOS, EOS, SEP
     vocab_size = VOCAB_SIZE
+    terminate_answers = True   # answers end with EOS (the model is trained that way)
+    stops: tuple = ()
 
     @staticmethod
     def encode(text: str) -> list[int]:

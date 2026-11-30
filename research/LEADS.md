@@ -552,3 +552,116 @@ Measured trade-offs:
 
 Next: the P2 bank-scaling design on Gemma 4 E2B/E4B (`scripts/retrofit_base.py`), and the unseen-template test with
 the final address.
+
+
+---
+
+## Lead 4 (2026-11-30) — WACS: World-Anchored Certified Self-Play
+
+Source: the "self-evolving intelligence without human intervention" research report (about 60 sources).
+
+**The measured failure.** Ungrounded self-play collapses. R-Zero on Qwen3-4B peaked at iteration 2, and its pseudo-label accuracy fell from 79% to 63%. Corpus-grounded self-play did not collapse: SPICE took Qwen3-4B-Base from 35.8 to 44.9, and its no-corpus ablation stalled.
+
+**The rule.** Learn on your own only what the world can check:
+- tier A, execution;
+- tier B, time-resolution;
+- tier C, independent source clusters.
+
+Self-consistency is never a tier.
+
+**Medha's advantage.** No prior self-evolving system writes into a store that is exactly reversible with a certificate. CPS + CSE make automatic rollback exact, so an unattended mistake is bounded to its slots.
+
+**Implemented:**
+- `medha/grounding` (oracles, independence clustering, era arithmetic);
+- `GroundedPolicy`;
+- `medha/curriculum` (learning-progress bandit; cells need an oracle);
+- `medha/verification` (weak-verifier ensemble, Learn-then-Test);
+- `medha/safety/sentinel.py`;
+- `medha/autonomy` (hash-chained ledger, the unattended loop);
+- tests, including copy injection and exact rollback.
+
+Pre-registration: `docs/experiments/WACS.md`.
+
+## Audit (2026-11-30) — the "CAC-SEI v2" spec
+
+Source: a literature check of the spec (about 40 sources; DreamCoder, Stitch, LILO, ReST-EM, Stream of Search, CodeT, DGM, STOP, Berlot-Attwell compute-matched re-evaluations).
+
+**Kept and implemented as orchestrator code, not as a prompt:**
+- the external-verifier gate;
+- held-out measured compression, `compounding/mdl.py`;
+- the source-coding guardrail, `compounding/structure.py`, which measures against a shuffled null;
+- behavioural non-redundancy, `compounding/equivalence.py`;
+- reject-only model tests, `compounding/harness.py`;
+- measured η with stop rules, `compounding/compile_metrics.py`;
+- bounded heuristic self-tuning adopted only by sealed, compute-matched A/B tests with Holm correction, plus hash-protected evaluator code (`autonomy/heuristics.py`).
+
+**Rejected:**
+- The uniform log2(|V|+1) penalty. It is the wrong MDL accounting.
+- s_{g+1} = s_g + η·G_g as a law. It is true by definition. η is measured, pre-registered as a lower bound, and expected to decay.
+- Model-written "MDL proofs", and model-written tests as admitters.
+- Model-chosen counterfactual tasks as adoption evidence. In DGM, agents hacked their own hallucination detector; in STOP, improvers disabled the sandbox in about 0.4% of attempts.
+- Cross-domain isomorphism as a gate. There is no evidence for it, so it is kept as a label only.
+- Canonical-only distillation traces. Evidence is mixed, so trace format becomes an experimental arm.
+
+**Found in our own code:** the CAC Stage 1 stream was i.i.d., with no latent routines (Amendment 2 in `docs/experiments/CAC_STAGE1.md`).
+
+## Lead 5 (synthesis, 2026-11-30) — the compounding thesis: what "unbounded" would have to mean, and the test
+
+Every self-improving LLM loop in the literature stops compounding within a few generations:
+- R-Zero after about 3 iterations;
+- ReST-EM after 1–2;
+- DGM and HGM bounded by a frozen base model.
+
+Library learning often vanishes at matched compute. Three ceilings recur:
+
+1. **Information runs out.** A closed loop recycles its own beliefs.
+2. **Learning interferes.** New skills or facts erode old ones, so systems avoid writing.
+3. **Test-time gains do not transfer.** Search and library gains do not compile into the weights, and compiling them causes collapse (η decays).
+
+Medha's leads each remove one ceiling, and together they form a single loop:
+
+| Ceiling | Lead that removes it | Status |
+|---|---|---|
+| Information | WACS: grounded tiers (execution, time, independent corpora) supply new bits every cycle | implemented, tiny-model tested |
+| Interference | CPS + CSE: certified, exactly reversible writes with transactional self-tests | implemented, tested |
+| Transfer | CAC (certified library on structured streams) → CEI-LCG compile, run under **CAC-R**'s reach-preserving rules (`reports/CAC at scale.md`, simulator v2–v13) | CAC implemented; compile step **not yet** |
+| Unsafe self-modification | Sealed sentinel, hash-protected evaluators, bounded heuristics via sealed A/B | implemented |
+
+**How the leads line up with CAC-R's five conditions** (`research_notes/CAC at scale/unbounded_conditions.md`). In the simulator, each condition is necessary: drop any one and the share of the oracle s_t falls.
+
+| CAC-R condition | Provided by |
+|---|---|
+| C1 reach (amplification margin) | CEI-LCG amplify stage; wake budget k× deployed, charged in the compute ledger |
+| C2 reach preservation (compile with a floor; gate on pass@k coverage, not just pass@1) | compile step with a KL anchor to base; `CollapseGuard(coverage_before, coverage_after)` |
+| C3 tracking (recency-weighted compile) | compile corpus weighting (to implement) |
+| C4 absorption ≥ arrival | CAC admission throughput. **Open:** the binding constraint for a learned system. Coverage of hierarchical worlds still decays after about g5 |
+| C5 certified learning signal | WACS tiers. Exact (A) or time (B) verifiers; for anything else, external audit. Self-agreement never counts (simulator: zero effect) |
+
+The simulator gives the best current evidence that the integrated design can be non-saturating: with C1–C4 met, the share of the oracle stays flat at 0.87–0.93 for 10 generations. It also locates the remaining research problem in C4: learned absorption of hierarchical structure.
+
+**The claim to test.** It is not "unbounded intelligence", which is unfalsifiable. It is a **compounding horizon**: the number of consecutive generations g with all three of the following.
+1. The sealed solve rate rises (paired bootstrap lower bound > 0).
+2. η̂_g has a lower bound > η_min.
+3. β < 0 on newly entered domains.
+
+All three are measured at matched compute against the best non-compounding baseline (fine-tuned sampling). The published state of the art is a horizon of about 1–3.
+
+**A breakthrough would be a horizon ≥ 10 at 4B scale that grows with model size** (Rungs 1→3 in `docs/VALIDATION_AT_SCALE.md`).
+
+**What falsifies it:**
+- the horizon stays ≤ 3; or
+- the compounding arm never beats compute-matched sampling; or
+- compiling destroys diversity (CollapseGuard fires at g = 1).
+
+**Next implementation step:** the CEI-LCG compile step, with CAC-R's rules:
+- an amplification margin;
+- a KL/entropy floor to base;
+- a pass@k coverage gate;
+- a recency-weighted corpus;
+- an audit share where the verifier is not exact.
+1. Restart from base.
+2. Train on tier-A traces from the latent CAC stream, with trace format (canonical / full-search / mixed) as an arm.
+3. Measure η with `compile_metrics.estimate_eta`.
+4. Retire library entries the compiled weights now cover, judged by non-inferiority on sealed tasks.
+   Block the step if `CollapseGuard` fires: η, diversity, capability, or reach (coverage).
+5. Switch domain when the learning-progress bandit shows the cell has flattened.

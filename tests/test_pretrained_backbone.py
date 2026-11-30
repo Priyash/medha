@@ -7,7 +7,7 @@ transformers = pytest.importorskip("transformers")
 
 from medha.config import WriteConfig  # noqa: E402
 from medha.consolidation import Item, Writer  # noqa: E402
-from medha.cortex.pretrained import PretrainedConfig, PretrainedCortex  # noqa: E402
+from medha.cortex.pretrained import HFTokenizer, PretrainedConfig, PretrainedCortex  # noqa: E402
 from medha.inference import Decoder  # noqa: E402
 
 
@@ -75,3 +75,18 @@ def test_sleep_write_changes_only_memory_slots(cortex):
     assert cortex.mem.values.abs().sum() > 0
     text, conf = Decoder(cortex).answer("q:kkkkk>", max_new=4)
     assert isinstance(text, str) and 0.0 <= conf <= 1.0
+
+
+def test_scale_bench_runs_end_to_end_on_a_tiny_random_model(tmp_path):
+    """Plumbing for scripts/validate_at_scale.py: the bench must run, record and summarise.
+    (A random model knows no facts, so only the shape of the result is checked here.)"""
+    from medha.experiments.pretrained_stream import PretrainedScaleBench
+
+    def load():
+        return PretrainedCortex(tiny_qwen(), HFTokenizer(ByteHF()),
+                                PretrainedConfig(model_id="tiny-random", mem_slots=256, mem_topk=4, max_len=96))
+
+    bench = PretrainedScaleBench(load, "tiny-random", n_writes=2, eval_every=2, out=tmp_path)
+    res = bench.facts("cps-sft", 0)
+    assert res.final["writes"] == 2 and 0.0 <= res.final["retention"] <= 1.0
+    assert (tmp_path / "facts__cps-sft__s0.json").exists()

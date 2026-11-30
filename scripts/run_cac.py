@@ -65,6 +65,9 @@ def main():
     ap.add_argument("--seeds", nargs="*", type=int, default=[0])
     ap.add_argument("--model", default=None, help="override the preset's model")
     ap.add_argument("--cycles", type=int, default=None)
+    ap.add_argument("--grammar", default="latent", choices=["latent", "iid"],
+                    help="latent: structured stream (primary, Amendment 2); iid: the null stream")
+    ap.add_argument("--no-alias-check", action="store_true")
     ap.add_argument("--out", default=None)
     ap.add_argument("--report", default=None, help="only build the comparison for a finished results folder")
     args = ap.parse_args()
@@ -72,7 +75,8 @@ def main():
         print(report(Path(args.report)))
         return
     cfg = PRESETS[args.preset]
-    cfg = dataclasses.replace(cfg, **{k: v for k, v in {"model": args.model, "cycles": args.cycles}.items() if v})
+    cfg = dataclasses.replace(cfg, **{k: v for k, v in {"model": args.model, "cycles": args.cycles}.items() if v},
+                              grammar=args.grammar, alias_check=not args.no_alias_check)
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
     arms = sorted(args.arms, key=lambda a: a == "matched")  # cac must finish before its compute-matched control

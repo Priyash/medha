@@ -49,8 +49,11 @@ class Miner:
 
 
 class AdmissionTest:
-    def __init__(self, solver, executor: Executor, min_use: float = 0.1, samples: int = 4):
+    def __init__(self, solver, executor: Executor, min_use: float = 0.1, samples: int = 4, fingerprint=None):
+        """fingerprint: a BehaviouralFingerprint; if given, helpers that compute the same function as a
+        primitive or an existing entry are rejected as aliases (checked by behaviour, not syntax)."""
         self.solver, self.executor, self.min_use, self.samples = solver, executor, min_use, samples
+        self.fingerprint = fingerprint
 
     def safe(self, name: str, src: str) -> str:
         probe = f"{src}\ndef solve(xs):\n    return {name}(xs)\n"
@@ -74,6 +77,8 @@ class AdmissionTest:
         if name in library.entries:
             return Decision(name, False, "duplicate name", {})
         reason = self.safe(name, src)
+        if not reason and self.fingerprint is not None:
+            reason = self.fingerprint.alias(name, src, library.entries)
         if reason:
             return Decision(name, False, reason, {})
         base_solved, base_cost = baseline or self.evaluate(library, validation)

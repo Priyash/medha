@@ -28,6 +28,7 @@ class Candidate:
     support: int                 # independent trusted sources that agree
     status: str                  # gap | known | contested | untrusted
     episodes: list = field(default_factory=list)
+    evidence: object = None      # the oracle's Evidence, when a GroundedPolicy decided it
 
     @property
     def priority(self) -> float:
@@ -70,3 +71,36 @@ class ConsolidationPolicy:
     def _closed_book(self, prompt: str) -> str:
         text, _ = self.student.answer(prompt)
         return text
+
+
+class GroundedPolicy(ConsolidationPolicy):
+    """CSE triage with the decision delegated to a ground-truth oracle (research lead WACS).
+
+    The frozen teacher still reads each source (label-free), but agreement is now counted in
+    independent source clusters (medha/grounding), so copies, translations and synthetic text can no
+    longer manufacture support. The written answer is the oracle's, from a source that backs it.
+    reader(ep) -> answer overrides the teacher read (extracted claims, or tests).
+    """
+
+    def __init__(self, teacher, student, oracle, reader=None):
+        super().__init__(teacher, student)
+        self.oracle, self.reader = oracle, reader
+
+    def candidates(self, episodes) -> list[Candidate]:
+        from ..grounding import Source
+
+        by_subject = defaultdict(list)
+        for ep in episodes:
+            by_subject[ep.item.queries[0][0]].append(ep)
+        out = []
+        for subject, eps in by_subject.items():
+            claims = [(Source.from_episode(e), self.reader(e) if self.reader else self._read(e)) for e in eps]
+            ev = self.oracle.check(claims)
+            status = ev.verdict
+            if status == "known" and self._closed_book(subject) != ev.answer:
+                status = "gap"  # verified, and not yet in the model: a candidate to learn
+            backing = [e for e, (s, _) in zip(eps, claims) if s.uid in set(ev.provenance)] or eps
+            item = backing[-1].item
+            item = Item(item.context, [(p, ev.answer) for p, _ in item.queries]) if ev.answer else item
+            out.append(Candidate(subject, item, ev.answer, ev.clusters, status, eps, ev))
+        return sorted(out, key=lambda c: -c.priority)
