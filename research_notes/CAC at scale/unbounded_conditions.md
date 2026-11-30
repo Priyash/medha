@@ -34,7 +34,8 @@ C2 is the least obvious and the most important. A maximum-likelihood compile ste
 
 - **C1–C3 are sufficient when C4 holds.** With the true library, the share of the oracle is flat at 0.87–0.93 for 10 generations [M].
 - **C4 is the open, binding condition for a learned system.**
-  - Absorption capacity has a dose–response (+0.222 → +0.263 → +0.279 for 8 → 16 → 32 candidates per cycle).
+  - Candidate capacity is *not* the lever: 16 and 32 candidates per cycle give +0.225 and +0.228 (5 seeds). An earlier 3-seed dose–response was noise.
+  - **Amplification compute is the lever.** Wake compute 1.3k → 2.6k → 3.6k task-budgets gives +0.225 → +0.287 → +0.309, and the late share rises 0.55 → 0.67. Targeting failed tasks adds nothing per unit of compute.
   - Recency-windowed and behaviourally merged mining each help.
   - But coverage of a *hierarchical* growing world still decays after ≈g5: missed parents make their children unreachable.
 - **The channels interfere where the world has no structure.** The integrated system gets +0.022 against +0.126 for discovery alone in iid. So channel selection by the structure gate is part of the method, not an option.

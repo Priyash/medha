@@ -490,6 +490,7 @@ ARMS = {
     # v14: frontier-targeted amplification (spend the extra wake budget on failed tasks only)
     "fp-c16-front": (True, True, True,  False,   False),
     "fp-c32-front": (True, True, True,  False,   False),
+    "fp-c16-amp11": (True, True, True,  False,   False),   # compute-matched control for fp-c16-front (uniform 11x wake)
     "disc-amort": (False, False, False, True,    False),
 }
 ABSORB = {"lib_candidates": 8, "min_count": 2, "lib_max": 48, "turnover": 4}
@@ -521,6 +522,8 @@ ARM_OPTS = {
     "fp-c16-front": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "frontier_mult": 16, "fit_window": 4, "smooth": 0.3,
                      "mine_window": 4, "fp_mine": True},
     "fp-c32-front": {**ABSORB, "lib_candidates": 32, "lib_max": 96, "frontier_mult": 16, "fit_window": 4, "smooth": 0.3,
+                     "mine_window": 4, "fp_mine": True},
+    "fp-c16-amp11": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 11, "fit_window": 4, "smooth": 0.3,
                      "mine_window": 4, "fp_mine": True},
     "fp-c16-nogrow": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
                       "mine_window": 4, "fp_mine": True},
