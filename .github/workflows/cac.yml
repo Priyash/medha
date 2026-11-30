@@ -58,7 +58,7 @@ jobs:
     runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
     timeout-minutes: 350
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-medha
         with:
           runner: ${{ inputs.runner }}
@@ -84,7 +84,7 @@ jobs:
         arm: [cac, exemplars, everything]
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-medha
         with:
           runner: ${{ inputs.runner }}
@@ -111,7 +111,7 @@ jobs:
       matrix:
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-medha
         with:
           runner: ${{ inputs.runner }}
@@ -137,7 +137,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
