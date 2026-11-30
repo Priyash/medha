@@ -3,23 +3,36 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python }}
           cache: pip
       - name: Install (CPU-only PyTorch)
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]" transformers ruff
+          pip install -e ".[dev]" transformers ruff pip-audit
       - name: Lint
         run: ruff check medha scripts tests --select F,E9
       - name: Tests
         run: python -m pytest -q
       - name: CAC pipeline check (scripted backend, not evidence)
-        run: python scripts/run_cac.py --preset smoke --seeds 0 --out /tmp/cac_smoke
+        run: |
+          python scripts/run_cac.py --preset smoke --seeds 0 --out /tmp/cac_smoke
+          python scripts/cac_gate.py --preset smoke --k 8 --tasks 3 --out /tmp/gate.json
+      - name: Dependency audit (known vulnerabilities)
+        run: pip-audit --skip-editable --progress-spinner off || echo "::warning::pip-audit reported issues"

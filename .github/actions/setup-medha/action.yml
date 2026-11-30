@@ -1,0 +1,36 @@
+name: setup-medha
+description: Install Medha and the model backend a preset needs
+inputs:
+  runner:
+    description: ubuntu-latest or self-hosted
+    default: ubuntu-latest
+  preset:
+    description: the CAC preset (decides which model backend to install)
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      if: inputs.runner != 'self-hosted'
+      with:
+        python-version: "3.11"
+        cache: pip
+    - uses: actions/cache@v4
+      if: inputs.runner != 'self-hosted'
+      with:
+        path: ~/.cache/huggingface
+        key: hf-${{ inputs.preset }}
+    - shell: bash
+      env:
+        RUNNER_KIND: ${{ inputs.runner }}
+        PRESET: ${{ inputs.preset }}
+      run: |
+        set -euo pipefail
+        if [ "$RUNNER_KIND" != "self-hosted" ]; then
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+        fi
+        pip install -e ".[dev]" transformers
+        case "$PRESET" in
+          mac|mac-small) pip install mlx-lm ;;
+          colab|colab-gemma) pip install vllm ;;
+        esac

@@ -8,19 +8,23 @@ PRESETS = {
     # pipeline check anywhere, no model download (results are NOT evidence)
     "smoke": Config(backend="scripted", cycles=6, train_per_cycle=12, validation_per_cycle=6, sealed_per_cycle=8,
                     samples=4, admission_samples=2),
-    # Apple Silicon (M2 Max 32 GB): mlx-lm, 4-bit Qwen3-1.7B. Stage 1 pilot, about a day per arm and seed.
-    "mac": Config(backend="mlx", model="mlx-community/Qwen3-1.7B-4bit", cycles=20, train_per_cycle=24,
+    # Apple Silicon (M2 Max 32 GB): mlx-lm, 4-bit Qwen3-4B (the research's capability threshold: 4B class).
+    "mac": Config(backend="mlx", model="mlx-community/Qwen3-4B-4bit", cycles=20, train_per_cycle=24,
                   validation_per_cycle=8, sealed_per_cycle=10, samples=8, admission_samples=4),
+    # smaller and faster Mac pilot (likely below the threshold: check with scripts/cac_gate.py first)
+    "mac-small": Config(backend="mlx", model="mlx-community/Qwen3-1.7B-4bit", cycles=20, train_per_cycle=24,
+                        validation_per_cycle=8, sealed_per_cycle=10, samples=8, admission_samples=4),
     # Mac without mlx-lm: transformers on MPS (slower)
-    "mac-hf": Config(backend="hf", model="Qwen/Qwen3-1.7B", cycles=20, train_per_cycle=16, validation_per_cycle=6,
+    "mac-hf": Config(backend="hf", model="Qwen/Qwen3-4B", cycles=20, train_per_cycle=16, validation_per_cycle=6,
                      sealed_per_cycle=8, samples=6, admission_samples=3),
     # GitHub Actions standard runner (private repo: 2 vCPU, 8 GB, no GPU): Qwen3-0.6B on CPU, sized to
-    # finish one arm well inside the 6-hour job limit. A small pilot, not the pre-registered main run.
+    # finish one arm well inside the 6-hour job limit. Tests the PLUMBING only: 0.6B is below the capability
+    # threshold (the first pilot solved 0/48), so its results cannot test the hypothesis.
     "actions-cpu": Config(backend="hf", model="Qwen/Qwen3-0.6B", cycles=8, train_per_cycle=12,
                           validation_per_cycle=4, sealed_per_cycle=6, sealed_depths=(1, 2), samples=4,
                           admission_samples=2, max_tokens=256),
     # Colab T4 (16 GB): transformers fp16 on CUDA
-    "colab-t4": Config(backend="hf", model="Qwen/Qwen3-1.7B", cycles=20, train_per_cycle=24, validation_per_cycle=8,
+    "colab-t4": Config(backend="hf", model="Qwen/Qwen3-4B", cycles=20, train_per_cycle=24, validation_per_cycle=8,
                        sealed_per_cycle=10, samples=8, admission_samples=4),
     # Colab L4/A100 or a rented H100: vLLM, Qwen3-4B. The pre-registered main run.
     "colab": Config(backend="vllm", model="Qwen/Qwen3-4B", cycles=20, train_per_cycle=48, validation_per_cycle=12,

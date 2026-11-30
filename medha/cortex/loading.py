@@ -10,5 +10,5 @@ def load_backbone(path, device: str = "cpu"):
     from .pretrained import PretrainedCortex
     from .transformer import Cortex
 
-    kind = torch.load(path, map_location="cpu", weights_only=False).get("backbone", "cortex")
+    kind = torch.load(path, map_location="cpu", weights_only=True).get("backbone", "cortex")
     return (PretrainedCortex if kind == "pretrained" else Cortex).load(path, device)

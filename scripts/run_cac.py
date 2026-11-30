@@ -20,25 +20,40 @@ from medha.compounding import ARMS, PRESETS, CACRun  # noqa: E402
 
 def report(folder: Path) -> str:
     runs = [json.loads(f.read_text()) for f in sorted(folder.glob("*__s*.json"))]
-    lines = ["| Arm | Seeds | Cost slope beta (mean) | beta 95% CI (per seed) | Final sealed solve rate | Library | Elasticity |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
     by_arm = {}
     for r in runs:
         by_arm.setdefault(r["arm"], []).append(r)
+
+    def m(vals):
+        vals = [v for v in vals if v == v]  # drop NaN
+        return f"{st.mean(vals):.3f}" if vals else "n/a"
+
+    lines = ["| Arm | Seeds | Cost slope beta | beta 95% CI (per seed) | Final sealed solve rate | Reuse of library | "
+             "Total tokens | Library | Elasticity |", "|" + " --- |" * 9]
     for arm, rs in by_arm.items():
-        betas = [r["slope"]["beta"] for r in rs]
         cis = "; ".join(f"[{r['slope']['ci'][0]:.2f}, {r['slope']['ci'][1]:.2f}]" for r in rs)
-        lines.append(f"| {arm} | {len(rs)} | {st.mean(betas):.3f} | {cis} | "
-                     f"{st.mean(r['cycles'][-1]['sealed_solve_rate'] for r in rs):.2f} | "
-                     f"{st.mean(r['cycles'][-1]['library'] for r in rs):.1f} | "
-                     f"{st.mean(r['elasticity'] for r in rs if r['elasticity'] == r['elasticity'] or True):.3f} |")
-    h1 = "n/a"
+        lines.append(f"| {arm} | {len(rs)} | {m([r['slope']['beta'] for r in rs])} | {cis} | "
+                     f"{m([r['cycles'][-1]['sealed_solve_rate'] for r in rs])} | {m([r.get('reuse', float('nan')) for r in rs])} | "
+                     f"{m([r.get('total_tokens', float('nan')) for r in rs])} | "
+                     f"{m([r['cycles'][-1]['library'] for r in rs])} | {m([r['elasticity'] for r in rs])} |")
+    verdicts = []
     if "cac" in by_arm and "exemplars" in by_arm:
         b_cac = st.mean(r["slope"]["beta"] for r in by_arm["cac"])
         b_ex = st.mean(r["slope"]["beta"] for r in by_arm["exemplars"])
         excl = all(r["slope"]["ci"][1] < 0 for r in by_arm["cac"])
-        h1 = f"beta_cac = {b_cac:.3f}, beta_exemplars = {b_ex:.3f}; H1 {'SUPPORTED' if excl and b_cac < b_ex else 'NOT supported'}"
-    text = "\n".join(lines) + f"\n\nPre-registered H1 (beta_cac < 0, CI excludes 0, and beta_cac < beta_exemplars): {h1}\n"
+        verdicts.append(f"H1 (beta_cac < 0 with CI below 0 in every seed, and beta_cac < beta_exemplars): "
+                        f"beta_cac = {b_cac:.3f}, beta_exemplars = {b_ex:.3f} -> "
+                        f"{'SUPPORTED' if excl and b_cac < b_ex else 'NOT supported'}")
+    if "cac" in by_arm and "matched" in by_arm:
+        rate = lambda rs: st.mean(st.mean(c["sealed_solve_rate"] for c in r["cycles"]) for r in rs)  # noqa: E731
+        verdicts.append(f"Compute-matched control: mean sealed solve rate cac {rate(by_arm['cac']):.3f} vs "
+                        f"matched {rate(by_arm['matched']):.3f} -> library "
+                        f"{'beats' if rate(by_arm['cac']) > rate(by_arm['matched']) else 'does NOT beat'} equal compute")
+    if "cac" in by_arm:
+        reuse = st.mean(r.get("reuse", 0.0) for r in by_arm["cac"])
+        verdicts.append(f"Reuse audit: {reuse:.1%} of solved sealed tasks call an admitted helper "
+                        f"({'passes' if reuse >= 0.05 else 'FAILS'} the pre-registered 5% floor)")
+    text = "\n".join(lines) + "\n\n" + "\n".join(f"- {v}" for v in verdicts) + "\n"
     (folder / "report.md").write_text(text)
     return text
 
@@ -60,9 +75,16 @@ def main():
     cfg = dataclasses.replace(cfg, **{k: v for k, v in {"model": args.model, "cycles": args.cycles}.items() if v})
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
+    arms = sorted(args.arms, key=lambda a: a == "matched")  # cac must finish before its compute-matched control
     for seed in args.seeds:
-        for arm in args.arms:
-            run = CACRun(cfg, arm, seed, out, backend=backend)
+        for arm in arms:
+            match_to = None
+            if arm == "matched":
+                ref = out / f"cac__s{seed}.json"
+                if not ref.exists():
+                    sys.exit(f"the matched arm needs {ref}: run the cac arm for seed {seed} first")
+                match_to = json.loads(ref.read_text())
+            run = CACRun(cfg, arm, seed, out, backend=backend, match_to=match_to)
             backend = run.backend  # load the model once, reuse it across arms and seeds
             if cfg.backend == "scripted":
                 backend.rng.seed(seed)

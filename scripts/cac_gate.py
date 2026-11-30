@@ -1,0 +1,79 @@
+"""Capability gate: is the base model strong enough for CAC at all? Run this BEFORE the experiment.
+
+Self-improvement loops only work above a capability threshold (the 0.6B pilot solved 0/48). The gate samples
+k solutions for each of N sealed tasks per depth and reports pass@k (unbiased estimator, Chen et al. 2021).
+Pre-registered rule (docs/experiments/CAC_STAGE1.md): proceed only if pass@64 >= 0.20 on the sealed depths;
+if pass@64 < 0.10 even for a 4B-class model, recalibrate the task suite, not the loop.
+
+    python scripts/cac_gate.py --preset mac --k 64 --tasks 20
+    python scripts/cac_gate.py --preset colab --k 64 --tasks 50
+"""
+
+import argparse
+import dataclasses
+import json
+import sys
+from math import comb
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from medha.compounding import PRESETS  # noqa: E402
+from medha.compounding.backends import make_backend  # noqa: E402
+from medha.compounding.dsl import TaskGenerator  # noqa: E402
+from medha.compounding.library import Library, parse_functions  # noqa: E402
+from medha.compounding.sandbox import Executor  # noqa: E402
+from medha.compounding.solver import Solver  # noqa: E402
+
+PROCEED, RECALIBRATE = 0.20, 0.10
+
+
+def pass_at_k(n: int, c: int, k: int) -> float:
+    """Unbiased pass@k from n samples with c correct."""
+    if n - c < k:
+        return 1.0
+    return 1.0 - comb(n - c, k) / comb(n, k)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preset", default="smoke", choices=sorted(PRESETS))
+    ap.add_argument("--model", default=None)
+    ap.add_argument("--k", type=int, default=64)
+    ap.add_argument("--tasks", type=int, default=20, help="sealed tasks per depth")
+    ap.add_argument("--depths", nargs="*", type=int, default=None, help="default: the preset's sealed depths")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", default=None)
+    args = ap.parse_args()
+    cfg = PRESETS[args.preset]
+    if args.model:
+        cfg = dataclasses.replace(cfg, model=args.model)
+    backend = make_backend(cfg.backend, cfg.model, **cfg.backend_kwargs)
+    solver = Solver(backend, Executor(), args.k, cfg.max_tokens, cfg.temperature, reveal_reference=cfg.backend == "scripted")
+    gen, empty = TaskGenerator(1000 * args.seed + 3), Library()  # the sealed stream of seed `seed`
+    by_depth = {}
+    for d in args.depths or list(cfg.sealed_depths):
+        scores = []
+        for task in gen.batch([d] * args.tasks):
+            comps = backend.generate(solver.prompt(task, empty), args.k, cfg.max_tokens, cfg.temperature)
+            correct = 0
+            for comp in comps:
+                fns = [src for name, src in parse_functions(comp.text) if name == "solve"]
+                correct += bool(fns) and solver.executor.verify(fns[0], task.examples + task.tests).ok
+            scores.append(pass_at_k(len(comps), correct, min(args.k, len(comps))))
+        by_depth[d] = sum(scores) / len(scores)
+        print(f"depth {d}: pass@{args.k} = {by_depth[d]:.3f}  ({args.tasks} tasks)", flush=True)
+    overall = sum(by_depth.values()) / len(by_depth)
+    verdict = ("PROCEED" if overall >= PROCEED else
+               "RECALIBRATE the task suite" if overall < RECALIBRATE else "BORDERLINE: use a larger base model")
+    result = {"preset": args.preset, "model": cfg.model, "k": args.k, "tasks_per_depth": args.tasks,
+              "pass_at_k": by_depth, "overall": overall, "verdict": verdict,
+              "rule": f"proceed if pass@k >= {PROCEED}; recalibrate if < {RECALIBRATE}"}
+    out = Path(args.out or f"results/cac/gate_{args.preset}.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(result, indent=1))
+    print(f"overall pass@{args.k} = {overall:.3f} -> {verdict}")
+
+
+if __name__ == "__main__":
+    main()

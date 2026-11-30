@@ -1,36 +1,82 @@
 # CAC Stage 1 on GitHub Actions. Start it from the Actions tab ("Run workflow") or:
-#   gh workflow run cac.yml -f preset=actions-cpu -f seeds="0" -f runner=ubuntu-latest
-# Each arm x seed is its own job (a job may run at most 6 hours). Results are saved after every cycle and
-# uploaded even if a job times out; a final job builds the pre-registered comparison.
-#
-# runner = ubuntu-latest  -> GitHub's CPU machines (private repos use the plan's monthly minutes)
-# runner = self-hosted    -> your own machine registered as a runner, e.g. the M2 Max with preset=mac
+#   gh workflow run cac.yml -f mode=gate -f preset=actions-cpu
+#   gh workflow run cac.yml -f mode=experiment -f preset=actions-cpu -f seeds="0" -f runner=ubuntu-latest
+# mode=gate        capability gate only (pass@k on sealed tasks): run this first for any new base model
+# mode=experiment  every arm x seed; the matched arm waits for cac of the same seed; a report job posts the
+#                  pre-registered comparison to the run summary. Results upload even if a job times out.
+# runner=ubuntu-latest  GitHub's CPU machines (public repo: free standard runners)
+# runner=self-hosted    your own machine registered as a runner, e.g. the M2 Max with preset=mac
 name: cac-stage1
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "gate or experiment"
+        default: gate
+        type: choice
+        options: [gate, experiment]
       preset:
-        description: "actions-cpu (GitHub CPU), mac (self-hosted Mac + MLX), colab (self-hosted NVIDIA + vLLM)"
+        description: "actions-cpu (GitHub CPU), mac / mac-small (self-hosted Mac + MLX), colab / colab-gemma (self-hosted NVIDIA + vLLM)"
         default: actions-cpu
+        type: choice
+        options: [actions-cpu, mac, mac-small, mac-hf, colab-t4, colab, colab-gemma]
       seeds:
         description: "space-separated seeds, e.g. '0' or '0 1 2'"
         default: "0"
       runner:
         description: "ubuntu-latest or self-hosted"
         default: ubuntu-latest
+        type: choice
+        options: [ubuntu-latest, self-hosted]
 permissions:
   contents: read
+concurrency:
+  group: cac-${{ inputs.preset }}-${{ inputs.mode }}
+  cancel-in-progress: false
+env:
+  PRESET: ${{ inputs.preset }}
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       seeds: ${{ steps.s.outputs.seeds }}
     steps:
       - id: s
-        run: echo "seeds=$(echo '${{ inputs.seeds }}' | python3 -c 'import sys,json; print(json.dumps([int(x) for x in sys.stdin.read().split()]))')" >> "$GITHUB_OUTPUT"
+        env:
+          SEEDS: ${{ inputs.seeds }}   # passed through the environment, never pasted into the script
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          raw = os.environ["SEEDS"].split()
+          if not raw or any(not re.fullmatch(r"\d{1,4}", s) for s in raw) or len(raw) > 10:
+              raise SystemExit("seeds must be 1-10 non-negative integers")
+          print("seeds=" + json.dumps([int(s) for s in raw]))
+          PY
+  gate:
+    if: inputs.mode == 'gate'
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-medha
+        with:
+          runner: ${{ inputs.runner }}
+          preset: ${{ inputs.preset }}
+      - name: Capability gate
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/cac_gate.py --preset "$PRESET" --k 32 --tasks 10 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cac-gate-${{ inputs.preset }}
+          path: results/cac/gate_*.json
+          if-no-files-found: warn
   run:
+    if: inputs.mode == 'experiment'
     needs: plan
-    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted"]') || inputs.runner }}
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
     timeout-minutes: 350
     strategy:
       fail-fast: false
@@ -39,40 +85,57 @@ jobs:
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        if: inputs.runner != 'self-hosted'
+      - uses: ./.github/actions/setup-medha
         with:
-          python-version: "3.11"
-          cache: pip
-      - name: Cache Hugging Face models
-        if: inputs.runner != 'self-hosted'
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: hf-${{ inputs.preset }}
-      - name: Install
-        run: |
-          if [ "${{ inputs.runner }}" != "self-hosted" ]; then
-            pip install torch --index-url https://download.pytorch.org/whl/cpu
-          fi
-          pip install -e ".[dev]" transformers
-          if [ "${{ inputs.preset }}" = "mac" ]; then pip install mlx-lm; fi
-          if [ "${{ inputs.preset }}" = "colab" ] || [ "${{ inputs.preset }}" = "colab-gemma" ]; then pip install vllm; fi
+          runner: ${{ inputs.runner }}
+          preset: ${{ inputs.preset }}
       - name: Run ${{ matrix.arm }}, seed ${{ matrix.seed }}
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          PYTORCH_ENABLE_MPS_FALLBACK: "1"
-        run: python scripts/run_cac.py --preset ${{ inputs.preset }} --arms ${{ matrix.arm }} --seeds ${{ matrix.seed }} --out results/cac/${{ inputs.preset }}
+          ARM: ${{ matrix.arm }}
+          SEED: ${{ matrix.seed }}
+        run: python scripts/run_cac.py --preset "$PRESET" --arms "$ARM" --seeds "$SEED" --out "results/cac/$PRESET"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cac-${{ inputs.preset }}-${{ matrix.arm }}-s${{ matrix.seed }}
           path: results/cac/${{ inputs.preset }}/*.json
           if-no-files-found: warn
+  matched:
+    if: inputs.mode == 'experiment'
+    needs: [plan, run]
+    runs-on: ${{ inputs.runner == 'self-hosted' && fromJSON('["self-hosted"]') || 'ubuntu-latest' }}
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-medha
+        with:
+          runner: ${{ inputs.runner }}
+          preset: ${{ inputs.preset }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: cac-${{ inputs.preset }}-cac-s${{ matrix.seed }}
+          path: results/cac/${{ inputs.preset }}
+      - name: Compute-matched control, seed ${{ matrix.seed }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          SEED: ${{ matrix.seed }}
+        run: python scripts/run_cac.py --preset "$PRESET" --arms matched --seeds "$SEED" --out "results/cac/$PRESET"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cac-${{ inputs.preset }}-matched-s${{ matrix.seed }}
+          path: results/cac/${{ inputs.preset }}/matched__*.json
+          if-no-files-found: warn
   report:
-    needs: run
-    if: always()
+    if: always() && inputs.mode == 'experiment'
+    needs: [run, matched]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -84,8 +147,7 @@ jobs:
           path: results/cac/${{ inputs.preset }}
           merge-multiple: true
       - name: Pre-registered comparison
-        run: |
-          python scripts/run_cac.py --report results/cac/${{ inputs.preset }} | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python scripts/run_cac.py --report "results/cac/$PRESET" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: cac-${{ inputs.preset }}-report

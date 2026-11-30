@@ -30,6 +30,7 @@ This file is the **pre-registration**. It was written before any real-model run.
 | `cac` | Mine helpers, admit only those that pass the admission test. |
 | `exemplars` | No abstraction. The prompt holds the 3 latest verified solutions (Voyager-style memory). |
 | `everything` | Mine helpers, admit every safe one, with no extension or use test. |
+| `matched` | No library and no exemplars, but compute-matched to `cac`: each cycle it may spend the tokens `cac` spent on mining and admission as extra samples on the sealed tasks. |
 
 **Streams.** Training, validation and sealed streams use disjoint seeds: `1000·seed + 1/2/3`.
 
@@ -95,11 +96,11 @@ gh workflow run cac.yml -f preset=actions-cpu -f seeds="0" -f runner=ubuntu-late
 
 | Runner | Preset | What it is |
 | --- | --- | --- |
-| `ubuntu-latest` | `actions-cpu` | GitHub's CPU machines: 2 vCPU and 8 GB for a private repo, no GPU. Qwen3-0.6B, 8 cycles; about 1.5–3 h per job. A **pilot**, not the main run. |
+| `ubuntu-latest` | `actions-cpu` | GitHub's CPU machines, no GPU. Qwen3-0.6B, 8 cycles; about 1 h per job. Tests the **plumbing only**: 0.6B is below the capability threshold. |
 | `self-hosted` | `mac` | Your M2 Max registered as a runner (Settings → Actions → Runners → New self-hosted runner → macOS ARM64). The workflow then drives the MLX run on the Mac. |
 | `self-hosted` | `colab` | Any NVIDIA machine registered as a runner, with vLLM. |
 
-Minutes: a private repo spends the plan's monthly allowance (2,000 minutes on GitHub Free). One seed × 3 arms is roughly 300–550 minutes; three seeds may exhaust a Free plan. Self-hosted runners don't use hosted minutes. GPU runners on GitHub need a Team or Enterprise plan.
+Minutes: standard runners are free for public repositories; if the repository is made private, runs spend the plan's monthly allowance (2,000 minutes on GitHub Free). GPU runners on GitHub need a Team or Enterprise plan. Start any new base model with `mode=gate`.
 
 ### Compare arms
 
@@ -117,6 +118,18 @@ python scripts/run_cac.py --report results/cac/colab
 ## Honest scope
 
 A positive result here shows compounding *in one infinite but simple domain* with a perfect verifier. It does not show compounding on unverifiable knowledge, on frontier-level reasoning, or at scale. Those are Stages 2–3 and the open problems in the research report.
+
+## Amendment 1 (2026-11-30, before any informative run)
+
+Added after the *CAC at scale* research. It found that LLM library-learning gains mostly vanished under compute matching (Berlot-Attwell et al. 2024; LEGO-Prover and TroVE rarely reused their libraries), and that self-improvement loops only work above a capability threshold. No informative run existed when this was added, so no result could have shaped it.
+
+- **Capability gate.** Before any experiment, `scripts/cac_gate.py` measures pass@64 on the sealed depths with no library.
+  - Proceed if it is ≥ 0.20.
+  - If it is < 0.10 for a 4B-class model, recalibrate the task suite, not the loop.
+  - The default Mac and T4 presets now use Qwen3-4B.
+- **H6 (compute-matched control).** The mean sealed solve rate of `cac` exceeds that of `matched`. If it does not, the library adds nothing beyond its compute.
+- **H7 (reuse audit).** At least 5% of solved sealed tasks in `cac` call an admitted helper. If fewer do, any gain is not from abstraction.
+- **H1 needs H6 and H7.** H1 counts as supported only if H6 and H7 also hold.
 
 ## Deviations log
 

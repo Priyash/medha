@@ -62,7 +62,7 @@ class Cortex(Backbone):
 
     @classmethod
     def load(cls, path: str | Path, device: str = "cpu"):
-        ckpt = torch.load(path, map_location=device)
+        ckpt = torch.load(path, map_location=device, weights_only=True)  # never unpickle code
         model = cls(CortexConfig(**ckpt["config"])).to(device)
         model.load_state_dict(ckpt["model"])
         model.eval()

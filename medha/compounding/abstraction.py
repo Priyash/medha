@@ -38,12 +38,14 @@ class Decision:
 class Miner:
     def __init__(self, backend: LLMBackend, k: int = 3, max_tokens: int = 512):
         self.backend, self.k, self.max_tokens = backend, k, max_tokens
+        self.last_tokens = 0
 
     def propose(self, solutions: list[str]) -> list[tuple[str, str]]:
         prompt = MINE_PROMPT.format(solutions="\n\n".join(solutions[-12:]), k=self.k)
         prompt = "Propose helper functions.\n" + prompt  # the scripted double keys on this phrase
-        text = self.backend.generate(prompt, 1, self.max_tokens, 0.3)[0].text
-        return parse_functions(text)[: self.k]
+        comp = self.backend.generate(prompt, 1, self.max_tokens, 0.3)[0]
+        self.last_tokens = comp.prompt_tokens + comp.output_tokens
+        return parse_functions(comp.text)[: self.k]
 
 
 class AdmissionTest:

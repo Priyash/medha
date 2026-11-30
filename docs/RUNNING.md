@@ -20,7 +20,7 @@ Tip: the 1M-parameter test bench is often *faster on CPU* than on MPS, because t
 ## Google Colab
 
 Open `notebooks/medha_colab.ipynb` in Colab, choose a GPU runtime, and add two secrets:
-- `GH_TOKEN`, because the repository is private;
+- `GH_TOKEN`, only if the repository is made private (it is public now, so cloning needs no token);
 - `HF_TOKEN`, for gated models.
 
 The base model you can use depends on the GPU:

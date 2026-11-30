@@ -23,8 +23,12 @@ ALLOWED_CALLS = {"len", "range", "sum", "min", "max", "sorted", "list", "dict", 
 FORBIDDEN = {"import", "open", "exec", "eval", "compile", "__import__", "globals", "locals", "vars",
              "getattr", "setattr", "delattr", "input", "breakpoint", "help", "exit", "quit"}
 
+MAX_SOURCE_CHARS = 20_000
+MAX_OUTPUT_CHARS = 1_000_000
+
 _RUNNER = r"""
 import json, sys
+sys.setrecursionlimit(200)
 src, cases = json.loads(sys.stdin.read())
 ns = {"__builtins__": {n: __builtins__[n] if isinstance(__builtins__, dict) else getattr(__builtins__, n)
                        for n in %s}}
@@ -49,6 +53,8 @@ class Verdict:
 
 def static_check(src: str, library_names=()) -> str:
     """'' if the code is acceptable, otherwise the reason it is rejected."""
+    if len(src) > MAX_SOURCE_CHARS:
+        return "source too long"
     try:
         tree = ast.parse(src)
     except SyntaxError as e:
@@ -64,7 +70,7 @@ def static_check(src: str, library_names=()) -> str:
         if isinstance(node, ast.Attribute) and (node.attr.startswith("_") or node.attr not in {
                 "append", "extend", "insert", "pop", "index", "count", "copy", "keys", "values", "items", "get"}):
             return f"forbidden attribute: {node.attr}"
-        if isinstance(node, ast.Name) and node.id in FORBIDDEN:
+        if isinstance(node, ast.Name) and (node.id in FORBIDDEN or node.id.startswith("__")):
             return f"forbidden name: {node.id}"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             if node.func.id not in names and node.func.id not in defined:
@@ -77,7 +83,13 @@ def _limits():  # applied in the child before exec (POSIX only)
         import resource
 
         resource.setrlimit(resource.RLIMIT_CPU, (2, 2))
-        resource.setrlimit(resource.RLIMIT_AS, (512 * 2**20, 512 * 2**20))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))       # cannot write files
+    except (ImportError, ValueError, OSError):
+        pass
+    try:
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_AS, (512 * 2**20, 512 * 2**20))  # not supported on macOS
     except (ImportError, ValueError, OSError):
         pass
 
@@ -94,7 +106,7 @@ class Executor:
                                       preexec_fn=_limits if os.name == "posix" else None)
             except subprocess.TimeoutExpired:
                 return None
-        if proc.returncode != 0:
+        if proc.returncode != 0 or len(proc.stdout) > MAX_OUTPUT_CHARS:
             return None
         try:
             return json.loads(proc.stdout.strip().splitlines()[-1])

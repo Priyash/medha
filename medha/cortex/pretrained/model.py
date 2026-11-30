@@ -146,7 +146,7 @@ class PretrainedCortex(Backbone):
 
     @classmethod
     def load(cls, path: str | Path, device: str = "cpu"):
-        ck = torch.load(path, map_location=device)
+        ck = torch.load(path, map_location=device, weights_only=True)  # never unpickle code
         cfg = {k: v for k, v in ck["config"].items() if k not in ("model_id", "d_model")}
         model = cls.from_pretrained(ck["config"]["model_id"], device=device, **cfg)
         model.load_mutable_state(ck["model"])

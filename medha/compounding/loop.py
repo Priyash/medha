@@ -1,9 +1,13 @@
 """One CAC run: wake (solve at the frontier) -> sleep (mine, admit) -> sealed evaluation, for N cycles.
 
-Arms (same backend, same budgets, same task streams):
+Arms (same backend, same task streams):
     cac           mine abstractions, admit only those that pass the admission test
     exemplars     no abstraction: retrieve the latest verified solutions as examples (Voyager-style memory)
     everything    mine abstractions and admit all that are safe (no extension or use test)
+    matched       no library and no exemplars, but COMPUTE-MATCHED to cac: each cycle it may spend the tokens cac
+                  spent on mining and admission as extra samples on the sealed tasks (Berlot-Attwell et al.
+                  2024 found library gains vanish under compute matching; this arm tests exactly that)
+Every cycle also records a reuse audit: the share of solved sealed tasks whose solution calls a library helper.
 Streams use disjoint seeds: training (wake), validation (admission), sealed (evaluation only).
 """
 
@@ -22,7 +26,7 @@ from .metrics import cost_slope, elasticity, non_saturation
 from .sandbox import Executor
 from .solver import Solver
 
-ARMS = ("cac", "exemplars", "everything")
+ARMS = ("cac", "exemplars", "everything", "matched")
 
 
 @dataclass
@@ -40,11 +44,14 @@ class Config:
     temperature: float = 0.8
     library_max: int = 64
     band: tuple = (0.1, 0.6)            # frontier: depths solved this often are where learning happens
+    max_match_factor: float = 8.0       # matched arm: at most this many times the normal sealed samples
     backend_kwargs: dict = field(default_factory=dict)
 
 
 class CACRun:
-    def __init__(self, cfg: Config, arm: str, seed: int, out_dir: str | Path, backend=None):
+    def __init__(self, cfg: Config, arm: str, seed: int, out_dir: str | Path, backend=None,
+                 match_to: dict | None = None):
+        """match_to: for the matched arm, the finished cac record of the same seed (its per-cycle token spend)."""
         assert arm in ARMS, arm
         self.cfg, self.arm, self.seed = cfg, arm, seed
         self.out = Path(out_dir)
@@ -63,6 +70,9 @@ class CACRun:
         self.corpus: list[str] = []
         self.sealed_costs: list[float] = []
         self.cycles: list[dict] = []
+        self.match_to = match_to
+        if arm == "matched" and match_to is None:
+            raise ValueError("the matched arm needs the finished cac run of the same seed (run cac first)")
 
     # ------------------------------------------------------------------ curriculum
     def frontier_depths(self) -> list[int]:
@@ -88,13 +98,18 @@ class CACRun:
                 solved += 1
                 note = ("# steps: " + " | ".join(s.code() for s in task.steps) + "\n") if self.solver.reveal else ""
                 self.corpus.append(note + at.code)
-        admitted, decisions = 0, []
+        admitted, decisions, admission_tokens = 0, [], 0
         if self.arm in ("cac", "everything") and self.corpus:
             validation = self.valid.batch(self.frontier_depths()[: self.cfg.validation_per_cycle])
-            baseline = self.admission.evaluate(self.library, validation) if self.arm == "cac" else None
-            for name, src in self.miner.propose(self.corpus):
+            if self.arm == "cac":
+                baseline = self.admission.evaluate(self.library, validation)
+                admission_tokens += baseline[1]
+            proposals = self.miner.propose(self.corpus)
+            admission_tokens += self.miner.last_tokens
+            for name, src in proposals:
                 if self.arm == "cac":
                     d = self.admission.decide(name, src, self.library, validation, c, baseline)
+                    admission_tokens += d.evidence.get("cost", 0)
                 else:
                     reason = "duplicate name" if name in self.library.entries else self.admission.safe(name, src)
                     d = type("D", (), {"name": name, "admitted": not reason, "reason": reason or "admitted",
@@ -103,14 +118,25 @@ class CACRun:
                 if d.admitted:
                     self.library.add(Entry(name, src, c, d.evidence))
                     admitted += 1
-        sealed_solved = 0
+        samples = self.cfg.samples
+        if self.arm == "matched":  # spend what cac spent on sleep as extra sealed samples
+            ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
+            if ref and ref.get("sealed_tokens"):
+                extra = ref.get("admission_tokens", 0) + ref["tokens"] - tokens
+                factor = 1 + max(0.0, extra) / ref["sealed_tokens"]
+                samples = max(1, round(self.cfg.samples * min(factor, self.cfg.max_match_factor)))
+        sealed_solved, sealed_tokens, reused = 0, 0, 0
         for task in self.sealed.batch([self.cfg.sealed_depths[i % len(self.cfg.sealed_depths)]
                                        for i in range(self.cfg.sealed_per_cycle)]):
-            at = self.solver.attempt(task, self.library, self._exemplars())
+            at = self.solver.attempt(task, self.library, self._exemplars(), samples=samples)
             self.sealed_costs.append(at.cost)
+            sealed_tokens += at.cost
             sealed_solved += at.solved
+            reused += bool(at.solved and at.used)
         rec = {"cycle": c, "train_solved": solved, "library": len(self.library), "admitted": admitted,
-               "tokens": tokens, "sealed_solve_rate": sealed_solved / self.cfg.sealed_per_cycle,
+               "tokens": tokens, "admission_tokens": admission_tokens, "sealed_tokens": sealed_tokens,
+               "sealed_samples": samples, "sealed_solve_rate": sealed_solved / self.cfg.sealed_per_cycle,
+               "sealed_reuse": reused / sealed_solved if sealed_solved else 0.0,
                "decisions": decisions, "seconds": round(time.time() - t0, 1)}
         self.cycles.append(rec)
         return rec
@@ -120,7 +146,8 @@ class CACRun:
         for c in range(1, self.cfg.cycles + 1):
             r = self.cycle(c)
             log(f"[{self.arm} s{self.seed}] cycle {c:2d}  train {r['train_solved']:3d}/{self.cfg.train_per_cycle}  "
-                f"sealed {r['sealed_solve_rate']:.2f}  library {r['library']:2d}  +{r['admitted']}  {r['seconds']}s")
+                f"sealed {r['sealed_solve_rate']:.2f}  reuse {r['sealed_reuse']:.2f}  library {r['library']:2d}  "
+                f"+{r['admitted']}  tokens {r['tokens'] + r['admission_tokens'] + r['sealed_tokens']}  {r['seconds']}s")
             self._save()
         return self._save()
 
@@ -130,6 +157,9 @@ class CACRun:
             "slope": cost_slope(self.sealed_costs),
             "elasticity": elasticity(self.cycles),
             "non_saturation": non_saturation([c["sealed_solve_rate"] for c in self.cycles]),
+            "total_tokens": sum(c["tokens"] + c["admission_tokens"] + c["sealed_tokens"] for c in self.cycles),
+            "reuse": (sum(c["sealed_reuse"] * c["sealed_solve_rate"] for c in self.cycles)
+                      / max(sum(c["sealed_solve_rate"] for c in self.cycles), 1e-9)),
             "library": {e.name: {"code": e.code, "cycle": e.cycle, "uses": e.uses} for e in self.library.entries.values()},
             "ledger": self.library.ledger, "sealed_costs": self.sealed_costs, "cycles": self.cycles,
         }

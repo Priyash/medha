@@ -78,6 +78,21 @@ bash scripts/cac_mac.sh                             # Mac (MLX, Qwen3-1.7B 4-bit
 gh workflow run cac.yml -f preset=actions-cpu       # GitHub Actions CPU pilot (or a self-hosted Mac/GPU runner)
 ```
 
+## Status of the research leads
+
+| Lead (from the research reports) | Status |
+| --- | --- |
+| CPS: certified pattern-separated slots | **Implemented and tested.** 100-write benchmark, 6 seeds (`results/final`) |
+| Conjunctive subject gates, two-position addresses, sibling bank | **Implemented and tested** |
+| CSE: certified self-evolution (label-free triage, transactional writes, self-test, exact undo) | **Implemented and tested.** Self-evolution benchmark, 3 seeds (`results/self_evolution`) |
+| Agent: user tools, sub-agents with depth and step limits | **Implemented and tested** |
+| Pretrained base adapter (Gemma 4, Qwen3) with retrofitted memory | **Implemented**, tested only on tiny random models |
+| CAC Stage 1: abstraction compounding, with capability gate, compute-matched control and reuse audit | **Implemented.** The only real-model run (0.6B CPU pilot) was uninformative, and a 4B run is next |
+| CEI-LCG: compile library into weights, restart from base, grow, switch domains | Designed (`reports/`), **not implemented** |
+| Indian-knowledge verifier stack (MILU, SANSKRITI, cited retrieval, expert panel) | Designed, **not implemented** |
+| Skill slots (procedures, not facts) | Designed, **not implemented**. The `SkillWorld` test bench exists |
+| Three-key admission, value bank, statistical CPS certificates, federated library | Designed, **not implemented** |
+
 ## Layout
 
 One package per component and one sub-package or module per sub-component. Each `__init__.py` docstring lists its parts, and [`docs/REPO_MAP.md`](docs/REPO_MAP.md) shows all of them on one page.
@@ -108,7 +123,7 @@ medha/
 
 ```bash
 pip install -e ".[dev]"
-pytest                                                    # 35 tests
+pytest                                                    # 36 tests
 python scripts/pretrain_world.py --steps 4000             # small test-bench model (CPU, ~25 min)
 python scripts/run_fact_stream.py --seeds 0 1 2 --writes 100 --override '{"max_steps": 60}'   # head-to-head
 python scripts/summarize.py results/fact_stream           # table + figure

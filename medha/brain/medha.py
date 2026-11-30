@@ -158,7 +158,7 @@ class Medha:
     def load(cls, path: str | Path, cfg: BrainConfig | None = None, background=(), device: str = "cpu") -> "Medha":
         from ..config import CortexConfig
 
-        ck = torch.load(path, map_location=device)
+        ck = torch.load(path, map_location=device, weights_only=True)  # never unpickle code
         model = Cortex(CortexConfig(**ck["config"])).to(device)
         model.load_state_dict(ck["model"])
         model.eval()

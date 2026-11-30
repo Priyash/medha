@@ -12,10 +12,15 @@ def test_sandbox_rejects_escapes_and_survives_hostile_code():
     for bad in ["import os\ndef solve(xs):\n    return xs",
                 "def solve(xs):\n    return open('/etc/passwd').read()",
                 "def solve(xs):\n    return xs.__class__.__bases__",
-                "def solve(xs):\n    return eval('1')"]:
+                "def solve(xs):\n    return eval('1')",
+                "def solve(xs):\n    return __builtins__",
+                "def solve(xs):\n    return [c for c in ().__class__.__mro__]",
+                "x = 1\n" * 30_000 + "def solve(xs):\n    return xs"]:
         assert static_check(bad), bad
     ex = Executor(timeout=3)
     assert ex.run("def solve(xs):\n    while True:\n        pass\n", [[1]]) is None  # killed, not hung
+    assert ex.run("def solve(xs):\n    return [0] * 10**9\n", [[1]]) in (None, [{"error": "MemoryError"}])  # contained
+    assert ex.run("def solve(xs):\n    return solve(xs)\n", [[1]]) == [{"error": "RecursionError"}]
     v = ex.verify("def solve(xs):\n    return sorted(xs)\n", [([3, 1, 2], [1, 2, 3])])
     assert v.ok
 
@@ -41,3 +46,17 @@ def test_smoke_run_writes_a_complete_record(tmp_path):
     rec = json.loads((tmp_path / "cac__s0.json").read_text())
     assert len(rec["cycles"]) == 2 and len(rec["sealed_costs"]) == 2 * cfg.sealed_per_cycle
     assert "beta" in rec["slope"]
+
+
+def test_matched_arm_needs_cac_and_records_audit_fields(tmp_path):
+    import pytest
+
+    cfg = PRESETS["smoke"]
+    small = type(cfg)(**{**cfg.__dict__, "cycles": 2})
+    with pytest.raises(ValueError):
+        CACRun(small, "matched", 0, tmp_path)
+    cac = CACRun(small, "cac", 0, tmp_path).run(log=lambda *_: None)
+    rec = CACRun(small, "matched", 0, tmp_path, match_to=cac).run(log=lambda *_: None)
+    assert rec["cycles"][0]["sealed_samples"] >= small.samples
+    assert {"sealed_reuse", "admission_tokens", "sealed_tokens"} <= set(cac["cycles"][0])
+    assert "total_tokens" in rec and "reuse" in rec
