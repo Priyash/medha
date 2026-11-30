@@ -12,7 +12,7 @@ Every lead in this repo is tested on tiny models in CI. That proves the machiner
 | C4 | CAC | On the **latent** (structured) stream, the library arm beats compute-matched sampling (H1 + H6 + H7 in `docs/experiments/CAC_STAGE1.md`) with β < 0. On the **iid** (null) stream, the guardrail refuses to mine and no arm differs. | `scripts/run_cac.py` |
 | C5 | CEI-LCG | Compiling the library into weights (restart from base) transfers: η̂₁ lower CI > 0, with η measured, not assumed. Stop rules from `compounding/compile_metrics.py`. | *compile step, Phase 2* |
 
-C1–C4 can run today. C5 needs the compile step, which is designed but not yet implemented (see `research/LEADS.md`, Lead 5).
+C1–C4 can run today. The C5 compile step (`compounding/compile.py`) is implemented and tested on tiny models. Its first real run is Rung 1: Qwen3-4B, LoRA-sized batches, with the `--cac-r` loop supplying traces.
 
 ## The ladder
 

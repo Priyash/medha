@@ -665,3 +665,16 @@ All three are measured at matched compute against the best non-compounding basel
 4. Retire library entries the compiled weights now cover, judged by non-inferiority on sealed tasks.
    Block the step if `CollapseGuard` fires: η, diversity, capability, or reach (coverage).
 5. Switch domain when the learning-progress bandit shows the cell has flattened.
+
+
+## Research-notes review (2026-12-01): CAC-R and the self-evolution loop are now in code
+
+What moved from the simulator and the reports into `medha/`, and what is still open, is in `research_notes/CAC at scale/in_code.md`:
+
+- **Compile step:** tracking corpus, reach-preserving distiller, and a generation gate with a pass@k coverage criterion.
+- **Wake and sleep in the CAC loop:** amplification margin, absorption capacity, hard-won recency mining, and the structure gate that does channel selection.
+- **Intrinsic channel:** laws discovered by execution, admitted through an amortised gate.
+- **Domain gate:** a domain is admitted only with an externally certified verifier.
+- **WACS evidence budget:** a failed external audit revokes the write and every write that shares a source with it.
+
+The binding constraint is unchanged: C4, a learned absorber that keeps pace with how fast new structure arrives. Next candidates: anticipatory composition, frontier-targeted amplification, and absorption compute scaled to the measured arrival rate.

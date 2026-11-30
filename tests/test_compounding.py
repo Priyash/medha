@@ -60,3 +60,16 @@ def test_matched_arm_needs_cac_and_records_audit_fields(tmp_path):
     assert rec["cycles"][0]["sealed_samples"] >= small.samples
     assert {"sealed_reuse", "admission_tokens", "sealed_tokens"} <= set(cac["cycles"][0])
     assert "total_tokens" in rec and "reuse" in rec
+
+
+def test_cac_r_settings_run_end_to_end(tmp_path):
+    """Amplification margin, absorption capacity, hard-won recency mining and the structure gate."""
+    import dataclasses
+
+    from medha.compounding import PRESETS, CACRun
+
+    cfg = dataclasses.replace(PRESETS["smoke"], cycles=3, grammar="latent", amp_margin=2, mine_k=6,
+                              mine_hard_won=True, structure_gate=True, alias_check=True)
+    out = CACRun(cfg, "cac", 0, tmp_path).run(log=lambda *_: None)
+    assert out["cycles"][0]["wake_samples"] == 2 * cfg.samples
+    assert all("structure_gate" in c for c in out["cycles"])

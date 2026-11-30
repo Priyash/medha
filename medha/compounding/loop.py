@@ -48,6 +48,12 @@ class Config:
     backend_kwargs: dict = field(default_factory=dict)
     grammar: str = "iid"                # "iid" = the null stream (no shared routines); "latent" = structured
     alias_check: bool = False           # reject helpers that behave exactly like a primitive or an entry
+    # CAC-R (reports/CAC at scale.md), each backed by a measured simulator failure:
+    amp_margin: int = 1                 # C1 reach: wake solves with amp_margin x samples (charged in tokens)
+    mine_k: int = 3                     # C4 absorption capacity: candidates proposed per cycle
+    mine_window: int = 12               # C3 tracking: mine only the most recent verified solutions ...
+    mine_hard_won: bool = False         # ... ranked hard-won first (more samples needed, newly reached depth)
+    structure_gate: bool = False        # channel selection: mine only if verified solutions are compressible
 
 
 class CACRun:
@@ -62,7 +68,7 @@ class CACRun:
         self.executor = Executor()
         reveal = cfg.backend == "scripted"
         self.solver = Solver(self.backend, self.executor, cfg.samples, cfg.max_tokens, cfg.temperature, reveal)
-        self.miner = Miner(self.backend)
+        self.miner = Miner(self.backend, k=cfg.mine_k)
         fp = None
         if cfg.alias_check:
             from .equivalence import BehaviouralFingerprint
@@ -75,6 +81,7 @@ class CACRun:
         self.sealed = TaskGenerator(1000 * seed + 3, grammar=cfg.grammar, grammar_seed=seed)
         self.rates: dict[int, list[int]] = {}
         self.corpus: list[str] = []
+        self.corpus_meta: list[dict] = []   # per verified solution: cycle, samples needed, depth, hidden steps
         self.sealed_costs: list[float] = []
         self.cycles: list[dict] = []
         self.match_to = match_to
@@ -93,25 +100,62 @@ class CACRun:
     def _exemplars(self) -> list[str]:
         return self.corpus[-3:] if self.arm == "exemplars" else []
 
+    def _mining_pool(self) -> list[str]:
+        """C3 tracking: the most recent verified solutions; optionally hard-won ones first (they carry the
+        newest structure: the simulator found mining over all history never captures new concepts)."""
+        idx = list(range(len(self.corpus)))[-self.cfg.mine_window:]
+        if self.cfg.mine_hard_won:
+            deepest = {}
+            for m in self.corpus_meta[: len(self.corpus_meta) - len(idx)]:
+                deepest[m["depth"]] = True
+            idx.sort(key=lambda i: (-(self.corpus_meta[i]["depth"] not in deepest),
+                                    -self.corpus_meta[i]["samples"], -i))
+            idx = sorted(idx[: self.cfg.mine_window])
+        return [self.corpus[i] for i in idx]
+
+    def _structure_gate(self) -> dict:
+        """Mine only where verified solutions are compressible beyond a shuffled null (CAC-R channel selection).
+        Decided on the hidden step sequences of solved tasks (orchestrator-side; the solver never sees them)."""
+        if not self.cfg.structure_gate or self.arm not in ("cac", "everything"):
+            return {}
+        progs = [m["steps"] for m in self.corpus_meta[-120:]]
+        if len(progs) < 40:
+            return {"mine": True, "reason": f"warm-up ({len(progs)} < 40 verified programs)"}
+        from .dsl import PRIMITIVES, Step
+        from .structure import StreamCompressibilityProbe
+        vocab = {str(Step(op, k)) for op, (ks, _) in PRIMITIVES.items() for k in ks}
+        if not hasattr(self, "_laws"):  # intrinsic channel: canonicalise first, so MDL sees structure, not spelling
+            from .discovery import LawDiscovery
+            self._laws = LawDiscovery(seed=self.seed).discover()
+        from .discovery import canonicalise
+        progs = [canonicalise(p, self._laws) for p in progs]
+        r = StreamCompressibilityProbe(vocab, n_boot=200, seed=self.seed).decide(progs)
+        return {"mine": r.mine, "ratio": round(r.ratio, 3), "null_ratio": round(r.null_ratio, 3),
+                "lower": round(r.lower, 3)}
+
     # ------------------------------------------------------------------ one cycle
     def cycle(self, c: int) -> dict:
         t0, tokens = time.time(), 0
         solved = 0
+        wake = self.cfg.samples * max(1, self.cfg.amp_margin)
         for task in self.train.batch(self.frontier_depths()):
-            at = self.solver.attempt(task, self.library, self._exemplars())
+            at = self.solver.attempt(task, self.library, self._exemplars(), samples=wake)
             tokens += at.cost
             self.rates.setdefault(task.depth, []).append(int(at.solved))
             if at.solved:
                 solved += 1
                 note = ("# steps: " + " | ".join(s.code() for s in task.steps) + "\n") if self.solver.reveal else ""
                 self.corpus.append(note + at.code)
+                self.corpus_meta.append({"cycle": c, "samples": at.samples, "depth": task.depth,
+                                         "steps": tuple(str(s) for s in task.steps)})
         admitted, decisions, admission_tokens = 0, [], 0
-        if self.arm in ("cac", "everything") and self.corpus:
+        gate = self._structure_gate()
+        if self.arm in ("cac", "everything") and self.corpus and gate.get("mine", True):
             validation = self.valid.batch(self.frontier_depths()[: self.cfg.validation_per_cycle])
             if self.arm == "cac":
                 baseline = self.admission.evaluate(self.library, validation)
                 admission_tokens += baseline[1]
-            proposals = self.miner.propose(self.corpus)
+            proposals = self.miner.propose(self._mining_pool())
             admission_tokens += self.miner.last_tokens
             for name, src in proposals:
                 if self.arm == "cac":
@@ -144,7 +188,8 @@ class CACRun:
                "tokens": tokens, "admission_tokens": admission_tokens, "sealed_tokens": sealed_tokens,
                "sealed_samples": samples, "sealed_solve_rate": sealed_solved / self.cfg.sealed_per_cycle,
                "sealed_reuse": reused / sealed_solved if sealed_solved else 0.0,
-               "decisions": decisions, "seconds": round(time.time() - t0, 1)}
+               "decisions": decisions, "structure_gate": gate, "wake_samples": wake,
+               "seconds": round(time.time() - t0, 1)}
         self.cycles.append(rec)
         return rec
 

@@ -92,7 +92,8 @@ How to prove these at large-model scale, and where to run it: [`docs/VALIDATION_
 | CAC Stage 1: abstraction compounding, with capability gate, compute-matched control and reuse audit | **Implemented.** The only real-model run (0.6B CPU pilot) was uninformative, and a 4B run is next |
 | WACS: world-anchored autonomous self-evolution (grounded oracles, independence clustering, LP curriculum, sealed sentinel, exact auto-rollback, hash-chained ledger) | **Implemented and tested** on tiny models. Real-model bench: `validate_at_scale.py --bench autonomy` |
 | CAC-SEI v2 audit: measured MDL, compressibility guardrail, behavioural alias check, reject-only model tests, η and collapse guard, bounded heuristic self-tuning | **Implemented and tested** (`tests/test_cac_sei.py`). Rejected parts are listed in `research/LEADS.md` |
-| CEI-LCG: compile library into weights, restart from base, grow, switch domains | Designed. The η estimator and stop rules are implemented; **the compile step is not** |
+| CAC-R (reach-preserving compounding, from the simulator): amplification margin, absorption capacity, hard-won recency mining, structure gate, intrinsic law discovery, domain gate, WACS evidence budget | **Implemented and tested** (`tests/test_cac_r.py`; `run_cac.py --cac-r`) |
+| CEI-LCG compile step: tracking corpus, reach-preserving distillation from base, generation gate with pass@k coverage | **Implemented**, tested on tiny models only. Growth (widening) is **not implemented** |
 | Indian-knowledge verifier stack (MILU, SANSKRITI, cited retrieval, expert panel) | Designed, **not implemented** |
 | Skill slots (procedures, not facts) | Designed, **not implemented**. The `SkillWorld` test bench exists |
 | Three-key admission, value bank, statistical CPS certificates, federated library | Designed, **not implemented** |

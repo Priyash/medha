@@ -200,3 +200,18 @@ def test_tampering_with_a_sealed_evaluator_halts(model, world):
     loop.sentinel.evaluators[0].data.append(["planted question", "planted answer"])
     rec = loop.step()
     assert not rec.accepted and "modified" in loop.halted
+
+
+def test_evidence_budget_revokes_failed_writes_and_their_sources(model, world):
+    loop, background, key = _setup(model, world)
+    first_subject = key[0][0]
+    loop.auditor = lambda subject, answer: subject != first_subject   # external truth rejects one write
+    loop.audit_share = 1.0
+    loop.start()
+    before = _logits(model, background)
+    rec = loop.step()
+    assert rec.accepted and rec.audit["revoked"] == 1
+    assert loop.audit_stats == {"audited": rec.committed, "failed": 1, "revoked": 1}
+    assert all(subj != first_subject for subj, _ in loop.live.values())
+    assert first_subject not in loop.evolver.learned and loop.distrusted
+    assert torch.equal(_logits(model, background), before)

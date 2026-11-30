@@ -29,14 +29,24 @@ class CycleRecord:
 
 class AutonomousLoop:
     def __init__(self, evolver, sentinel, bandit, feed, ledger: Ledger | None = None, score=None,
-                 max_rollbacks: int = 3, min_budget: int = 1):
+                 max_rollbacks: int = 3, min_budget: int = 1, auditor=None, audit_share: float = 0.0, seed: int = 0):
         """evolver: SelfEvolver (with a GroundedPolicy). feed(cell) -> episodes.
-        score(cell, sleep_log) -> learning signal for the bandit (default: committed / written)."""
+        score(cell, sleep_log) -> learning signal for the bandit (default: committed / written).
+        auditor(subject, answer) -> True / False / None: EXTERNAL ground truth (an observation, a labelled
+        audit set), never the model itself. Each accepted cycle, `audit_share` of its writes are audited
+        (CAC-R's evidence budget). A failed audit revokes that write and every write, from any cycle,
+        that shares a source with it: provenance makes revocation exact."""
         self.evolver, self.sentinel, self.bandit, self.feed = evolver, sentinel, bandit, feed
         self.ledger = ledger or Ledger()
         self.score = score or (lambda cell, log: log.committed / max(1, log.written))
         self.max_rollbacks, self.min_budget = max_rollbacks, min_budget
         self.cycle, self.failures, self.halted = 0, 0, ""
+        self.auditor, self.audit_share = auditor, audit_share
+        import random
+        self.rng = random.Random(seed)
+        self.live: dict = {}            # slot owner -> (subject, set of source episode uids), all kept writes
+        self.distrusted: set = set()    # source uids implicated by a failed audit
+        self.audit_stats = {"audited": 0, "failed": 0, "revoked": 0}
 
     def start(self) -> dict:
         return self.sentinel.baseline(self.evolver.model)
@@ -52,6 +62,9 @@ class AutonomousLoop:
         if rep.ok:
             self.sentinel.accept(rep)
             self.failures = 0
+            for owner, subject, uids in log.ledger:
+                self.live[owner] = (subject, set(uids))
+            rec.audit["revoked"] = self._audit(log)
             self.bandit.update(cell, self.score(cell, log))
         else:
             rec.rolled_back += self.evolver.undo(log)
@@ -75,6 +88,27 @@ class AutonomousLoop:
                             "slots": [[o, s, u] for o, s, u in log.ledger] if rep.ok else [],
                             "halted": self.halted})
         return rec
+
+    def _audit(self, log) -> int:
+        """Audit a share of this cycle's writes against external truth; revoke failures and their relatives."""
+        if self.auditor is None or self.audit_share <= 0 or not log.ledger:
+            return 0
+        k = max(1, round(self.audit_share * len(log.ledger)))
+        revoked = 0
+        for owner, subject, uids in self.rng.sample(log.ledger, min(k, len(log.ledger))):
+            verdict = self.auditor(subject, log.answers.get(owner))
+            self.audit_stats["audited"] += 1
+            if verdict is False:
+                self.audit_stats["failed"] += 1
+                self.distrusted |= set(uids)
+                for o, (subj, srcs) in list(self.live.items()):
+                    if o == owner or srcs & self.distrusted:
+                        self.evolver._release(o)
+                        self.evolver.learned.discard(subj)
+                        del self.live[o]
+                        revoked += 1
+        self.audit_stats["revoked"] += revoked
+        return revoked
 
     def run(self, cycles: int) -> list[CycleRecord]:
         out = []

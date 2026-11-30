@@ -68,6 +68,9 @@ def main():
     ap.add_argument("--grammar", default="latent", choices=["latent", "iid"],
                     help="latent: structured stream (primary, Amendment 2); iid: the null stream")
     ap.add_argument("--no-alias-check", action="store_true")
+    ap.add_argument("--cac-r", action="store_true",
+                    help="CAC-R settings: amplification margin 4, 8 candidates/cycle, hard-won recency mining, "
+                         "structure gate (reports/CAC at scale.md)")
     ap.add_argument("--out", default=None)
     ap.add_argument("--report", default=None, help="only build the comparison for a finished results folder")
     args = ap.parse_args()
@@ -77,6 +80,8 @@ def main():
     cfg = PRESETS[args.preset]
     cfg = dataclasses.replace(cfg, **{k: v for k, v in {"model": args.model, "cycles": args.cycles}.items() if v},
                               grammar=args.grammar, alias_check=not args.no_alias_check)
+    if args.cac_r:
+        cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True)
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
     arms = sorted(args.arms, key=lambda a: a == "matched")  # cac must finish before its compute-matched control

@@ -143,6 +143,10 @@ An audit of the design spec "CAC-SEI v2" against the library-learning literature
 4. **Aliases.** `Config.alias_check = True` rejects helpers that behave exactly like a primitive or an existing entry on orchestrator-owned probe inputs (`compounding/equivalence.py`).
 5. **Model-written tests** may only reject, and only when the reference confirms (`compounding/harness.py`).
 
+## Amendment 3 (2026-12-01, before any informative run)
+
+Secondary arm `cac-r` (`run_cac.py --cac-r`): amplification margin 4, 8 candidates per cycle, hard-won recency mining, and a structure gate with law canonicalisation. It is compared against `cac` and `matched` on the latent stream. It is exploratory: CAC-R's predictions come from a simulator, so this arm tests whether they transfer to an LLM solver. The prediction is that `cac-r` admits more of the newest routines than `cac`, and keeps its sealed solve-rate share in later cycles.
+
 ## Deviations log
 
 - **2026-11-30. GitHub Actions CPU pilot** (`actions-cpu`, Qwen3-0.6B, seed 0, 8 cycles; run 46286513659).
