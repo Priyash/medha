@@ -1,0 +1,26 @@
+25 jobs, 0 sweeps, 3 procs
+grammar  orclib       s0  sealed 0.20  lib 17  forb     0      60s
+grammar  orclib-lag1  s0  sealed 0.23  lib 16  forb     0      63s
+grammar  cacg+rec     s0  sealed 0.17  lib 11  forb     0     188s
+grammar  amp4         s0  sealed 0.30  lib 12  forb     0     255s
+grammar  orclib       s1  sealed 0.40  lib 17  forb     0      56s
+grammar  orclib-lag1  s1  sealed 0.40  lib 16  forb     0      65s
+grammar  amp4-rec     s0  sealed 0.35  lib 12  forb     0     284s
+grammar  cacg+rec     s1  sealed 0.12  lib 10  forb     0     256s
+grammar  orclib       s2  sealed 0.47  lib 17  forb     0      74s
+grammar  amp4         s1  sealed 0.30  lib 13  forb     0     390s
+grammar  amp4-rec     s1  sealed 0.60  lib 17  forb     0     370s
+grammar  orclib-lag1  s2  sealed 0.33  lib 16  forb     0     118s
+grammar  cacg+rec     s2  sealed 0.20  lib  8  forb     0     261s
+grammar  orclib       s3  sealed 0.20  lib 17  forb     0      45s
+grammar  amp4         s2  sealed 0.20  lib 10  forb     0     345s
+grammar  orclib-lag1  s3  sealed 0.20  lib 16  forb     0      54s
+grammar  amp4-rec     s2  sealed 0.30  lib  9  forb     0     339s
+grammar  cacg+rec     s3  sealed 0.28  lib 12  forb     0     155s
+grammar  amp4         s3  sealed 0.30  lib 14  forb     0     216s
+grammar  orclib       s4  sealed 0.47  lib 17  forb     0      50s
+grammar  orclib-lag1  s4  sealed 0.47  lib 16  forb     0      58s
+grammar  amp4-rec     s3  sealed 0.38  lib 14  forb     0     220s
+grammar  cacg+rec     s4  sealed 0.10  lib  8  forb     0     236s
+grammar  amp4         s4  sealed 0.35  lib  9  forb     0     320s
+grammar  amp4-rec     s4  sealed 0.42  lib  8  forb     0     304s

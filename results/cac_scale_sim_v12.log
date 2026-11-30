@@ -1,0 +1,11 @@
+10 jobs, 0 sweeps, 4 procs
+grammar  cacg-r6      s2  sealed 0.40  lib 36  forb   899     836s
+grammar  cacg-r6      s3  sealed 0.62  lib 28  forb   900     924s
+grammar  cacg-r6      s1  sealed 0.45  lib 39  forb   898     959s
+grammar  cacg-r6      s0  sealed 0.53  lib 29  forb     0     974s
+grammar  cacg-r6      s4  sealed 0.30  lib 28  forb   198     781s
+iid      cacg-r6      s0  sealed 0.57  lib 11  forb   897     722s
+iid      cacg-r6      s2  sealed 0.60  lib 18  forb   899     771s
+iid      cacg-r6      s1  sealed 0.47  lib 21  forb   898     834s
+iid      cacg-r6      s4  sealed 0.50  lib 15  forb  5594     709s
+iid      cacg-r6      s3  sealed 0.62  lib 16  forb  5595     759s

@@ -1,0 +1,21 @@
+20 jobs, 0 sweeps, 3 procs
+grammar  noisy        s0  sealed 0.28  lib 10  forb     0     272s
+grammar  noisy-agree  s0  sealed 0.30  lib 12  forb     0     316s
+grammar  noisy        s1  sealed 0.45  lib 10  forb     0     322s
+grammar  noisy        s2  sealed 0.40  lib 10  forb     0     332s
+grammar  noisy-agree  s2  sealed 0.25  lib 10  forb     0     416s
+grammar  noisy-agree  s1  sealed 0.15  lib  8  forb     0     466s
+grammar  noisy        s3  sealed 0.50  lib 16  forb     0     204s
+grammar  noisy-agree  s3  sealed 0.30  lib 17  forb     0     190s
+grammar  noisy        s4  sealed 0.23  lib  6  forb     0     316s
+iid      noisy        s0  sealed 0.68  lib  8  forb     0     160s
+grammar  noisy-agree  s4  sealed 0.35  lib  9  forb     0     308s
+iid      noisy        s1  sealed 0.42  lib  0  forb     0     235s
+iid      noisy-agree  s0  sealed 0.47  lib  4  forb     0     290s
+iid      noisy-agree  s1  sealed 0.57  lib  5  forb     0     250s
+iid      noisy        s2  sealed 0.57  lib  3  forb     0     170s
+iid      noisy-agree  s2  sealed 0.57  lib  3  forb     0     207s
+iid      noisy        s3  sealed 0.47  lib  5  forb     0     180s
+iid      noisy        s4  sealed 0.57  lib  4  forb     0     149s
+iid      noisy-agree  s3  sealed 0.45  lib  6  forb     0     224s
+iid      noisy-agree  s4  sealed 0.57  lib  5  forb     0     174s

@@ -1,0 +1,16 @@
+15 jobs, 0 sweeps, 3 procs
+grammar  best-t40     s0  sealed 0.65  lib 16  forb     0     239s
+grammar  best-t20     s0  sealed 0.57  lib 17  forb     0     249s
+grammar  best-t40-audit25 s0  sealed 0.53  lib 18  forb     0     263s
+grammar  best-t20     s1  sealed 0.62  lib 16  forb     0     321s
+grammar  best-t40     s1  sealed 0.57  lib 20  forb     0     342s
+grammar  best-t40-audit25 s1  sealed 0.62  lib 20  forb     0     334s
+grammar  best-t20     s2  sealed 0.45  lib 18  forb     0     262s
+grammar  best-t40     s2  sealed 0.55  lib 17  forb     0     270s
+grammar  best-t40-audit25 s2  sealed 0.55  lib 17  forb     0     274s
+grammar  best-t20     s3  sealed 0.45  lib 19  forb     0     233s
+grammar  best-t40     s3  sealed 0.42  lib 19  forb     0     216s
+grammar  best-t40-audit25 s3  sealed 0.45  lib 19  forb     0     248s
+grammar  best-t20     s4  sealed 0.60  lib  9  forb     0     276s
+grammar  best-t40     s4  sealed 0.57  lib 15  forb     0     256s
+grammar  best-t40-audit25 s4  sealed 0.55  lib 13  forb     0     232s

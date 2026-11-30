@@ -1,0 +1,6 @@
+5 jobs, 0 sweeps, 3 procs
+grammar  fp-c16-nogrow s2  sealed 0.38  lib 33  forb     0     596s
+grammar  fp-c16-nogrow s1  sealed 0.45  lib 36  forb     0     687s
+grammar  fp-c16-nogrow s0  sealed 0.50  lib 27  forb     0     781s
+grammar  fp-c16-nogrow s3  sealed 0.55  lib 37  forb     0     686s
+grammar  fp-c16-nogrow s4  sealed 0.25  lib 26  forb     0     673s

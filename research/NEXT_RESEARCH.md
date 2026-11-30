@@ -1,5 +1,11 @@
 # Queued research: CAC at large scale (start as soon as Research is available)
 
+**Status (2026-11-30): done.**
+- Report: `reports/CAC at scale.md`.
+- Notes: `research_notes/CAC at scale/`.
+- Executable evidence: `research/cac_scale_sim.py`, `research/diag_cac_structure.py`, `research/diag_selfdiscovery_scaling.py`.
+- Results: `results/cac_scale_sim/`.
+
 Queued 2026-11-29 22:10 IST. The previous attempt did not start because usage was exhausted.
 
 **Question.** The previous report's lead was Certified Abstraction Compounding (CAC). Which mechanisms, supported by evidence from the ML literature (2024 to Nov 2026, plus the classics), would let a CAC/CPS/CSE-style system keep compounding at LARGE scale? The research must push back the five ceilings CAC leaves, then synthesise ONE improved lead ("CAC-at-scale") plus at most one backup.

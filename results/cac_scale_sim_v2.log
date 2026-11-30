@@ -1,0 +1,86 @@
+iid      base         s0  sealed 0.57  lib  0  forb     0      72s
+iid      base         s1  sealed 0.55  lib  0  forb     0      72s
+iid      exit         s0  sealed 0.57  lib  0  forb     0      82s
+iid      lib          s0  sealed 0.47  lib  7  forb     0     100s
+iid      cacg-nogrow  s0  sealed 0.75  lib  3  forb     0     106s
+iid      cacg         s0  sealed 0.70  lib  4  forb     0     127s
+iid      exit         s1  sealed 0.53  lib  0  forb     0     103s
+iid      lib          s1  sealed 0.53  lib  2  forb     0     110s
+iid      cacg-nogrow  s1  sealed 0.60  lib  2  forb     0     123s
+iid      base         s2  sealed 0.47  lib  0  forb     0      67s
+iid      cacg         s1  sealed 0.47  lib  1  forb     0     146s
+iid      exit         s2  sealed 0.50  lib  0  forb     0      76s
+iid      disc         s0  sealed 0.68  lib  0  forb 42510     177s
+iid      lib          s2  sealed 0.42  lib  2  forb     0     100s
+iid      full         s0  sealed 0.78  lib  3  forb 42510     226s
+iid      cacg-nogrow  s2  sealed 0.60  lib  2  forb     0      98s
+iid      cacg         s2  sealed 0.57  lib  3  forb     0      96s
+iid      base         s3  sealed 0.55  lib  0  forb     0      60s
+iid      disc         s1  sealed 0.65  lib  0  forb 42658     168s
+iid      exit         s3  sealed 0.50  lib  0  forb     0      76s
+iid      full         s1  sealed 0.68  lib  3  forb 42658     210s
+iid      lib          s3  sealed 0.53  lib  4  forb     0      88s
+iid      cacg-nogrow  s3  sealed 0.60  lib  3  forb     0      97s
+iid      cacg         s3  sealed 0.55  lib  4  forb     0     116s
+iid      base         s4  sealed 0.50  lib  0  forb     0      58s
+iid      exit         s4  sealed 0.50  lib  0  forb     0      66s
+iid      disc         s2  sealed 0.62  lib  0  forb 42351     146s
+iid      lib          s4  sealed 0.45  lib  3  forb     0      86s
+iid      full         s2  sealed 0.65  lib  2  forb 42351     182s
+iid      cacg-nogrow  s4  sealed 0.57  lib  4  forb     0     104s
+iid      disc         s3  sealed 0.57  lib  0  forb 42156     130s
+iid      cacg         s4  sealed 0.55  lib  1  forb     0     115s
+grammar  base         s0  sealed 0.30  lib  0  forb     0      82s
+grammar  exit         s0  sealed 0.25  lib  0  forb     0     101s
+iid      full         s3  sealed 0.53  lib  1  forb 42156     188s
+grammar  oracle       s0  sealed 0.80  lib  0  forb     0      15s
+grammar  lib          s0  sealed 0.38  lib  9  forb     0     121s
+iid      disc         s4  sealed 0.57  lib  0  forb 42623     141s
+grammar  cacg-nogrow  s0  sealed 0.28  lib  7  forb     0     147s
+grammar  cacg         s0  sealed 0.28  lib  9  forb     0     154s
+iid      full         s4  sealed 0.68  lib  4  forb 42623     191s
+grammar  base         s1  sealed 0.12  lib  0  forb     0     100s
+grammar  exit         s1  sealed 0.10  lib  0  forb     0     116s
+grammar  oracle       s1  sealed 0.90  lib  0  forb     0      10s
+grammar  lib          s1  sealed 0.45  lib  8  forb     0     134s
+grammar  disc         s0  sealed 0.40  lib  0  forb 42510     176s
+grammar  cacg-nogrow  s1  sealed 0.15  lib  9  forb     0     163s
+grammar  cacg         s1  sealed 0.07  lib  6  forb     0     174s
+grammar  base         s2  sealed 0.15  lib  0  forb     0     102s
+grammar  exit         s2  sealed 0.33  lib  0  forb     0     113s
+grammar  lib          s2  sealed 0.17  lib  7  forb     0     146s
+grammar  full         s0  sealed 0.28  lib  8  forb 42510     269s
+grammar  cacg-nogrow  s2  sealed 0.28  lib  8  forb     0     123s
+grammar  oracle       s2  sealed 0.82  lib  0  forb     0      16s
+grammar  cacg         s2  sealed 0.28  lib  9  forb     0     133s
+grammar  disc         s1  sealed 0.23  lib  0  forb 42658     205s
+grammar  base         s3  sealed 0.12  lib  0  forb     0     117s
+grammar  exit         s3  sealed 0.20  lib  0  forb     0     124s
+grammar  lib          s3  sealed 0.35  lib 11  forb     0     132s
+grammar  oracle       s3  sealed 0.88  lib  0  forb     0       9s
+grammar  full         s1  sealed 0.23  lib  5  forb 42658     285s
+grammar  cacg-nogrow  s3  sealed 0.17  lib  7  forb     0     125s
+grammar  cacg         s3  sealed 0.35  lib  8  forb     0     116s
+grammar  disc         s2  sealed 0.30  lib  0  forb 42351     227s
+grammar  base         s4  sealed 0.15  lib  0  forb     0      95s
+grammar  full         s2  sealed 0.30  lib 11  forb 42351     233s
+grammar  exit         s4  sealed 0.20  lib  0  forb     0     121s
+grammar  oracle       s4  sealed 0.85  lib  0  forb     0      16s
+grammar  lib          s4  sealed 0.17  lib  6  forb     0     139s
+grammar  cacg-nogrow  s4  sealed 0.12  lib  5  forb     0     124s
+grammar  cacg         s4  sealed 0.12  lib  6  forb     0     137s
+grammar  disc         s3  sealed 0.23  lib  0  forb 42156     176s
+grammar  full         s3  sealed 0.30  lib  7  forb 42156     181s
+grammar  disc         s4  sealed 0.20  lib  0  forb 42623     164s
+grammar  full         s4  sealed 0.12  lib  6  forb 42623     196s
+budget sweep iid 0 {1: 0.575, 2: 0.675, 4: 0.675, 8: 0.7}
+budget sweep iid 1 {1: 0.55, 2: 0.65, 4: 0.65, 8: 0.675}
+budget sweep iid 3 {1: 0.55, 2: 0.55, 4: 0.575, 8: 0.6}
+budget sweep iid 2 {1: 0.475, 2: 0.6, 4: 0.625, 8: 0.625}
+budget sweep iid 4 {1: 0.5, 2: 0.55, 4: 0.575, 8: 0.625}
+budget sweep grammar 0 {1: 0.3, 2: 0.4, 4: 0.4, 8: 0.425}
+budget sweep grammar 2 {1: 0.15, 2: 0.275, 4: 0.3, 8: 0.325}
+budget sweep grammar 1 {1: 0.125, 2: 0.2, 4: 0.225, 8: 0.25}
+budget sweep grammar 3 {1: 0.125, 2: 0.2, 4: 0.225, 8: 0.3}
+budget sweep grammar 4 {1: 0.15, 2: 0.175, 4: 0.2, 8: 0.225}
+exit 0
