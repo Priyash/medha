@@ -1,113 +1,96 @@
-# Medha architecture
+# Medha's architecture: five layers plus governance
 
-## 1. Components
-
-| Component | Brain analogue | Code | Changes when |
-| --- | --- | --- | --- |
-| Cortex (slow weights) | neocortex | `medha/cortex`, `medha/backbones` | only during sleep, only in chosen memory slots |
-| Episodic store | hippocampus | `medha/hippocampus` | immediately, on every experience |
-| Private overlays | per-person memories | `cortex/fast_weights.SlotOverlay` | during sleep, for that owner only |
-| Consolidation | sleep replay | `medha/consolidation` | each sleep |
-| Test suite and versions | — | `medha/safety` | gate on every self-update |
-| Privacy | contextual integrity | `medha/privacy` | on every write and every outgoing message |
-| Agent | prefrontal control | `medha/agent` | per command |
-
-### The `Backbone` interface
-
-`medha/cortex/backbone.py` defines the interface. All of consolidation, inference, privacy and safety talk only to this interface, so the same code runs on:
-- our 1M-parameter `Cortex`, the test bench, where one experiment takes minutes;
-- `PretrainedCortex`, a frozen Hugging Face model (Gemma 4, Qwen3, ...) with one zero-initialised sparse memory layer added after a middle decoder layer.
-
-Teacher copies of a `PretrainedCortex` share the frozen base, and rollback snapshots store only the memory layer. That is what makes the sleep cycle affordable at billions of parameters.
-
-## 2. The life cycle
-
-```
-awake:   remember(item, owner, shareable, source)
-           -> redact (shareable items) -> episodic store
-         recall(prompt, owner)
-           -> weights (+ owner's overlay); if unsure -> retrieve episode into context; if still unsure -> abstain
-asleep:  snapshot -> write shared trusted episodes into memory slots (replay old ones)
-                  -> write each owner's private episodes into that owner's overlay
-                  -> run frozen test suite + drift checks
-                  -> commit, or roll back (and drop new overlays)
-forget:  delete owner's episodes and overlay (exact, nothing to unlearn in shared weights)
+```mermaid
+flowchart TB
+  L1["1 · Foundation Intelligence<br/>pretrained LLM · reasoning · planning · tools<br/><i>frozen initially</i>"]
+  L2["2 · Memory and Knowledge<br/>CPS · CSE · grounded facts · provenance · selective forgetting"]
+  L3["3 · Self-Evolution Intelligence<br/>discovery · curiosity · verification · curriculum · adaptation"]
+  L4["4 · Capability Compounding<br/>CAC · CAC-R · abstraction · composition · reach"]
+  L5["5 · Autonomous Capability Growth<br/>CEI-LCG compile · new generations · cross-generation evaluation"]
+  G["Governance and Evaluation<br/>independent verifiers · sealed benchmarks · rollback · ledger · compute accounting"]
+  L1 --> L2 --> L3 --> L4 --> L5
+  L5 -. "new generation replaces L1 only if it wins" .-> L1
+  G -. "veto / rollback" .-> L2 & L3 & L4 & L5
 ```
 
-Untrusted text (web pages, documents) is never consolidated and never treated as instructions; it is quarantined. Irreversible tools need the privacy gate and the user's approval.
+## The rules between layers
 
-## 3. One write
+1. **Weights change only in L5, and only as a new generation.**
+   - L1 is frozen. L2 writes go into CPS slots, never into base weights.
+   - A new generation is distilled from the base. It replaces L1 only after it wins on sealed tasks, across generations, at matched compute (`GenerationGate`).
+2. **Everything L3 learns lands in L2, exactly and reversibly.**
+   - Facts and skills are certified, non-interfering writes with provenance. Undoing one is exact.
+   - So L3 can run unattended: a mistake is bounded to its slots.
+3. **L4 consumes only what governance has verified.**
+   - Library entries are executor-verified, used and non-aliased, and earn their place at matched compute.
+   - Search-channel hits are checked against hidden tests.
+4. **Governance sits outside every layer.**
+   - Sealed evaluators are hash-protected, and no layer can write to them.
+   - Every change is ledgered, and any regression triggers exact rollback.
+   - Monitors detect; they are never a training signal.
+5. **A mechanism enters a layer's live path only if it beats its compute-matched control.**
+   - Falsified mechanisms stay in the code as tested utilities, marked as such below.
+   - `MedhaSystem` (`medha/architecture/system.py`) wires the layers in dependency order and refuses to build a layer before the ones it depends on.
 
-A write combines four interchangeable parts (`medha/consolidation`):
+## Where the work stands
 
-| Part | Options | Medha's default |
-| --- | --- | --- |
-| Target (where) | full weights, LoRA, sparse memory slots (TF-IDF), private overlay, **certified side slots** | certified side slots |
-| Objective (what) | supervised fine-tuning, **dream distillation** | dream distillation |
-| Replay (which old memories) | none, uniform, weakest-first | none (not needed) |
-| Anchor | KL to the frozen original on background prompts | on |
+### What the code evidence says
+| Layer | Evidence |
+|---|---|
+| L1 | Real models are wired (Qwen3, Gemma 4). Real-model results are pending Rung 1. |
+| L2 | Exactness is proven in CI. Scale effects need Rungs 1–2. |
+| L3 | The loop and its gates work. Two candidate gates were falsified. Medha's per-round sealed A/B is the right gate. |
+| L4 | The only layer with surviving leads beyond the mechanisms themselves: **reach** and the **self-distilled search policy**. |
+| L5 | Implemented and tested on tiny models. Real compiles are the main open experiment. Growth (widening) is only designed. |
 
-**Dream distillation** works like this:
-- The teacher is the frozen original model reading `c:{memory}|{prompt}`.
-- The student is the current model reading only `{prompt}`.
-- The loss is forward KL over the full next-token distribution, on the teacher's answer tokens and (half the time) on the student's own samples.
-- It needs no answer labels, because the teacher answers from the raw memory.
+### Status of every component
+`python scripts/architecture.py` regenerates this table.
 
-### Certified pattern-separated slots (CPS)
+| Layer | Component | Module | Status | Evidence |
+|---|---|---|---|---|
+| L1 Foundation Intelligence | pretrained backbone (Qwen3 / Gemma 4) | `medha.cortex.pretrained` | tested |  |
+| L1 Foundation Intelligence | from-scratch cortex (research baseline) | `medha.cortex` | tested |  |
+| L1 Foundation Intelligence | decoding, stop strings, answers | `medha.inference` | tested |  |
+| L1 Foundation Intelligence | agent: tools, quarantine of untrusted input | `medha.agent` | tested |  |
+| L1 Foundation Intelligence | model sampling backends (MLX / HF / vLLM) | `medha.compounding.backends` | tested |  |
+| L2 Memory and Knowledge | CPS: certified pattern-separated side slots | `medha.cortex.memory` | tested | bit-identical preserved outputs; exact deletion |
+| L2 Memory and Knowledge | certified write target (release = exact undo) | `medha.consolidation.targets.certified` | tested |  |
+| L2 Memory and Knowledge | episodic store (hippocampus) | `medha.hippocampus` | tested |  |
+| L2 Memory and Knowledge | CSE: triage + transactional writes + self-test + undo | `medha.evolution` | tested | 73.8% true facts learned, 0% rumours adopted (tiny model) |
+| L2 Memory and Knowledge | grounded facts: provenance, independence clustering, era arithmetic | `medha.grounding` | tested | copy farms do not outvote independent sources |
+| L2 Memory and Knowledge | privacy gate | `medha.privacy` | tested |  |
+| L3 Self-Evolution Intelligence | WACS unattended loop (grounded triage, audit, exact rollback) | `medha.autonomy.cycle` | tested |  |
+| L3 Self-Evolution Intelligence | learning-progress curriculum; domain gate | `medha.curriculum` | tested |  |
+| L3 Self-Evolution Intelligence | verifier ensemble, Learn-then-Test, gen-verify gap | `medha.verification` | tested |  |
+| L3 Self-Evolution Intelligence | consensus + LTT certification | `medha.verification.consensus` | falsified | breaks its bound under drift; shrinks the library |
+| L3 Self-Evolution Intelligence | online FDR / sequential gates | `medha.verification.sequential` | falsified | LORD++ starves adoption; per-round sealed A/B kept |
+| L3 Self-Evolution Intelligence | bounded heuristic self-tuning (sealed A/B, Holm) | `medha.autonomy.heuristics` | tested |  |
+| L4 Capability Compounding and Unbounded Expansion | CAC loop (compute-matched arms, reuse audit, capability gate) | `medha.compounding.loop` | tested |  |
+| L4 Capability Compounding and Unbounded Expansion | amplification margin (reach) | `medha.compounding.loop` | survived | share 0.84-0.94 for 12 generations vs mining 0.54 |
+| L4 Capability Compounding and Unbounded Expansion | self-distilled search policy + search channel | `medha.compounding.search_channel` | survived | +0.12 [0.04, 0.21] share at equal budget, 20 seeds |
+| L4 Capability Compounding and Unbounded Expansion | measured MDL, compressibility guardrail, alias check | `medha.compounding.mdl` | tested |  |
+| L4 Capability Compounding and Unbounded Expansion | intrinsic law discovery (amortised gate) | `medha.compounding.discovery` | tested |  |
+| L4 Capability Compounding and Unbounded Expansion | parent abduction | `medha.compounding.abduction` | falsified | 7x compute for amp2's result |
+| L4 Capability Compounding and Unbounded Expansion | library subgoals | `medha.compounding.policy_search` | falsified | -0.024 vs policy |
+| L4 Capability Compounding and Unbounded Expansion | LTS-loss policy | `medha.compounding.policy_search` | falsified | -0.043 vs policy |
+| L4 Capability Compounding and Unbounded Expansion | schema-consistency routing | `medha.compounding.schema` | falsified | worse than random |
+| L5 Autonomous Capability Growth | compile corpus, reach-preserving distillation, generation gate | `medha.compounding.compile` | tested | tiny models only; real compile is Rung 1-3 |
+| L5 Autonomous Capability Growth | eta, collapse guard, plasticity telemetry | `medha.compounding.compile_metrics` | tested |  |
+| L5 Autonomous Capability Growth | model growth (function-preserving widening) | `medha.compounding.compile` | designed |  |
+| G Cross-cutting Governance and Evaluation | sealed sentinel, canaries, exact rollback trigger | `medha.safety.sentinel` | tested |  |
+| G Cross-cutting Governance and Evaluation | hash-chained ledger | `medha.autonomy.ledger` | tested |  |
+| G Cross-cutting Governance and Evaluation | protected files (evaluators cannot be edited) | `medha.autonomy.heuristics` | tested |  |
+| G Cross-cutting Governance and Evaluation | sandboxed executor | `medha.compounding.sandbox` | tested |  |
+| G Cross-cutting Governance and Evaluation | safety suite, snapshots, version store | `medha.safety` | tested |  |
 
-These are in `cortex/memory/side_slots.py` and `consolidation/targets/certified.py`.
+## The five-layer view of an unattended run
 
-**Why a new address space is needed.** The native memory layer's read queries are dominated by question template and answer position, not by the subject. In raw query space a new fact's queries sit at cosine 0.80–0.999 from thousands of preserved queries, so no slot can be written without disturbing old knowledge. After centring and whitening, the subject dominates. This is the analogue of the dentate gyrus decorrelating inputs before storage. The whitening is fitted once on preserved queries and then frozen.
-
-**One write:**
-1. **Subject gate.** The new memory's answer-start key goes at the centroid of its whitened addresses. Its radius is just above the closest address in the *bank*. The bank holds every position of the background prompts, re-spelled sibling prompts, and every earlier memory. When the centroid collides, each phrasing gets its own key, optimised to be far from the bank.
-2. **Conditional slots for later answer positions.** These open only if the same memory's subject gate opened earlier in the sequence (a causal running OR). No preserved sequence ever opens a subject gate, so these slots can use a wide radius. That gives fewer accidental openings and better recall under new phrasings.
-3. Train only the new values, until the memory is recalled.
-4. Add the memory's own positions to the bank, so later writes cannot touch it.
-
-**Certificate.**
-- Read queries depend only on frozen layers below the memory, so no preserved sequence opens a new gate. Its outputs stay **bit-identical** after any number of writes, with no replay. `tests/test_certified_slots.py` checks this with `torch.equal`.
-- Deleting a memory deletes its slots, which is exact forgetting.
-- Inputs outside the bank are protected statistically. For a sampled bank of N sequences, P(a new sequence opens any of K gates) ≤ K/(N+1). Section P2 of `research/LEADS.md` has the conformal argument and the plan for billion-parameter bases.
-
-## 4. Prior art and what is new
-
-Ideas we build on:
-- context distillation (Askell 2021; Snell 2022);
-- knowledge propagation by distillation (Padmanabhan 2023);
-- on-policy distillation (GKD; OPCD 2602.12275; SDFT 2601.19897);
-- sparse memory finetuning (2510.15103, 2604.05248, 2605.03229);
-- "Language Models Need Sleep" (2606.03979);
-- "Cortex: Consolidating Context into Parametric Memory" (2610.20399), which needs replay.
-
-Prior art for separate keys and gated side memories:
-- GRACE (2211.11031): codebook with a deferral radius;
-- WISE (2405.14768);
-- MEMOIR (2506.07899);
-- REP / "Keys to Robust Edits" (2410.09338);
-- BiSpace (2611.25861): centred external-encoder keys with a threshold gate;
-- SERAC (2206.06520): scope classifier.
-
-O'Neill et al. (2607.11020 v1) measured three things we design around:
-- forgetting plateaus at 25–28% retention after 100 writes for study-style fine-tuning;
-- frozen teachers beat self-teachers;
-- capability damage tracks KL (ρ = 0.83).
-
-**What is new in Medha:**
-- radii certified against a stored bank of preserved sequences, giving bit-identical preservation that composes across writes;
-- one key per answer position, with subject-conditioned (conjunctive) gates whose second stage is certified conditionally;
-- the conformal extension to a sampled bank;
-- the measurement that raw read queries are template-dominated while the whitened residual carries the subject.
-
-The full trail is in `research/LEADS.md` and `research/LOG.md`.
-
-## 5. Experiments
-
-`medha/experiments/fact_stream.py` writes N new facts one at a time and tracks:
-- retention of everything written so far (closed book);
-- plasticity: whether the newest fact is learned;
-- damage to the model's old facts. The probes for this are **held out** from every method's anchor and bank;
-- in-context reading;
-- optionally, recall under a question phrasing never written (`--unseen-template`).
-
-Every method gets the same facts, anchor, and train-until-learned budget (`max_steps`).
+```
+G  seal evaluators, hash the code, start the ledger
+L3 choose a cell by learning progress (only cells with a certified verifier exist)
+L1 the frozen model reads the new evidence and proposes answers or programs
+L2 grounded triage, then CPS writes with self-test (exact undo on failure)
+L4 verified solutions feed the library; the search channel solves what it can before the LLM
+G  sealed audit: pass -> ledger; fail -> exact rollback, quarantine, halve the budget
+L5 (when enabled) compile from base; promote only if the generation gate passes
+```
