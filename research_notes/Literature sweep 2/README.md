@@ -26,11 +26,12 @@ For a real one, run `research/literature_crawler.py` on a machine that can reach
 | # | Lead | Targets | Status |
 |---|---|---|---|
 | 1 | Self-distilled search policy (Searchformer / CrossBeam style) | C1, C4 | **Implemented and tested: supported (modestly)** |
-| 2 | Library abstractions as certified adaptive subgoal generators | C1 | Next |
+| 2 | Library abstractions as certified adaptive subgoal generators | C1 | **Implemented and tested: falsified** (weak probe; see below) |
 | 3 | Verifier construction as a compounding, adversarially audited artifact | C5 | Next, after Lead 2 |
 | 4 | Search depth allocated by predicted learning progress | C4 | Open |
 | 5 | Observer-relative novelty gate (novel + learnable) on generated task streams | C4 arrival | Open |
-| 6 | Plasticity maintenance in the compile step | C2, C3 | Telemetry first; act only if loss is measured |
+| 6 | Plasticity maintenance in the compile step | C2, C3 | **Telemetry implemented** (`stable_rank`, `dormant_fraction`); act only if loss is measured |
+| – | Measure the generation–verification gap before trusting self-verification | C5 | **Implemented** (`verification/gap.py`) |
 
 ### Lead 1 result
 
@@ -58,3 +59,18 @@ For a real one, run `research/literature_crawler.py` on a machine that can reach
 - It is a toy world.
 - The policy is a bigram, the weakest learnable policy. A neural policy, trained in the compile step as a LoRA head on wake traces, is the real test (Rung 1).
 - Next in code: give `CACRun` wake search a policy prior built from the ledger, then run Lead 2 (subgoals) in the same world.
+
+### Lead 2 result
+
+`research/subgoal_experiment.py`, using `SubgoalSearch`:
+- **Training:** 12 generations, with the Lead 1 policy.
+- **Probe:** in-distribution tasks (1–2 concepts) and tasks twice as deep (3–4 concepts), at equal per-task budgets, 10 seeds.
+
+| Budget | Uniform (deep) | Policy (deep) | Subgoal (deep) | Subgoal − policy, deep (95% CI) |
+|---|---|---|---|---|
+| 600 | 0.762 | **0.802** | 0.758 | −0.045 [−0.102, −0.005] |
+| 2400 | 0.790 | **0.823** | 0.812 | −0.010 [−0.028, +0.005] |
+
+**Verdict: falsified as pre-registered.** Subgoals do not beat the policy on deep tasks.
+
+**Caveat on the probe.** Even uniform search keeps about 90% of its in-distribution rate at twice the depth, because the mined library already turns deep tasks into short symbol sequences. The probe never forced the regime that subgoals are for: depth beyond what the library compresses. A fair retest needs worlds where new structure outruns the library, for example concepts deeper than any mined macro.

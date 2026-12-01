@@ -710,4 +710,8 @@ Notes: `research_notes/Literature sweep 2/`. About 45 primary works were covered
 - **Not falsified. The first lead in four that survives its compute-matched control.**
 - It is the cheaper form of the one thing that has worked so far: reach.
 
-Leads 2–6 are queued (subgoals, verifier construction, learning-progress depth allocation, the novelty gate, plasticity).
+**Lead 2, library-built subgoals.** Falsified as pre-registered: on deep tasks it scored −0.045 [−0.102, −0.005] against the policy at budget 600. The probe was weak, though: the library already compresses deep tasks.
+
+**Added:** plasticity telemetry for the compile gate, and a generation–verification gap check (`verification/gap.py`) that decides where self-verification may be trusted.
+
+**Still queued:** verifier construction, learning-progress depth allocation, and the novelty gate.

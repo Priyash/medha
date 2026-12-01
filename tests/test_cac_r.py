@@ -138,3 +138,19 @@ def test_self_distilled_policy_finds_programs_with_fewer_evaluations():
     assert pol.solve(examples, syms) == ("inc", "dbl", "srt", "neg")
     assert pol.evals < uni.evals
     assert GuidedSearch(4, 5, UniformPolicy()).solve(examples, syms) is None  # the budget is a hard cap
+
+
+def test_generation_verification_gap_and_plasticity_telemetry():
+    from medha.compounding.compile_metrics import dormant_fraction, stable_rank
+    from medha.verification import relative_gap
+
+    correct = [True] * 50 + [False] * 50
+    useful = [True] * 45 + [False] * 5 + [False] * 40 + [True] * 10    # keeps mostly right answers
+    useless = [i % 2 == 0 for i in range(100)]                          # keeps at random
+    assert relative_gap(correct, useful).trusted
+    assert not relative_gap(correct, useless).trusted
+    assert stable_rank(torch.eye(8)) == pytest.approx(8.0)
+    assert stable_rank(torch.ones(8, 8)) == pytest.approx(1.0)
+    acts = torch.ones(32, 10)
+    acts[:, :3] = 0.0
+    assert dormant_fraction(acts) == pytest.approx(0.3)

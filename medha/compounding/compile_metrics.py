@@ -73,3 +73,19 @@ class CollapseGuard:
         if pass_at_64 < self.floor:
             reasons.append(f"pass@64 {pass_at_64:.2f} below the capability gate {self.floor}")
         return reasons
+
+
+def stable_rank(weight) -> float:
+    """||W||_F^2 / ||W||_2^2: falls when a layer's effective capacity collapses (loss of plasticity)."""
+    import torch
+
+    w = weight.detach().float()
+    s = torch.linalg.matrix_norm(w, ord=2)
+    return float((w.norm() ** 2) / (s ** 2)) if s > 0 else 0.0
+
+
+def dormant_fraction(activations, tau: float = 0.01) -> float:
+    """Share of units whose mean |activation| is below tau x the layer average (Dohare et al.; Sokar et al.).
+    activations: [samples, units]. Rising across compile cycles means plasticity is being lost."""
+    a = activations.detach().float().abs().mean(0)
+    return float((a < tau * a.mean()).float().mean()) if a.numel() else 0.0

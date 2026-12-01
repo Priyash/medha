@@ -72,3 +72,57 @@ class GuidedSearch(BoundedSearch):
                 tick += 1
                 heapq.heappush(heap, (cost + self.policy.cost(prev, s.name, n), tick, out, prog + (s.name,)))
         return None
+
+
+class SubgoalSearch(GuidedSearch):
+    """Sweep-2 Lead 2: library-typed subgoals, longest first (AdaSubS-style, without a learned generator).
+
+    Besides single symbols, the search may take MACRO hops: the most frequent 2-3 symbol sequences in the
+    certified programs, tried longest first. A hop reaches an intermediate state k symbols ahead in one
+    move (each symbol application is still counted against the budget, and every hop is executed, so it
+    is verified exactly). Depth is counted in symbols, so deep targets become a few hops.
+    """
+
+    def __init__(self, depth: int, budget: int, policy: BigramPolicy, macros=(), macro_bonus: float = 1.0):
+        super().__init__(depth, budget, policy)
+        self.macros, self.macro_bonus = [tuple(m) for m in macros], macro_bonus
+
+    @staticmethod
+    def frequent(programs, top: int = 12, lengths=(3, 2)) -> list[tuple]:
+        c = Counter(tuple(p[i:i + n]) for p in programs for n in lengths for i in range(len(p) - n + 1))
+        return [m for m, k in sorted(c.items(), key=lambda kv: (-len(kv[0]), -kv[1])) if k >= 2][:top]
+
+    def solve(self, examples, symbols):
+        start, goal = _key([x for x, _ in examples]), _key([y for _, y in examples])
+        if start == goal:
+            return ()
+        by_name = {s.name: s for s in symbols}
+        moves = [tuple(by_name[n] for n in m) for m in self.macros if all(n in by_name for n in m)]
+        moves += [(s,) for s in symbols]
+        n, spent, tick = len(symbols), 0, 0
+        heap, seen = [(0.0, 0, start, ())], {start}
+        while heap and spent < self.budget:
+            cost, _, state, prog = heapq.heappop(heap)
+            prev = prog[-1] if prog else "<s>"
+            for mv in moves:
+                if len(prog) + len(mv) > self.depth or spent + len(mv) > self.budget:
+                    continue
+                out, c, p = state, cost, prev
+                for s in mv:
+                    spent += 1
+                    out = self._apply(s, out)
+                    if out is None:
+                        break
+                    c += self.policy.cost(p, s.name, n)
+                    p = s.name
+                if out is None or out in seen:
+                    continue
+                if len(mv) > 1:
+                    c -= self.macro_bonus * (len(mv) - 1)   # longest first
+                path = prog + tuple(s.name for s in mv)
+                if out == goal:
+                    return path
+                seen.add(out)
+                tick += 1
+                heapq.heappush(heap, (c, tick, out, path))
+        return None
