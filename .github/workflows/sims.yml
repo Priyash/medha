@@ -21,7 +21,9 @@ jobs:
         exp:
           - "absorption_experiment.py --generations 12"
           - "schema_experiment.py"
-          - "reach_experiment.py --arms uniform policy lts lts-search --no-full"
+          - "reach_experiment.py --arms uniform policy lts lts-search value --no-full"
+          - "challenger_experiment.py"
+          - "target_variant_experiment.py"
           - "subgoal_experiment.py"
           - "false_evolution_experiment.py"
           - "verifier_experiment.py --calib 5"

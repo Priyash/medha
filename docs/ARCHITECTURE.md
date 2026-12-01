@@ -62,6 +62,7 @@ flowchart TB
 | L3 Self-Evolution Intelligence | WACS unattended loop (grounded triage, audit, exact rollback) | `medha.autonomy.cycle` | tested |  |
 | L3 Self-Evolution Intelligence | learning-progress curriculum; domain gate | `medha.curriculum` | tested |  |
 | L3 Self-Evolution Intelligence | challenger: self-proposed, regret-curated, novelty-gated tasks (ANNECS) | `medha.curriculum.challenger` | falsified | -0.081 vs world tasks; -0.206 [-0.35, -0.09] vs replaying unsolved world tasks |
+| L3 Self-Evolution Intelligence | target-anchored variants (self-proposal tethered to a target) | `medha.curriculum.challenger` | falsified | -0.316 [-0.445, -0.186] vs replay |
 | L3 Self-Evolution Intelligence | verifier ensemble, Learn-then-Test, gen-verify gap | `medha.verification` | tested |  |
 | L3 Self-Evolution Intelligence | consensus + LTT certification | `medha.verification.consensus` | falsified | breaks its bound under drift; shrinks the library |
 | L3 Self-Evolution Intelligence | online FDR / sequential gates | `medha.verification.sequential` | falsified | LORD++ starves adoption; per-round sealed A/B kept |
@@ -77,6 +78,7 @@ flowchart TB
 | L4 Capability Compounding and Unbounded Expansion | parent abduction | `medha.compounding.abduction` | falsified | 7x compute for amp2's result |
 | L4 Capability Compounding and Unbounded Expansion | library subgoals | `medha.compounding.policy_search` | falsified | -0.024 vs policy |
 | L4 Capability Compounding and Unbounded Expansion | LTS-loss policy | `medha.compounding.policy_search` | falsified | -0.043 vs policy |
+| L4 Capability Compounding and Unbounded Expansion | value head over the bigram (expert iteration) | `medha.compounding.policy_search` | falsified | +0.016 [-0.007, 0.041] share; slope -6..-11%, evals -5..-12% |
 | L4 Capability Compounding and Unbounded Expansion | schema-consistency routing | `medha.compounding.schema` | falsified | worse than random |
 | L5 Autonomous Capability Growth | compile corpus, reach-preserving distillation, generation gate | `medha.compounding.compile` | tested | tiny models only; real compile is Rung 1-3 |
 | L5 Autonomous Capability Growth | eta, collapse guard, plasticity telemetry | `medha.compounding.compile_metrics` | tested |  |
@@ -84,6 +86,7 @@ flowchart TB
 | L5 Autonomous Capability Growth | model growth (function-preserving widening itself) | `medha.compounding.generations` | designed | trigger implemented; the widening operator is not |
 | G Cross-cutting Governance and Evaluation | sealed sentinel, canaries, exact rollback trigger | `medha.safety.sentinel` | tested |  |
 | G Cross-cutting Governance and Evaluation | hash-chained ledger | `medha.autonomy.ledger` | tested |  |
+| G Cross-cutting Governance and Evaluation | UnboundednessMeter (C1 information, C2 reach, C3 capacity, C4 returns r) | `medha.autonomy.meter` | tested |  |
 | G Cross-cutting Governance and Evaluation | protected files (evaluators cannot be edited) | `medha.autonomy.heuristics` | tested |  |
 | G Cross-cutting Governance and Evaluation | sandboxed executor | `medha.compounding.sandbox` | tested |  |
 | G Cross-cutting Governance and Evaluation | safety suite, snapshots, version store | `medha.safety` | tested |  |

@@ -204,3 +204,90 @@ class LevinSearch(GuidedSearch):
                 c = nlogp + self.policy.cost(prev, s.name, n)
                 heapq.heappush(heap, (math.log(len(prog) + 2) + c, tick, out, prog + (s.name,), c))
         return None
+
+
+def state_features(state, goal) -> list[float]:
+    """Cheap features of how far a state (outputs on the examples) is from the goal outputs."""
+    f = [0.0] * 6
+    n = max(1, len(goal))
+    for s, g in zip(state, goal):
+        s, g = list(s) if isinstance(s, tuple) else s, list(g) if isinstance(g, tuple) else g
+        if not isinstance(s, list) or not isinstance(g, list):
+            continue
+        f[0] += float(s == g)
+        f[1] += float(sorted(s) == sorted(g))
+        f[2] += float(set(s) == set(g))
+        f[3] += abs(len(s) - len(g)) / (1 + len(g))
+        f[4] += sum(a == b for a, b in zip(s, g)) / (1 + max(len(s), len(g)))
+        f[5] += float(bool(s) and bool(g) and (s[0] == g[0] or s[-1] == g[-1]))
+    return [x / n for x in f] + [1.0]
+
+
+class ValueHead:
+    """Sweep-4 Lead 4: predicts the remaining program length from (state, goal) features, fitted by ridge
+    regression on the intermediate states of certified programs (expert-iteration refits). Like the proof-size
+    objective of Polu et al., it is trained only on verified outcomes."""
+
+    def __init__(self, ridge: float = 1.0):
+        self.ridge, self.w = ridge, None
+
+    def fit(self, examples_programs, run) -> "ValueHead":
+        """examples_programs: [(examples, program)] certified; run(symbol_name, xs) -> xs."""
+        import numpy as np
+        X, y = [], []
+        for examples, prog in examples_programs:
+            goal = _key([o for _, o in examples])
+            state = [list(x) for x, _ in examples]
+            for i in range(len(prog) + 1):
+                X.append(state_features(_key(state), goal))
+                y.append(len(prog) - i)
+                if i < len(prog):
+                    try:
+                        state = [run(prog[i], s) for s in state]
+                    except Exception:  # noqa: BLE001
+                        break
+        if len(X) < 8:
+            self.w = None
+            return self
+        X, y = np.array(X), np.array(y, dtype=float)
+        self.w = np.linalg.solve(X.T @ X + self.ridge * np.eye(X.shape[1]), X.T @ y)
+        return self
+
+    def __call__(self, state, goal) -> float:
+        if self.w is None:
+            return 0.0
+        return max(0.0, float(sum(a * b for a, b in zip(state_features(state, goal), self.w))))
+
+
+class ValueGuidedSearch(GuidedSearch):
+    """Best-first on policy cost + lam * predicted remaining length (prior x value, PHS-style)."""
+
+    def __init__(self, depth, budget, policy, value: ValueHead, lam: float = 1.0):
+        super().__init__(depth, budget, policy)
+        self.value, self.lam = value, lam
+
+    def solve(self, examples, symbols):
+        start, goal = _key([x for x, _ in examples]), _key([y for _, y in examples])
+        if start == goal:
+            return ()
+        n, spent, tick = len(symbols), 0, 0
+        heap, seen = [(0.0, 0, start, (), 0.0)], {start}
+        while heap and spent < self.budget:
+            _, _, state, prog, g = heapq.heappop(heap)
+            if len(prog) >= self.depth:
+                continue
+            prev = prog[-1] if prog else "<s>"
+            for s in symbols:
+                if spent >= self.budget:
+                    break
+                spent += 1
+                out = self._apply(s, state)
+                if out is None or out in seen:
+                    continue
+                if out == goal:
+                    return prog + (s.name,)
+                seen.add(out)
+                tick += 1
+                c = g + self.policy.cost(prev, s.name, n)
+                heapq.heappush(heap, (c + self.lam * self.value(out, goal), tick, out, prog + (s.name,), c))
+        return None

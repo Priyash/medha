@@ -29,32 +29,41 @@ from absorption_experiment import BASE, World, mine  # noqa: E402
 
 from medha.compounding.abduction import BoundedSearch  # noqa: E402
 from medha.compounding.policy_search import (BigramPolicy, GuidedSearch, LevinPolicy, LevinSearch,  # noqa: E402
-                                            UniformPolicy)
+                                            UniformPolicy, ValueGuidedSearch, ValueHead)
 
 
 def run(arm: str, budget: int | None, seed: int, generations: int, tasks: int) -> dict:
     world, lib, rows = World(seed), [], []
+    value = None
     certified: list[tuple] = []
+    certified_ex: list = []     # (examples, program) for the value head (expert iteration)
     policy = BigramPolicy()
     cost_by_len: dict = {}
     total = 0
     for g in range(generations):
         world.grow(g)
         symbols = BASE + lib
-        if arm == "policy":
+        if arm in ("policy", "value", "value-norefit"):
             pol = policy.fit(certified)
+            if arm == "value" or (arm == "value-norefit" and g == 1):
+                by = {x.name: x for x in symbols}
+                value = ValueHead().fit(certified_ex[-400:], lambda name, xs: by[name].fn(list(xs)))
         elif arm in ("lts", "lts-search"):
             pol = LevinPolicy().fit(certified[-300:])
         else:
             pol = UniformPolicy()
         solved = []
         for ex in (world.task() for _ in range(tasks)):
-            make = LevinSearch if arm == "lts-search" else GuidedSearch
-            s = make(4, budget or 10 ** 9, pol)
+            if arm in ("value", "value-norefit") and g >= 1:
+                s = ValueGuidedSearch(4, budget or 10 ** 9, pol, value)
+            else:
+                make = LevinSearch if arm == "lts-search" else GuidedSearch
+                s = make(4, budget or 10 ** 9, pol)
             p = s.solve(ex, symbols)
             total += s.evals
             if p is not None:
                 solved.append(p)
+                certified_ex.append((ex, p))
                 cost_by_len.setdefault(len(p), []).append(s.evals)
         certified += solved
         lib += mine(solved, symbols, 2, prefix=f"m{g}_")
@@ -98,7 +107,8 @@ def main() -> None:
                       "evals": round(statistics.mean(r["evals"] for r in rs)),
                       "depth_slope": round(statistics.mean(slopes), 3) if slopes else None}
     for b in args.budgets:
-        for a, ref in (("policy", "uniform"), ("lts", "policy"), ("lts-search", "policy")):
+        for a, ref in (("policy", "uniform"), ("lts", "policy"), ("lts-search", "policy"), ("value", "policy"),
+                       ("value-norefit", "policy")):
             if f"{a}-{b}" not in res or f"{ref}-{b}" not in res:
                 continue
             d = [p["late"] - u["late"] for p, u in zip(res[f"{a}-{b}"], res[f"{ref}-{b}"])]

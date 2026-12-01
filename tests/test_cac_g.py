@@ -80,3 +80,22 @@ def test_challenger_novelty_regret_and_annecs():
     assert len(ch.archive) == 1 and next(iter(ch.archive.values())).regret == 1.0
     ch.record(props[0], solved_wake=True, solved_deployed=True)
     assert ch.annecs == 1 and next(iter(ch.archive.values())).regret == 0.0
+
+
+def test_unboundedness_meter_detects_each_condition():
+    from medha.autonomy import UnboundednessMeter
+
+    growing = UnboundednessMeter()
+    for t in range(1, 13):
+        growing.record(verified_bits=10.0, compute=1.0, sealed_score=0.3 + 0.05 * t, depth_cost_slope=2.0 - 0.1 * t)
+    rep = growing.report()
+    assert rep["C1_information"]["not_summable"] and rep["C2_reach"]["improving"]
+    assert rep["C3_capacity"]["monotone"] and rep["C4_returns"]["positive"] and rep["unbounded_so_far"]
+    drying = UnboundednessMeter()
+    for t in range(1, 13):
+        drying.record(verified_bits=100.0 / t ** 2, compute=1.0, sealed_score=min(0.8, 0.3 + 0.1 * t))
+    assert not drying.report()["C1_information"]["not_summable"]       # V_t ~ t^-2 is summable
+    regress = UnboundednessMeter()
+    for s in (0.5, 0.6, 0.55, 0.7, 0.72):
+        regress.record(1.0, 1.0, s)
+    assert regress.capacity()["drops"] == 1

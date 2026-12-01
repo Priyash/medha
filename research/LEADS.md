@@ -776,3 +776,25 @@ Notes: `research_notes/Literature sweep 3/`.
 Notes: `research_notes/Self-evolving intelligence.md`.
 
 **Scorecard:** 10 tested, 2 survive.
+
+
+## Sweep 4 (2026-12-01): unbounded, made measurable
+
+**Verdict:** closed-loop unbounded self-improvement is impossible. Verifier-bounded open-endedness is achievable under four conditions:
+- C1: verified information is not summable;
+- C2: reach stays sub-exponential;
+- C3: the frontier is monotone;
+- C4: returns r > 0 (unbounded), or r ≥ 1 (compounding).
+
+These are now measured by `autonomy/meter.py` (UnboundednessMeter).
+
+**Tested and falsified:**
+- **Value head over the bigram:** +0.016 [−0.007, +0.041] share, slope −6% to −11%; an efficiency gain only.
+- **Target-anchored variants:** TAV − replay = [-0.316, -0.445, -0.186].
+
+**Queued:**
+- discovery-portfolio mode (exact evaluators);
+- verifier-frontier expansion, including an Indic tier-B stream;
+- sparse slot growth with turnover (GPU).
+
+**Scorecard:** 12 tested, 2 survive. Notes: `research_notes/Unbounded.md`.

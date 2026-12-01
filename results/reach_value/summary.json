@@ -1,0 +1,52 @@
+{
+ "policy-150": {
+  "late_share": 0.733,
+  "evals": 24252,
+  "depth_slope": 0.92
+ },
+ "value-150": {
+  "late_share": 0.749,
+  "evals": 23563,
+  "depth_slope": 0.827
+ },
+ "value-norefit-150": {
+  "late_share": 0.743,
+  "evals": 23191,
+  "depth_slope": 0.808
+ },
+ "policy-600": {
+  "late_share": 0.827,
+  "evals": 54690,
+  "depth_slope": 1.107
+ },
+ "value-600": {
+  "late_share": 0.849,
+  "evals": 48770,
+  "depth_slope": 1.013
+ },
+ "value-norefit-600": {
+  "late_share": 0.847,
+  "evals": 48136,
+  "depth_slope": 0.982
+ },
+ "value_minus_policy_150": [
+  0.017,
+  -0.027,
+  0.072
+ ],
+ "value-norefit_minus_policy_150": [
+  0.011,
+  -0.022,
+  0.056
+ ],
+ "value_minus_policy_600": [
+  0.022,
+  -0.012,
+  0.071
+ ],
+ "value-norefit_minus_policy_600": [
+  0.02,
+  -0.009,
+  0.063
+ ]
+}
