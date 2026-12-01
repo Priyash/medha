@@ -30,6 +30,49 @@ No self-improvement loop has published a compute-matched r. Medha's would be the
 
 **What this means for self-proposal:** it is dead in Medha for learning the world, both untethered (the challenger) and tethered to a target (TAV). It survives only where the artifact is the goal and the evaluator is exact (Lead 2 below).
 
+## Discovery mode (Lead 2): built and tested
+
+**Setup:** `compounding/discovery_portfolio.py`, `research/discovery_experiment.py`.
+- **Problems:** superoptimisation. Find a strictly shorter program equivalent on a sealed test set (the exact evaluator).
+- **Search:** evolutionary window replacement.
+- **Learning:** rewrite rules are kept only if they hold as general equivalences on fresh inputs.
+- **Compute:** equal evaluator calls per problem across arms. Rule verification is charged as an evaluation.
+
+**1. Fixed portfolio** (30 problems, 20 rounds, 10 seeds; pre-registered endpoint: reduction per 1,000 evaluations after 20 rounds).
+
+| Comparison | Result (95% CI) |
+|---|---|
+| shared − local | [-0.04, -0.26, 0.18] |
+| shared − independent | [-0.36, -0.58, -0.13] |
+
+**Falsified.** The curves explain it:
+- At round 1, shared rules lead (72.4 vs 64.9 records); they are still ahead at round 3 (95.3 vs 87.7).
+- By round 20 every arm reaches the same ceiling (about 117).
+
+A fixed portfolio has finite redundancy, so sharing only speeds the approach to the ceiling. This is the same stall the AlphaEvolve ω note reports.
+
+**2. Problem stream** (pre-registered before running). 5 new problems arrive per round for 20 rounds; endpoint: records per 1,000 evaluations on arrivals in rounds 11–20; 20 seeds.
+
+| Arm | Late records per 1,000 evaluations |
+|---|---|
+| independent | 133.3 |
+| local rules | 123.31 |
+| **shared rules** | **138.53** |
+| shared-random (size-matched unverified list) | 144.45 |
+
+| Comparison | Result (95% CI) | Reading |
+|---|---|---|
+| shared − local | **[15.22, 11.72, 19.52]** | the pre-registered criterion is met: **not falsified** |
+| shared − independent | [5.23, 1.36, 9.58] | |
+| shared − shared-random | [-5.92, -13.96, 2.41] | **not beaten**: a list of structured shorter rewrites, even unverified, does as well |
+
+**Verdict: partially supported.**
+- When new problems keep arriving (C1 satisfied by the stream), knowledge shared across problems beats knowledge kept per problem.
+- But the advantage over no learning cannot yet be separated from "try short structured rewrites first".
+- In this world only about 7 general laws exist, and random proposals rediscover them cheaply.
+
+**The fair next test** needs a domain whose shareable knowledge is richer than a handful of algebraic laws: multi-step idioms, or problems generated from shared hidden structure. That is the growing-concept world, used as a discovery portfolio.
+
 ## Queued (need a new portfolio or a GPU)
 
 - **Lead 2, discovery-portfolio mode.** Exact-evaluator construction problems where the task is the goal. Does a shared certified library raise records per log-compute against independent per-problem runs, and against a shuffled-library control?

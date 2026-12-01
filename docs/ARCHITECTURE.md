@@ -75,6 +75,7 @@ flowchart TB
 | L4 Capability Compounding and Unbounded Expansion | self-distilled search policy + search channel | `medha.compounding.search_channel` | survived | +0.12 [0.04, 0.21] share at equal budget, 20 seeds |
 | L4 Capability Compounding and Unbounded Expansion | measured MDL, compressibility guardrail, alias check | `medha.compounding.mdl` | tested |  |
 | L4 Capability Compounding and Unbounded Expansion | intrinsic law discovery (amortised gate) | `medha.compounding.discovery` | tested |  |
+| L4 Capability Compounding and Unbounded Expansion | discovery mode: superoptimisation portfolio with shared verified rules | `medha.compounding.discovery_portfolio` | tested | stream: shared > local +15.2 [11.7, 19.5]; not > random-list control |
 | L4 Capability Compounding and Unbounded Expansion | parent abduction | `medha.compounding.abduction` | falsified | 7x compute for amp2's result |
 | L4 Capability Compounding and Unbounded Expansion | library subgoals | `medha.compounding.policy_search` | falsified | -0.024 vs policy |
 | L4 Capability Compounding and Unbounded Expansion | LTS-loss policy | `medha.compounding.policy_search` | falsified | -0.043 vs policy |

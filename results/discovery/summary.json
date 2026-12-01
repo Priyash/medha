@@ -1,0 +1,46 @@
+{
+ "independent": {
+  "reduction": 118.2,
+  "evals": 6000,
+  "per_1k_evals": 19.7,
+  "rules": 0
+ },
+ "local": {
+  "reduction": 117.8,
+  "evals": 6076,
+  "per_1k_evals": 19.38,
+  "rules": 12.9
+ },
+ "shared": {
+  "reduction": 117.4,
+  "evals": 6068,
+  "per_1k_evals": 19.34,
+  "rules": 7.6
+ },
+ "shared-random": {
+  "reduction": 116,
+  "evals": 6000,
+  "per_1k_evals": 19.33,
+  "rules": 0
+ },
+ "shared_minus_local_per_1k": [
+  -0.04,
+  -0.26,
+  0.18
+ ],
+ "shared_minus_independent_per_1k": [
+  -0.36,
+  -0.58,
+  -0.13
+ ],
+ "local_minus_independent_per_1k": [
+  -0.32,
+  -0.41,
+  -0.24
+ ],
+ "shared_minus_shared-random_per_1k": [
+  0.01,
+  -0.32,
+  0.34
+ ]
+}

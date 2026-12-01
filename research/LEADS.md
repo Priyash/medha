@@ -798,3 +798,19 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
 - sparse slot growth with turnover (GPU).
 
 **Scorecard:** 12 tested, 2 survive. Notes: `research_notes/Unbounded.md`.
+
+
+## Discovery mode, Lead 2 (2026-12-01)
+
+**Setup:** superoptimisation portfolio with an exact evaluator.
+
+**Fixed portfolio: falsified.** Shared rules lead early (+7.5 records at round 1), but every arm reaches the same ceiling; shared − local after 20 rounds = [-0.04, -0.26, 0.18] per 1,000 evaluations.
+
+**Problem stream (pre-registered): partially supported.**
+- shared − local = [15.22, 11.72, 19.52] (passes the criterion);
+- shared − independent = [5.23, 1.36, 9.58];
+- shared does **not** beat the size-matched random-list control ([-5.92, -13.96, 2.41]).
+
+**Reading:** compounding appears only when new problems keep arriving (C1), and its mechanism is not yet separated from structured proposals.
+
+**Scorecard:** 13 tested, 2 survive, 1 partial.

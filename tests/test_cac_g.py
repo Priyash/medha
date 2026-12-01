@@ -99,3 +99,20 @@ def test_unboundedness_meter_detects_each_condition():
     for s in (0.5, 0.6, 0.55, 0.7, 0.72):
         regress.record(1.0, 1.0, s)
     assert regress.capacity()["drops"] == 1
+
+
+def test_superoptimiser_finds_records_and_learns_general_rules():
+    from medha.compounding.discovery_portfolio import Problem, Superoptimiser
+
+    syms = {"rev": lambda xs: xs[::-1], "srt": lambda xs: sorted(xs), "inc": lambda xs: [x + 1 for x in xs]}
+    tests = [[3, 1, 2], [5], [], [2, 2, 9, 0]]
+    fresh = [[7, 0, 4, 1], [1], [9, 3]]
+    opt = Superoptimiser(syms, tests, fresh, seed=1)
+    p = Problem("p", ("rev", "rev", "inc", "srt", "srt"), 5)
+    rules: list = []
+    for _ in range(300):
+        opt.step(p, rules, rules)
+    assert len(p.program) <= 3 and p.records >= 1
+    assert all(opt.is_rule(lhs, rhs) for lhs, rhs in rules)       # only general equivalences are kept
+    q = Problem("q", ("srt", "srt", "inc"), 3)
+    assert opt.step(q, [(("srt", "srt"), ("srt",))], None) and q.program == ("srt", "inc")
