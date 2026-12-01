@@ -1,0 +1,61 @@
+"""CAC-G across generations: reanalyse, gate with exact rollback, turnover, growth trigger, Stage 1b
+growing grammar, and the Certified Library Commons."""
+
+from medha.compounding.commons import CertifiedCommons, Contribution
+from medha.compounding.compile import GateDecision
+from medha.compounding.dsl import TaskGenerator
+from medha.compounding.generations import GenerationManager
+
+
+def test_reanalyse_keeps_shortest_and_never_drops():
+    out = GenerationManager.reanalyse([("t1", "long solution"), ("t2", "abc")],
+                                      lambda t: "short" if t == "t1" else None)
+    assert out == [("t1", "short"), ("t2", "abc")]
+
+
+def test_gate_promotes_or_rolls_back_exactly_and_needs_human_when_required():
+    m = GenerationManager({"w": 1}, require_human=True)
+    stay = m.promote({"w": 2}, GateDecision(True, []), human_ok=False)
+    assert stay.index == 0 and stay.weights == {"w": 1} and "human" in m.failures[-1]["reasons"][0]
+    g1 = m.promote({"w": 2}, GateDecision(True, []), human_ok=True)
+    assert g1.index == 1
+    assert m.promote({"w": 3}, GateDecision(False, ["no-library pass@1 ..."]), human_ok=True).index == 1
+    assert m.rollback(0).weights == {"w": 1}
+
+
+def test_turnover_retires_absorbed_helpers_revocably():
+    m = GenerationManager({})
+    kept = m.turnover({"a": "def a", "b": "def b"}, absorbed=lambda n: n == "a")
+    assert kept == {"b": "def b"} and "a" in m.archive
+    m.restore("a")
+    assert "a" in m.current.library and not m.archive
+
+
+def test_growth_triggers_only_when_capacity_binds():
+    flat = [2.0, 1.5, 1.2, 1.2, 1.2, 1.2]
+    assert GenerationManager.capacity_binds(flat, reference_loss=0.8, gates=[])
+    assert not GenerationManager.capacity_binds(flat, reference_loss=1.5, gates=[])   # the 2x model is no better
+    margin_only = [GateDecision(False, ["no-library pass@1 0.3 -> 0.31"])] * 2
+    assert GenerationManager.capacity_binds([1.0], 0.5, margin_only)
+
+
+def test_growing_grammar_is_hierarchical_and_shared_across_streams():
+    a = TaskGenerator(1, grammar="growing", grammar_seed=0)
+    b = TaskGenerator(2, grammar="growing", grammar_seed=0)
+    n0 = len(a.routines)
+    new_a, new_b = a.grow(), b.grow()
+    assert new_a == new_b and len(a.routines) > n0
+    assert any(r[: len(p)] == p for r in new_a for p in a.routines[:n0])   # built from existing routines
+    assert a.weights[-1] > a.weights[0]                                    # the world moves to new structure
+
+
+def test_commons_replication_revocation_and_r_ai():
+    ok = {"i1": lambda c: True, "i2": lambda c: True, "i3": lambda c: c.name != "bad"}
+    commons = CertifiedCommons(ok, k=2)
+    assert commons.submit(Contribution("base", "def base", "i1"))
+    assert commons.submit(Contribution("child", "def child", "i2", parents=("base",)))
+    assert commons.submit(Contribution("grand", "def grand", "i3", parents=("child",)))
+    assert not commons.submit(Contribution("bad", "def bad", "i1"))          # only 1 independent replication
+    assert commons.r_ai("base") == 2
+    assert commons.revoke("child") == {"child", "grand"}
+    assert not commons.submit(Contribution("late", "x", "i1", parents=("grand",)))

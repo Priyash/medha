@@ -80,14 +80,32 @@ class TaskGenerator:
 
     def __init__(self, seed: int, n_examples: int = 4, n_tests: int = 8, grammar: str = "iid",
                  grammar_seed: int = 0, n_routines: int = 8, p_primitive: float = 0.2):
-        if grammar not in ("iid", "latent"):
-            raise ValueError("grammar must be 'iid' or 'latent'")
+        if grammar not in ("iid", "latent", "growing"):
+            raise ValueError("grammar must be 'iid', 'latent' or 'growing'")
         self.rng = random.Random(seed)
         self.seed, self.n_examples, self.n_tests, self.grammar = seed, n_examples, n_tests, grammar
         self.count, self.p_primitive = 0, p_primitive
         g = random.Random(10_000 + grammar_seed)
+        self._grammar_rng = g
         self.routines = [tuple(self._step(g) for _ in range(g.choice([2, 3]))) for _ in range(n_routines)]
         self.weights = [1 / (i + 1) for i in range(n_routines)]   # Zipf: a few routines dominate
+
+    def grow(self, n: int = 2, max_len: int = 6) -> list:
+        """Stage 1b (grammar="growing"): add n routines, each a composition of two existing ones, biased to
+        the newest (hierarchical: parents must be known to reach the children). Deterministic per
+        grammar_seed, so the train, validation and sealed streams grow identically. New routines get the
+        highest weight: the world keeps moving to its newest structure."""
+        g, new = self._grammar_rng, []
+        for _ in range(n):
+            recent = self.routines[-4:]
+            a, b = g.choice(recent), g.choice(self.routines)
+            r = (a + b)[:max_len]
+            if r not in self.routines:
+                self.routines.append(r)
+                new.append(r)
+        top = max(self.weights)
+        self.weights += [top * 1.5] * len(new)
+        return new
 
     def _step(self, rng=None) -> Step:
         rng = rng or self.rng
@@ -97,6 +115,7 @@ class TaskGenerator:
     def _steps(self, depth: int) -> tuple:
         if self.grammar == "iid":
             return tuple(self._step() for _ in range(depth))
+        # "latent" and "growing" both build tasks from the routines
         out: list = []
         while len(out) < depth:
             if self.rng.random() < self.p_primitive:

@@ -43,3 +43,19 @@ The CLI switch is `scripts/run_cac.py --cac-r`. It sets amp_margin 4, mine_k 8, 
 - **Real compile runs.** The distiller is tested on tiny models only. Running it on 4B–31B is claim C5 in `docs/VALIDATION_AT_SCALE.md`.
 - **Accumulate-and-grow vs restart-from-base.** CAC-G proposes accumulate-and-grow; CEI-LCG proposes restart-from-base. The code implements restart-from-base with an anchor share and a recency window, which is the CAC-R tracking rule. Growth (function-preserving widening when capacity binds) is not implemented.
 - **Verifier construction as a skill.** `DomainGate` certifies a verifier, but no code yet builds verifiers.
+
+## CAC-G and the Commons (1 December 2026)
+
+**CAC-G's generation loop is now in code.**
+- `compounding/generations.py`:
+  - **Reanalyse.** Re-solve every stored trace with the current library, keep the shortest, and never drop a trace.
+  - **Promote or roll back.** Promotion uses the generation gate plus safety and optional human approval. A rejected student leaves weights_g untouched, so rollback is exact.
+  - **Turnover.** Helpers the new weights have absorbed are archived, and can be restored.
+  - **Growth trigger.** It fires only when capacity binds: either compile loss plateaus above a 2×-parameter reference model, or two gates fail on the margin while passing the compilation ratio.
+- **Stage 1b.** `TaskGenerator(grammar="growing")` adds hierarchical routines every cycle, shared across the train, validation and sealed streams. Run it with `run_cac.py --grammar growing`.
+- **The Certified Library Commons (the backup lead)** is in `compounding/commons.py`.
+  - A contribution needs k independent re-verifications.
+  - Revoking one removes all its descendants.
+  - R_AI and supercriticality are computed.
+
+**Still not implemented:** the function-preserving widening operator itself, and the Commons running across real instances. Both need GPUs or several machines.

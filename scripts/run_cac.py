@@ -65,7 +65,7 @@ def main():
     ap.add_argument("--seeds", nargs="*", type=int, default=[0])
     ap.add_argument("--model", default=None, help="override the preset's model")
     ap.add_argument("--cycles", type=int, default=None)
-    ap.add_argument("--grammar", default="latent", choices=["latent", "iid"],
+    ap.add_argument("--grammar", default="latent", choices=["latent", "iid", "growing"],
                     help="latent: structured stream (primary, Amendment 2); iid: the null stream")
     ap.add_argument("--no-alias-check", action="store_true")
     ap.add_argument("--all-leads", action="store_true",

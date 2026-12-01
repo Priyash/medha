@@ -41,7 +41,7 @@ flowchart TB
 | L2 | Exactness is proven in CI. Scale effects need Rungs 1–2. |
 | L3 | The loop and its gates work. Two candidate gates were falsified. Medha's per-round sealed A/B is the right gate. |
 | L4 | The only layer with surviving leads beyond the mechanisms themselves: **reach** and the **self-distilled search policy**. |
-| L5 | Implemented and tested on tiny models. Real compiles are the main open experiment. Growth (widening) is only designed. |
+| L5 | CAC-G is implemented around the compile step: reanalyse, generation gate with exact rollback and optional human approval, turnover of absorbed helpers, and the growth trigger. All tested on tiny models. Real compiles are the main open experiment. The widening operator itself is only designed. |
 
 ### Status of every component
 `python scripts/architecture.py` regenerates this table.
@@ -66,6 +66,9 @@ flowchart TB
 | L3 Self-Evolution Intelligence | online FDR / sequential gates | `medha.verification.sequential` | falsified | LORD++ starves adoption; per-round sealed A/B kept |
 | L3 Self-Evolution Intelligence | bounded heuristic self-tuning (sealed A/B, Holm) | `medha.autonomy.heuristics` | tested |  |
 | L4 Capability Compounding and Unbounded Expansion | CAC loop (compute-matched arms, reuse audit, capability gate) | `medha.compounding.loop` | tested |  |
+| L4 Capability Compounding and Unbounded Expansion | CAC-R: reach-preserving conditions C1-C5 (margin, mining, structure gate) | `medha.compounding.loop` | tested | simulator-derived; run_cac.py --cac-r |
+| L4 Capability Compounding and Unbounded Expansion | Stage 1b growing hierarchical grammar | `medha.compounding.dsl` | tested |  |
+| L4 Capability Compounding and Unbounded Expansion | Certified Library Commons (backup lead: k-of-n replication, revocation, R_AI) | `medha.compounding.commons` | tested |  |
 | L4 Capability Compounding and Unbounded Expansion | amplification margin (reach) | `medha.compounding.loop` | survived | share 0.84-0.94 for 12 generations vs mining 0.54 |
 | L4 Capability Compounding and Unbounded Expansion | self-distilled search policy + search channel | `medha.compounding.search_channel` | survived | +0.12 [0.04, 0.21] share at equal budget, 20 seeds |
 | L4 Capability Compounding and Unbounded Expansion | measured MDL, compressibility guardrail, alias check | `medha.compounding.mdl` | tested |  |
@@ -76,7 +79,8 @@ flowchart TB
 | L4 Capability Compounding and Unbounded Expansion | schema-consistency routing | `medha.compounding.schema` | falsified | worse than random |
 | L5 Autonomous Capability Growth | compile corpus, reach-preserving distillation, generation gate | `medha.compounding.compile` | tested | tiny models only; real compile is Rung 1-3 |
 | L5 Autonomous Capability Growth | eta, collapse guard, plasticity telemetry | `medha.compounding.compile_metrics` | tested |  |
-| L5 Autonomous Capability Growth | model growth (function-preserving widening) | `medha.compounding.compile` | designed |  |
+| L5 Autonomous Capability Growth | CAC-G generations: reanalyse, gate + exact rollback, turnover, growth trigger | `medha.compounding.generations` | tested |  |
+| L5 Autonomous Capability Growth | model growth (function-preserving widening itself) | `medha.compounding.generations` | designed | trigger implemented; the widening operator is not |
 | G Cross-cutting Governance and Evaluation | sealed sentinel, canaries, exact rollback trigger | `medha.safety.sentinel` | tested |  |
 | G Cross-cutting Governance and Evaluation | hash-chained ledger | `medha.autonomy.ledger` | tested |  |
 | G Cross-cutting Governance and Evaluation | protected files (evaluators cannot be edited) | `medha.autonomy.heuristics` | tested |  |

@@ -46,7 +46,7 @@ class Config:
     band: tuple = (0.1, 0.6)            # frontier: depths solved this often are where learning happens
     max_match_factor: float = 8.0       # matched arm: at most this many times the normal sealed samples
     backend_kwargs: dict = field(default_factory=dict)
-    grammar: str = "iid"                # "iid" = the null stream (no shared routines); "latent" = structured
+    grammar: str = "iid"                # "iid" = null stream; "latent" = structured; "growing" = Stage 1b
     alias_check: bool = False           # reject helpers that behave exactly like a primitive or an entry
     # CAC-R (reports/CAC at scale.md), each backed by a measured simulator failure:
     amp_margin: int = 1                 # C1 reach: wake solves with amp_margin x samples (charged in tokens)
@@ -166,6 +166,9 @@ class CACRun:
     def cycle(self, c: int) -> dict:
         t0, tokens = time.time(), 0
         solved = 0
+        if self.cfg.grammar == "growing" and c > 1:   # Stage 1b: the hidden grammar grows each cycle
+            for gen in (self.train, self.valid, self.sealed):
+                gen.grow()
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
         if self.channel is not None:
             self.channel.refit()
