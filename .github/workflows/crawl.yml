@@ -1,0 +1,49 @@
+# Literature crawl on GitHub's runners (they can reach api.openalex.org; the Claude workspace cannot).
+# Manual dispatch only; results are pushed to the `crawl-results` branch, never to main.
+name: crawl
+on:
+  workflow_dispatch:
+    inputs:
+      per_query: {description: "results per query (about 70 queries)", default: "100"}
+      since: {description: "earliest publication year", default: "2015"}
+permissions:
+  contents: write
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+jobs:
+  crawl:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PER_QUERY: ${{ inputs.per_query }}
+      SINCE: ${{ inputs.since }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Validate inputs
+        run: |
+          python - <<'PY'
+          import os, sys
+          ok = os.environ["PER_QUERY"].isdigit() and os.environ["SINCE"].isdigit()
+          sys.exit(0 if ok else "per_query and since must be integers")
+          PY
+      - name: Crawl OpenAlex
+        run: >
+          python research/literature_crawler.py
+          --mailto "${{ github.repository_owner }}@users.noreply.github.com"
+          --per-query "$PER_QUERY" --since "$SINCE" --out research_notes/crawl
+      - name: Push results to the crawl-results branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B crawl-results
+          git add -f research_notes/crawl
+          git commit -m "Literature crawl: $(wc -l < research_notes/crawl/papers.jsonl) papers (run ${{ github.run_id }})"
+          git push -f origin crawl-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crawl-${{ github.run_id }}
+          path: research_notes/crawl
