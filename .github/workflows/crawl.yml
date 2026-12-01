@@ -53,9 +53,12 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B crawl-results
+          mkdir -p /tmp/crawl && cp -r research_notes/crawl/* /tmp/crawl/
+          git checkout --orphan crawl-results
+          git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p research_notes/crawl && cp -r /tmp/crawl/* research_notes/crawl/
           git add -f research_notes/crawl
-          git commit -m "Literature crawl: $(wc -l < research_notes/crawl/papers.jsonl) papers (run ${{ github.run_id }})"
+          git commit -m "Literature crawl: $(wc -l < /tmp/crawl/papers.jsonl) papers (run ${{ github.run_id }})"
           git push -f origin crawl-results
       - uses: actions/upload-artifact@v4
         with:

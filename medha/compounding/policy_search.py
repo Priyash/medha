@@ -233,7 +233,7 @@ class ValueHead:
 
     def fit(self, examples_programs, run) -> "ValueHead":
         """examples_programs: [(examples, program)] certified; run(symbol_name, xs) -> xs."""
-        import numpy as np
+        import torch
         X, y = [], []
         for examples, prog in examples_programs:
             goal = _key([o for _, o in examples])
@@ -249,8 +249,8 @@ class ValueHead:
         if len(X) < 8:
             self.w = None
             return self
-        X, y = np.array(X), np.array(y, dtype=float)
-        self.w = np.linalg.solve(X.T @ X + self.ridge * np.eye(X.shape[1]), X.T @ y)
+        X, y = torch.tensor(X, dtype=torch.float64), torch.tensor(y, dtype=torch.float64)
+        self.w = torch.linalg.solve(X.T @ X + self.ridge * torch.eye(X.shape[1], dtype=torch.float64), X.T @ y).tolist()
         return self
 
     def __call__(self, state, goal) -> float:
