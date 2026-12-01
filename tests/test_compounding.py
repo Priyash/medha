@@ -73,3 +73,27 @@ def test_cac_r_settings_run_end_to_end(tmp_path):
     out = CACRun(cfg, "cac", 0, tmp_path).run(log=lambda *_: None)
     assert out["cycles"][0]["wake_samples"] == 2 * cfg.samples
     assert all("structure_gate" in c for c in out["cycles"])
+
+
+def test_all_leads_search_channel_solves_without_tokens(tmp_path):
+    import dataclasses
+
+    from medha.compounding import PRESETS, CACRun
+
+    cfg = dataclasses.replace(PRESETS["smoke"], cycles=2, grammar="latent", search_channel=True,
+                              search_depth=3, search_budget=300)
+    out = CACRun(cfg, "cac", 0, tmp_path).run(log=lambda *_: None)
+    last = out["cycles"][-1]
+    assert last["search_solved_total"] > 0 and last["search_evals"] > 0
+
+
+def test_search_channel_code_is_verified_python():
+    from medha.compounding.dsl import TaskGenerator
+    from medha.compounding.sandbox import Executor
+    from medha.compounding.search_channel import SearchChannel
+
+    ch = SearchChannel(depth=2, budget=2000)
+    task = TaskGenerator(3).task(2)
+    prog = ch.solve(task)
+    assert prog is not None
+    assert Executor().verify(ch.code(prog), task.examples).ok

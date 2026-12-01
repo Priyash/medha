@@ -174,3 +174,21 @@ def test_sequential_gate_rejects_nulls_and_adopts_clear_gains():
     assert not gate.test(iter([0.0] * 400))[0]
     lord = LORD(0.05)
     assert lord.next_alpha() < 0.005  # the 'alpha death' that starved the pre-registered arm
+
+
+def test_levin_policy_and_consensus_utilities():
+    from medha.compounding.abduction import Symbol
+    from medha.compounding.policy_search import LevinPolicy, LevinSearch
+    from medha.verification import calibrate_share, consensus
+
+    pol = LevinPolicy(steps=50).fit([("inc", "dbl"), ("inc", "dbl"), ("rev",)])
+    assert pol.cost("inc", "dbl", 3) < pol.cost("inc", "rev", 3)
+    syms = [Symbol("inc", ("inc",), lambda xs: [x + 1 for x in xs]),
+            Symbol("dbl", ("dbl",), lambda xs: [2 * x for x in xs]),
+            Symbol("rev", ("rev",), lambda xs: xs[::-1])]
+    ex = [([1, 2], [4, 6])]
+    assert LevinSearch(3, 1000, pol).solve(ex, syms) == ("inc", "dbl")
+    run = lambda p, x: [v * len(p) for v in x]  # noqa: E731  a program's behaviour = its length
+    c = consensus([("a", "b"), ("c", "d"), ("e", "f"), ("g",)], run, [[1, 2], [3]])
+    assert len(c.program) == 2 and c.share == 0.75
+    assert calibrate_share([0.9] * 60 + [0.4] * 20, [True] * 60 + [False] * 20, alpha=0.05) == 0.9

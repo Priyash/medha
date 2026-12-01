@@ -126,3 +126,81 @@ class SubgoalSearch(GuidedSearch):
                 tick += 1
                 heapq.heappush(heap, (c, tick, out, path))
         return None
+
+
+class LevinPolicy(BigramPolicy):
+    """Sweep-3 Lead 1: a context (bigram) policy trained on the Levin-tree-search LOSS rather than by
+    counting. LTS expands at most d(n*)/pi(n*) nodes before reaching solution n* (Orseau et al. 2018), and
+    that bound is a trainable loss (Orseau & Lelis 2021), convex for context models (Orseau et al. 2023):
+
+        L(theta) = sum_tasks  len(p) * exp(-log pi_theta(p))      p = a certified program
+
+    Unlike cross-entropy (every program weighs the same), it puts its effort on the programs the policy
+    currently finds hardest, which is what search cost depends on. An epsilon-mixture with uniform keeps
+    every symbol reachable (the LTS guarantee needs pi > 0 everywhere, including new library symbols).
+    """
+
+    def __init__(self, epsilon: float = 0.05, steps: int = 200, lr: float = 0.1):
+        super().__init__()
+        self.epsilon, self.steps, self.lr = epsilon, steps, lr
+        self.logp: dict = {}
+
+    def fit(self, programs) -> "LevinPolicy":
+        import torch
+
+        programs = [tuple(p) for p in programs if p]
+        self.logp = {}
+        if not programs:
+            return self
+        ctx = sorted({"<s>"} | {s for p in programs for s in p[:-1]})
+        syms = sorted({s for p in programs for s in p})
+        ci, si = {c: i for i, c in enumerate(ctx)}, {s: i for i, s in enumerate(syms)}
+        theta = torch.zeros(len(ctx), len(syms), requires_grad=True)
+        idx = [([ci[a] for a in ("<s>",) + p[:-1]], [si[b] for b in p]) for p in programs]
+        opt = torch.optim.Adam([theta], lr=self.lr)
+        for _ in range(self.steps):
+            logp = theta.log_softmax(-1)
+            # log of the LTS bound, summed stably: logsumexp over tasks of log(len) - log pi(p)
+            terms = torch.stack([torch.log(torch.tensor(float(len(b)))) - logp[a, b].sum() for a, b in idx])
+            loss = torch.logsumexp(terms, 0)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+        with torch.no_grad():
+            lp = theta.log_softmax(-1)
+        self.logp = {(c, s): float(lp[ci[c], si[s]]) for c in ctx for s in syms}
+        return self
+
+    def cost(self, prev: str, sym: str, n_symbols: int) -> float:
+        p = math.exp(self.logp.get((prev, sym), float("-inf"))) if (prev, sym) in self.logp else 0.0
+        return -math.log((1 - self.epsilon) * p + self.epsilon / n_symbols)
+
+
+class LevinSearch(GuidedSearch):
+    """Best-first on the LTS priority log(depth) - log pi(path) (Orseau et al. 2018)."""
+
+    def solve(self, examples, symbols):
+        start, goal = _key([x for x, _ in examples]), _key([y for _, y in examples])
+        if start == goal:
+            return ()
+        n, spent, tick = len(symbols), 0, 0
+        heap, seen = [(0.0, 0, start, (), 0.0)], {start}
+        while heap and spent < self.budget:
+            _, _, state, prog, nlogp = heapq.heappop(heap)
+            if len(prog) >= self.depth:
+                continue
+            prev = prog[-1] if prog else "<s>"
+            for s in symbols:
+                if spent >= self.budget:
+                    break
+                spent += 1
+                out = self._apply(s, state)
+                if out is None or out in seen:
+                    continue
+                if out == goal:
+                    return prog + (s.name,)
+                seen.add(out)
+                tick += 1
+                c = nlogp + self.policy.cost(prev, s.name, n)
+                heapq.heappush(heap, (math.log(len(prog) + 2) + c, tick, out, prog + (s.name,), c))
+        return None

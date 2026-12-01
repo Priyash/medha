@@ -8,10 +8,11 @@
 Calibration labels must come from tier A/B oracles or a fixed audit set, never from the model itself.
 """
 
+from .consensus import Consensus, calibrate_share, consensus
 from .ensemble import VerifierEnsemble
 from .gap import GapEstimate, relative_gap
 from .ltt import binomial_cdf, learn_then_test
 from .sequential import LORD, PairedEProcess, SequentialGate
 
-__all__ = ["VerifierEnsemble", "learn_then_test", "binomial_cdf", "relative_gap", "GapEstimate", "LORD",
+__all__ = ["Consensus", "consensus", "calibrate_share", "VerifierEnsemble", "learn_then_test", "binomial_cdf", "relative_gap", "GapEstimate", "LORD",
            "PairedEProcess", "SequentialGate"]

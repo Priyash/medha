@@ -94,6 +94,7 @@ How to prove these at large-model scale, and where to run it: [`docs/VALIDATION_
 | CAC-SEI v2 audit: measured MDL, compressibility guardrail, behavioural alias check, reject-only model tests, η and collapse guard, bounded heuristic self-tuning | **Implemented and tested** (`tests/test_cac_sei.py`). Rejected parts are listed in `research/LEADS.md` |
 | CAC-R (reach-preserving compounding, from the simulator): amplification margin, absorption capacity, hard-won recency mining, structure gate, intrinsic law discovery, domain gate, WACS evidence budget | **Implemented and tested** (`tests/test_cac_r.py`; `run_cac.py --cac-r`) |
 | Literature sweep 2k leads: parent abduction and schema-consistency routing (both tested: **falsified** vs their matched controls), accumulate + targeted-KL compile with gated resets | Implemented; see `research_notes/Literature sweep 2k/` |
+| Surviving leads integrated: symbolic search channel (amplification margin + self-distilled search policy) in the CAC loop | **Implemented and tested** (`run_cac.py --all-leads`); real-model test at Rung 1 |
 | CEI-LCG compile step: tracking corpus, reach-preserving distillation from base, generation gate with pass@k coverage | **Implemented**, tested on tiny models only. Growth (widening) is **not implemented** |
 | Indian-knowledge verifier stack (MILU, SANSKRITI, cited retrieval, expert panel) | Designed, **not implemented** |
 | Skill slots (procedures, not facts) | Designed, **not implemented**. The `SkillWorld` test bench exists |

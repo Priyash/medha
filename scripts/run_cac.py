@@ -68,6 +68,8 @@ def main():
     ap.add_argument("--grammar", default="latent", choices=["latent", "iid"],
                     help="latent: structured stream (primary, Amendment 2); iid: the null stream")
     ap.add_argument("--no-alias-check", action="store_true")
+    ap.add_argument("--all-leads", action="store_true",
+                    help="CAC-R + the symbolic search channel with the self-distilled policy (research/LEADS.md)")
     ap.add_argument("--cac-r", action="store_true",
                     help="CAC-R settings: amplification margin 4, 8 candidates/cycle, hard-won recency mining, "
                          "structure gate (reports/CAC at scale.md)")
@@ -82,6 +84,9 @@ def main():
                               grammar=args.grammar, alias_check=not args.no_alias_check)
     if args.cac_r:
         cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True)
+    if args.all_leads:  # every lead that survived its compute-matched control, plus CAC-R
+        cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True,
+                                  search_channel=True, search_depth=4, search_budget=600)
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
     arms = sorted(args.arms, key=lambda a: a == "matched")  # cac must finish before its compute-matched control

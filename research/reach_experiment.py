@@ -28,7 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from absorption_experiment import BASE, World, mine  # noqa: E402
 
 from medha.compounding.abduction import BoundedSearch  # noqa: E402
-from medha.compounding.policy_search import BigramPolicy, GuidedSearch, UniformPolicy  # noqa: E402
+from medha.compounding.policy_search import (BigramPolicy, GuidedSearch, LevinPolicy, LevinSearch,  # noqa: E402
+                                            UniformPolicy)
 
 
 def run(arm: str, budget: int | None, seed: int, generations: int, tasks: int) -> dict:
@@ -40,10 +41,16 @@ def run(arm: str, budget: int | None, seed: int, generations: int, tasks: int) -
     for g in range(generations):
         world.grow(g)
         symbols = BASE + lib
-        pol = policy.fit(certified) if arm == "policy" else UniformPolicy()
+        if arm == "policy":
+            pol = policy.fit(certified)
+        elif arm in ("lts", "lts-search"):
+            pol = LevinPolicy().fit(certified[-300:])
+        else:
+            pol = UniformPolicy()
         solved = []
         for ex in (world.task() for _ in range(tasks)):
-            s = GuidedSearch(4, budget or 10 ** 9, pol)
+            make = LevinSearch if arm == "lts-search" else GuidedSearch
+            s = make(4, budget or 10 ** 9, pol)
             p = s.solve(ex, symbols)
             total += s.evals
             if p is not None:
@@ -71,14 +78,18 @@ def main() -> None:
     ap.add_argument("--tasks", type=int, default=30)
     ap.add_argument("--budgets", type=int, nargs="+", default=[150, 600])
     ap.add_argument("--out", default="results/reach")
+    ap.add_argument("--arms", nargs="+", default=["uniform", "policy"],
+                    help="uniform | policy (CE bigram) | lts (LTS-loss policy) | lts-search (+ LTS priority)")
+    ap.add_argument("--no-full", action="store_true")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     res = {}
     for b in args.budgets:
-        for arm in ("uniform", "policy"):
+        for arm in args.arms:
             res[f"{arm}-{b}"] = [run(arm, b, s, args.generations, args.tasks) for s in args.seeds]
-    res["full"] = [run("uniform", None, s, args.generations, args.tasks) for s in args.seeds[:3]]
+    if not args.no_full:
+        res["full"] = [run("uniform", None, s, args.generations, args.tasks) for s in args.seeds[:3]]
     summary = {}
     rng = random.Random(0)
     for k, rs in res.items():
@@ -87,10 +98,13 @@ def main() -> None:
                       "evals": round(statistics.mean(r["evals"] for r in rs)),
                       "depth_slope": round(statistics.mean(slopes), 3) if slopes else None}
     for b in args.budgets:
-        d = [p["late"] - u["late"] for p, u in zip(res[f"policy-{b}"], res[f"uniform-{b}"])]
-        boots = sorted(statistics.mean(rng.choice(d) for _ in d) for _ in range(4000))
-        summary[f"policy_minus_uniform_{b}"] = [round(statistics.mean(d), 3), round(boots[100], 3),
-                                                 round(boots[3899], 3)]
+        for a, ref in (("policy", "uniform"), ("lts", "policy"), ("lts-search", "policy")):
+            if f"{a}-{b}" not in res or f"{ref}-{b}" not in res:
+                continue
+            d = [p["late"] - u["late"] for p, u in zip(res[f"{a}-{b}"], res[f"{ref}-{b}"])]
+            boots = sorted(statistics.mean(rng.choice(d) for _ in d) for _ in range(4000))
+            summary[f"{a}_minus_{ref}_{b}"] = [round(statistics.mean(d), 3), round(boots[100], 3),
+                                               round(boots[3899], 3)]
     (out / "summary.json").write_text(json.dumps(summary, indent=1))
     (out / "runs.json").write_text(json.dumps(res))
     print(json.dumps(summary, indent=1))

@@ -1,0 +1,65 @@
+# All CPU experiments behind research/LEADS.md, re-run at 2x the seeds on GitHub's runners (free for a
+# public repo). One job per experiment; results are pushed to the `sim-results` branch.
+name: sims
+on:
+  workflow_dispatch:
+    inputs:
+      seeds: {description: "number of seeds", default: "20"}
+permissions:
+  contents: write
+concurrency:
+  group: sims
+  cancel-in-progress: false
+jobs:
+  sim:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        exp:
+          - "absorption_experiment.py --generations 12"
+          - "schema_experiment.py"
+          - "reach_experiment.py --arms uniform policy lts lts-search --no-full"
+          - "subgoal_experiment.py"
+          - "false_evolution_experiment.py"
+          - "verifier_experiment.py --calib 5"
+    env:
+      N: ${{ inputs.seeds }}
+      EXP: ${{ matrix.exp }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Install
+        run: |
+          python -c "import os,sys; sys.exit(0 if os.environ['N'].isdigit() and int(os.environ['N']) <= 100 else 'bad seeds')"
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -e .
+      - name: Run
+        run: |
+          NAME=$(echo "$EXP" | cut -d. -f1)
+          python research/$EXP --seeds $(seq -s ' ' 0 $((N - 1))) --out results/sims/$NAME
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sim-${{ env.NAME }}
+          path: results/sims
+  publish:
+    needs: sim
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: artifacts}
+      - name: Push to sim-results
+        run: |
+          mkdir -p results/sims && cp -r artifacts/*/* results/sims/ || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B sim-results
+          git add -f results/sims
+          git commit -m "Simulations at ${{ inputs.seeds }} seeds (run ${{ github.run_id }})"
+          git push -f origin sim-results

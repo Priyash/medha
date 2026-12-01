@@ -20,6 +20,10 @@ run: |
     python scripts/validate_at_scale.py --model $m --bench evolve   --budget 60  --seeds $SEEDS --out results/scale/$m
     python scripts/validate_at_scale.py --model $m --bench autonomy --cycles 10 --budget 20 --seeds $SEEDS --out results/scale/$m
   done
-  # CAC on the structured and the null stream (needs the vLLM extra)
+  # CAC on the structured and the null stream (needs the vLLM extra): baseline, CAC-R, and ALL surviving leads
   pip install -e ".[gpu]"
   python scripts/cac_gate.py --preset colab
+  for g in latent iid; do
+    python scripts/run_cac.py --preset colab --grammar $g --seeds 0 1 2 --out results/cac/colab-$g
+    python scripts/run_cac.py --preset colab --grammar $g --seeds 0 1 2 --all-leads --out results/cac/colab-$g-all
+  done

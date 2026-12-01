@@ -737,3 +737,20 @@ That pattern matches the field.
 3. Generated executable environments with privileged-information regret.
 4. A population with shared certified experience, vs K× compute.
 5. An anytime-valid stopping rule per cell.
+
+
+## Literature sweep 3, and integration (2026-12-01)
+
+Notes: `research_notes/Literature sweep 3/`.
+
+**Tested and falsified:**
+- **LTS-loss search policy:** worse than or equal to the counted bigram (−0.055 [−0.102, −0.013] at budget 150).
+- **Consensus + Learn-then-Test certification:** with too little calibration it certifies nothing. With 150 calibration tasks it cuts false accepts 9.5% → 2.9% but breaks its bound in 19% of generation-seeds under drift, and shrinks the library.
+
+**Scorecard:** 8 leads tested against compute-matched controls. 2 survive: reach (amplification margin) and the self-distilled search policy.
+
+**Integrated:** both survivors now run inside the real CAC loop as a symbolic search channel (`compounding/search_channel.py`, `run_cac.py --all-leads`). Executor-verified hits skip the LLM.
+
+**At scale:**
+- Rung 1 (`infra/skypilot/rung1.yaml`) runs baseline vs `--all-leads` with Qwen3-4B on the latent and i.i.d. streams.
+- `sims.yml` reruns all CPU experiments at 20 seeds on GitHub runners.

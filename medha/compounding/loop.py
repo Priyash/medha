@@ -54,6 +54,10 @@ class Config:
     mine_window: int = 12               # C3 tracking: mine only the most recent verified solutions ...
     mine_hard_won: bool = False         # ... ranked hard-won first (more samples needed, newly reached depth)
     structure_gate: bool = False        # channel selection: mine only if verified solutions are compressible
+    # The leads that survived their compute-matched controls (research/LEADS.md):
+    search_channel: bool = False        # symbolic search with the self-distilled policy before the LLM
+    search_depth: int = 4               # amplification margin: beyond the deployed solver's reach
+    search_budget: int = 600            # symbol evaluations per task
 
 
 class CACRun:
@@ -79,6 +83,14 @@ class CACRun:
         self.train = TaskGenerator(1000 * seed + 1, grammar=cfg.grammar, grammar_seed=seed)
         self.valid = TaskGenerator(1000 * seed + 2, grammar=cfg.grammar, grammar_seed=seed)
         self.sealed = TaskGenerator(1000 * seed + 3, grammar=cfg.grammar, grammar_seed=seed)
+        self.channel = None
+        if cfg.search_channel:
+            from .search_channel import SearchChannel
+            self.channel = SearchChannel(cfg.search_depth, cfg.search_budget)
+            if fp is None:
+                from .equivalence import BehaviouralFingerprint
+                fp = BehaviouralFingerprint(self.executor)
+            self._fp = fp
         self.rates: dict[int, list[int]] = {}
         self.corpus: list[str] = []
         self.corpus_meta: list[dict] = []   # per verified solution: cycle, samples needed, depth, hidden steps
@@ -99,6 +111,23 @@ class CACRun:
 
     def _exemplars(self) -> list[str]:
         return self.corpus[-3:] if self.arm == "exemplars" else []
+
+    _search_hits = 0
+
+    def _search(self, task):
+        """The symbolic search channel: a verified hit costs symbol evaluations, not LLM tokens."""
+        if self.channel is None:
+            return None
+        from .solver import Attempt
+        prog = self.channel.solve(task)
+        if prog is None:
+            return None
+        code = self.channel.code(prog)
+        if not self.executor.verify(code, task.examples + task.tests).ok:
+            return None   # fits the examples only: never certified without the full check
+        self.channel.record(prog)
+        self._search_hits += 1
+        return Attempt(True, 0, 0, code, ())
 
     def _mining_pool(self) -> list[str]:
         """C3 tracking: the most recent verified solutions; optionally hard-won ones first (they carry the
@@ -138,8 +167,10 @@ class CACRun:
         t0, tokens = time.time(), 0
         solved = 0
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
+        if self.channel is not None:
+            self.channel.refit()
         for task in self.train.batch(self.frontier_depths()):
-            at = self.solver.attempt(task, self.library, self._exemplars(), samples=wake)
+            at = self._search(task) or self.solver.attempt(task, self.library, self._exemplars(), samples=wake)
             tokens += at.cost
             self.rates.setdefault(task.depth, []).append(int(at.solved))
             if at.solved:
@@ -169,6 +200,8 @@ class CACRun:
                 if d.admitted:
                     self.library.add(Entry(name, src, c, d.evidence))
                     admitted += 1
+                    if self.channel is not None:
+                        self.channel.add_macro(name, self._fp.chunk_of(name, src))
         samples = self.cfg.samples
         if self.arm == "matched":  # spend what cac spent on sleep as extra sealed samples
             ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
@@ -179,7 +212,7 @@ class CACRun:
         sealed_solved, sealed_tokens, reused = 0, 0, 0
         for task in self.sealed.batch([self.cfg.sealed_depths[i % len(self.cfg.sealed_depths)]
                                        for i in range(self.cfg.sealed_per_cycle)]):
-            at = self.solver.attempt(task, self.library, self._exemplars(), samples=samples)
+            at = self._search(task) or self.solver.attempt(task, self.library, self._exemplars(), samples=samples)
             self.sealed_costs.append(at.cost)
             sealed_tokens += at.cost
             sealed_solved += at.solved
@@ -189,6 +222,8 @@ class CACRun:
                "sealed_samples": samples, "sealed_solve_rate": sealed_solved / self.cfg.sealed_per_cycle,
                "sealed_reuse": reused / sealed_solved if sealed_solved else 0.0,
                "decisions": decisions, "structure_gate": gate, "wake_samples": wake,
+               "search_evals": self.channel.evals if self.channel else 0,
+               "search_solved_total": self._search_hits,
                "seconds": round(time.time() - t0, 1)}
         self.cycles.append(rec)
         return rec
