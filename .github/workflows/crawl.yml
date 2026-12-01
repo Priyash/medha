@@ -6,6 +6,9 @@ on:
     inputs:
       per_query: {description: "results per query (about 70 queries)", default: "100"}
       since: {description: "earliest publication year", default: "2015"}
+      source: {type: choice, options: [openalex, arxiv], default: openalex}
+      topics: {description: "space-separated topics (empty = all)", default: ""}
+      merge: {type: boolean, description: "merge into the papers already on crawl-results", default: false}
 permissions:
   contents: write
 concurrency:
@@ -19,6 +22,9 @@ jobs:
     env:
       PER_QUERY: ${{ inputs.per_query }}
       SINCE: ${{ inputs.since }}
+      SOURCE: ${{ inputs.source }}
+      TOPICS: ${{ inputs.topics }}
+      MERGE: ${{ inputs.merge }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,15 +32,23 @@ jobs:
       - name: Validate inputs
         run: |
           python - <<'PY'
-          import os, sys
-          ok = os.environ["PER_QUERY"].isdigit() and os.environ["SINCE"].isdigit()
+          import os, re, sys
+          ok = (os.environ["PER_QUERY"].isdigit() and os.environ["SINCE"].isdigit()
+                and re.fullmatch(r"[a-z_ ]*", os.environ["TOPICS"]) is not None)
           sys.exit(0 if ok else "per_query and since must be integers")
           PY
-      - name: Crawl OpenAlex
-        run: >
-          python research/literature_crawler.py
-          --mailto "${{ github.repository_owner }}@users.noreply.github.com"
-          --per-query "$PER_QUERY" --since "$SINCE" --out research_notes/crawl
+      - name: Fetch earlier results
+        if: inputs.merge
+        run: |
+          git fetch origin crawl-results
+          git show origin/crawl-results:research_notes/crawl/papers.jsonl > /tmp/earlier.jsonl
+      - name: Crawl
+        run: |
+          ARGS=(--mailto "${{ github.repository_owner }}@users.noreply.github.com" --per-query "$PER_QUERY"
+                --since "$SINCE" --source "$SOURCE" --out research_notes/crawl)
+          if [ -n "$TOPICS" ]; then ARGS+=(--topics $TOPICS); fi
+          if [ "$MERGE" = "true" ]; then ARGS+=(--merge /tmp/earlier.jsonl); fi
+          python research/literature_crawler.py "${ARGS[@]}"
       - name: Push results to the crawl-results branch
         run: |
           git config user.name "github-actions[bot]"

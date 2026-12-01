@@ -108,6 +108,35 @@ def fetch(query: str, per_query: int, mailto: str, since: int) -> list[dict]:
     return out[:per_query]
 
 
+def fetch_arxiv(query: str, n: int) -> list[dict]:
+    """arXiv API (no key; one request every 3 s, per arXiv's terms). Returns OpenAlex-shaped records."""
+    import xml.etree.ElementTree as ET
+
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    out, start = [], 0
+    while len(out) < n:
+        q = urllib.parse.urlencode({"search_query": f'all:"{query}"', "start": start,
+                                    "max_results": min(100, n - len(out)), "sortBy": "relevance"})
+        req = urllib.request.Request("https://export.arxiv.org/api/query?" + q,
+                                     headers={"User-Agent": "medha-crawler"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            root = ET.fromstring(r.read())
+        entries = root.findall("a:entry", ns)
+        for e in entries:
+            aid = e.findtext("a:id", "", ns).rsplit("/abs/", 1)[-1]
+            words = (e.findtext("a:summary", "", ns) or "").split()
+            out.append({"id": "arxiv:" + aid.split("v")[0], "title": " ".join((e.findtext("a:title", "", ns)).split()),
+                        "publication_year": int((e.findtext("a:published", "0000", ns))[:4]),
+                        "cited_by_count": 0, "doi": "", "ids": {"arxiv": aid},
+                        "abstract_text": " ".join(words), "abstract_inverted_index": None,
+                        "primary_location": {"source": {"display_name": "arXiv"}}})
+        time.sleep(3)
+        if not entries:
+            break
+        start += len(entries)
+    return out[:n]
+
+
 def tags(text: str) -> list[str]:
     t = text.lower()
     return [c for c, kws in CONDITIONS.items() if any(k in t for k in kws)]
@@ -119,19 +148,33 @@ def main() -> None:
     ap.add_argument("--per-query", type=int, default=100)
     ap.add_argument("--since", type=int, default=2015)
     ap.add_argument("--core-multiplier", type=int, default=3, help="more results for the core topic")
+    ap.add_argument("--topics", nargs="*", default=None, help="only these topics (default: all)")
+    ap.add_argument("--source", choices=["openalex", "arxiv"], default="openalex")
+    ap.add_argument("--merge", default=None, help="an earlier papers.jsonl to merge into")
     ap.add_argument("--out", default="research_notes/crawl")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     papers: dict = {}
     topic_of = defaultdict(set)
+    if args.merge and Path(args.merge).exists():
+        for line in Path(args.merge).read_text().splitlines():
+            r = json.loads(line)
+            papers[r["id"]] = {"id": r["id"], "title": r["title"], "publication_year": r["year"],
+                               "cited_by_count": r["cited_by"], "doi": r["doi"], "ids": {"arxiv": r["arxiv"]},
+                               "abstract_text": r["abstract"], "primary_location": {"source": {"display_name": r["venue"]}}}
+            topic_of[r["id"]].update(r["topics"])
+        print(f"merged {len(papers)} earlier papers", flush=True)
     order = [t for t in TOPICS if t != CORE] + [CORE]  # core last: the first burst of requests was refused
+    if args.topics:
+        order = [t for t in order if t in args.topics]
     for topic in order:
         queries = TOPICS[topic]
         for q in queries:
             try:
                 n = args.per_query * (args.core_multiplier if topic == CORE else 1)
-                for w in fetch(q, n, args.mailto, args.since):
+                got = fetch_arxiv(q, n) if args.source == "arxiv" else fetch(q, n, args.mailto, args.since)
+                for w in got:
                     papers.setdefault(w["id"], w)
                     topic_of[w["id"]].add(topic)
                 print(f"{topic:15s} {q[:50]:50s} total {len(papers)}", flush=True)
@@ -140,7 +183,7 @@ def main() -> None:
     rows = []
     with (out / "papers.jsonl").open("w") as f:
         for pid, w in papers.items():
-            abstract = abstract_from_index(w.get("abstract_inverted_index"))
+            abstract = w.get("abstract_text") or abstract_from_index(w.get("abstract_inverted_index"))
             loc = (w.get("primary_location") or {}).get("source") or {}
             row = {"id": pid, "title": w.get("title") or "", "year": w.get("publication_year"),
                    "venue": loc.get("display_name", ""), "cited_by": w.get("cited_by_count", 0),
