@@ -1,4 +1,5 @@
-"""A real 2,000+ paper sweep, without a research agent: query OpenAlex for every topic in Medha's open
+"""A real 2,000+ paper sweep, centred on UNBOUNDED SELF-EVOLVING INTELLIGENCE (the core topic), with
+supporting topics for each of CAC-R's conditions, without a research agent: query OpenAlex for every topic in Medha's open
 questions, deduplicate, keep title / year / venue / citations / abstract / arXiv id, and triage each paper
 against CAC-R's conditions C1-C5 and the safety constraints by keyword scoring.
 
@@ -22,7 +23,18 @@ import urllib.request
 from collections import Counter, defaultdict
 from pathlib import Path
 
+# The main subject. These queries get `--core-multiplier` times more results and a relevance boost.
+CORE = "self_evolving"
 TOPICS = {
+    CORE: ["self-improving artificial intelligence", "recursive self-improvement", "self-evolving agents",
+           "self-evolving large language models", "self-improving language models", "autonomous self-improvement",
+           "open-ended self-improvement", "unbounded learning open-ended", "lifelong learning agents",
+           "continual self-improvement language model", "self-rewarding language models", "self-play reasoning",
+           "self-training without human supervision", "learning to improve itself", "self-referential learning",
+           "artificial general intelligence open-endedness", "intelligence explosion", "seed AI",
+           "self-modifying agents", "agent self-evolution memory tools", "evolving neural networks open-ended",
+           "autotelic agents", "never-ending learning", "self-improving code generation agents",
+           "superintelligence path machine learning"],
     "reach": ["learned search heuristic program synthesis", "neural guided program search", "subgoal search planning",
               "adaptive subgoal search", "search distillation language model", "stream of search", "test-time training",
               "inference scaling laws", "test-time compute scaling", "tree search language model reasoning",
@@ -60,6 +72,8 @@ CONDITIONS = {
     "C4_absorption": ["abstraction", "library", "concept", "hierarch", "composition", "skill", "grammar", "growth"],
     "C5_certified_signal": ["verif", "proof", "test", "reward model", "ground truth", "execution", "oracle"],
     "safety": ["hack", "misalign", "monitor", "deception", "sabotage", "sandbag"],
+    "self_evolving": ["self-improv", "self-evolv", "self-play", "self-train", "recursive", "open-ended",
+                      "lifelong", "autonomous", "self-reward", "self-modif", "unbounded", "never-ending"],
 }
 
 
@@ -96,6 +110,7 @@ def main() -> None:
     ap.add_argument("--mailto", required=True, help="your email (OpenAlex polite pool)")
     ap.add_argument("--per-query", type=int, default=100)
     ap.add_argument("--since", type=int, default=2015)
+    ap.add_argument("--core-multiplier", type=int, default=3, help="more results for the core topic")
     ap.add_argument("--out", default="research_notes/crawl")
     args = ap.parse_args()
     out = Path(args.out)
@@ -105,7 +120,8 @@ def main() -> None:
     for topic, queries in TOPICS.items():
         for q in queries:
             try:
-                for w in fetch(q, args.per_query, args.mailto, args.since):
+                n = args.per_query * (args.core_multiplier if topic == CORE else 1)
+                for w in fetch(q, n, args.mailto, args.since):
                     papers.setdefault(w["id"], w)
                     topic_of[w["id"]].add(topic)
                 print(f"{topic:15s} {q[:50]:50s} total {len(papers)}", flush=True)
@@ -121,7 +137,8 @@ def main() -> None:
                    "doi": w.get("doi") or "", "arxiv": (w.get("ids") or {}).get("arxiv", ""),
                    "topics": sorted(topic_of[pid]), "abstract": abstract}
             row["conditions"] = tags(row["title"] + " " + abstract)
-            row["relevance"] = len(row["conditions"]) + len(row["topics"]) + min(3, (row["cited_by"] or 0) // 200)
+            row["relevance"] = (len(row["conditions"]) + len(row["topics"]) + min(3, (row["cited_by"] or 0) // 200)
+                                + 3 * (CORE in row["topics"]) + 2 * ("self_evolving" in row["conditions"]))
             f.write(json.dumps(row) + "\n")
             rows.append(row)
     rows.sort(key=lambda r: (-r["relevance"], -(r["cited_by"] or 0)))
