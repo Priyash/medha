@@ -52,7 +52,8 @@ def topk_symbols(symbols, certified, k: int, recent: int = 300):
 
 
 def run(seed: int, generations: int, tasks: int = 30, mine_k: int = 2, prune: int = 0, budget: int = 600,
-        growth: float = 1.0, topk: int = 0, recent: int = 600, adaptive: bool = False) -> dict:
+        growth: float = 1.0, topk: int = 0, recent: int = 600, adaptive: bool = False, decay: float | None = None,
+        mine_window: int = 1) -> dict:
     """topk: narrow the vocabulary per search (0 = off); recent: policy fitted on the last N certified
     programs; adaptive: one shared pool per generation (tasks x budget): pass 1 at budget/3 on every task,
     then the remaining pool is spread over the unsolved tasks."""
@@ -60,11 +61,12 @@ def run(seed: int, generations: int, tasks: int = 30, mine_k: int = 2, prune: in
     0 = never); budget: wake search budget (reach)."""
     world, lib, certified, meter = World(seed), [], [], UnboundednessMeter()
     last_used: dict = {}
+    recent_solved: list = []
     for g in range(generations):
         world.grow(g)
         symbols = BASE + lib
         search_syms = topk_symbols(symbols, certified, topk) if topk else symbols
-        pol = BigramPolicy().fit(certified[-recent:])
+        pol = BigramPolicy().fit(certified[-recent:], decay=decay)
         solved, evals, cost_by_len = [], 0, {}
         b = int(budget * growth ** g)                       # growth > 1: reach compute grows per generation
         batch = [world.task() for _ in range(tasks)]
@@ -98,7 +100,9 @@ def run(seed: int, generations: int, tasks: int = 30, mine_k: int = 2, prune: in
         for p in solved:
             for n in p:
                 last_used[n] = g
-        new = mine(solved, symbols, mine_k, prefix=f"m{g}_")
+        recent_solved.append(solved)
+        pool = [p for gen in recent_solved[-mine_window:] for p in gen if all(n in {x.name for x in symbols} for n in p)]
+        new = mine(pool, symbols, mine_k, prefix=f"m{g}_")
         lib += new
         for m in new:
             last_used[m.name] = g
@@ -133,11 +137,14 @@ def main() -> None:
     ap.add_argument("--topk", type=int, default=0)
     ap.add_argument("--recent", type=int, default=600)
     ap.add_argument("--adaptive", action="store_true")
+    ap.add_argument("--decay", type=float, default=None, help="smooth recency weight per program")
+    ap.add_argument("--mine-window", type=int, default=1, help="mine over the last N generations' solutions")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     reps = [run(s, args.generations, mine_k=args.mine_k, prune=args.prune, budget=args.budget, growth=args.growth,
-                topk=args.topk, recent=args.recent, adaptive=args.adaptive) for s in args.seeds]
+                topk=args.topk, recent=args.recent, adaptive=args.adaptive, decay=args.decay,
+                mine_window=args.mine_window) for s in args.seeds]
 
     def frac(key, field):
         vals = [r[key][field] for r in reps if r[key] is not None]

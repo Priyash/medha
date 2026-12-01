@@ -22,12 +22,16 @@ class BigramPolicy:
         self.alpha = alpha
         self.counts: dict = defaultdict(Counter)
 
-    def fit(self, programs) -> "BigramPolicy":
+    def fit(self, programs, decay: float | None = None) -> "BigramPolicy":
+        """decay: weight the k-th most recent program by decay**k (smooth recency instead of a hard window)."""
         self.counts = defaultdict(Counter)
-        for p in programs:
+        programs = list(programs)
+        n = len(programs)
+        for i, p in enumerate(programs):
+            w = 1.0 if decay is None else decay ** (n - 1 - i)
             prev = "<s>"
             for s in p:
-                self.counts[prev][s] += 1
+                self.counts[prev][s] += w
                 prev = s
         return self
 

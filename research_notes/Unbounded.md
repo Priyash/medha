@@ -147,10 +147,18 @@ Cells are the sealed share of the oracle; the last three columns are the meter's
 
 **Integrated into the real loop:** `SearchChannel(window=30)`, set by `Config.search_window`, so `--all-leads` uses it.
 
-**Next:** the remaining sag. Candidates that keep reach cheap as depth grows:
-- **Recency in mining as well as in the policy.** Mining over all history never captures new concepts (CAC-R), and `mine` here sees only the current generation, so test a longer recent window.
+**Follow-up round** (20 seeds; paired against the window-30 policy, which is now the bar):
+
+| Variant | Δ vs window 30 (95% CI) | Verdict |
+|---|---|---|
+| mining over the last 3 generations (not only the current one) | −0.019 [−0.043, +0.004] | falsified |
+| mining over the last 6 generations | −0.147 [−0.208, −0.094] | falsified: stale solutions drown new concepts (as in CAC-R's simulator) |
+| smooth per-program recency decay 0.97 / 0.95 / 0.90 (instead of a hard window) | −0.047 / −0.055 / −0.099 | falsified |
+
+**Tracking wants both:** a short, hard policy window, and mining from the current generation only.
+
+**Next:** the remaining sag. Untested candidates:
 - **A policy conditioned on the task's examples**, not only on the previous symbol.
-- **Per-symbol recency decay instead of a hard window.**
 
 ## Queued (need a new portfolio or a GPU)
 
@@ -163,6 +171,6 @@ Cells are the sealed share of the oracle; the last three columns are the meter's
 
 ## Scorecard
 
-18 mechanisms tested against compute-matched controls. **4 survive:** a recency-windowed policy (tracking), verified mined knowledge (+0.43 over random macros), and two about reach: the amplification margin and the self-distilled search policy. Both run in the CAC loop as the search channel.
+23 mechanisms tested against compute-matched controls. **4 survive:** a recency-windowed policy (tracking), verified mined knowledge (+0.43 over random macros), and two about reach: the amplification margin and the self-distilled search policy. Both run in the CAC loop as the search channel.
 
 Every mechanism that tried to make Medha generate its own progress lost to grounded external input or to plain search. That is the information limit, measured.

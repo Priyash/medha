@@ -841,4 +841,8 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
 
 **Falsified:** vocabulary narrowing (top-8: −0.048), and an adaptive compute pool (−0.019).
 
-**Scorecard:** 18 tested, 4 survive (verified knowledge, amplification margin, self-distilled policy, recency tracking), 1 partial.
+**Follow-ups, falsified against the window-30 policy:**
+- mining over the last 3 or 6 generations (−0.019 and −0.147);
+- smooth recency decay (−0.047 to −0.099).
+
+**Scorecard:** 23 tested, 4 survive (verified knowledge, amplification margin, self-distilled policy, recency tracking), 1 partial.
