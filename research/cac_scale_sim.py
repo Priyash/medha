@@ -759,6 +759,8 @@ ARMS = {
     "fp-c16-tcself-pa": (True, True, True, False, False),  # tcself + admission gated by plain search
     "fp-c16-tcself-di": (True, True, True, False, False),  # tcself + each candidate dreamed in before its gate
     "fp-c16-tcself-pg": (True, True, True, False, False),  # tcself + persistence gate (recurring structure, no harm)
+    "trace-tcself": (True, True, True, False,  False),       # fp-c16-tcself with a per-task wake trace (diagnosis)
+    "fp-c16-tcself-ps": (True, True, True, False, False),  # tcself, 48 candidates with a 4-task pre-screen
     "fp-c16-pg": (True, True, True,  False,   False),        # the persistence gate without recognition (control)
     "oracle-tcself": (False, False, False, False, True),  # the upper bound with a co-evolving policy (true concepts)
     "oracle-tcn": (False, False, False, False,  True),
@@ -802,6 +804,10 @@ ARM_OPTS = {
     "fp-c16-tc": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
                   "mine_window": 4, "fp_mine": True, "tc": True},
     "oracle-tc": {"tc": True},
+    "fp-c16-tcself-ps": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                         "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "prescreen": 4},
+    "trace-tcself": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                     "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "trace": True},
     "fp-c16-tcself-pg": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
                          "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "persist_gate": 4},
     "fp-c16-pg": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
@@ -1144,6 +1150,7 @@ def run_arm(job) -> dict:
                     _, b_s, b_c = evaluate(gate_solver(library, prior), val)
                     ledger["admission"] += b_c
                     res = []          # never re-add a stale result if the library is already full
+                    pre_base = None
                     for ch in cands:
                         if len(library) >= lib_max:
                             break
@@ -1163,6 +1170,22 @@ def run_arm(job) -> dict:
                                         only=tcpol.cls[ch])
                             ledger["dream"] += du_ + du2
                             ledger["policy_train"] += tcpol.train_units
+                        ps = opt.get("prescreen")
+                        if ps:
+                            # cheap pre-screen on the first `ps` validation tasks with the same criterion (used, no
+                            # loss in solves vs the current library on those tasks); only survivors get the full test
+                            if pre_base is None:
+                                pre_base = evaluate(gate_solver(library, prior), val[:ps])
+                                ledger["admission"] += pre_base[2]
+                            pres, pre_s, pre_c = evaluate(gate_solver(trial, tp), val[:ps])
+                            ledger["admission"] += pre_c
+                            pre_used = sum(1 for r in pres if r.solved and (N_STEPS + len(trial) - 1) in r.tokens)
+                            if pre_used == 0 or pre_s < pre_base[1]:
+                                rejected.append({"chunk": list(ch), "solved": [pre_base[1], pre_s],
+                                                 "cost": [pre_base[2], pre_c], "used": pre_used, "prescreen": True})
+                                if snap is not None:
+                                    tcpol.restore(snap)
+                                continue
                         res, s_, c_ = evaluate(gate_solver(trial, tp), val)
                         ledger["admission"] += c_
                         used = sum(1 for r in res if r.solved and (N_STEPS + len(trial) - 1) in r.tokens)
@@ -1178,6 +1201,7 @@ def run_arm(job) -> dict:
                         no_harm = s_ >= b_s and c_ <= 1.02 * b_c
                         if ((s_ > b_s or (s_ == b_s and c_ < b_c)) and used > 0) or (persistent and no_harm):
                             library, prior, b_s, b_c = trial, tp, s_, c_
+                            pre_base = None                     # the library changed: re-baseline the pre-screen
                             admitted.append([STEP_NAMES[i] for i in ch])
                             n_comp_admitted += ch in promoted
                         else:
@@ -1218,6 +1242,8 @@ def run_arm(job) -> dict:
                 "admitted": admitted, "pruned": pruned, "composed_promoted": n_comp_used, "composed_solved": n_comp_solved,
                 "composed_admitted": n_comp_admitted, "rejected": rejected, "candidates": cand_log,
                 "wake_solutions": [list(r.seq) for r in tr_res if r.solved] if opt.get("trace") else None,
+                "wake_trace": [{"steps": list(t.steps), "solved": r.solved, "seq": list(r.seq)} for r, t in zip(tr_res, train)]
+                if opt.get("trace") else None,
                 "ledger_total": sum(ledger.values()),
             })
             cycle += 1

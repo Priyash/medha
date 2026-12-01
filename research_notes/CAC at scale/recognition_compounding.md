@@ -274,6 +274,76 @@ honest phrase is therefore "capped per-generation compute, with actual use growi
 library grew", not "constant compute". For comparison, `main`'s window-30 learner needed an *imposed* 1.03–1.05
 per generation to hold its frontier.
 
+## 6a. v19: 40 generations (120 cycles, 123 concepts arrived; `--concepts 128`), 5 seeds
+
+The first 64 concepts are identical to the 64-concept world; the world just keeps growing.
+
+| Trend over g5–g39 | vs **oracle-tcself**: slope per generation | late5 − g5–9 | vs plain oracle: slope per generation | late5 − g5–9 |
+|---|---|---|---|---|
+| **fp-c16-tcself** | **−0.0007 [−0.0021, +0.0009]** | **+0.015 [−0.024, +0.064]** | **+0.0021 [+0.0007, +0.0036]** | +0.112 [+0.060, +0.160] |
+| fp-c16-tc | −0.0015 [−0.0029, −0.0003] | −0.030 [−0.055, −0.013] | +0.0007 [−0.0010, +0.0020] | +0.047 [+0.013, +0.079] |
+| oracle | −0.0028 [−0.0034, −0.0022] | −0.093 [−0.123, −0.063] | — | — |
+| oracle-tcself | — | — | +0.0038 [+0.0031, +0.0046] | +0.126 [+0.085, +0.166] |
+
+**By 5-generation block (seed means).**
+
+| Quantity | g0–4 … g35–39 |
+|---|---|
+| share of oracle-tcself, **fp-c16-tcself** | 0.822 0.732 0.781 0.732 0.712 0.714 0.717 0.746 |
+| share of oracle-tcself, fp-c16-tc | 0.785 0.651 0.627 0.574 0.564 0.553 0.578 0.621 |
+| share of the plain oracle, fp-c16-tcself | 0.838 0.792 0.883 0.856 0.836 0.875 0.856 0.905 |
+| absolute solve, oracle | 0.895 … 0.594 (the world gets harder for everyone) |
+| absolute solve, oracle-tcself | 0.912 … 0.716 |
+| absolute solve, fp-c16-tcself | 0.749 … 0.535 |
+| compute per generation, fp-c16-tcself | 621 726 773 865 927 991 1,023 1,028 (it plateaus as the library saturates) |
+
+**Reading.**
+- Over 35 generations the co-evolving learner's share of the strongest upper bound is **stationary**. The CI now
+  excludes any decline faster than 0.0021 per generation.
+- Its share of the plain oracle **rises** significantly.
+- The learner without co-evolution and the true library under plain search keep falling behind the recognition
+  oracle.
+
+**Caveats the data itself shows.**
+1. **Recognition, not vocabulary, carries it.**
+   - The library saturates at about 38 entries, and coverage *falls* (0.49 → 0.23) while the share holds.
+   - GrammarWorld tasks never exceed 8 primitive steps, so a strong enough task-conditioned searcher can keep pace
+     without absorbing every concept.
+   - In a world whose tasks lengthen without bound, absorption must also keep up. That makes the segmentation
+     half of the absorption gap (§8.3) the critical next fix.
+2. **Compute per generation rose 1.65× over 40 generations, then plateaued.**
+   - It is capped: fixed budgets and the library cap bound the policy's classes.
+   - The non-co-evolving arm's compute grew 1.13× and it still declined.
+   - Stationarity at a strictly constant budget is untested.
+
+## 6b. v18: the structureless world (iid steps, 10 generations, 5 seeds)
+
+The iid world draws each step independently: no hierarchy and no reusable concepts. Until now its best arm was
+discovery alone (`disc-gated`), and the library channel hurt there.
+
+| Arm | Overhead | Late vs base (95% CI) | Solve rate g0 … g9 |
+|---|---|---|---|
+| base | 328 | — | 0.53 0.53 0.56 0.54 0.54 0.55 0.55 0.54 0.57 0.51 |
+| disc-gated (best before) | 3,294 | +0.126 [+0.107, +0.145] | 0.53 0.63 0.67 0.66 0.66 0.66 0.67 0.66 0.68 0.65 |
+| fp-c16 | 2,908 | +0.028 [+0.005, +0.052] | 0.54 0.59 0.59 0.59 0.60 0.57 0.58 0.57 0.58 0.55 |
+| **fp-c16-tc** | **2,372** | **+0.224 [+0.198, +0.249]** | 0.77 0.76 0.75 0.77 0.75 0.76 0.74 0.74 0.78 0.74 |
+| fp-c16-tcself | 4,352 | +0.211 [+0.185, +0.235] | 0.77 0.77 0.79 0.77 0.78 0.76 0.74 0.73 0.78 0.72 |
+
+**Paired** (last 2 generations).
+
+| Comparison | Difference |
+|---|---|
+| tc − disc-gated | **+0.098 [+0.077, +0.120]**, at 72% of the compute |
+| tcself − disc-gated | +0.085 [+0.062, +0.107] |
+| tcself − tc | −0.013 [−0.032, +0.005]: a tie, at 83% more compute |
+
+**Reading.** The two parts of the mechanism separate by domain type, as the structure argument predicts.
+- **Task-conditioned reach helps in both worlds.** It is now the best arm in each.
+- **Co-evolution helps only where there is structure to co-evolve with:** +0.076 [+0.058, +0.094] in the
+  hierarchical world, a tie in the structureless one.
+- This is CAC-G's per-domain channel selection again: the structure half of the domain gate (MDL compression of
+  verified solutions) should switch co-evolution on.
+
 ## 7. What this is, and what it is not
 
 **The mechanism, stated plainly: recognition compounding.**
@@ -305,8 +375,9 @@ per generation to hold its frontier.
    −0.0009 [−0.0068, +0.0050] per generation. Every earlier learner decayed.
 
 **What it does not show.**
-- **Not unbounded in general.** It is one world family over a finite horizon (60 concepts) with 5 seeds, and the
-  CI admits a slow decline. v19 extends the horizon to 40 generations (120 concepts).
+- **Not unbounded in general.** It covers two world families (§6a–6b) over a finite horizon: 40 generations and
+  123 concepts, 5 seeds. In GrammarWorld, tasks are bounded at 8 steps, so recognition can substitute for
+  vocabulary (§6a caveat 1).
 - **Not "constant compute".** Capped per-generation compute, with actual use growing about 2% per generation as
   the library grew.
 - **Not complete absorption.** There is a constant gap of about 25% to the recognition oracle (coverage 0.38).
@@ -323,11 +394,36 @@ per generation to hold its frontier.
 
 ## 8. Next
 
-1. **v19:** 40 generations, 128 concepts (running).
-2. **v18:** the structureless iid world, as a generality check (running). Then a noisy verifier as the
-   unstructured proxy.
-3. **The absorption gap** needs a forward-looking admission criterion. "Helps now" is myopic in a hierarchical
-   world, and "recurs" admits junk.
+1. **Done:** v19 (40 generations, §6a) and v18 (iid world, §6b). Next: a noisy verifier as the unstructured
+   proxy, and a world whose tasks lengthen without bound, where absorption must keep up (§6a caveat 1).
+3. **The absorption gap is mostly segmentation, not reach and not the gate.** Diagnosed with a per-task wake
+   trace (`trace-tcself`, seeds 0–1, 10 generations):
+   - 22 of 54 new concepts were never mined.
+   - Over the 4 cycles after each arrived, 518 wake tasks contained them, and **67% of those tasks were solved**.
+   - But only **24%** of the solving programs contain a chunk behaviourally equivalent to the concept. The search
+     finds the task's function through programs that factor it differently, so the concept never recurs as a
+     contiguous chunk.
+   - So the fix belongs in mining: extract a function shared across *differently factored* solutions. Candidates:
+     several diverse solutions per task, or factoring through intermediate states.
+   - A forward-looking gate alone cannot help these concepts, because they never become candidates. Of the
+     concepts that did become candidates, half were admitted.
+   - **Where the never-mined concepts go.** Re-running the mining on the traced wake solutions, with the library
+     reconstructed per cycle, over 88 concept-cycles in which the concept was never a candidate:
+     - 35: its group was present (count 2–7) but **ranked 25–45**, below the top-16 cut (candidate capacity).
+     - 53: its count stayed below 2, or it was covered (segmentation).
+   - **Next experiment, precisely specified:**
+     - a cheap pre-screen (about 4 validation tasks) so 48+ candidates can be tried at about the same admission
+       compute;
+     - several diverse verified solutions per task, so a concept recurs as a chunk;
+     - compute-matched against `-tcself`.
+   - Both raise the *level* of absorption (the constant gap of about 25%); co-evolution already fixes the
+     *trend*.
+   - **First half tested: survives.** `fp-c16-tcself-ps` tries 48 candidates, each pre-screened on 4 validation
+     tasks with the same criterion; only survivors get the full 12-task test. Against `-tcself` (paired, 5
+     seeds): **+0.024 [+0.002, +0.046]** at the same compute (admission 2,708 against 2,596 task-budgets; total
+     6,817 against 6,733). Coverage at g9 rises from 0.30 to 0.35. It is the first admission change under
+     recognition that survives, and it confirms that part of the gap is candidate capacity. Diverse solutions
+     (the segmentation half) is next.
 4. **Growing policy capacity:** conjunctive or learned features, with the saturation prediction above as the
    test.
 5. **Port to the real loop:** a task-conditioned `SearchChannel` in `medha/compounding/policy_search.py`, trained

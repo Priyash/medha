@@ -360,3 +360,6 @@ Full tables, controls and limits: `recognition_compounding.md`.
   - +0.086 [+0.068, +0.105] over a dream-volume control.
 - **v17, 20 generations.** Its share of the strongest oracle shows no measurable decay: −0.0009 [−0.0068, +0.0050]
   per generation. Every earlier learner arm decayed.
+- **v19, 40 generations, 123 concepts.** Stationary: −0.0007 [−0.0021, +0.0009] per generation. Carried by
+  recognition, not vocabulary.
+- **v18, iid world.** Task conditioning beats the previous best by +0.098; co-evolution ties there.

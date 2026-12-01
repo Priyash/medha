@@ -1,0 +1,26 @@
+25 jobs, 0 sweeps, 4 procs
+iid      fp-c16-tc    s0  sealed 0.80  lib  6  forb     0      59s
+iid      base         s0  sealed 0.45  lib  0  forb     0     113s
+iid      disc-gated   s0  sealed 0.62  lib  0  forb   897     126s
+iid      fp-c16-tcself s0  sealed 0.70  lib  4  forb     0      92s
+iid      base         s1  sealed 0.45  lib  0  forb     0     118s
+iid      disc-gated   s1  sealed 0.57  lib  0  forb   898     138s
+iid      fp-c16-tc    s1  sealed 0.72  lib  4  forb     0      63s
+iid      fp-c16-tcself s1  sealed 0.65  lib  7  forb     0      97s
+iid      base         s2  sealed 0.50  lib  0  forb     0     121s
+iid      disc-gated   s2  sealed 0.68  lib  0  forb   899     134s
+iid      fp-c16-tc    s2  sealed 0.70  lib  4  forb     0      59s
+iid      fp-c16       s0  sealed 0.53  lib  9  forb     0     620s
+iid      fp-c16-tcself s2  sealed 0.75  lib  7  forb     0      88s
+iid      base         s3  sealed 0.53  lib  0  forb     0     117s
+iid      disc-gated   s3  sealed 0.70  lib  0  forb   900     132s
+iid      fp-c16-tc    s3  sealed 0.80  lib  8  forb     0      50s
+iid      fp-c16       s1  sealed 0.45  lib 20  forb     0     702s
+iid      fp-c16-tcself s3  sealed 0.82  lib  7  forb     0      92s
+iid      base         s4  sealed 0.42  lib  0  forb     0     116s
+iid      disc-gated   s4  sealed 0.62  lib  0  forb   898     132s
+iid      fp-c16       s2  sealed 0.57  lib 13  forb     0     661s
+iid      fp-c16-tc    s4  sealed 0.68  lib  6  forb     0      62s
+iid      fp-c16-tcself s4  sealed 0.72  lib  8  forb     0      91s
+iid      fp-c16       s3  sealed 0.57  lib 18  forb     0     733s
+iid      fp-c16       s4  sealed 0.47  lib 13  forb     0     507s

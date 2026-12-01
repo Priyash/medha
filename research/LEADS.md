@@ -859,7 +859,11 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
   - The share of the strongest oracle (true library + the same policy) shows no measurable decay: −0.0009 [−0.0068, +0.0050] per generation. Every earlier learner decayed.
   - Against the plain oracle it rises.
 - **Compute.** Capped per generation; actual use grew about 2% per generation as the library grew.
-- **Open.** A constant gap of about 25% (absorption: coverage 0.38). A fixed-capacity policy should saturate eventually. 40 generations and the iid world are running.
+- **40 generations** (123 concepts). Stationary against the strongest oracle: −0.0007 [−0.0021, +0.0009] per generation. Rising against the plain oracle.
+- **iid world.** Task conditioning beats discovery by +0.098 [+0.077, +0.120]. Co-evolution ties there, so it is a structure-gated channel.
+- **Caveat.** Recognition, not vocabulary, carries it (coverage 0.49 → 0.23), and tasks are bounded at 8 steps.
+- **Absorption-gap diagnosis.** Segmentation (67% of the tasks containing an unmined concept are solved, but only 24% of those solutions contain it as a chunk) plus candidate capacity (ranks 25–45 for 16 slots).
+- **Survives:** a 48-candidate pre-screen, +0.024 [+0.002, +0.046] at the same compute.
 
 **Falsified:**
 - **Anticipatory composition (v15).** All its gain came from re-solving failed tasks; promoted compositions added −0.003 [−0.018, +0.013]. A diagnostic shows even optimal ranking finds the next concept in a 48-wide screen only 22% of the time under uniform genesis.
@@ -868,4 +872,4 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
 
 **Finding about `main`'s world.** Its share metric can stay flat while learning stops: compositions of the 8 list primitives collapse behaviourally, and the length cap slows growth. Judge that world by C1 and C2.
 
-**Scorecard:** 35 tested, 5 survive (+ recognition compounding), 1 partial. Notes: `research_notes/CAC at scale/recognition_compounding.md`.
+**Scorecard:** 36 tested, 6 survive (+ recognition compounding, + the pre-screened wide admission), 1 partial. Notes: `research_notes/CAC at scale/recognition_compounding.md`.

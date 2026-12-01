@@ -107,14 +107,23 @@ form of it was C2: reach cost grows with the depth of the world's structure. v15
 - **In the loop.** It beats compute-matched amplification by +0.068 [+0.046, +0.089] (10 seeds). It beats the same
   volume of uniform dreams by +0.086 [+0.068, +0.105], so the mechanism is the learner's own verified knowledge
   feeding its own inference.
-- **Over 20 generations** (60 new concepts), its share of the strongest upper bound (true library + the same
-  policy) shows **no measurable decay**: −0.0009 [−0.0068, +0.0050] per generation. Every earlier learner arm, and
-  even the true library under plain search, decays.
+- **Over 40 generations** (123 new concepts, 5 seeds), its share of the strongest upper bound (true library +
+  the same policy) is **stationary**: −0.0007 [−0.0021, +0.0009] per generation. Its share of the plain oracle
+  rises (+0.0021 [+0.0007, +0.0036]). The learner without co-evolution, and the true library under plain search,
+  keep falling behind.
+- **In the structureless iid world**, task-conditioned reach beats the previous best (discovery) by +0.098
+  [+0.077, +0.120] at less compute. Co-evolution adds nothing there (−0.013 [−0.032, +0.005]), as the structure
+  argument predicts.
 
 **Limits.**
-- One world family, a finite horizon and 5 seeds. A 40-generation run is in progress.
-- Capped per-generation compute, with actual use growing about 2% per generation, not constant compute.
-- A constant gap of about 25% from incomplete absorption.
+- Two world families, a finite horizon and 5 seeds.
+- Compute per generation is capped. Actual use rose 1.65× over 40 generations and then plateaued; constant compute
+  is untested.
+- **Recognition, not vocabulary, carries it.** Library coverage falls (0.49 → 0.23) while the share holds.
+  GrammarWorld's tasks are at most 8 steps, so a strong searcher can keep pace without absorbing everything. In a
+  world whose tasks lengthen without bound, absorption must keep up too.
+- A constant gap of about 25% from incomplete absorption. Diagnosed: it is mostly segmentation and candidate
+  capacity, not reach. A pre-screen that tries 48 candidates gains +0.024 [+0.002, +0.046] at the same compute.
 - A fixed-capacity policy must eventually saturate as the library grows, so unbounded recognition compounding
   needs policy capacity that grows with the library.
 - The provable limits in section 5 are unchanged.

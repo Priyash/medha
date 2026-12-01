@@ -88,11 +88,12 @@ def main(d: str, arms: list[str], world: str = "grammar", oracle: str = "oracle"
         m, lo, hi = boot_ci(diffs)
         oseeds = [s for s in seeds if s in orc]
         share = []
-        for g in range(G):
-            num = sum(gen_solve(rs[s], g) for s in oseeds) / len(oseeds)
-            den = sum(gen_solve(orc[s], g) for s in oseeds) / len(oseeds)
+        for g in range(G):                 # no oracle (iid world): report the solve rate itself
+            num = sum(gen_solve(rs[s], g) for s in (oseeds or seeds)) / len(oseeds or seeds)
+            den = sum(gen_solve(orc[s], g) for s in oseeds) / len(oseeds) if oseeds else 1.0
             share.append(num / den)
-        cov = [c["coverage"]["usage"] for s in seeds for c in rs[s]["cycles"] if c["generation"] == G - 1]
+        cov = [c["coverage"]["usage"] for s in seeds for c in rs[s]["cycles"]
+               if c["generation"] == G - 1 and c.get("coverage")] or [float("nan")]
         wake = sum(rs[s]["ledger"].get("wake", 0) for s in seeds) / len(seeds) / budget
         dream = sum(rs[s]["ledger"].get("dream", 0) for s in seeds) / len(seeds) / budget
         sl = [sum(depth_slopes(rs[s], G)[g] for s in seeds) / len(seeds) for g in range(G)]
@@ -149,6 +150,13 @@ def trend(d: str, oracle: str, arms: list[str], world: str = "grammar", start: i
 
 
 if __name__ == "__main__":
+    if "--world" in sys.argv:              # --world iid (default grammar); must come right after the directory
+        i = sys.argv.index("--world")
+        W = sys.argv[i + 1]
+        del sys.argv[i:i + 2]
+        main(sys.argv[1], sys.argv[2:], world=W) if sys.argv[2] not in ("--vs",) else \
+            paired(sys.argv[1], sys.argv[3], sys.argv[4:], world=W)
+        sys.exit()
     if sys.argv[2] == "--trend":           # --trend ORACLE ARMS
         trend(sys.argv[1], sys.argv[3], sys.argv[4:])
         sys.exit()
