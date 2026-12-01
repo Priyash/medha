@@ -48,10 +48,11 @@ The leads above were tested in an executable simulator of the whole loop: `resea
    - **Decisive control (10 generations): with the true library, the three mechanisms keep the share of the oracle flat at 0.87–0.93 for all 10 generations**, while the world grows from 3 to 33 concepts. Without them, even the true library collapses (0.79 → 0.24). So the compile-side mechanisms are *sufficient* for a bounded lag, and **absorption is the one remaining binding constraint**.
    - **Absorption fixes so far help only modestly.** Recency-windowed mining stops coverage decaying (≈0.35–0.40 instead of 0.19). Behavioural, fingerprint-merged mining lifts newest-concept capture from 29% to 32%. The learned system still ends at a share of ≈0.54 (g8–9: +0.222 [+0.190, +0.253] vs base).
    - **The funnel shows candidate selection is capacity-limited relative to the arrival rate.** Most missed new concepts *appear* in solutions but never reach a candidate slot.
-   - **Absorption capacity has a dose–response:** 8 → 16 → 32 candidates per cycle gives +0.222 → +0.263 → +0.279 at g8–9.
-   - With 32 candidates, coverage reaches the oracle library's (0.95–1.0) at g2–g3, then decays. The grammar is hierarchical, so missed parents make children harder to reach, and the lag compounds.
+   - **Candidate capacity is not the lever.** With 5 seeds, 16 and 32 candidates per cycle give +0.225 and +0.228. An earlier 3-seed dose–response was noise.
+   - **Amplification compute is the lever.** Wake compute 1.3k → 2.6k → 3.6k task-budgets gives +0.225 → +0.287 → +0.309 at g8–9, and the late share of the oracle rises 0.55 → 0.67. Spending it on failed tasks only is no better per unit of compute than spreading it uniformly.
+   - The share still declines at every compute level tested. The grammar is hierarchical, so a missed parent makes its children harder to reach, and the reach needed grows with the world's depth. **A bounded lag needs amplification compute that grows with the world, not a fixed multiple.** This is the report's §6 condition, now measured.
    - Growth is not the cause: removing it lowers the gain to +0.173.
-   - **A learned absorber that keeps pace is the open problem.** Candidate mechanisms: anticipatory composition of admitted entries, frontier-targeted amplification, and absorption compute scaled to the measured arrival rate.
+   - **A learned absorber that keeps pace at fixed compute is the open problem.** Remaining candidates: anticipatory composition of admitted entries, and amplification compute scaled to the measured depth and arrival rate of new structure.
 5. **Intrinsic self-discovery is the channel that does not decay.**
    - Gated discovery alone has the only *rising* share in the growing world (0.20 → 0.40).
    - It is the best arm in the structureless iid world: +0.126 [+0.107, +0.145] at g8–9, where library methods give ≈0 or negative.
@@ -394,7 +395,7 @@ Shared skill libraries exist (Voyager-style libraries, Agent Skills). The candid
 | Simulator: intrinsic gated self-discovery is the only non-decaying channel | **Measured here** (v3, v7) |
 | Simulator: self-agreement does not remove systematic verifier errors | **Measured here** (v6) |
 | With adequate absorption, reach-preserving compile keeps a bounded lag behind a growing world (10 generations) | **Measured here** (true-library control) |
-| A learned absorber keeps pace with the world's arrival rate | **Open.** The binding constraint. Capacity helps (+0.222 → +0.279) but the share still declines after g5 |
+| A learned absorber keeps pace with the world's arrival rate | **Open.** The binding constraint. Amplification compute helps (+0.225 → +0.309); candidate capacity does not; the share still declines after g5 |
 | Extrinsic and intrinsic channels combine additively | **No** (measured). They must be selected per domain |
 | Reach-preserving distillation helps real LLM compounding loops | **Speculative**, consistent with RL coverage-loss reports [U] |
 | Any form of "superintelligence" | **Not claimed, and not testable here** |

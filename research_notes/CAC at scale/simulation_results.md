@@ -291,7 +291,7 @@ Behavioural + recent mining with 8 / 16 / 32 candidates tested per cycle (`fp-c1
 | fp-c32 | 3 | +0.279 [+0.239, +0.321] | 0.74 0.80 0.93 0.88 0.66 0.75 0.59 0.65 0.69 0.60 | 0.50 |
 | cacg-r5 (full: + amortised discovery) | 5 | +0.211 [+0.180, +0.244] | 0.71 0.79 0.83 0.74 0.67 0.72 0.59 0.57 0.59 0.52 | 0.31 |
 
-- **Capacity helps: 8 → 16 → 32 candidates gives +0.222 → +0.263 → +0.279, with end coverage 0.30 → 0.49 → 0.50.** Early on it can match the oracle library. fp-c32 reaches usage coverage **0.95–1.0 at g2–g3**, and share 0.93 at g2.
+- *(Corrected in v14: with 5 seeds, 16 and 32 candidates give +0.225 and +0.228. The 3-seed dose–response below was seed noise.)* Early on, extra capacity can match the oracle library's coverage. fp-c32 reaches usage coverage **0.95–1.0 at g2–g3**, and share 0.93 at g2.
 - **But coverage then collapses even with 32 candidates.** Admissions stall at 0 per cycle mid-run, there is little pruning, and training solve rates fall from 0.92 to ≈0.6.
 - **The timing matches the prior growing to order 2.** Under the 4-cycle recency window, a bigram is fitted on very few solutions, which reproduces the v2 finding that growth on few solutions overfits.
 - **The true-library control never grows** (oracle-library arms keep a unigram prior). So growth on a short window is a confound for the late decline, and possibly its cause. → v13: the same arms without growth.
@@ -330,3 +330,22 @@ Behavioural + recent mining with 8 / 16 / 32 candidates tested per cycle (`fp-c1
 - **Anticipatory composition:** propose compositions of admitted entries as candidates *before* they are observed, which mirrors how the world builds concepts. Test them against the failed-task frontier.
 - **Frontier-targeted wake:** spend amplification on *failed* tasks, where new structure is.
 - **Absorption compute that scales with the measured arrival rate,** rather than a fixed per-cycle budget.
+
+## v14: frontier-targeted amplification, a compute-matched control, and a correction (grammar, 10 generations, 5 seeds)
+
+`-front`: wake at 1×, then *failed* training tasks re-solved at 16× budget. `-amp11`: every training task at 11× (control). Compute in task-budgets.
+
+| Arm | wake compute | total overhead | g8–9 vs base | share of oracle g0 … g9 | usage coverage g9 |
+|---|---|---|---|---|---|
+| fp-c16 (4× uniform) | 1,323 | 4,653 | +0.225 [+0.194, +0.257] | 0.72 0.80 0.83 0.75 0.66 0.71 0.58 0.61 0.60 0.55 | 0.43 |
+| fp-c32 (4× uniform) | 1,350 | 7,567 | +0.228 [+0.196, +0.260] | 0.75 0.78 0.88 0.79 0.65 0.73 0.57 0.61 0.60 0.55 | 0.42 |
+| fp-c16-amp11 | 2,606 | 5,765 | +0.287 [+0.256, +0.318] | 0.85 0.76 0.88 0.78 0.70 0.78 0.64 0.67 0.67 0.64 | 0.47 |
+| fp-c16-front | 3,578 | 6,677 | **+0.309 [+0.278, +0.341]** | 0.88 0.79 0.88 0.77 0.76 0.76 0.70 0.71 0.70 0.67 | 0.51 |
+| fp-c32-front | 3,677 | 9,585 | +0.304 [+0.270, +0.339] | 0.89 0.80 0.89 0.78 0.72 0.78 0.67 0.71 0.71 0.64 | 0.50 |
+
+1. **Correction to v11.** With all 5 seeds, 32 candidates per cycle equals 16 (+0.228 against +0.225). The 3-seed "capacity dose–response" (+0.222 → +0.263 → +0.279) was seed noise. **Candidate capacity is not the lever.**
+2. **Amplification compute is the lever.** Wake compute 1.3k → 2.6k → 3.6k task-budgets gives +0.225 → +0.287 → +0.309, and the late share of the oracle rises 0.55 → 0.64 → 0.67.
+3. **Targeting failed tasks adds nothing per unit of compute.** The targeted arm used 37% more wake compute than the uniform control. Extrapolating the uniform arm linearly to the same compute predicts ≈ +0.33, against the observed +0.309.
+4. **The lag still grows.** Every arm's share falls from ≈0.85–0.89 to 0.64–0.67 by g9. More amplification slows the decline but does not stop it at these compute levels.
+   - This is consistent with C1: the learner absorbs only what its amplifier reaches. In a hierarchical world the reach needed grows as the world deepens.
+   - Unboundedness therefore requires amplification compute that *grows* with the world's depth, not a fixed multiple. This matches the report's "no ceiling fixed in advance while compute grows" (§6).
