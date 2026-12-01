@@ -3,7 +3,7 @@
 | # | Lead | Targets | Status (1 Dec 2026) |
 |---|---|---|---|
 | 1 | Orphan-driven parent abduction | C4 | **Implemented and tested; falsified against its compute-matched control** |
-| 2 | Schema-consistency routing (two-speed consolidation) | C4, C3 | **Implemented** (`compounding/schema.py`); its experiment is next |
+| 2 | Schema-consistency routing (two-speed consolidation) | C4, C3 | **Implemented and tested; falsified on its pre-registered combined score** |
 | 3 | Ledger-accumulated compile, targeted KL, gated reference resets | C2, C3 | **Implemented** (`compounding/compile.py`); its 2×2 factorial needs a GPU (Rung 1) |
 | 4 | Function-preserving sparse-memory growth on absorption saturation | C4 capacity | Not implemented. Run only once Lead 2 shows saturation |
 | 5 | Partially connected archive of students | C1, C4 | Not implemented. It costs K× compute and must beat one student trained K× longer |
@@ -38,9 +38,37 @@
 - Low consistency takes the slow route: held exactly in a side store, replayed interleaved with its nearest consolidated items for `replay_cycles` cycles, then graduated.
 - Absorption compute scales with the arrival rate plus the backlog of low-consistency items (`SchemaRouter.absorption_budget`).
 
-**Test, still to run.** Simulator plus list DSL, against random routing of the same fraction at matched compute.
-- Metrics: absorption horizon, and interference on old concepts (sealed sentinel).
-- Falsified if consistency routing does not beat random routing, or if fast-routed items show more interference than slow-routed ones.
+**Test.** `research/schema_experiment.py`, in the McClelland–McNaughton–Lampinen setting:
+- A network learns a 3-level attribute hierarchy.
+- 16 new items then arrive, half consistent with the schema (a new leaf) and half inconsistent (a new combination that contradicts its branch).
+- Every arm gets equal compute per item.
+- 10 seeds, with bootstrap CIs.
+
+**Deviations, logged before judging.**
+1. The first consistency score (mean BCE over all bits) was diluted by inactive bits and could not separate the two kinds of item (routing accuracy 0.5). It now counts mispredicted active bits.
+2. The old schema was under-fit by plain SGD, so it is now fit with Adam to 100% before the stream.
+
+After both fixes, routing accuracy is 0.94.
+
+| Arm | New-item error | Interference on old items | Combined (lower is better) |
+|---|---|---|---|
+| fast (focused) | 0.267 | 0.0120 | **0.279** |
+| slow (interleaved) | 0.513 | 0.0000 | 0.513 |
+| random routing | 0.375 | 0.0029 | 0.378 |
+| schema routing | 0.422 | 0.0017 | 0.424 |
+| schema + compute reallocation (exploratory) | 0.458 | 0.0002 | 0.458 |
+
+**Verdict.** Schema routing is **worse than random routing** on the pre-registered combined score: the difference is +0.046 [+0.020, +0.067]. **Falsified.**
+
+The mechanism behaves as the theory says:
+- Consistent items are learned almost as well on the fast route (0.186 vs 0.167).
+- Routing cuts interference about 7× relative to fast.
+
+But at matched compute, inconsistent items learned through interleaving lag badly (0.66 vs 0.37 error).
+
+**What this means for Medha.** Interference is cheap to avoid *exactly* in Medha: CPS side slots are bit-identical elsewhere at zero replay cost. So a CLS-style slow route through interleaved replay buys little that CPS does not already give. Route new-dimension items to CPS slots and leave them there. Compile into weights only what consolidates cleanly. That is today's design.
+
+`SchemaRouter` stays in the code as a tested utility. It is not wired into the loop.
 
 ## Lead 3: compile without collapse
 
@@ -77,3 +105,4 @@ K students share certified items through sparse, rotating links, and parents are
 
 - **Mining more candidates as an absorption fix:** no effect (the mine-wide arm).
 - **Abduction in shallow hierarchies:** see above.
+- **CLS-style interleaved replay as a route into weights, at matched compute:** see Lead 2. CPS slots already give exact non-interference.

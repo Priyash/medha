@@ -690,6 +690,10 @@ Notes: `research_notes/Literature sweep 2k/`. The sweep reached about 45 primary
   - Plain mining decays to 0.54, and 3× more candidates changes nothing.
   - So the cheapest absorber is **reach**.
   - Still open: worlds whose parents are too deep for any affordable wake search.
-- **Lead 2, schema-consistency routing** (C4/C3). Implemented (`compounding/schema.py`): MDL-consistency routes each item to the fast compile route or to slow interleaved replay, and absorption compute is scaled to arrival. Its experiment is next.
+- **Lead 2, schema-consistency routing** (C4/C3). Implemented (`compounding/schema.py`) and tested (`research/schema_experiment.py`, 10 seeds).
+  - Routing works as the theory predicts: 94% accurate, consistent items learned fast, interference cut about 7×.
+  - But it is **worse than random routing** on the pre-registered combined score (+0.046 [+0.020, +0.067]). **Falsified.**
+  - At matched compute, interleaved replay starves new-dimension items.
+  - In Medha, CPS slots already give exact non-interference at no replay cost.
 - **Lead 3, compile without collapse** (C2/C3). Implemented in `compile.py`: an accumulating ledger corpus, targeted KL (`kl_top`), and sealed-A/B-gated reference resets. A 2×2 factorial on Qwen3-4B at Rung 1 is next.
 - **Leads 4–5, growth on saturation and a partially connected archive.** Deferred, with the reasons in the notes.
