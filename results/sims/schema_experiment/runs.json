@@ -1,0 +1,1412 @@
+{
+ "fast": [
+  {
+   "arm": "fast",
+   "seed": 0,
+   "schema_fit": 1.0,
+   "new_error": 0.291849821805954,
+   "interference": 0.014925944241895195,
+   "consistent_new_error": 0.19731536507606506,
+   "inconsistent_new_error": 0.38638427667319775,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.6964285714285714,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 1,
+   "schema_fit": 1.0,
+   "new_error": 0.2471902072429657,
+   "interference": 0.013487528831774398,
+   "consistent_new_error": 0.14761237613856792,
+   "inconsistent_new_error": 0.3467680085450411,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 2,
+   "schema_fit": 1.0,
+   "new_error": 0.3371020555496216,
+   "interference": 0.007408971313452639,
+   "consistent_new_error": 0.19491628743708134,
+   "inconsistent_new_error": 0.4792877845466137,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7589285714285714,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 3,
+   "schema_fit": 1.0,
+   "new_error": 0.2333059161901474,
+   "interference": 0.014640839403000427,
+   "consistent_new_error": 0.18500725366175175,
+   "inconsistent_new_error": 0.2816045768558979,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.22321428571428573
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 4,
+   "schema_fit": 1.0,
+   "new_error": 0.23929525911808014,
+   "interference": 0.006574990703484218,
+   "consistent_new_error": 0.14165287464857101,
+   "inconsistent_new_error": 0.33693766593933105,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.75,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 5,
+   "schema_fit": 1.0,
+   "new_error": 0.26911380887031555,
+   "interference": 0.0067516931621867116,
+   "consistent_new_error": 0.16478418931365013,
+   "inconsistent_new_error": 0.37344346940517426,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.6875,
+    "inconsistent": 0.1875
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 6,
+   "schema_fit": 1.0,
+   "new_error": 0.2472970187664032,
+   "interference": 0.024404616303399962,
+   "consistent_new_error": 0.16410752944648266,
+   "inconsistent_new_error": 0.33048648945987225,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.6696428571428572,
+    "inconsistent": 0.16964285714285715
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 7,
+   "schema_fit": 1.0,
+   "new_error": 0.2856426239013672,
+   "interference": 0.00898970133766852,
+   "consistent_new_error": 0.1692907465621829,
+   "inconsistent_new_error": 0.4019944965839386,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.6875,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 8,
+   "schema_fit": 1.0,
+   "new_error": 0.24426232278347015,
+   "interference": 0.010673056203813758,
+   "consistent_new_error": 0.15477908216416836,
+   "inconsistent_new_error": 0.3337455578148365,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.2678571428571429
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 9,
+   "schema_fit": 1.0,
+   "new_error": 0.27536675333976746,
+   "interference": 0.011604330469708657,
+   "consistent_new_error": 0.15347374603152275,
+   "inconsistent_new_error": 0.39725975319743156,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.6517857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 10,
+   "schema_fit": 1.0,
+   "new_error": 0.24737420678138733,
+   "interference": 0.004336850809977477,
+   "consistent_new_error": 0.1639636643230915,
+   "inconsistent_new_error": 0.330784747377038,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.6785714285714286,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 11,
+   "schema_fit": 1.0,
+   "new_error": 0.22948983311653137,
+   "interference": 0.012124961740482831,
+   "consistent_new_error": 0.15697582811117172,
+   "inconsistent_new_error": 0.30200379714369774,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.6875,
+    "inconsistent": 0.2410714285714286
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 12,
+   "schema_fit": 1.0,
+   "new_error": 0.2977553904056549,
+   "interference": 0.0253557972919225,
+   "consistent_new_error": 0.20026764273643494,
+   "inconsistent_new_error": 0.39524318277835846,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7053571428571429,
+    "inconsistent": 0.1785714285714286
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 13,
+   "schema_fit": 1.0,
+   "new_error": 0.24683810770511627,
+   "interference": 0.01797197347468682,
+   "consistent_new_error": 0.16210570186376572,
+   "inconsistent_new_error": 0.3315705079585314,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7053571428571429,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 14,
+   "schema_fit": 1.0,
+   "new_error": 0.23951752483844757,
+   "interference": 0.0359895383935509,
+   "consistent_new_error": 0.20917454734444618,
+   "inconsistent_new_error": 0.2698605265468359,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.75,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 15,
+   "schema_fit": 1.0,
+   "new_error": 0.20720456540584564,
+   "interference": 0.009354341609650874,
+   "consistent_new_error": 0.15796610340476036,
+   "inconsistent_new_error": 0.25644299387931824,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 16,
+   "schema_fit": 1.0,
+   "new_error": 0.24419724941253662,
+   "interference": 0.017383396353579883,
+   "consistent_new_error": 0.18319319747388363,
+   "inconsistent_new_error": 0.305201331153512,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2410714285714286
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 17,
+   "schema_fit": 1.0,
+   "new_error": 0.21051998436450958,
+   "interference": 0.012627409865672234,
+   "consistent_new_error": 0.16724415123462677,
+   "inconsistent_new_error": 0.25379578955471516,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.29464285714285715
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 18,
+   "schema_fit": 1.0,
+   "new_error": 0.22985191643238068,
+   "interference": 0.03260573510715403,
+   "consistent_new_error": 0.16858607530593872,
+   "inconsistent_new_error": 0.29111776500940323,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.3035714285714286
+   }
+  },
+  {
+   "arm": "fast",
+   "seed": 19,
+   "schema_fit": 1.0,
+   "new_error": 0.2288699746131897,
+   "interference": 0.022950475475681742,
+   "consistent_new_error": 0.19708549976348877,
+   "inconsistent_new_error": 0.2606544140726328,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2410714285714286
+   }
+  }
+ ],
+ "slow": [
+  {
+   "arm": "slow",
+   "seed": 0,
+   "schema_fit": 1.0,
+   "new_error": 0.5854839086532593,
+   "interference": 8.390084531129105e-06,
+   "consistent_new_error": 0.33943305909633636,
+   "inconsistent_new_error": 0.8315347395837307,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 1,
+   "schema_fit": 1.0,
+   "new_error": 0.4791179597377777,
+   "interference": 6.67188805891783e-06,
+   "consistent_new_error": 0.26665323227643967,
+   "inconsistent_new_error": 0.6915826387703419,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 2,
+   "schema_fit": 1.0,
+   "new_error": 0.6138061285018921,
+   "interference": 5.438188964035362e-06,
+   "consistent_new_error": 0.35488435998559,
+   "inconsistent_new_error": 0.8727279715240002,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.26785714285714285
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 3,
+   "schema_fit": 1.0,
+   "new_error": 0.47023844718933105,
+   "interference": 6.3203506215359084e-06,
+   "consistent_new_error": 0.28468525782227516,
+   "inconsistent_new_error": 0.6557916551828384,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 4,
+   "schema_fit": 1.0,
+   "new_error": 0.4529998302459717,
+   "interference": 5.0573771659401245e-06,
+   "consistent_new_error": 0.25898776203393936,
+   "inconsistent_new_error": 0.6470119059085846,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 5,
+   "schema_fit": 1.0,
+   "new_error": 0.5163208842277527,
+   "interference": 1.2301851711526979e-05,
+   "consistent_new_error": 0.29238448664546013,
+   "inconsistent_new_error": 0.7402573227882385,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 6,
+   "schema_fit": 1.0,
+   "new_error": 0.49401018023490906,
+   "interference": 2.4513404241588432e-05,
+   "consistent_new_error": 0.2702762186527252,
+   "inconsistent_new_error": 0.7177441641688347,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.16071428571428575
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 7,
+   "schema_fit": 1.0,
+   "new_error": 0.5213286876678467,
+   "interference": 9.393389518663753e-06,
+   "consistent_new_error": 0.2771070282906294,
+   "inconsistent_new_error": 0.7655502818524837,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 8,
+   "schema_fit": 1.0,
+   "new_error": 0.48119816184043884,
+   "interference": 5.791444891656283e-06,
+   "consistent_new_error": 0.28176404535770416,
+   "inconsistent_new_error": 0.6806323975324631,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2678571428571429
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 9,
+   "schema_fit": 1.0,
+   "new_error": 0.5189708471298218,
+   "interference": 2.4546010536141694e-05,
+   "consistent_new_error": 0.2715432271361351,
+   "inconsistent_new_error": 0.766398448497057,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 10,
+   "schema_fit": 1.0,
+   "new_error": 0.4657469391822815,
+   "interference": 4.942862233292544e-06,
+   "consistent_new_error": 0.2815660387277603,
+   "inconsistent_new_error": 0.6499278172850609,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 11,
+   "schema_fit": 1.0,
+   "new_error": 0.4743161201477051,
+   "interference": 2.0696947103715502e-05,
+   "consistent_new_error": 0.27076273411512375,
+   "inconsistent_new_error": 0.6778695546090603,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 12,
+   "schema_fit": 1.0,
+   "new_error": 0.5331421494483948,
+   "interference": 7.64157812227495e-06,
+   "consistent_new_error": 0.29873139783740044,
+   "inconsistent_new_error": 0.7675529420375824,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.1785714285714286
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 13,
+   "schema_fit": 1.0,
+   "new_error": 0.5162534117698669,
+   "interference": 8.184943453670712e-06,
+   "consistent_new_error": 0.283113744109869,
+   "inconsistent_new_error": 0.7493930384516716,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 14,
+   "schema_fit": 1.0,
+   "new_error": 0.4568484127521515,
+   "interference": 2.2264066501520574e-05,
+   "consistent_new_error": 0.2780250050127506,
+   "inconsistent_new_error": 0.6356718353927135,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.26785714285714285
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 15,
+   "schema_fit": 1.0,
+   "new_error": 0.42515408992767334,
+   "interference": 0.000251442115768441,
+   "consistent_new_error": 0.26900729164481163,
+   "inconsistent_new_error": 0.5813009142875671,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 16,
+   "schema_fit": 1.0,
+   "new_error": 0.4857759475708008,
+   "interference": 8.431617061432917e-06,
+   "consistent_new_error": 0.2906493507325649,
+   "inconsistent_new_error": 0.6809024848043919,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 17,
+   "schema_fit": 1.0,
+   "new_error": 0.4433889091014862,
+   "interference": 6.723696969856974e-06,
+   "consistent_new_error": 0.28617576137185097,
+   "inconsistent_new_error": 0.6006020344793797,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 18,
+   "schema_fit": 1.0,
+   "new_error": 0.45351529121398926,
+   "interference": 1.0299162113369675e-05,
+   "consistent_new_error": 0.27197015658020973,
+   "inconsistent_new_error": 0.6350604072213173,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2678571428571429
+   }
+  },
+  {
+   "arm": "slow",
+   "seed": 19,
+   "schema_fit": 1.0,
+   "new_error": 0.4881554841995239,
+   "interference": 8.298754892166471e-06,
+   "consistent_new_error": 0.2864764593541622,
+   "inconsistent_new_error": 0.6898343786597252,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.1785714285714286
+   }
+  }
+ ],
+ "random": [
+  {
+   "arm": "random",
+   "seed": 0,
+   "schema_fit": 1.0,
+   "new_error": 0.3963559865951538,
+   "interference": 0.0036176830485601386,
+   "consistent_new_error": 0.24985859356820583,
+   "inconsistent_new_error": 0.5428534671664238,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 1,
+   "schema_fit": 1.0,
+   "new_error": 0.3374325931072235,
+   "interference": 0.002497110803687974,
+   "consistent_new_error": 0.18429920449852943,
+   "inconsistent_new_error": 0.4905659705400467,
+   "routing_accuracy": 0.5625,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 2,
+   "schema_fit": 1.0,
+   "new_error": 0.43005332350730896,
+   "interference": 0.0018828139845936676,
+   "consistent_new_error": 0.2754466198384762,
+   "inconsistent_new_error": 0.5846599414944649,
+   "routing_accuracy": 0.3125,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.26785714285714285
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 3,
+   "schema_fit": 1.0,
+   "new_error": 0.3203384280204773,
+   "interference": 0.005446872772154165,
+   "consistent_new_error": 0.23110304400324821,
+   "inconsistent_new_error": 0.40957387164235115,
+   "routing_accuracy": 0.375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 4,
+   "schema_fit": 1.0,
+   "new_error": 0.3328884243965149,
+   "interference": 0.0009277655726691592,
+   "consistent_new_error": 0.1744200550019741,
+   "inconsistent_new_error": 0.49135681241750717,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 5,
+   "schema_fit": 1.0,
+   "new_error": 0.4098680019378662,
+   "interference": 0.0020199623713779147,
+   "consistent_new_error": 0.22655959986150265,
+   "inconsistent_new_error": 0.59317646920681,
+   "routing_accuracy": 0.625,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 6,
+   "schema_fit": 1.0,
+   "new_error": 0.3535061478614807,
+   "interference": 0.003167038293213409,
+   "consistent_new_error": 0.1954493150115013,
+   "inconsistent_new_error": 0.5115629639476538,
+   "routing_accuracy": 0.625,
+   "consistency_scores": {
+    "consistent": 0.7053571428571429,
+    "inconsistent": 0.1428571428571429
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 7,
+   "schema_fit": 1.0,
+   "new_error": 0.33764034509658813,
+   "interference": 0.00574704102382384,
+   "consistent_new_error": 0.21644460037350655,
+   "inconsistent_new_error": 0.4588361009955406,
+   "routing_accuracy": 0.3125,
+   "consistency_scores": {
+    "consistent": 0.6875,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 8,
+   "schema_fit": 1.0,
+   "new_error": 0.3529855012893677,
+   "interference": 0.0032976126167341135,
+   "consistent_new_error": 0.18026774749159813,
+   "inconsistent_new_error": 0.5257033072412014,
+   "routing_accuracy": 0.75,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.2678571428571429
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 9,
+   "schema_fit": 1.0,
+   "new_error": 0.4777159094810486,
+   "interference": 0.0006265625379455741,
+   "consistent_new_error": 0.2330013122409582,
+   "inconsistent_new_error": 0.7224304489791393,
+   "routing_accuracy": 0.6875,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 10,
+   "schema_fit": 1.0,
+   "new_error": 0.32141122221946716,
+   "interference": 0.0010208436046923453,
+   "consistent_new_error": 0.20343499444425106,
+   "inconsistent_new_error": 0.43938740342855453,
+   "routing_accuracy": 0.4375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 11,
+   "schema_fit": 1.0,
+   "new_error": 0.27839598059654236,
+   "interference": 0.0070772730141470674,
+   "consistent_new_error": 0.17377509362995625,
+   "inconsistent_new_error": 0.383016936480999,
+   "routing_accuracy": 0.5625,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 12,
+   "schema_fit": 1.0,
+   "new_error": 0.3731977939605713,
+   "interference": 0.002446767439323594,
+   "consistent_new_error": 0.23492464423179626,
+   "inconsistent_new_error": 0.5114709995687008,
+   "routing_accuracy": 0.375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.1785714285714286
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 13,
+   "schema_fit": 1.0,
+   "new_error": 0.352763831615448,
+   "interference": 0.0031618483640158956,
+   "consistent_new_error": 0.24185475893318653,
+   "inconsistent_new_error": 0.4636729247868061,
+   "routing_accuracy": 0.25,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 14,
+   "schema_fit": 1.0,
+   "new_error": 0.26008254289627075,
+   "interference": 0.02725700717383006,
+   "consistent_new_error": 0.24014778807759285,
+   "inconsistent_new_error": 0.2800173033028841,
+   "routing_accuracy": 0.1875,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.26785714285714285
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 15,
+   "schema_fit": 1.0,
+   "new_error": 0.28500524163246155,
+   "interference": 0.0037340394428611035,
+   "consistent_new_error": 0.19445081055164337,
+   "inconsistent_new_error": 0.3755596727132797,
+   "routing_accuracy": 0.4375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.25892857142857145
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 16,
+   "schema_fit": 1.0,
+   "new_error": 0.3569370210170746,
+   "interference": 0.006523422624923114,
+   "consistent_new_error": 0.24175336584448814,
+   "inconsistent_new_error": 0.4721207246184349,
+   "routing_accuracy": 0.4375,
+   "consistency_scores": {
+    "consistent": 0.6964285714285714,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 17,
+   "schema_fit": 1.0,
+   "new_error": 0.29148805141448975,
+   "interference": 0.0018899000497185625,
+   "consistent_new_error": 0.21638788096606731,
+   "inconsistent_new_error": 0.3665882330387831,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 18,
+   "schema_fit": 1.0,
+   "new_error": 0.3157297372817993,
+   "interference": 0.02934651028999724,
+   "consistent_new_error": 0.22396440245211124,
+   "inconsistent_new_error": 0.4074950609356165,
+   "routing_accuracy": 0.5,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2678571428571429
+   }
+  },
+  {
+   "arm": "random",
+   "seed": 19,
+   "schema_fit": 1.0,
+   "new_error": 0.27682366967201233,
+   "interference": 0.014221665820969065,
+   "consistent_new_error": 0.22360410541296005,
+   "inconsistent_new_error": 0.3300432339310646,
+   "routing_accuracy": 0.4375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.18750000000000003
+   }
+  }
+ ],
+ "schema": [
+  {
+   "arm": "schema",
+   "seed": 0,
+   "schema_fit": 1.0,
+   "new_error": 0.46985748410224915,
+   "interference": 0.000911012089545693,
+   "consistent_new_error": 0.22814399935305119,
+   "inconsistent_new_error": 0.7115709837526083,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 1,
+   "schema_fit": 1.0,
+   "new_error": 0.37402546405792236,
+   "interference": 0.001889513162041112,
+   "consistent_new_error": 0.16423041559755802,
+   "inconsistent_new_error": 0.5838205721229315,
+   "routing_accuracy": 0.875,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 2,
+   "schema_fit": 1.0,
+   "new_error": 0.49833163619041443,
+   "interference": 0.002758122162958898,
+   "consistent_new_error": 0.21504041366279125,
+   "inconsistent_new_error": 0.7816228400915861,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.26785714285714285
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 3,
+   "schema_fit": 1.0,
+   "new_error": 0.40813806653022766,
+   "interference": 0.00024330817905138247,
+   "consistent_new_error": 0.1974401008337736,
+   "inconsistent_new_error": 0.618836060166359,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 4,
+   "schema_fit": 1.0,
+   "new_error": 0.37520238757133484,
+   "interference": 0.0012651189563257503,
+   "consistent_new_error": 0.16174121294170618,
+   "inconsistent_new_error": 0.5886634700000286,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7232142857142857,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 5,
+   "schema_fit": 1.0,
+   "new_error": 0.4257787764072418,
+   "interference": 0.0013494541226464207,
+   "consistent_new_error": 0.19744551181793213,
+   "inconsistent_new_error": 0.6541120633482933,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 6,
+   "schema_fit": 1.0,
+   "new_error": 0.41500791907310486,
+   "interference": 0.0021001689356126008,
+   "consistent_new_error": 0.16766934283077717,
+   "inconsistent_new_error": 0.6623464375734329,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.16071428571428575
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 7,
+   "schema_fit": 1.0,
+   "new_error": 0.44019609689712524,
+   "interference": 0.0013069460974293179,
+   "consistent_new_error": 0.1844381745904684,
+   "inconsistent_new_error": 0.695954006165266,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 8,
+   "schema_fit": 1.0,
+   "new_error": 0.3846733570098877,
+   "interference": 0.0027397627345635556,
+   "consistent_new_error": 0.17184216529130936,
+   "inconsistent_new_error": 0.5975045468658209,
+   "routing_accuracy": 0.875,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.2678571428571429
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 9,
+   "schema_fit": 1.0,
+   "new_error": 0.43070247769355774,
+   "interference": 0.002306695529114222,
+   "consistent_new_error": 0.1705189161002636,
+   "inconsistent_new_error": 0.690886028110981,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 10,
+   "schema_fit": 1.0,
+   "new_error": 0.3883873522281647,
+   "interference": 0.0007626266210536414,
+   "consistent_new_error": 0.18110937252640724,
+   "inconsistent_new_error": 0.5956652648746967,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 11,
+   "schema_fit": 1.0,
+   "new_error": 0.37813156843185425,
+   "interference": 0.0019715708076546434,
+   "consistent_new_error": 0.17296237871050835,
+   "inconsistent_new_error": 0.5833007413893938,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 12,
+   "schema_fit": 1.0,
+   "new_error": 0.46215277910232544,
+   "interference": 0.0003151605214952724,
+   "consistent_new_error": 0.20690453611314297,
+   "inconsistent_new_error": 0.7174010574817657,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.1785714285714286
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 13,
+   "schema_fit": 1.0,
+   "new_error": 0.44009581208229065,
+   "interference": 0.0008486565361636167,
+   "consistent_new_error": 0.17880222015082836,
+   "inconsistent_new_error": 0.7013894431293011,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 14,
+   "schema_fit": 1.0,
+   "new_error": 0.37569668889045715,
+   "interference": 0.002741992100709467,
+   "consistent_new_error": 0.16685020364820957,
+   "inconsistent_new_error": 0.5845432728528976,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.3035714285714286
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 15,
+   "schema_fit": 1.0,
+   "new_error": 0.34171783924102783,
+   "interference": 0.003609924644479179,
+   "consistent_new_error": 0.17598647996783257,
+   "inconsistent_new_error": 0.5074491873383522,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 16,
+   "schema_fit": 1.0,
+   "new_error": 0.400514155626297,
+   "interference": 0.001027755749419157,
+   "consistent_new_error": 0.19686231948435307,
+   "inconsistent_new_error": 0.6041659750044346,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 17,
+   "schema_fit": 1.0,
+   "new_error": 0.3509392738342285,
+   "interference": 0.0030188768650987186,
+   "consistent_new_error": 0.17775621637701988,
+   "inconsistent_new_error": 0.524122316390276,
+   "routing_accuracy": 0.875,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 18,
+   "schema_fit": 1.0,
+   "new_error": 0.34946733713150024,
+   "interference": 0.001819008949041745,
+   "consistent_new_error": 0.1712219901382923,
+   "inconsistent_new_error": 0.5277126859873533,
+   "routing_accuracy": 0.875,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "schema",
+   "seed": 19,
+   "schema_fit": 1.0,
+   "new_error": 0.42308348417282104,
+   "interference": 0.0002240518010694359,
+   "consistent_new_error": 0.207538191229105,
+   "inconsistent_new_error": 0.6386287659406662,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.1785714285714286
+   }
+  }
+ ],
+ "schema-realloc": [
+  {
+   "arm": "schema-realloc",
+   "seed": 0,
+   "schema_fit": 1.0,
+   "new_error": 0.5224206447601318,
+   "interference": 7.411147225866443e-05,
+   "consistent_new_error": 0.3008313477039337,
+   "inconsistent_new_error": 0.7440099529922009,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 1,
+   "schema_fit": 1.0,
+   "new_error": 0.43028831481933594,
+   "interference": 4.7668862407590495e-05,
+   "consistent_new_error": 0.23329773731529713,
+   "inconsistent_new_error": 0.6272789128124714,
+   "routing_accuracy": 0.875,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 2,
+   "schema_fit": 1.0,
+   "new_error": 0.5435218214988708,
+   "interference": 0.00012098220486222999,
+   "consistent_new_error": 0.2963169664144516,
+   "inconsistent_new_error": 0.7907266616821289,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.26785714285714285
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 3,
+   "schema_fit": 1.0,
+   "new_error": 0.42957937717437744,
+   "interference": 2.2661874027107842e-05,
+   "consistent_new_error": 0.259982381016016,
+   "inconsistent_new_error": 0.599176399409771,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 4,
+   "schema_fit": 1.0,
+   "new_error": 0.4092772901058197,
+   "interference": 3.7961453017487656e-05,
+   "consistent_new_error": 0.22062637098133564,
+   "inconsistent_new_error": 0.5979282483458519,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 5,
+   "schema_fit": 1.0,
+   "new_error": 0.4608641564846039,
+   "interference": 0.00013277119705890073,
+   "consistent_new_error": 0.25441124476492405,
+   "inconsistent_new_error": 0.6673170104622841,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 6,
+   "schema_fit": 1.0,
+   "new_error": 0.42856091260910034,
+   "interference": 0.00036035560060554417,
+   "consistent_new_error": 0.23338927142322063,
+   "inconsistent_new_error": 0.6237325519323349,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.16071428571428575
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 7,
+   "schema_fit": 1.0,
+   "new_error": 0.4703439772129059,
+   "interference": 7.095642558851978e-05,
+   "consistent_new_error": 0.2462250106036663,
+   "inconsistent_new_error": 0.6944629810750484,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 8,
+   "schema_fit": 1.0,
+   "new_error": 0.4282761812210083,
+   "interference": 0.0001441651038476266,
+   "consistent_new_error": 0.23393248952925205,
+   "inconsistent_new_error": 0.622619915753603,
+   "routing_accuracy": 0.875,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2678571428571429
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 9,
+   "schema_fit": 1.0,
+   "new_error": 0.45632556080818176,
+   "interference": 0.0005416492022050079,
+   "consistent_new_error": 0.2319833878427744,
+   "inconsistent_new_error": 0.6806677989661694,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 10,
+   "schema_fit": 1.0,
+   "new_error": 0.42345482110977173,
+   "interference": 2.1160290543775773e-05,
+   "consistent_new_error": 0.2509675472974777,
+   "inconsistent_new_error": 0.5959421060979366,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.23214285714285715
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 11,
+   "schema_fit": 1.0,
+   "new_error": 0.414642333984375,
+   "interference": 0.00043802732034237124,
+   "consistent_new_error": 0.2345226015895605,
+   "inconsistent_new_error": 0.5947620794177055,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 12,
+   "schema_fit": 1.0,
+   "new_error": 0.4895554780960083,
+   "interference": 3.401071626285557e-05,
+   "consistent_new_error": 0.2689797133207321,
+   "inconsistent_new_error": 0.7101312503218651,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.1785714285714286
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 13,
+   "schema_fit": 1.0,
+   "new_error": 0.4614471197128296,
+   "interference": 0.00012253837621756247,
+   "consistent_new_error": 0.24562260881066322,
+   "inconsistent_new_error": 0.6772716417908669,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.19642857142857145
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 14,
+   "schema_fit": 1.0,
+   "new_error": 0.3951700031757355,
+   "interference": 0.00047796022226975765,
+   "consistent_new_error": 0.2332965601235628,
+   "inconsistent_new_error": 0.5570435076951981,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.26785714285714285
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 15,
+   "schema_fit": 1.0,
+   "new_error": 0.3654583990573883,
+   "interference": 0.002051883444437408,
+   "consistent_new_error": 0.23543666303157806,
+   "inconsistent_new_error": 0.49548016116023064,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7321428571428572,
+    "inconsistent": 0.25
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 16,
+   "schema_fit": 1.0,
+   "new_error": 0.43433326482772827,
+   "interference": 0.00010727186327130767,
+   "consistent_new_error": 0.2570595685392618,
+   "inconsistent_new_error": 0.6116069108247757,
+   "routing_accuracy": 0.9375,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2142857142857143
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 17,
+   "schema_fit": 1.0,
+   "new_error": 0.391815185546875,
+   "interference": 4.744568286696449e-05,
+   "consistent_new_error": 0.2508282996714115,
+   "inconsistent_new_error": 0.5328021235764027,
+   "routing_accuracy": 0.875,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2857142857142857
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 18,
+   "schema_fit": 1.0,
+   "new_error": 0.39620551466941833,
+   "interference": 0.00016179985186681733,
+   "consistent_new_error": 0.23318913020193577,
+   "inconsistent_new_error": 0.5592219941318035,
+   "routing_accuracy": 0.875,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.2678571428571429
+   }
+  },
+  {
+   "arm": "schema-realloc",
+   "seed": 19,
+   "schema_fit": 1.0,
+   "new_error": 0.4345344603061676,
+   "interference": 5.25080035913561e-05,
+   "consistent_new_error": 0.25908418372273445,
+   "inconsistent_new_error": 0.6099846959114075,
+   "routing_accuracy": 1.0,
+   "consistency_scores": {
+    "consistent": 0.7142857142857143,
+    "inconsistent": 0.1785714285714286
+   }
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "in_600": {
+  "uniform": 0.876,
+  "policy": 0.88,
+  "subgoal": 0.782
+ },
+ "deep_600": {
+  "uniform": 0.76,
+  "policy": 0.784,
+  "subgoal": 0.76
+ },
+ "subgoal_minus_policy_deep_600": [
+  -0.024,
+  -0.054,
+  -0.004
+ ],
+ "retained_policy_600": 0.891,
+ "retained_subgoal_600": 0.972,
+ "in_2400": {
+  "uniform": 0.889,
+  "policy": 0.919,
+  "subgoal": 0.892
+ },
+ "deep_2400": {
+  "uniform": 0.796,
+  "policy": 0.826,
+  "subgoal": 0.812
+ },
+ "subgoal_minus_policy_deep_2400": [
+  -0.014,
+  -0.025,
+  -0.004
+ ],
+ "retained_policy_2400": 0.899,
+ "retained_subgoal_2400": 0.91
+}

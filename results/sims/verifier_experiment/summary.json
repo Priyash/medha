@@ -1,0 +1,47 @@
+{
+ "first": {
+  "false_accept": 0.127,
+  "gen_seeds_over_0.05": 0.58,
+  "correct_per_gen": 24.05,
+  "late_share": 0.901
+ },
+ "occam": {
+  "false_accept": 0.127,
+  "gen_seeds_over_0.05": 0.58,
+  "correct_per_gen": 24.05,
+  "late_share": 0.901
+ },
+ "consensus": {
+  "false_accept": 0.054,
+  "gen_seeds_over_0.05": 0.255,
+  "correct_per_gen": 15.18,
+  "late_share": 0.766
+ },
+ "consensus_tau": [
+  1.0,
+  0.333,
+  0.5,
+  1.0,
+  1.0,
+  1.01,
+  1.0,
+  1.0,
+  1.0,
+  1.01,
+  1.0,
+  0.667,
+  1.01,
+  0.5,
+  1.01,
+  1.0,
+  1.01,
+  1.0,
+  0.667,
+  1.01
+ ],
+ "consensus_minus_occam_share": [
+  -0.135,
+  -0.221,
+  -0.069
+ ]
+}

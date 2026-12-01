@@ -1,0 +1,45 @@
+{
+ "greedy": {
+  "true_gain": 2.668,
+  "harmful": 11.95,
+  "useless": 74.5,
+  "useful": 48.9,
+  "spent": 15000
+ },
+ "per-round": {
+  "true_gain": 2.905,
+  "harmful": 0.05,
+  "useless": 8.5,
+  "useful": 44.25,
+  "spent": 60000
+ },
+ "sequential": {
+  "true_gain": 0.022,
+  "harmful": 0,
+  "useless": 0,
+  "useful": 0.25,
+  "spent": 110944.55
+ },
+ "seq-fixed": {
+  "true_gain": 3.077,
+  "harmful": 0.1,
+  "useless": 1.75,
+  "useful": 45.7,
+  "spent": 110227.05
+ },
+ "seq-lord-front": {
+  "true_gain": 0.026,
+  "harmful": 0,
+  "useless": 0,
+  "useful": 0.3,
+  "spent": 109730.05
+ },
+ "sequential_minus_per_round_gain": [
+  -2.883,
+  -3.095,
+  -2.673
+ ],
+ "verification_saving_sequential": -0.849,
+ "verification_saving_seq-fixed": -0.837,
+ "verification_saving_seq-lord-front": -0.829
+}
