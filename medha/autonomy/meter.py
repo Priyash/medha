@@ -45,12 +45,19 @@ class UnboundednessMeter:
                             "score": sealed_score, "slope": depth_cost_slope})
 
     def information(self):
-        """C1: exponent a of V_t ~ t^a on cycles with V_t > 0. Not summable iff a > -1."""
-        pts = [(math.log(c["t"]), math.log(c["bits"])) for c in self.cycles if c["bits"] > 0]
+        """C1 on CUMULATIVE verified bits S_T (zero-information cycles count): fit S_T ~ T^b over the second
+        half of the run. V_t ~ t^a gives b = a + 1, so V is not summable iff b > 0; a drying stream shows
+        b -> 0. Uses the second half so early growth cannot mask a late plateau."""
+        cum, pts = 0.0, []
+        for c in self.cycles:
+            cum += c["bits"]
+            if cum > 0:
+                pts.append((math.log(c["t"]), math.log(cum)))
+        pts = pts[len(pts) // 2:]
         if len(pts) < 4:
             return None
-        a, lo, hi = _boot(*zip(*pts))
-        return {"exponent": a, "ci": (lo, hi), "not_summable": lo > -1}
+        b, lo, hi = _boot(*zip(*pts))
+        return {"exponent": b - 1, "cumulative_exponent": b, "ci": (lo - 1, hi - 1), "not_summable": lo > 0.1}
 
     def reach(self):
         """C2: trend of the depth-cost slope over cycles (negative = reach getting cheaper)."""
@@ -60,13 +67,19 @@ class UnboundednessMeter:
         b, lo, hi = _boot(*zip(*pts))
         return {"trend": b, "ci": (lo, hi), "improving": hi < 0}
 
-    def capacity(self):
-        """C3: the sealed frontier is monotone (running max never exceeded by a later drop)."""
-        best, drops = -math.inf, 0
-        for c in self.cycles:
-            drops += c["score"] < best - 1e-9
-            best = max(best, c["score"])
-        return {"drops": drops, "monotone": drops == 0}
+    def capacity(self, tolerance: float = 0.0, window: int = 1):
+        """C3: the sealed frontier never drops by more than `tolerance` below its running best, measured on a
+        moving average of `window` cycles (so a noisy sealed estimate is not read as forgetting). With
+        governance's exact rollback in the loop, drops should be 0 even at tolerance 0."""
+        scores = [c["score"] for c in self.cycles]
+        sm = [sum(scores[max(0, i - window + 1):i + 1]) / len(scores[max(0, i - window + 1):i + 1])
+              for i in range(len(scores))]
+        best, drops, worst = -math.inf, 0, 0.0
+        for v in sm:
+            drops += v < best - tolerance - 1e-9
+            worst = max(worst, best - v if best > -math.inf else 0.0)
+            best = max(best, v)
+        return {"drops": drops, "monotone": drops == 0, "largest_drop": worst}
 
     def returns(self):
         """C4: r = d log(capability) / d log(cumulative verified input)."""
@@ -80,9 +93,9 @@ class UnboundednessMeter:
         r, lo, hi = _boot(*zip(*pts))
         return {"r": r, "ci": (lo, hi), "positive": lo > 0, "compounding": lo >= 1}
 
-    def report(self) -> dict:
+    def report(self, tolerance: float = 0.0, window: int = 1) -> dict:
         rep = {"cycles": len(self.cycles), "C1_information": self.information(), "C2_reach": self.reach(),
-               "C3_capacity": self.capacity(), "C4_returns": self.returns()}
+               "C3_capacity": self.capacity(tolerance, window), "C4_returns": self.returns()}
         ok = [rep["C1_information"] and rep["C1_information"]["not_summable"],
               rep["C3_capacity"]["monotone"], rep["C4_returns"] and rep["C4_returns"]["positive"]]
         rep["unbounded_so_far"] = all(bool(x) for x in ok)

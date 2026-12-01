@@ -73,6 +73,54 @@ A fixed portfolio has finite redundancy, so sharing only speeds the approach to 
 
 **The fair next test** needs a domain whose shareable knowledge is richer than a handful of algebraic laws: multi-step idioms, or problems generated from shared hidden structure. That is the growing-concept world, used as a discovery portfolio.
 
+
+## The control every compounding claim needed (pre-registered, 20 seeds)
+
+**Question:** does verified, mined knowledge beat a size-matched library of random macros at equal search budget? (`research/knowledge_control_experiment.py`)
+
+| Library | Late share of the oracle |
+|---|---|
+| none | 0.398 |
+| random macros (same count and lengths as mined) | 0.425 |
+| **mined + verified (CAC)** | **0.858** |
+| the world's true concepts (upper bound) | 1.0 |
+
+| Comparison | 95% CI |
+|---|---|
+| mined − random | **[0.432, 0.35, 0.525]** |
+| random − none | [0.028, 0.012, 0.046] |
+
+**Survives.** In a world with real shared structure, verified knowledge does almost all the work, and structure alone adds almost nothing. That is the separation the discovery stream could not show: its world had only about 7 algebraic laws.
+
+## Medha's horizon, measured with the UnboundednessMeter (30 generations, 20 seeds)
+
+**Setup:** `research/unboundedness_run.py`, running the surviving configuration (mined verified library + self-distilled policy + amplification margin).
+
+Cells are the sealed share of the oracle; the last three columns are the meter's C1, C2 and C4.
+
+| Reach budget per generation | g0–9 | g10–19 | g20–24 | g25–29 | C1 exponent of V_t | C2 slope trend | C4 r |
+|---|---|---|---|---|---|---|---|
+| fixed | 0.844 | 0.856 | 0.797 | 0.714 | -0.554 | 0.022 | -0.029 |
+| x1.05 | 0.847 | 0.875 | 0.862 | 0.796 | -0.302 | 0.021 | 0.02 |
+| x1.10 | 0.841 | 0.898 | 0.900 | 0.875 | -0.206 | 0.03 | 0.052 |
+| x1.15 | 0.851 | 0.908 | 0.916 | 0.914 | -0.119 | 0.034 | 0.062 |
+| fixed, 2x absorption | 0.862 | 0.854 | 0.797 | 0.708 | -0.545 | 0.019 | -0.066 |
+| fixed, turnover | 0.844 | 0.843 | 0.772 | 0.689 | -0.516 | 0.011 | -0.051 |
+| fixed, 2x budget | 0.860 | 0.883 | 0.851 | 0.775 | -0.394 | 0.016 | -0.003 |
+
+**Findings.**
+1. **At fixed compute the horizon is about 18 generations.**
+   - The frontier holds at 0.84–0.88 until generation 18, then decays to about 0.71.
+   - That is far beyond the 1–3 rounds of published loops, but it is not unbounded.
+   - Verified information dries up (V_t ~ t^−0.55), and r ≈ 0.
+2. **Absorption capacity and library turnover do not move it.** Only reach does (exploratory).
+3. **Growing reach compute holds the frontier.** With the search budget ×1.15 per generation, the frontier stays at 0.91 through generation 29, V_t decays far more slowly (t^−0.12), and r turns positive (+0.06).
+   - **So in this world Medha is unbounded only at exponentially growing compute.** This is the Bloom et al. pattern ("ideas are getting harder to find") measured inside Medha.
+4. **The binding constraint is C2.** Reach cost grows with the depth of the world's structure. The depth-cost slope does not improve over generations (trend +0.02 to +0.03).
+   - The mechanism that would make Medha unbounded at *bounded* growth in compute is one that makes reach cheaper as depth grows.
+   - Candidates: deeper, hierarchical libraries, so the depth in symbols stays constant while the depth in primitives grows; and learned decomposition.
+   - **The research target is now a single number:** the compute growth factor per generation needed to keep the frontier flat. It is about 1.10–1.15 today; the goal is 1.0.
+
 ## Queued (need a new portfolio or a GPU)
 
 - **Lead 2, discovery-portfolio mode.** Exact-evaluator construction problems where the task is the goal. Does a shared certified library raise records per log-compute against independent per-problem runs, and against a shuffled-library control?
@@ -84,6 +132,6 @@ A fixed portfolio has finite redundancy, so sharing only speeds the approach to 
 
 ## Scorecard
 
-12 mechanisms tested against compute-matched controls. **2 survive, both about reach:** the amplification margin and the self-distilled search policy. Both run in the CAC loop as the search channel.
+14 mechanisms tested against compute-matched controls. **3 survive:** verified mined knowledge (+0.43 over random macros), and two about reach: the amplification margin and the self-distilled search policy. Both run in the CAC loop as the search channel.
 
 Every mechanism that tried to make Medha generate its own progress lost to grounded external input or to plain search. That is the information limit, measured.

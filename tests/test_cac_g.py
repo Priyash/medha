@@ -95,10 +95,15 @@ def test_unboundedness_meter_detects_each_condition():
     for t in range(1, 13):
         drying.record(verified_bits=100.0 / t ** 2, compute=1.0, sealed_score=min(0.8, 0.3 + 0.1 * t))
     assert not drying.report()["C1_information"]["not_summable"]       # V_t ~ t^-2 is summable
+    stopping = UnboundednessMeter()
+    for t in range(1, 21):
+        stopping.record(verified_bits=10.0 if t <= 8 else 0.0, compute=1.0, sealed_score=0.5)
+    assert not stopping.report()["C1_information"]["not_summable"]     # the stream dried up
     regress = UnboundednessMeter()
     for s in (0.5, 0.6, 0.55, 0.7, 0.72):
         regress.record(1.0, 1.0, s)
     assert regress.capacity()["drops"] == 1
+    assert regress.capacity(tolerance=0.1)["drops"] == 0                # within noise
 
 
 def test_superoptimiser_finds_records_and_learns_general_rules():

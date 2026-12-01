@@ -814,3 +814,18 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
 **Reading:** compounding appears only when new problems keep arriving (C1), and its mechanism is not yet separated from structured proposals.
 
 **Scorecard:** 13 tested, 2 survive, 1 partial.
+
+
+## Knowledge vs structure, and the measured horizon (2026-12-01)
+
+**Knowledge vs structure.** Verified mined knowledge beats size-matched random macros by [0.432, 0.35, 0.525] (pre-registered, 20 seeds): **survives**.
+
+**Measured horizon** (UnboundednessMeter, 30 generations, 20 seeds). At fixed compute the horizon is about 18 generations: the frontier holds at 0.84–0.88, then decays to 0.71, and r ≈ 0.
+- Absorption capacity and turnover do not help.
+- A reach budget growing ×1.15 per generation keeps the frontier at 0.91 through generation 29, with r > 0.
+
+**Medha is unbounded here only at exponentially growing compute.** The binding constraint is C2, reach cost versus depth.
+
+**The research target is now one number:** the compute growth factor per generation needed to keep the frontier flat (about 1.10–1.15 today; goal 1.0).
+
+**Scorecard:** 14 tested, 3 survive (verified knowledge, amplification margin, self-distilled policy), 1 partial.
