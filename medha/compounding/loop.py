@@ -58,6 +58,7 @@ class Config:
     search_channel: bool = False        # symbolic search with the self-distilled policy before the LLM
     search_depth: int = 4               # amplification margin: beyond the deployed solver's reach
     search_budget: int = 600            # symbol evaluations per task
+    search_window: int = 30             # tracking: the policy is refit on the last N certified programs
 
 
 class CACRun:
@@ -86,7 +87,7 @@ class CACRun:
         self.channel = None
         if cfg.search_channel:
             from .search_channel import SearchChannel
-            self.channel = SearchChannel(cfg.search_depth, cfg.search_budget)
+            self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window)
             if fp is None:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)

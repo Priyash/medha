@@ -121,6 +121,37 @@ Cells are the sealed share of the oracle; the last three columns are the meter's
    - Candidates: deeper, hierarchical libraries, so the depth in symbols stays constant while the depth in primitives grows; and learned decomposition.
    - **The research target is now a single number:** the compute growth factor per generation needed to keep the frontier flat. It is about 1.10–1.15 today; the goal is 1.0.
 
+## Attacking the growth factor (step 1, 20 seeds, paired against the fixed-compute baseline)
+
+**Pre-registered criterion:** late share (generations 25–29) beats the baseline's 0.714 with a paired 95% CI above 0.
+
+| Lever | Late share | Δ (95% CI) | Verdict |
+|---|---|---|---|
+| narrow the vocabulary to the top 8 / top 16 library symbols (DeepCoder-style) | 0.665 / 0.704 | −0.048 [−0.095, −0.010] / −0.010 [−0.029, +0.001] | **falsified** |
+| adaptive compute pool (one cheap pass, then the rest on unsolved tasks) | 0.695 | −0.019 [−0.059, +0.017] | **falsified** |
+| **recency-windowed policy:** refit on the last N certified programs | 300: 0.737 · 150: 0.754 · 60: 0.813 · **30: 0.848** · 15: 0.811 | 30: **+0.134 [+0.062, +0.215]** | **survives** |
+
+**Frontier by five-generation block:**
+
+| Configuration | Blocks (g0–4 … g25–29) |
+|---|---|
+| baseline (window 600) | [0.835, 0.854, 0.853, 0.859, 0.797, 0.714] |
+| **window 30, fixed compute** | **[0.835, 0.874, 0.889, 0.894, 0.875, 0.848]** |
+| window 30, ×1.03 per generation | [0.838, 0.874, 0.894, 0.906, 0.903, 0.864] |
+
+**Findings.**
+- **This is CAC-R's tracking condition (C3), appearing as a reach effect.** The world keeps moving to its newest structure, so a policy fitted on stale programs spends budget on old idioms.
+- A window of 30 at **fixed** compute matches what the old policy needed **×1.10 compute per generation** to reach.
+- The frontier now holds until about generation 25 instead of 18, and r turns positive (+0.04) with no added compute.
+- **The required compute growth factor falls from about 1.10–1.15 to about 1.03–1.05.** It is not yet 1.0: the frontier still sags in the last block.
+
+**Integrated into the real loop:** `SearchChannel(window=30)`, set by `Config.search_window`, so `--all-leads` uses it.
+
+**Next:** the remaining sag. Candidates that keep reach cheap as depth grows:
+- **Recency in mining as well as in the policy.** Mining over all history never captures new concepts (CAC-R), and `mine` here sees only the current generation, so test a longer recent window.
+- **A policy conditioned on the task's examples**, not only on the previous symbol.
+- **Per-symbol recency decay instead of a hard window.**
+
 ## Queued (need a new portfolio or a GPU)
 
 - **Lead 2, discovery-portfolio mode.** Exact-evaluator construction problems where the task is the goal. Does a shared certified library raise records per log-compute against independent per-problem runs, and against a shuffled-library control?
@@ -132,6 +163,6 @@ Cells are the sealed share of the oracle; the last three columns are the meter's
 
 ## Scorecard
 
-14 mechanisms tested against compute-matched controls. **3 survive:** verified mined knowledge (+0.43 over random macros), and two about reach: the amplification margin and the self-distilled search policy. Both run in the CAC loop as the search channel.
+18 mechanisms tested against compute-matched controls. **4 survive:** a recency-windowed policy (tracking), verified mined knowledge (+0.43 over random macros), and two about reach: the amplification margin and the self-distilled search policy. Both run in the CAC loop as the search channel.
 
 Every mechanism that tried to make Medha generate its own progress lost to grounded external input or to plain search. That is the information limit, measured.

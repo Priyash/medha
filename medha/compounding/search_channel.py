@@ -24,8 +24,11 @@ def step_symbols() -> list[Symbol]:
 
 
 class SearchChannel:
-    def __init__(self, depth: int = 4, budget: int = 600):
-        self.depth, self.budget = depth, budget
+    def __init__(self, depth: int = 4, budget: int = 600, window: int = 30):
+        """window: the policy is refit on only the last `window` certified programs (tracking, CAC-R C3):
+        a short window held the frontier ~7 generations longer and roughly halved the compute growth needed
+        to keep it flat (research_notes/Unbounded.md)."""
+        self.depth, self.budget, self.window = depth, budget, window
         self.base = step_symbols()
         self.steps = {s.name: s for s in self.base}
         self.policy = BigramPolicy()
@@ -40,7 +43,7 @@ class SearchChannel:
             self.macros[name] = Symbol(name, body, (lambda c: (lambda xs: run_steps(c, xs)))(tuple(chunk)))
 
     def refit(self) -> None:
-        self.policy.fit(self.certified[-500:])
+        self.policy.fit(self.certified[-self.window:])
 
     def solve(self, task) -> tuple | None:
         s = GuidedSearch(self.depth, self.budget, self.policy)

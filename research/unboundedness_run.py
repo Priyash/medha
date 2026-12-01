@@ -41,8 +41,21 @@ def slope(cost_by_len):
     return sum((x - mx) * (y - my) for x, y in pts) / den if den else None
 
 
+def topk_symbols(symbols, certified, k: int, recent: int = 300):
+    """DeepCoder-style vocabulary narrowing: the k most-used library symbols in recent certified programs,
+    plus every base primitive (never removed)."""
+    from collections import Counter
+    use = Counter(n for p in certified[-recent:] for n in p)
+    lib = [s for s in symbols if s.name not in {b.name for b in BASE}]
+    keep = {s.name for s in sorted(lib, key=lambda s: -use[s.name])[:k]}
+    return BASE + [s for s in lib if s.name in keep]
+
+
 def run(seed: int, generations: int, tasks: int = 30, mine_k: int = 2, prune: int = 0, budget: int = 600,
-        growth: float = 1.0) -> dict:
+        growth: float = 1.0, topk: int = 0, recent: int = 600, adaptive: bool = False) -> dict:
+    """topk: narrow the vocabulary per search (0 = off); recent: policy fitted on the last N certified
+    programs; adaptive: one shared pool per generation (tasks x budget): pass 1 at budget/3 on every task,
+    then the remaining pool is spread over the unsolved tasks."""
     """mine_k: absorption capacity; prune: retire macros unused for `prune` generations (CAC-G turnover;
     0 = never); budget: wake search budget (reach)."""
     world, lib, certified, meter = World(seed), [], [], UnboundednessMeter()
@@ -50,15 +63,37 @@ def run(seed: int, generations: int, tasks: int = 30, mine_k: int = 2, prune: in
     for g in range(generations):
         world.grow(g)
         symbols = BASE + lib
-        pol = BigramPolicy().fit(certified[-600:])
+        search_syms = topk_symbols(symbols, certified, topk) if topk else symbols
+        pol = BigramPolicy().fit(certified[-recent:])
         solved, evals, cost_by_len = [], 0, {}
-        for _ in range(tasks):
-            s = GuidedSearch(4, int(budget * growth ** g), pol)   # growth > 1: reach compute grows per generation
-            p = s.solve(world.task(), symbols)
+        b = int(budget * growth ** g)                       # growth > 1: reach compute grows per generation
+        batch = [world.task() for _ in range(tasks)]
+        first = b // 3 if adaptive else b
+        unsolved = []
+        for ex in batch:
+            s = GuidedSearch(4, first, pol)
+            p = s.solve(ex, search_syms)
+            if p is None and topk:                      # narrowed search failed: fall back to the full vocabulary
+                s2 = GuidedSearch(4, max(0, first - s.evals), pol)
+                p = s2.solve(ex, symbols)
+                s.evals += s2.evals
             evals += s.evals
             if p is not None:
                 solved.append(p)
                 cost_by_len.setdefault(len(p), []).append(s.evals)
+            else:
+                unsolved.append(ex)
+        if adaptive and unsolved:
+            pool = tasks * b - evals
+            for ex in unsolved:
+                share = max(0, pool // max(1, len(unsolved)))
+                s = GuidedSearch(4, share, pol)
+                p = s.solve(ex, search_syms)
+                evals += s.evals
+                pool -= s.evals
+                if p is not None:
+                    solved.append(p)
+                    cost_by_len.setdefault(len(p), []).append(s.evals)
         certified += solved
         for p in solved:
             for n in p:
@@ -95,11 +130,14 @@ def main() -> None:
     ap.add_argument("--prune", type=int, default=0)
     ap.add_argument("--budget", type=int, default=600)
     ap.add_argument("--growth", type=float, default=1.0, help="search budget multiplier per generation")
+    ap.add_argument("--topk", type=int, default=0)
+    ap.add_argument("--recent", type=int, default=600)
+    ap.add_argument("--adaptive", action="store_true")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    reps = [run(s, args.generations, mine_k=args.mine_k, prune=args.prune, budget=args.budget, growth=args.growth)
-            for s in args.seeds]
+    reps = [run(s, args.generations, mine_k=args.mine_k, prune=args.prune, budget=args.budget, growth=args.growth,
+                topk=args.topk, recent=args.recent, adaptive=args.adaptive) for s in args.seeds]
 
     def frac(key, field):
         vals = [r[key][field] for r in reps if r[key] is not None]

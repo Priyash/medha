@@ -829,3 +829,16 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
 **The research target is now one number:** the compute growth factor per generation needed to keep the frontier flat (about 1.10–1.15 today; goal 1.0).
 
 **Scorecard:** 14 tested, 3 survive (verified knowledge, amplification margin, self-distilled policy), 1 partial.
+
+
+## Attacking the growth factor (2026-12-01)
+
+**Recency-windowed search policy: survives.** Refit on the last 30 certified programs: late share +0.134 [+0.06, +0.22] at fixed compute.
+- It matches the old policy at ×1.10 compute per generation.
+- The frontier holds about 7 generations longer, and r turns positive.
+- **The required compute growth falls from about 1.10–1.15 to about 1.03–1.05.**
+- It is now the default in the real search channel (`search_window=30`).
+
+**Falsified:** vocabulary narrowing (top-8: −0.048), and an adaptive compute pool (−0.019).
+
+**Scorecard:** 18 tested, 4 survive (verified knowledge, amplification margin, self-distilled policy, recency tracking), 1 partial.

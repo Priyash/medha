@@ -73,6 +73,7 @@ flowchart TB
 | L4 Capability Compounding and Unbounded Expansion | Certified Library Commons (backup lead: k-of-n replication, revocation, R_AI) | `medha.compounding.commons` | tested |  |
 | L4 Capability Compounding and Unbounded Expansion | amplification margin (reach) | `medha.compounding.loop` | survived | share 0.84-0.94 for 12 generations vs mining 0.54 |
 | L4 Capability Compounding and Unbounded Expansion | self-distilled search policy + search channel | `medha.compounding.search_channel` | survived | +0.12 [0.04, 0.21] share at equal budget, 20 seeds |
+| L4 Capability Compounding and Unbounded Expansion | recency-windowed policy (tracking): refit on the last 30 certified programs | `medha.compounding.search_channel` | survived | late share +0.134 [0.06, 0.22] at fixed compute; compute growth needed 1.10-1.15 -> ~1.03-1.05 |
 | L4 Capability Compounding and Unbounded Expansion | measured MDL, compressibility guardrail, alias check | `medha.compounding.mdl` | tested |  |
 | L4 Capability Compounding and Unbounded Expansion | intrinsic law discovery (amortised gate) | `medha.compounding.discovery` | tested |  |
 | L4 Capability Compounding and Unbounded Expansion | discovery mode: superoptimisation portfolio with shared verified rules | `medha.compounding.discovery_portfolio` | tested | stream: shared > local +15.2 [11.7, 19.5]; not > random-list control |
