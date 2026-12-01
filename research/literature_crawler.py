@@ -92,8 +92,16 @@ def fetch(query: str, per_query: int, mailto: str, since: int) -> list[dict]:
                   "select": "id,doi,title,publication_year,cited_by_count,abstract_inverted_index,"
                             "primary_location,ids"}
         url = "https://api.openalex.org/works?" + urllib.parse.urlencode(params)
-        with urllib.request.urlopen(url, timeout=60) as r:
-            data = json.load(r)
+        for attempt in range(6):  # transient 401/429/5xx happen; back off and retry
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": f"medha-crawler (mailto:{mailto})"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = json.load(r)
+                break
+            except Exception:  # noqa: BLE001
+                if attempt == 5:
+                    raise
+                time.sleep(2 ** attempt)
         out += data.get("results", [])
         cursor = data.get("meta", {}).get("next_cursor")
         time.sleep(0.2)
@@ -117,7 +125,9 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     papers: dict = {}
     topic_of = defaultdict(set)
-    for topic, queries in TOPICS.items():
+    order = [t for t in TOPICS if t != CORE] + [CORE]  # core last: the first burst of requests was refused
+    for topic in order:
+        queries = TOPICS[topic]
         for q in queries:
             try:
                 n = args.per_query * (args.core_multiplier if topic == CORE else 1)
