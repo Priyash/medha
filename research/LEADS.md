@@ -846,3 +846,26 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
 - smooth recency decay (−0.047 to −0.099).
 
 **Scorecard:** 23 tested, 4 survive (verified knowledge, amplification margin, self-distilled policy, recency tracking), 1 partial.
+
+
+## Recognition compounding (2026-12-01, cac-at-scale v15–v19)
+
+**Survives: a co-evolving, dream-trained, task-conditioned search policy** (`fp-c16-tcself` in `research/cac_scale_sim.py`).
+- **What it is.** p(token | current outputs, goal outputs). It is trained only on dreams, meaning programs drawn from the learner's own library and prior and executed: exact, with no world data. It is retrained each generation, and every library token gets its own class.
+- **10 seeds, compute-matched.**
+  - +0.068 [+0.046, +0.089] over amplification;
+  - +0.086 [+0.068, +0.105] over the same dream volume of uniform dreams, so the mechanism is the learner's own knowledge in its dreams.
+- **20 generations.**
+  - The share of the strongest oracle (true library + the same policy) shows no measurable decay: −0.0009 [−0.0068, +0.0050] per generation. Every earlier learner decayed.
+  - Against the plain oracle it rises.
+- **Compute.** Capped per generation; actual use grew about 2% per generation as the library grew.
+- **Open.** A constant gap of about 25% (absorption: coverage 0.38). A fixed-capacity policy should saturate eventually. 40 generations and the iid world are running.
+
+**Falsified:**
+- **Anticipatory composition (v15).** All its gain came from re-solving failed tasks; promoted compositions added −0.003 [−0.018, +0.013]. A diagnostic shows even optimal ranking finds the next concept in a 48-wide screen only 22% of the time under uniform genesis.
+- **Admission fixes under recognition.** A plain-search gate tied at more compute (+0.011 [−0.013, +0.034]). Dreaming candidates in: three calibration variants, none better. A persistence gate: −0.018 to −0.041.
+- **A power-law recency activation prior in `main`'s world.** C1 improves; share does not.
+
+**Finding about `main`'s world.** Its share metric can stay flat while learning stops: compositions of the 8 list primitives collapse behaviourally, and the length cap slows growth. Judge that world by C1 and C2.
+
+**Scorecard:** 35 tested, 5 survive (+ recognition compounding), 1 partial. Notes: `research_notes/CAC at scale/recognition_compounding.md`.

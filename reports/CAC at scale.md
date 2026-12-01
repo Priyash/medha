@@ -87,6 +87,40 @@ CAC-G (section 2) with five changes. Each is backed by a measured failure above.
 
 ---
 
+## Update (1 December 2026, night): recognition compounding
+
+The open problem after v14 was absorption that keeps pace with a growing, hierarchical world. `main`'s measured
+form of it was C2: reach cost grows with the depth of the world's structure. v15–v17 tested the candidates in
+`research/cac_scale_sim.py` with compute-matched controls and paired CIs. Details are in
+`research_notes/CAC at scale/recognition_compounding.md`.
+
+**Why amplification and anticipation cannot close it.**
+- A search prior that ignores the task pays about exp(H) per new concept, where H is the entropy of the world's
+  choice of that concept's parts. In a world that reuses all of history, H grows like log(pool).
+- Anticipatory composition (v15) is falsified. All its gain was re-solving failed tasks, and even an optimal
+  ranking catches the next concept in a 48-wide screen only 22% of the time.
+
+**What does: a co-evolving, dream-trained, task-conditioned search policy.**
+- **What it is.** p(token | current outputs, goal outputs). It is trained only on dreams: programs sampled from
+  the learner's own library and prior and executed, so the supervision is exact and no world data is used. It is
+  retrained each generation, and each library token gets its own class.
+- **In the loop.** It beats compute-matched amplification by +0.068 [+0.046, +0.089] (10 seeds). It beats the same
+  volume of uniform dreams by +0.086 [+0.068, +0.105], so the mechanism is the learner's own verified knowledge
+  feeding its own inference.
+- **Over 20 generations** (60 new concepts), its share of the strongest upper bound (true library + the same
+  policy) shows **no measurable decay**: −0.0009 [−0.0068, +0.0050] per generation. Every earlier learner arm, and
+  even the true library under plain search, decays.
+
+**Limits.**
+- One world family, a finite horizon and 5 seeds. A 40-generation run is in progress.
+- Capped per-generation compute, with actual use growing about 2% per generation, not constant compute.
+- A constant gap of about 25% from incomplete absorption.
+- A fixed-capacity policy must eventually saturate as the library grows, so unbounded recognition compounding
+  needs policy capacity that grows with the library.
+- The provable limits in section 5 are unchanged.
+
+---
+
 ## 1. What the evidence says, ceiling by ceiling
 
 Full citations are in `ceilings_evidence.md`. Only the load-bearing numbers are repeated here.

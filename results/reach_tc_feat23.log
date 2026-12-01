@@ -1,0 +1,4 @@
+feat_units 23 beta 1.0 budget 1x: solve 0.388 mean cost 4264
+feat_units 23 beta 1.0 budget 4x: solve 0.496 mean cost 13963
+feat_units 23 beta 2.0 budget 1x: solve 0.400 mean cost 3958
+feat_units  2 beta 2.0 budget 1x: solve 0.517 mean cost 3308

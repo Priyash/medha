@@ -1,0 +1,16 @@
+15 jobs, 0 sweeps, 3 procs
+grammar  oracle-tcn   s0  sealed 0.62  lib  0  forb     0      28s
+grammar  oracle-tcn   s1  sealed 0.68  lib  0  forb     0      27s
+grammar  fp-c16-tcn   s0  sealed 0.55  lib 13  forb     0     136s
+grammar  fp-c16-tcselfn s0  sealed 0.60  lib 15  forb     0     174s
+grammar  oracle-tcn   s2  sealed 0.65  lib  0  forb     0      28s
+grammar  fp-c16-tcn   s1  sealed 0.53  lib 16  forb     0     169s
+grammar  fp-c16-tcselfn s1  sealed 0.55  lib 17  forb     0     179s
+grammar  oracle-tcn   s3  sealed 0.75  lib  0  forb     0      26s
+grammar  fp-c16-tcn   s2  sealed 0.45  lib 18  forb     0     169s
+grammar  fp-c16-tcselfn s2  sealed 0.62  lib 20  forb     0     174s
+grammar  oracle-tcn   s4  sealed 0.53  lib  0  forb     0      25s
+grammar  fp-c16-tcn   s3  sealed 0.62  lib 26  forb     0     156s
+grammar  fp-c16-tcselfn s3  sealed 0.75  lib 15  forb     0     188s
+grammar  fp-c16-tcn   s4  sealed 0.40  lib 14  forb     0     174s
+grammar  fp-c16-tcselfn s4  sealed 0.42  lib 21  forb     0     189s

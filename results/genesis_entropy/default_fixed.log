@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/priyash/Documents/Apple_Documents/medha/research/genesis_entropy_run.py", line 219, in <module>
+    a, b = world.parents[c.name]
+    
+  File "/Users/priyash/Documents/Apple_Documents/medha/research/genesis_entropy_run.py", line 201, in main
+    symbols = BASE + lib
+          ^^^^^^^^^^^^^^
+ValueError: expected a positive input

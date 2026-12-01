@@ -349,3 +349,14 @@ Behavioural + recent mining with 8 / 16 / 32 candidates tested per cycle (`fp-c1
 4. **The lag still grows.** Every arm's share falls from ≈0.85–0.89 to 0.64–0.67 by g9. More amplification slows the decline but does not stop it at these compute levels.
    - This is consistent with C1: the learner absorbs only what its amplifier reaches. In a hierarchical world the reach needed grows as the world deepens.
    - Unboundedness therefore requires amplification compute that *grows* with the world's depth, not a fixed multiple. This matches the report's "no ceiling fixed in advance while compute grows" (§6).
+
+## v15–v17: anticipatory composition, recognition compounding, and twice the horizon
+
+Full tables, controls and limits: `recognition_compounding.md`.
+
+- **v15, anticipatory composition: falsified.** All its gain came from re-solving failed tasks within the cycle.
+- **v16, recognition compounding: survives, 10 seeds.** A co-evolving, dream-trained, task-conditioned policy:
+  - +0.068 [+0.046, +0.089] over amplification;
+  - +0.086 [+0.068, +0.105] over a dream-volume control.
+- **v17, 20 generations.** Its share of the strongest oracle shows no measurable decay: −0.0009 [−0.0068, +0.0050]
+  per generation. Every earlier learner arm decayed.

@@ -1,0 +1,11 @@
+10 jobs, 0 sweeps, 2 procs
+grammar  fp-c16-tcself-pg s0  sealed 0.62  lib 83  forb     0     399s
+grammar  fp-c16-tcself-pg s1  sealed 0.60  lib 93  forb     0     351s
+grammar  fp-c16-pg    s0  sealed 0.53  lib 94  forb     0    1598s
+grammar  fp-c16-tcself-pg s2  sealed 0.68  lib 90  forb     0     271s
+grammar  fp-c16-pg    s1  sealed 0.47  lib 95  forb     0    1168s
+grammar  fp-c16-tcself-pg s3  sealed 0.57  lib 86  forb     0     291s
+grammar  fp-c16-pg    s2  sealed 0.35  lib 86  forb     0     921s
+grammar  fp-c16-tcself-pg s4  sealed 0.33  lib 94  forb     0     237s
+grammar  fp-c16-pg    s3  sealed 0.53  lib 86  forb     0    1127s
+grammar  fp-c16-pg    s4  sealed 0.23  lib 94  forb     0     965s

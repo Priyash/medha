@@ -140,11 +140,11 @@ class GrammarWorld:
     """A growing hidden concept grammar: concepts are compositions of primitives and earlier concepts."""
 
     def __init__(self, seed: int, n0: int = 3, p_existing: float = 0.6, max_len: int = 4, zipf: float = 1.0,
-                 p_concept: float = 0.75, max_task_len: int = 8):
+                 p_concept: float = 0.75, max_task_len: int = 8, n_concepts: int = 64):
         self.seed, self.max_len, self.zipf, self.p_concept, self.max_task_len = seed, max_len, zipf, p_concept, max_task_len
         rng = random.Random(7_000 + seed)
         self.concepts: list[tuple] = []
-        while len(self.concepts) < 64:
+        while len(self.concepts) < n_concepts:      # sequential: the first 64 do not depend on n_concepts
             parts = []
             for _ in range(2):
                 if self.concepts and rng.random() < p_existing:
@@ -326,6 +326,261 @@ class Solver:
         return Attempt(False, self.budget)
 
 
+# ----------------------------------------------------------------------------------------------- task-conditioned policy
+# v16: the prior above never looks at the task. This one does: p(next step | current outputs, goal outputs), a
+# multinomial logistic model over the 23 primitive steps on binary relations between the state and the goal. It
+# is trained only on DREAMS (random programs executed on random inputs: exact by construction, no world data), so
+# it is a property of the learner's executor, not of the world. In search it adds, to each child's cost,
+# beta * (log q(s) - log p(s | state, goal)) for the child's first step s (q = the dream marginal). Its evaluation
+# is charged `feat_units` units per expansion (default 23: as much as executing every primitive child).
+
+def _subseq(y, x):
+    it = iter(x)
+    return all(v in it for v in y)
+
+
+def tc_features(state, goal) -> list[int]:
+    """Indices of the binary state-goal relations that hold on every example, plus a bias (last index)."""
+    rel = None
+    for x, y in zip(state, goal):
+        x, y = list(x), list(y)
+        lx, ly = len(x), len(y)
+        r = [y == x, ly == lx, ly < lx, ly == 0,
+             y == sorted(y), x == sorted(x), y == x[::-1], y == sorted(x),
+             sorted(y) == sorted(x), set(y) <= set(x), _subseq(y, x), y == x[:ly], y == x[lx - ly:] if ly else True,
+             all(v % 2 == 0 for v in y), all(v % 2 == 1 for v in y), all(v % 2 == 0 for v in x), all(v % 2 == 1 for v in x),
+             bool(y) and min(y) > 0, bool(y) and min(y) > 2, bool(y) and min(y) > 4, bool(y) and min(y) > 6,
+             len(set(y)) < ly, len(set(x)) < lx,
+             bool(y) and bool(x) and max(y) > max(x), bool(y) and bool(x) and max(y) >= 2 * max(x),
+             bool(y) and bool(x) and max(y) >= max(x) ** 2 and max(x) > 1, sum(y) > sum(x),
+             all(v % 3 == 0 for v in y),
+             bool(y) and all(b >= a for a, b in zip(y, y[1:])),
+             ly == 2, ly == 3, ly == 4, lx - ly == 1, lx - ly == 2,
+             ly == lx and lx > 0 and len({b - a for a, b in zip(x, y)}) == 1,
+             y == [v + 1 for v in x], y == [v + 2 for v in x], y == [v + 3 for v in x], y == [v + 4 for v in x],
+             y == [v + 5 for v in x], y == [2 * v for v in x], y == [3 * v for v in x], y == [v * v for v in x],
+             y == [sum(x[:i + 1]) for i in range(lx)], y == list(dict.fromkeys(x)),
+             y == [v for v in x if v % 2 == 0], y == [v for v in x if v % 2 == 1],
+             y == [v for v in x if v > 0], y == [v for v in x if v > 2], y == [v for v in x if v > 4],
+             y == [v for v in x if v > 6], y == x[:2], y == x[:3], y == x[:4], y == x[1:], y == x[2:]]
+        rel = r if rel is None else [a and b for a, b in zip(rel, r)]
+    n = len(rel)
+    return [i for i in range(n) if rel[i]] + [n]
+
+
+N_TC_FEAT = tc_features(((1, 2),), ((1, 2),))[-1] + 1
+
+
+class StepPolicy:
+    """p(step | tc_features(state, goal)): multinomial logistic regression trained by SGD on dream trajectories."""
+
+    def __init__(self, n_feat: int = N_TC_FEAT, n_out: int = N_STEPS):
+        self.W = [[0.0] * n_out for _ in range(n_feat)]
+        self.n_out = n_out
+        self.log_marg = [-math.log(n_out)] * n_out
+        self.cls = {(i,): i for i in range(N_STEPS)}      # token (tuple of steps) -> output class
+        self.count = [0] * n_out                           # training examples per class in the last fit
+
+    def extend(self, tokens) -> "StepPolicy":
+        """Add an output class for each new library token (zero weights: warm start for the old classes)."""
+        for t in tokens:
+            if t not in self.cls:
+                self.cls[t] = self.n_out
+                self.n_out += 1
+                for w in self.W:
+                    w.append(0.0)
+                self.log_marg.append(-math.log(self.n_out))
+                self.count.append(0)
+        return self
+
+    def snapshot(self):
+        return ([w[:] for w in self.W], self.n_out, self.log_marg[:], dict(self.cls), self.count[:])
+
+    def restore(self, snap) -> None:
+        W, self.n_out, lm, cls, cnt = snap
+        self.W, self.log_marg, self.cls, self.count = [w[:] for w in W], lm[:], dict(cls), cnt[:]
+
+    def token_class(self, tok, min_count: int = 20, neutral: bool = False) -> int:
+        """Class used to SCORE a token: its own once it has enough training examples (an unseen class has an
+        uncalibrated probability), else its first step's - or, with neutral=True, none (-1: no adjustment), since
+        a multi-step token's first step alone is not evidence about the whole token."""
+        c = self.cls.get(tok)
+        if c is not None and self.count[c] >= min_count:
+            return c
+        return -1 if neutral and len(tok) > 1 else tok[0]
+
+    def probs(self, fs):
+        z = [0.0] * self.n_out
+        for f in fs:
+            w = self.W[f]
+            for k in range(self.n_out):
+                z[k] += w[k]
+        m = max(z)
+        e = [math.exp(v - m) for v in z]
+        t = sum(e)
+        return [v / t for v in e]
+
+    def train(self, data, epochs: int = 3, lr: float = 0.1, l2: float = 1e-4, seed: int = 0, incremental: bool = False,
+              only: int | None = None):
+        """incremental: a small top-up batch (e.g. dreaming one candidate in) adds to the class counts and the
+        marginal instead of replacing them - a small batch would otherwise leave every absent class with a ~0
+        marginal and so a huge spurious bonus."""
+        rng = random.Random(seed)
+        if not incremental:
+            self.count = [0] * self.n_out
+        for _, y in data:
+            self.count[y] += 1
+        marg = [c + 1e-9 for c in self.count]
+        z = sum(marg)
+        self.log_marg = [math.log(m / z) for m in marg]
+        # compute charged for training, in units (a unit ~ one primitive step on 4 inputs ~ 32 element operations):
+        # each SGD example touches (active features x classes) weights twice (forward and update)
+        self.train_units = sum(2 * len(fs) * self.n_out for fs, _ in data) * epochs / 32
+        for _ in range(epochs):
+            rng.shuffle(data)
+            for fs, y in data:
+                pr = self.probs(fs)
+                pr[y] -= 1.0
+                for f in fs:
+                    w = self.W[f]
+                    if only is not None:                   # fit one class's weights; every other class frozen
+                        w[only] -= lr * (pr[only] + l2 * w[only])
+                        continue
+                    for k in range(self.n_out):
+                        w[k] -= lr * (pr[k] + l2 * w[k])
+            lr *= 0.5
+        if only is not None:
+            self.train_units = sum(2 * len(fs) * self.n_out for fs, _ in data) * epochs / 32
+            # calibrate: a class fitted only on its own (forced) dreams gets as marginal its mean predicted probability
+            # on that batch, so its log-ratio is zero on average and positive only where the state favours it
+            mp = sum(self.probs(fs)[only] for fs, _ in data) / max(1, len(data))
+            self.log_marg[only] = math.log(max(mp, 1e-12))
+        return self
+
+
+def library_dreams(n_programs: int, rng: random.Random, library: list, prior, policy: "StepPolicy",
+                   max_len: int = 8, force: int | None = None):
+    """Dreams from the learner's OWN knowledge: 2-3 tokens sampled from its prior over primitives + library,
+    executed on random inputs; labels are token classes (a macro is predicted as a whole). Returns (data, units)."""
+    toks = [(i,) for i in range(N_STEPS)] + list(library)
+    order = getattr(prior, "order", 0)
+    data, kept, units, tries = [], 0, 0, 0
+    while kept < n_programs and tries < 20 * n_programs:
+        tries += 1
+        seq, ctx = [], ()
+        k = rng.choice((2, 3))
+        at = rng.randrange(k) if force is not None else -1
+        for i in range(k):
+            if i == at:
+                j = force                                   # dream the candidate in: it appears at a random position
+            else:
+                w = [math.exp(-prior.nlp(ctx[-order:] if order else (), j)) for j in range(len(toks))]
+                j = rng.choices(range(len(toks)), w)[0]
+            seq.append(j)
+            ctx = ctx + (j,)
+        steps = [st for j in seq for st in toks[j]]
+        if len(steps) > max_len:
+            continue
+        t = None
+        for _ in range(20):
+            ins = [tuple(rng.randint(0, 9) for _ in range(rng.randint(5, 8))) for _ in range(12)]
+            outs = [run(steps, x) for x in ins]
+            units += len(steps) * 3
+            if len(set(outs)) > 2 and all(len(o) > 0 for o in outs):
+                t = Task(tuple(steps), tuple(ins[:4]), tuple(outs[:4]), tuple(ins[4:]), tuple(outs[4:]))
+                break
+        if t is None:
+            continue
+        kept += 1
+        state = t.ex_in
+        for j in seq:
+            data.append((tc_features(state, t.ex_out), policy.cls[toks[j]]))
+            for st in toks[j]:
+                state = tuple(STEP_FNS[st](x) for x in state)
+                units += 1
+    return data, units
+
+
+def dream_trajectories(n_programs: int, rng: random.Random, max_len: int = 8, sampler=None):
+    """(tc_features(state_i, goal), next step) along dreamed programs; returns (data, units). sampler(rng) -> steps
+    (default: uniform random primitives, length 1..max_len). Units = every step executed while dreaming."""
+    data, kept, units = [], 0, 0
+    while kept < n_programs:
+        steps = sampler(rng) if sampler else [rng.randrange(N_STEPS) for _ in range(rng.randint(1, max_len))]
+        if not steps:
+            continue
+        t = None
+        for _ in range(50):
+            ins = [tuple(rng.randint(0, 9) for _ in range(rng.randint(5, 8))) for _ in range(12)]
+            outs = [run(steps, x) for x in ins]
+            units += len(steps) * 3                     # 12 inputs = 3 units (a unit is 4 inputs)
+            if len(set(outs)) > 2 and all(len(o) > 0 for o in outs):
+                t = Task(tuple(steps), tuple(ins[:4]), tuple(outs[:4]), tuple(ins[4:]), tuple(outs[4:]))
+                break
+        if t is None:
+            continue
+        kept += 1
+        state = t.ex_in
+        for st in steps:
+            data.append((tc_features(state, t.ex_out), st))
+            state = tuple(STEP_FNS[st](x) for x in state)
+            units += 1
+    return data, units
+
+
+class TCSolver(Solver):
+    """Solver with the task-conditioned term added to every child's cost (otherwise identical to Solver.solve)."""
+
+    def __init__(self, library, prior, forbidden, max_pat, budget, max_len=6, noise=None, salt=0, *,
+                 policy: StepPolicy, beta: float = 1.0, feat_units: int = 23, neutral: bool = False):
+        super().__init__(library, prior, forbidden, max_pat, budget, max_len, noise, salt)
+        self.policy, self.beta, self.feat_units = policy, beta, feat_units
+        self.tc_cls = [policy.token_class(t, neutral=neutral) for t in self.tokens]
+
+    def solve(self, task: Task) -> Attempt:
+        order = self.prior.order
+        cnt = itertools.count()
+        heap = [(0.0, next(cnt), (), (), task.ex_in, None, 0)]
+        units = 0
+        near_miss = None
+        lq, beta = self.policy.log_marg, self.beta
+        while heap and units < self.budget:
+            c, _, toks, base, parent_out, tid, run_ = heapq.heappop(heap)
+            if tid is not None:
+                tok = self.tokens[tid]
+                outs = parent_out
+                for s in tok:
+                    f = STEP_FNS[s]
+                    outs = tuple(f(x) for x in outs)
+                units += len(tok)
+                if outs == task.ex_out:
+                    units += 2
+                    if run_many(base, task.te_in) == task.te_out:
+                        return Attempt(True, units, base, toks)
+                    if near_miss is None:
+                        near_miss = (base, toks)
+            else:
+                outs = parent_out
+            if len(base) >= self.max_len:
+                continue
+            units += self.feat_units
+            pr = self.policy.probs(tc_features(outs, task.ex_out))
+            adj = [beta * (lq[k] - math.log(pr[k] if pr[k] > 1e-12 else 1e-12)) for k in range(len(pr))] + [0.0]
+            ctx = toks[-order:] if order else ()
+            for j, tok in enumerate(self.tokens):
+                nb = base + tok
+                nrun = run_ + 1 if j < N_STEPS else 0
+                if len(nb) > self.max_len or not self._ok(nb, nrun):
+                    continue
+                heapq.heappush(heap, (c + self.prior.nlp(ctx, j) + adj[self.tc_cls[j]], next(cnt), toks + (j,), nb,
+                                      outs, j, nrun))
+        if self.noise:
+            fp = self._false_positive(task, near_miss)
+            if fp:
+                return fp
+        return Attempt(False, self.budget)
+
+
 # ----------------------------------------------------------------------------------------------- self-discovery
 
 def reachable_probes(rng: random.Random, n: int) -> tuple:
@@ -491,6 +746,23 @@ ARMS = {
     "fp-c16-front": (True, True, True,  False,   False),
     "fp-c32-front": (True, True, True,  False,   False),
     "fp-c16-amp11": (True, True, True,  False,   False),   # compute-matched control for fp-c16-front (uniform 11x wake)
+    # v15: anticipatory composition
+    "fp-c16-comp": (True, True, True,   False,   False),
+    "fp-c16-amp11-comp": (True, True, True, False, False),
+    "fp-c16-comp-noadd": (True, True, True, False, False),   # control: promote compositions, discard the screen's solutions
+    # v16: task-conditioned (dream-trained) search policy
+    "fp-c16-tc": (True, True, True,  False,   False),
+    "oracle-tc": (False, False, False, False,  True),
+    "fp-c16-tcself": (True, True, True, False,  False),   # + the policy co-evolves with the library (library dreams)
+    "fp-c16-tcn": (True, True, True,  False,   False),   # tc, multi-step tokens without a trained class unadjusted
+    "fp-c16-tcunif": (True, True, True, False,  False),   # control for tcself: retrain on as many UNIFORM dreams
+    "fp-c16-tcself-pa": (True, True, True, False, False),  # tcself + admission gated by plain search
+    "fp-c16-tcself-di": (True, True, True, False, False),  # tcself + each candidate dreamed in before its gate
+    "fp-c16-tcself-pg": (True, True, True, False, False),  # tcself + persistence gate (recurring structure, no harm)
+    "fp-c16-pg": (True, True, True,  False,   False),        # the persistence gate without recognition (control)
+    "oracle-tcself": (False, False, False, False, True),  # the upper bound with a co-evolving policy (true concepts)
+    "oracle-tcn": (False, False, False, False,  True),
+    "fp-c16-tcselfn": (True, True, True, False,  False),
     "disc-amort": (False, False, False, True,    False),
 }
 ABSORB = {"lib_candidates": 8, "min_count": 2, "lib_max": 48, "turnover": 4}
@@ -523,6 +795,33 @@ ARM_OPTS = {
                      "mine_window": 4, "fp_mine": True},
     "fp-c32-front": {**ABSORB, "lib_candidates": 32, "lib_max": 96, "frontier_mult": 16, "fit_window": 4, "smooth": 0.3,
                      "mine_window": 4, "fp_mine": True},
+    "fp-c16-comp": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                    "mine_window": 4, "fp_mine": True, "compose": 48},
+    "fp-c16-amp11-comp": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 11, "fit_window": 4, "smooth": 0.3,
+                          "mine_window": 4, "fp_mine": True, "compose": 48},
+    "fp-c16-tc": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                  "mine_window": 4, "fp_mine": True, "tc": True},
+    "oracle-tc": {"tc": True},
+    "fp-c16-tcself-pg": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                         "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "persist_gate": 4},
+    "fp-c16-pg": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                  "mine_window": 4, "fp_mine": True, "persist_gate": 4},
+    "fp-c16-tcself-di": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                         "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "tc_dream_in": 40},
+    "fp-c16-tcself-pa": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                         "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "tc_admit_plain": True},
+    "fp-c16-tcunif": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                      "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "tc_self_uniform": True},
+    "oracle-tcself": {"tc": True, "tc_self": 3000},
+    "fp-c16-tcn": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                   "mine_window": 4, "fp_mine": True, "tc": True, "tc_neutral": True},
+    "oracle-tcn": {"tc": True, "tc_neutral": True},
+    "fp-c16-tcselfn": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                       "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "tc_neutral": True},
+    "fp-c16-tcself": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                      "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000},
+    "fp-c16-comp-noadd": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                          "mine_window": 4, "fp_mine": True, "compose": 48, "compose_add": False},
     "fp-c16-amp11": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 11, "fit_window": 4, "smooth": 0.3,
                      "mine_window": 4, "fp_mine": True},
     "fp-c16-nogrow": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
@@ -566,6 +865,7 @@ class Cfg:
     lib_max: int = 24
     min_count: int = 3
     disc_max_len: int = 4
+    n_concepts: int = 64          # GrammarWorld concepts pre-generated (one arrives per cycle): horizon <= n - 3 cycles
     iid_train_depths: tuple = (1, 2, 3, 4, 5)
     iid_sealed_depths: tuple = (2, 3, 4, 5)
 
@@ -594,7 +894,7 @@ def run_arm(job) -> dict:
     min_count = opt.get("min_count", cfg.min_count)
     lib_max = opt.get("lib_max", cfg.lib_max)
     turnover = opt.get("turnover", 2)
-    world = IIDWorld(seed) if world_name == "iid" else GrammarWorld(seed)
+    world = IIDWorld(seed) if world_name == "iid" else GrammarWorld(seed, n_concepts=cfg.n_concepts)
     train_d, sealed_d = cfg.iid_train_depths, cfg.iid_sealed_depths
     library: list[tuple] = []
     solutions: list[tuple] = []          # accumulated verified base programs (train + val only; never sealed)
@@ -625,8 +925,27 @@ def run_arm(job) -> dict:
 
     noise, agree = opt.get("noise"), opt.get("agree", False)
     probes = reachable_probes(random.Random(99_000 + seed), 16)
+    cand_seen: dict = {}                 # candidate fingerprint -> cycles in which it was tested (persistence gate)
+    tcpol = None
+    if opt.get("tc"):
+        data, du = dream_trajectories(opt.get("tc_dreams", 6000), random.Random(88_000 + seed))
+        tcpol = StepPolicy().train(data, seed=seed)
+        ledger["dream"] += du
+        ledger["policy_train"] += tcpol.train_units
+
+    def mk(lib, pr, forb, max_pat, budget, max_len, noise=None, salt=0):
+        if tcpol is not None:
+            return TCSolver(lib, pr, forb, max_pat, budget, max_len, noise, salt, policy=tcpol,
+                            beta=opt.get("tc_beta", 1.0), feat_units=opt.get("tc_feat_units", 23),
+                            neutral=opt.get("tc_neutral", False))
+        return Solver(lib, pr, forb, max_pat, budget, max_len, noise, salt)
 
     def solver(lib, pr, exact=False):
+        forb = frozenset(disc.forbidden) if disc else frozenset()
+        return mk(lib, pr, forb, (disc.length if disc else 0), cfg.budget, cfg.max_len,
+                  noise=None if exact else noise)
+
+    def plain_solver(lib, pr, exact=False):
         forb = frozenset(disc.forbidden) if disc else frozenset()
         return Solver(lib, pr, forb, (disc.length if disc else 0), cfg.budget, cfg.max_len,
                       noise=None if exact else noise)
@@ -635,7 +954,7 @@ def run_arm(job) -> dict:
         res = [sv.solve(t) for t in tasks]
         if agree and sv.noise:
             pr2 = Prior(len(sv.tokens), 0) if agree == "diverse" else sv.prior
-            sv2 = Solver(sv.tokens[N_STEPS:], pr2, sv.forbidden, sv.max_pat, sv.budget, sv.max_len, sv.noise, 1)
+            sv2 = mk(sv.tokens[N_STEPS:], pr2, sv.forbidden, sv.max_pat, sv.budget, sv.max_len, sv.noise, 1)
             for i, (r, t) in enumerate(zip(res, tasks)):
                 if r.solved:
                     r2 = sv2.solve(t)
@@ -675,6 +994,22 @@ def run_arm(job) -> dict:
                 if disc.length >= cfg.disc_max_len:
                     disc.frontier = {}                             # no further growth: free the outputs
                 ledger["discover"] = int(disc.units)
+            if tcpol is not None and opt.get("tc_self"):
+                # the recognition policy co-evolves with the library: dreams from the learner's own library + prior
+                # (a macro gets its own output class), mixed 1:1 with uniform primitive dreams; warm start.
+                # tc_self_uniform: the dream-volume control (same number of dreams, all uniform primitive programs)
+                lib_d = list(world.available(cycle)) if use_oracle else library
+                pri_d = make_prior(lib_d, 0) if use_oracle else prior
+                tcpol.extend(lib_d)
+                rng_d = random.Random(66_000 + 1_000 * seed + g)
+                if opt.get("tc_self_uniform"):
+                    d1, u1 = dream_trajectories(opt["tc_self"], rng_d)
+                else:
+                    d1, u1 = library_dreams(opt["tc_self"], rng_d, lib_d, pri_d, tcpol)
+                d2, u2 = dream_trajectories(opt["tc_self"], rng_d)
+                tcpol.train(d1 + d2, epochs=2, lr=0.05, seed=seed + g)
+                ledger["dream"] += u1 + u2
+                ledger["policy_train"] += tcpol.train_units
             if use_compile:
                 new_order = min(g, 2) if use_grow else 0
                 val = world.stream("val", cycle, cfg.n_val, train_d)
@@ -695,7 +1030,7 @@ def run_arm(job) -> dict:
                     prior = make_prior(library, order)
                 sv = solver(library, prior)
             if wake_mult != 1:
-                sv = Solver(sv.tokens[N_STEPS:], sv.prior, sv.forbidden, sv.max_pat, cfg.budget * wake_mult, cfg.max_len,
+                sv = mk(sv.tokens[N_STEPS:], sv.prior, sv.forbidden, sv.max_pat, cfg.budget * wake_mult, cfg.max_len,
                             sv.noise)
             # ---- wake: solve training tasks at the world's current state ----------------------------------
             train = world.stream("train", cycle, cfg.n_train, train_d)
@@ -703,7 +1038,7 @@ def run_arm(job) -> dict:
             ledger["wake"] += tr_c
             fm = opt.get("frontier_mult")
             if fm:   # frontier-targeted amplification: re-solve only the failed tasks with a much larger budget
-                svf = Solver(sv.tokens[N_STEPS:], sv.prior, sv.forbidden, sv.max_pat, cfg.budget * fm, cfg.max_len, sv.noise)
+                svf = mk(sv.tokens[N_STEPS:], sv.prior, sv.forbidden, sv.max_pat, cfg.budget * fm, cfg.max_len, sv.noise)
                 for i, (r, t) in enumerate(zip(tr_res, train)):
                     if not r.solved:
                         r2 = svf.solve(t)
@@ -726,6 +1061,8 @@ def run_arm(job) -> dict:
                 add_solutions([r.seq for r in tr_res if r.solved])
             n_false = sum(1 for r, t in zip(tr_res, train) if r.solved and run_many(r.seq, t.te_in) != t.te_out)
             admitted, pruned, rejected, cand_log = [], [], [], []
+            n_comp_used = n_comp_solved = n_comp_admitted = 0
+            promoted = []
             # ---- sleep: abstraction with compute-matched admission ----------------------------------------
             if use_lib:
                 counts = Counter()
@@ -757,24 +1094,96 @@ def run_arm(job) -> dict:
                     cands = [(c * (len(ch) - 1), ch) for ch, c in counts.items()
                              if c >= min_count and ch not in library]
                 cands = [ch for _, ch in sorted(cands, reverse=True)[: lib_candidates]]
+                K = opt.get("compose", 0)
+                failed = [t for r, t in zip(tr_res, train) if not r.solved]
+                if K and failed:
+                    # anticipatory composition: propose A+B from library and primitives before they are observed,
+                    # screen all of them at once on the tasks just failed (at the wake's own budget, so a solve is
+                    # due to the compositions, not to more search), and promote the ones the search uses
+                    toks = [(i,) for i in range(N_STEPS)] + list(library)
+                    covered = {run_many(t, probes) for t in toks} | {probes}
+                    tie = random.Random(77_000 + 1_000 * seed + cycle)   # unfitted prior: break ties at random
+                    best: dict = {}
+                    for ia, a in enumerate(toks):
+                        for ib, b in enumerate(toks):
+                            ab = a + b
+                            if len(ab) > 4:
+                                continue
+                            ledger["compose"] += len(ab) * len(probes) / 4
+                            k = run_many(ab, probes)
+                            if k in covered:
+                                continue
+                            sc = (prior.nlp((), ia) + prior.nlp((), ib), tie.random())
+                            if k not in best or sc < best[k][0]:
+                                best[k] = (sc, ab)
+                    comps = [ab for _, ab in sorted(best.values())[:K]]
+                    if comps:
+                        trial = list(library) + comps
+                        tp = make_prior(trial, order)
+                        svc = solver(trial, tp)
+                        svc.budget = cfg.budget * opt.get("compose_mult", wake_mult)
+                        res, n_comp_solved, c_ = evaluate(svc, failed)
+                        ledger["compose"] += c_
+                        used = Counter()
+                        for r in res:
+                            if r.solved:
+                                for tid in r.tokens:
+                                    if tid >= N_STEPS + len(library):
+                                        used[trial[tid - N_STEPS]] += 1
+                        if opt.get("compose_add", True):
+                            add_solutions([r.seq for r in res if r.solved])
+                        promoted = [ab for ab, _ in used.most_common() if ab not in cands]
+                        n_comp_used = len(promoted)
+                        cands = promoted + cands
                 cand_log = [list(ch) for ch in cands]
                 if cands:
                     val = world.stream("val", cycle, cfg.n_val, train_d)
-                    _, b_s, b_c = evaluate(solver(library, prior), val)
+                    # tc_admit_plain: the gate measures a token's value to PLAIN search (the vocabulary's own worth);
+                    # wake and sealed keep the recognition policy. Decouples absorption from recognition.
+                    gate_solver = plain_solver if opt.get("tc_admit_plain") else solver
+                    _, b_s, b_c = evaluate(gate_solver(library, prior), val)
                     ledger["admission"] += b_c
+                    res = []          # never re-add a stale result if the library is already full
                     for ch in cands:
                         if len(library) >= lib_max:
                             break
                         trial = library + [ch]
                         tp = make_prior(trial, order) if use_compile else Prior(N_STEPS + len(trial), 0)
-                        res, s_, c_ = evaluate(solver(trial, tp), val)
+                        snap = None
+                        if tcpol is not None and opt.get("tc_dream_in"):
+                            # give the candidate a provisional recognition class from dreams that use it, so the gate
+                            # asks whether a solver that can RECOGNISE the token does better with it
+                            snap = tcpol.snapshot()
+                            tcpol.extend([ch])
+                            rng_c = random.Random(44_000 + 1_000 * seed + 37 * cycle + len(admitted) + len(rejected))
+                            dd, du_ = library_dreams(opt["tc_dream_in"], rng_c, trial, tp, tcpol, force=N_STEPS + len(trial) - 1)
+                            dd2, du2 = dream_trajectories(opt["tc_dream_in"], rng_c) if opt.get("tc_dream_in_uniform") \
+                                else ([], 0)
+                            tcpol.train(dd + dd2, epochs=3, lr=0.1, seed=cycle, incremental=True,
+                                        only=tcpol.cls[ch])
+                            ledger["dream"] += du_ + du2
+                            ledger["policy_train"] += tcpol.train_units
+                        res, s_, c_ = evaluate(gate_solver(trial, tp), val)
                         ledger["admission"] += c_
                         used = sum(1 for r in res if r.solved and (N_STEPS + len(trial) - 1) in r.tokens)
-                        if (s_ > b_s or (s_ == b_s and c_ < b_c)) and used > 0:
+                        # persistence gate: structure the world keeps reusing recurs as a candidate across cycles;
+                        # such a candidate is admitted on a no-harm test even if today's solver does not use it
+                        # (today's redundant concept is tomorrow's parent). Others keep the strict gate.
+                        persistent = False
+                        if opt.get("persist_gate"):
+                            kf = run_many(ch, probes)
+                            seen_c = cand_seen.setdefault(kf, set())
+                            seen_c.add(cycle)
+                            persistent = len([c0 for c0 in seen_c if c0 > cycle - opt["persist_gate"]]) >= 2
+                        no_harm = s_ >= b_s and c_ <= 1.02 * b_c
+                        if ((s_ > b_s or (s_ == b_s and c_ < b_c)) and used > 0) or (persistent and no_harm):
                             library, prior, b_s, b_c = trial, tp, s_, c_
                             admitted.append([STEP_NAMES[i] for i in ch])
+                            n_comp_admitted += ch in promoted
                         else:
                             rejected.append({"chunk": list(ch), "solved": [b_s, s_], "cost": [b_c, c_], "used": used})
+                            if snap is not None:
+                                tcpol.restore(snap)
                     add_solutions([r.seq for r in res if r.solved])
                 # turnover: drop library entries no verified solution of the last two cycles would use
                 recent = solutions[-2 * turnover * cfg.n_train:]
@@ -806,7 +1215,8 @@ def run_arm(job) -> dict:
                 "train_solved": tr_s / len(train), "train_false_accepts": n_false, "sealed_solve": se_s / len(sealed),
                 "sealed_costs": [r.cost for r in se_res], "sealed_solved": [r.solved for r in se_res],
                 "sealed_depths": [len(t.steps) for t in sealed],
-                "admitted": admitted, "pruned": pruned, "rejected": rejected, "candidates": cand_log,
+                "admitted": admitted, "pruned": pruned, "composed_promoted": n_comp_used, "composed_solved": n_comp_solved,
+                "composed_admitted": n_comp_admitted, "rejected": rejected, "candidates": cand_log,
                 "wake_solutions": [list(r.seq) for r in tr_res if r.solved] if opt.get("trace") else None,
                 "ledger_total": sum(ledger.values()),
             })
@@ -850,11 +1260,13 @@ def main() -> None:
     ap.add_argument("--generations", type=int, default=None)
     ap.add_argument("--n-sealed", type=int, default=None)
     ap.add_argument("--disc-max-len", type=int, default=None)
+    ap.add_argument("--concepts", type=int, default=None, help="GrammarWorld concepts (default 64: ~20 generations)")
     ap.add_argument("--skip-existing", action="store_true", help="skip (world, arm, seed) whose result file exists")
     ap.add_argument("--no-sweep", action="store_true", help="skip the base-solver budget sweep")
     a = ap.parse_args()
     cfg = Cfg()
-    for k, v in (("generations", a.generations), ("n_sealed", a.n_sealed), ("disc_max_len", a.disc_max_len)):
+    for k, v in (("generations", a.generations), ("n_sealed", a.n_sealed), ("disc_max_len", a.disc_max_len),
+                 ("n_concepts", a.concepts)):
         if v is not None:
             setattr(cfg, k, v)
     if a.quick:
@@ -862,7 +1274,7 @@ def main() -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     jobs = [(w, arm, s, cfg) for w in a.worlds for s in a.seeds for arm in a.arms
-            if not (arm == "oracle" and w == "iid")]
+            if not (arm.startswith("oracle") and w == "iid")]      # the iid world has no concept list
     if a.skip_existing:
         jobs = [j for j in jobs if not (out / f"{j[0]}__{j[1]}__s{j[2]}.json").exists()]
     sweeps = [] if a.no_sweep else [(w, s, cfg, (1, 2, 4, 8)) for w in a.worlds for s in a.seeds]
