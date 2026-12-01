@@ -59,3 +59,24 @@ def test_commons_replication_revocation_and_r_ai():
     assert commons.r_ai("base") == 2
     assert commons.revoke("child") == {"child", "grand"}
     assert not commons.submit(Contribution("late", "x", "i1", parents=("grand",)))
+
+
+def test_challenger_novelty_regret_and_annecs():
+    from medha.curriculum import Challenger
+
+    ops = {"inc": lambda xs: [x + 1 for x in xs], "rev": lambda xs: xs[::-1], "dbl": lambda xs: [2 * x for x in xs]}
+
+    def run(p, x):
+        for n in p:
+            x = ops[n](x)
+        return x
+
+    ch = Challenger(run, [[1, 2, 3], [5]], seed=0)
+    props = ch.propose(4, list(ops), seeds=[("inc",)])
+    sigs = {ch.signature(p) for p in props}
+    assert len(props) == 4 and len(sigs) == 4                       # novel among themselves
+    ch.record(props[0], solved_wake=True, solved_deployed=False)    # learnable, not yet learned
+    ch.record(props[1], solved_wake=False, solved_deployed=False)   # not learnable: not archived
+    assert len(ch.archive) == 1 and next(iter(ch.archive.values())).regret == 1.0
+    ch.record(props[0], solved_wake=True, solved_deployed=True)
+    assert ch.annecs == 1 and next(iter(ch.archive.values())).regret == 0.0

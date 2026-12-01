@@ -61,6 +61,7 @@ flowchart TB
 | L2 Memory and Knowledge | privacy gate | `medha.privacy` | tested |  |
 | L3 Self-Evolution Intelligence | WACS unattended loop (grounded triage, audit, exact rollback) | `medha.autonomy.cycle` | tested |  |
 | L3 Self-Evolution Intelligence | learning-progress curriculum; domain gate | `medha.curriculum` | tested |  |
+| L3 Self-Evolution Intelligence | challenger: self-proposed, regret-curated, novelty-gated tasks (ANNECS) | `medha.curriculum.challenger` | falsified | -0.081 vs world tasks; -0.206 [-0.35, -0.09] vs replaying unsolved world tasks |
 | L3 Self-Evolution Intelligence | verifier ensemble, Learn-then-Test, gen-verify gap | `medha.verification` | tested |  |
 | L3 Self-Evolution Intelligence | consensus + LTT certification | `medha.verification.consensus` | falsified | breaks its bound under drift; shrinks the library |
 | L3 Self-Evolution Intelligence | online FDR / sequential gates | `medha.verification.sequential` | falsified | LORD++ starves adoption; per-round sealed A/B kept |

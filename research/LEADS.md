@@ -754,3 +754,25 @@ Notes: `research_notes/Literature sweep 3/`.
 **At scale:**
 - Rung 1 (`infra/skypilot/rung1.yaml`) runs baseline vs `--all-leads` with Qwen3-4B on the latent and i.i.d. streams.
 - `sims.yml` reruns all CPU experiments at 20 seeds on GitHub runners.
+
+
+## Self-evolving intelligence: the challenger (2026-12-01)
+
+**Tested:** Medha proposing its own tasks: regret-curated edits over its growing vocabulary, with a novelty gate and ANNECS tracking.
+
+**Falsified** at equal task count and search budget:
+- −0.081 against world tasks.
+- −0.206 [−0.35, −0.09] against replaying unsolved world tasks when the world is scarce.
+- It also does not beat random edits.
+
+**Interpretation.** Self-made novelty grows (ANNECS rises) but carries no information about the world.
+
+**Self-evolving intelligence in Medha is therefore:** grounded external input, plus verified reach, plus exact reversible memory.
+
+**Open:**
+- self-proposal where the task itself is the goal, with an exact evaluator (AlphaEvolve-style);
+- a replay queue of unsolved world tasks.
+
+Notes: `research_notes/Self-evolving intelligence.md`.
+
+**Scorecard:** 10 tested, 2 survive.
