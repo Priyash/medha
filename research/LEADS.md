@@ -678,3 +678,18 @@ What moved from the simulator and the reports into `medha/`, and what is still o
 - **WACS evidence budget:** a failed external audit revokes the write and every write that shares a source with it.
 
 The binding constraint is unchanged: C4, a learned absorber that keeps pace with how fast new structure arrives. Next candidates: anticipatory composition, frontier-targeted amplification, and absorption compute scaled to the measured arrival rate.
+
+
+## Literature sweep 2k (2026-12-01): five leads, one already tested and falsified
+
+Notes: `research_notes/Literature sweep 2k/`. The sweep reached about 45 primary papers, not 2,000, and says so.
+
+- **Lead 1, orphan-driven parent abduction** (C4). Implemented (`compounding/abduction.py`) and tested (`research/absorption_experiment.py`, 5 seeds × 12 generations).
+  - It does **not** beat its compute-matched control.
+  - Wake search two levels deeper (CAC-R's amplification margin) holds a share of the oracle of 0.84–0.94 at 1/7 of abduction's compute.
+  - Plain mining decays to 0.54, and 3× more candidates changes nothing.
+  - So the cheapest absorber is **reach**.
+  - Still open: worlds whose parents are too deep for any affordable wake search.
+- **Lead 2, schema-consistency routing** (C4/C3). Implemented (`compounding/schema.py`): MDL-consistency routes each item to the fast compile route or to slow interleaved replay, and absorption compute is scaled to arrival. Its experiment is next.
+- **Lead 3, compile without collapse** (C2/C3). Implemented in `compile.py`: an accumulating ledger corpus, targeted KL (`kl_top`), and sealed-A/B-gated reference resets. A 2×2 factorial on Qwen3-4B at Rung 1 is next.
+- **Leads 4–5, growth on saturation and a partially connected archive.** Deferred, with the reasons in the notes.

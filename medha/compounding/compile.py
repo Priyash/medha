@@ -50,12 +50,16 @@ def self_contained(solution: str, library_entries: dict) -> str:
 
 
 class CompileCorpus:
-    def __init__(self, window: int = 4, decay: float = 0.5, hard_won: float = 0.5, anchor_share: float = 0.2,
+    def __init__(self, window: int | None = 4, decay: float = 0.5, hard_won: float = 0.5, anchor_share: float = 0.2,
                  per_task_cap: int = 10):
+        """window=None: ACCUMULATE over the whole certified ledger (Gerstgrasser et al.: accumulating data
+        bounds test error across iterations; replacing it collapses). per_task_cap: ReST-EM's cap."""
         self.window, self.decay, self.hard_won = window, decay, hard_won
         self.anchor_share, self.cap = anchor_share, per_task_cap
 
     def weight(self, t: Trace, current: int) -> float:
+        if self.window is None:                                # accumulate: every certified trace counts
+            return 1 + self.hard_won * math.log2(max(1, t.samples))
         age = max(0, current - t.cycle - self.window + 1)      # 0 inside the recency window
         return self.decay ** age * (1 + self.hard_won * math.log2(max(1, t.samples)))
 
@@ -89,8 +93,14 @@ class ReachPreservingDistiller:
     trains a fresh copy, so a failed generation costs nothing to undo)."""
 
     def __init__(self, base, encode, kl: float = 0.1, entropy_floor: float = 0.0, lr: float = 1e-4,
-                 steps: int = 100, batch: int = 8, seed: int = 0):
+                 steps: int = 100, batch: int = 8, seed: int = 0, reference=None, kl_top: float | None = None):
+        """reference: the KL anchor (default: the base). It is moved forward only by `ReferenceReset`.
+        kl_top: if set, apply the KL only on that fraction of target tokens where the student has moved
+        most above the anchor (log p_student - log p_ref on the target token): the covariance-targeted
+        alternative to a global penalty (Cui et al. 2025 touch 1e-4..1e-3 of tokens)."""
         self.base, self.encode = base.eval(), encode
+        self.reference = (reference or base).eval()
+        self.kl_top = kl_top
         self.kl, self.floor, self.lr, self.steps, self.batch, self.seed = kl, entropy_floor, lr, steps, batch, seed
 
     def _batch(self, rows, device):
@@ -122,9 +132,20 @@ class ReachPreservingDistiller:
             ce = (F.cross_entropy(logits.transpose(1, 2), tgt, reduction="none") * m).sum() / m.sum().clamp(min=1)
             logp = logits.log_softmax(-1)
             with torch.no_grad():
-                base_logp = self.base(input_ids=ids).logits[:, :-1].float().log_softmax(-1)
-            # KL(base || student) on every real position: mass-covering, keeps the base's reach (CAC-R C2)
-            kl = ((base_logp.exp() * (base_logp - logp)).sum(-1) * real).sum() / real.sum().clamp(min=1)
+                base_logp = self.reference(input_ids=ids).logits[:, :-1].float().log_softmax(-1)
+            # KL(ref || student): mass-covering, keeps what the anchor could reach (CAC-R C2)
+            per_tok = (base_logp.exp() * (base_logp - logp)).sum(-1)
+            where = real
+            if self.kl_top is not None:
+                with torch.no_grad():
+                    lift = (logp - base_logp).gather(-1, tgt.unsqueeze(-1)).squeeze(-1)
+                    lift = lift.masked_fill(m == 0, float("-inf"))
+                    n = max(1, int(self.kl_top * int(m.sum())))
+                    idx = lift.flatten().topk(n).indices
+                    where = torch.zeros_like(real).flatten()
+                    where[idx] = 1.0
+                    where = where.view_as(real)
+            kl = (per_tok * where).sum() / where.sum().clamp(min=1)
             ent = (-(logp.exp() * logp).sum(-1) * real).sum() / real.sum().clamp(min=1)
             loss = ce + self.kl * kl + (F.relu(self.floor - ent) if self.floor > 0 else 0.0)
             opt.zero_grad()
@@ -133,6 +154,15 @@ class ReachPreservingDistiller:
             hist.append((float(ce.detach()), float(kl.detach())))
         student.eval()
         return student, DistillReport(self.steps, hist[0][0], hist[-1][0], hist[-1][1], hist)
+
+
+class ReferenceReset:
+    """Move the KL anchor forward (ProRL-style reset) ONLY when a sealed A/B shows the candidate anchor has
+    more pass@k coverage than the current one (lower bound of the paired difference > 0); otherwise keep
+    anchoring to the base, so a narrowed student can never become the new definition of reach."""
+
+    def decide(self, coverage_diff_lower: float) -> bool:
+        return coverage_diff_lower > 0
 
 
 @dataclass

@@ -75,3 +75,47 @@ def test_domain_gate_needs_an_externally_certified_verifier():
     leaky = gate.decide("leaky", lambda c: c % 2 == 0 or c % 5 == 0, labelled)  # 20% false positives
     assert not leaky.admit
     assert not gate.decide("tiny", lambda c: True, labelled[:50]).admit  # too few labels to certify
+
+
+def test_schema_router_two_speeds_and_absorption_budget():
+    from medha.compounding.dsl import PRIMITIVES, Step, TaskGenerator
+    from medha.compounding.mdl import Library, compress
+    from medha.compounding.schema import SchemaRouter
+
+    vocab = {str(Step(op, k)) for op, (ks, _) in PRIMITIVES.items() for k in ks}
+    gen = TaskGenerator(1, grammar="latent", grammar_seed=0)
+    progs = [tuple(str(s) for s in gen.task(5).steps) for _ in range(120)]
+    lib, admitted = compress(progs[:60], progs[60:], vocab, n_boot=100)
+    assert admitted
+    known = progs[0]
+    novel = ("reverse", "take(3)", "cumsum", "dedupe", "mul(2)")  # unlikely to be explained by the library
+    from medha.compounding.schema import consistency
+    mid = (consistency(known, lib, progs[:60]) + consistency(novel, lib, progs[:60])) / 2
+    router = SchemaRouter(threshold=mid, replay_cycles=2)
+    out = router.route([("known", known), ("novel", novel)], lib, progs[:60], cycle=1)
+    assert out["scores"][0] > out["scores"][1]
+    assert out["fast"] == ["known"] and out["slow"] == ["novel"]
+    b1 = router.replay_batch()
+    assert b1 == ["novel", "known"] and len(router.pending) == 1  # interleaved with its nearest neighbour
+    router.replay_batch()
+    assert not router.pending and any(i == "novel" for i, _ in router.consolidated)  # graduated
+    assert router.absorption_budget(4) >= 4
+    assert Library(vocab).cost() == 0
+
+
+def test_accumulating_corpus_and_targeted_kl_and_reset():
+    transformers = pytest.importorskip("transformers")
+    acc = CompileCorpus(window=None, hard_won=0.0, anchor_share=0.0)
+    rows = acc.build([Trace("a", "x", 1), Trace("b", "y", 50)], current=50)
+    assert rows[0][2] == pytest.approx(rows[1][2])  # accumulate: old certified traces keep full weight
+    torch.manual_seed(0)
+    cfg = transformers.Qwen2Config(vocab_size=260, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+                                   num_attention_heads=2, num_key_value_heads=1, max_position_embeddings=128)
+    base = transformers.Qwen2ForCausalLM(cfg)
+    corpus = CompileCorpus().build([Trace("q: 2+2=", " 4", 1)], current=1)
+    d = ReachPreservingDistiller(base, lambda s: [b + 1 for b in s.encode()], kl=1.0, lr=3e-3, steps=20,
+                                 batch=2, kl_top=0.5)
+    _, rep = d.distil(corpus)
+    assert rep.loss_last < rep.loss_first
+    from medha.compounding.compile import ReferenceReset
+    assert ReferenceReset().decide(0.01) and not ReferenceReset().decide(-0.02)
