@@ -715,3 +715,25 @@ Notes: `research_notes/Literature sweep 2/`. About 45 primary works were covered
 **Added:** plasticity telemetry for the compile gate, and a generation–verification gap check (`verification/gap.py`) that decides where self-verification may be trusted.
 
 **Still queued:** verifier construction, learning-progress depth allocation, and the novelty gate.
+
+
+## The real 2k+ sweep (2026-12-01): 7,413 papers crawled on GitHub Actions
+
+Notes: `research_notes/Crawl 2k/`. Raw data is on the `crawl-results` branch. 755 papers are core (unbounded self-evolving intelligence), 557 of them from 2026.
+
+**What the field shows.** Open-ended recursive self-improvement is bounded on every measured axis. A 1,250-paper survey says so, and a robot study shows no verified recursive gain. Cheap baselines match self-improvement methods at about a third of the tokens ("The RSI Tax"), and verification dominates the cost. Self-evolution erodes earlier capabilities.
+
+**Medha's record so far.** Of 6 leads tested against compute-matched controls, 2 survive:
+- amplification margin (reach);
+- a self-distilled search policy.
+
+That pattern matches the field.
+
+**Tested from the crawl: online multi-round FDR for adoption gates.** Falsified: LORD++ starves adoption. Greedy gates do cause false evolution (about 11 harmful and 79 useless adoptions in 300 rounds), but Medha's existing per-round sealed A/B already has zero harmful adoptions.
+
+**Next, ranked:**
+1. Grafting vs distillation in the compile step (Rung 1).
+2. Self-improvement memory for the heuristic proposer.
+3. Generated executable environments with privileged-information regret.
+4. A population with shared certified experience, vs K× compute.
+5. An anytime-valid stopping rule per cell.

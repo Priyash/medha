@@ -154,3 +154,23 @@ def test_generation_verification_gap_and_plasticity_telemetry():
     acts = torch.ones(32, 10)
     acts[:, :3] = 0.0
     assert dormant_fraction(acts) == pytest.approx(0.3)
+
+
+def test_sequential_gate_rejects_nulls_and_adopts_clear_gains():
+    import random as _r
+
+    from medha.verification import LORD, PairedEProcess, SequentialGate
+
+    rng = _r.Random(0)
+    false_alarms = 0
+    for _ in range(200):                     # anytime validity: nulls rarely cross 1/alpha
+        e = PairedEProcess()
+        if any(e.update(rng.choice([-1.0, 0.0, 1.0])) >= 20 for _ in range(300)):
+            false_alarms += 1
+    assert false_alarms <= 200 * 0.05 * 1.5
+    gate = SequentialGate(alpha=0.05, fdr="fixed")
+    adopt, used = gate.test(iter([1.0] * 400))
+    assert adopt and used < 50
+    assert not gate.test(iter([0.0] * 400))[0]
+    lord = LORD(0.05)
+    assert lord.next_alpha() < 0.005  # the 'alpha death' that starved the pre-registered arm
