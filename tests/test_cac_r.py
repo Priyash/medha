@@ -119,3 +119,22 @@ def test_accumulating_corpus_and_targeted_kl_and_reset():
     assert rep.loss_last < rep.loss_first
     from medha.compounding.compile import ReferenceReset
     assert ReferenceReset().decide(0.01) and not ReferenceReset().decide(-0.02)
+
+
+def test_self_distilled_policy_finds_programs_with_fewer_evaluations():
+    from medha.compounding.abduction import Symbol
+    from medha.compounding.policy_search import BigramPolicy, GuidedSearch, UniformPolicy
+
+    syms = [Symbol("inc", ("inc",), lambda xs: [x + 1 for x in xs]),
+            Symbol("dbl", ("dbl",), lambda xs: [2 * x for x in xs]),
+            Symbol("rev", ("rev",), lambda xs: xs[::-1]),
+            Symbol("srt", ("srt",), lambda xs: sorted(xs)),
+            Symbol("neg", ("neg",), lambda xs: [-x for x in xs])]
+    target = lambda xs: [-x for x in sorted([2 * (x + 1) for x in xs])]  # noqa: E731  inc, dbl, srt, neg
+    examples = [(xs, target(xs)) for xs in ([3, 1, 2], [5, -2, 0, 4], [7])]
+    uni = GuidedSearch(4, 10_000, UniformPolicy())
+    assert uni.solve(examples, syms) == ("inc", "dbl", "srt", "neg")
+    pol = GuidedSearch(4, 10_000, BigramPolicy().fit([("inc", "dbl", "srt", "neg")] * 3))
+    assert pol.solve(examples, syms) == ("inc", "dbl", "srt", "neg")
+    assert pol.evals < uni.evals
+    assert GuidedSearch(4, 5, UniformPolicy()).solve(examples, syms) is None  # the budget is a hard cap

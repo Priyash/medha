@@ -697,3 +697,17 @@ Notes: `research_notes/Literature sweep 2k/`. The sweep reached about 45 primary
   - In Medha, CPS slots already give exact non-interference at no replay cost.
 - **Lead 3, compile without collapse** (C2/C3). Implemented in `compile.py`: an accumulating ledger corpus, targeted KL (`kl_top`), and sealed-A/B-gated reference resets. A 2×2 factorial on Qwen3-4B at Rung 1 is next.
 - **Leads 4–5, growth on saturation and a partially connected archive.** Deferred, with the reasons in the notes.
+
+
+## Literature sweep 2 (2026-12-01): making reach cheap
+
+Notes: `research_notes/Literature sweep 2/`. About 45 primary works were covered. A real 2,000-paper crawl is available as `research/literature_crawler.py`, for a machine that can reach OpenAlex.
+
+**Lead 1, a self-distilled search policy** (C1/C4). Implemented (`compounding/policy_search.py`) and tested (`research/reach_experiment.py`, 10 seeds × 12 generations, equal per-task budgets).
+- A bigram policy refit on certified programs raises the late share of the oracle by +0.09 at both budgets; the 95% CI is [+0.002, +0.184] at budget 600.
+- The growth of search cost with depth falls 27–44%.
+- It reaches 95% of unlimited search's share with about 9× less compute.
+- **Not falsified. The first lead in four that survives its compute-matched control.**
+- It is the cheaper form of the one thing that has worked so far: reach.
+
+Leads 2–6 are queued (subgoals, verifier construction, learning-progress depth allocation, the novelty gate, plasticity).
