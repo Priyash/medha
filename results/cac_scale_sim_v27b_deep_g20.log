@@ -9,3 +9,8 @@ deep     fp-c16-tcself s3  sealed 0.30  lib 22  forb     0     341s
 deep     fp-c16       s0  sealed 0.23  lib 43  forb     0    3595s
 deep     fp-c16       s1  sealed 0.28  lib 32  forb     0    3038s
 deep     fp-c16-mdl   s3  sealed 0.25  lib 32  forb     0     499s
+deep     fp-c16-tcself s4  sealed 0.45  lib 29  forb     0     489s
+deep     fp-c16-mdl   s4  sealed 0.35  lib 39  forb     0     965s
+deep     fp-c16       s2  sealed 0.15  lib 43  forb     0    3193s
+deep     fp-c16       s3  sealed 0.15  lib 39  forb     0    2076s
+deep     fp-c16       s4  sealed 0.30  lib 34  forb     0    2293s

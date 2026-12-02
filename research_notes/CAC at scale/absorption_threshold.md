@@ -114,6 +114,49 @@ Every learner is below threshold in the deep world, and token depth climbs with 
 above it. This is the precise form of v19's caveat: recognition kept pace there because the world's concepts stopped
 lengthening, not because absorption kept up.
 
+## 5a. Why it is not unbounded: absorption depends on token depth, so the threshold is unstable
+
+Measured on the 20-generation deep runs (§6a) and the traced run (`trace-mdls`). Analysis inline in the session; the
+helpers are in `diag_segmentation_trace.py`.
+
+1. **Reach is set by token length, not base length.** Wake solve rate by the task's length in the learner's own
+   tokens: 1: 0.99, 2: 0.93, 3: 0.66, 4: 0.48, 5: 0.50, 6: 0.32, 7: 0.23. By base length it barely moves
+   (2 steps: 0.99 … 14 steps: 0.50). The fixed per-task budget is a horizon of about 3–4 tokens.
+2. **So absorption falls with a concept's token depth on arrival.**
+
+   | arm | τ = 2 | τ = 3 | τ = 4 | τ ≥ 5 |
+   |---|---|---|---|---|
+   | `mdls` | 0.46 | 0.32 | 0.14 | 0.00 |
+   | `-ps-cap24` | 0.16 | 0.06 | 0.04 | 0.02 |
+
+   A concept is learnable only from tasks the learner can already solve. A missed part raises τ for every
+   descendant, which lowers their absorption, which raises τ further. This is positive feedback: the §5 threshold
+   is an unstable equilibrium, not a dial.
+3. **Exposure falls with length.** Wake tasks containing a new concept in its first 4 cycles (of 96), by length:
+   2–3: 27.8, 4–5: 24.6, 6–7: 15.7, 8–9: 13.8, 10–11: 6.6, 12–13: 5.6. This is a world property (long concepts fit
+   only beside short partners). It shifts the whole curve down as concepts lengthen.
+4. **Mean field.** Parts are concepts with probability r = 0.75, each known with probability q (coverage). Take
+   τ = 2 + the number of unknown parts, with the measured curve, and solve q = p(q):
+   - `mdls`: predicted **p\* = 0.303** (measured late-window p = 0.29);
+   - `-ps-cap24`: predicted **p\* = 0.059** (measured 0.02–0.07).
+
+   The steady state is just below 1/3. **The whole `mdls` curve would need to rise by only ×1.08** to cross it. If
+   absorption did not depend on τ (flat 0.46), p\* = 0.46.
+
+**The blocker, precisely.** A learner that learns only from its own solved tasks, at a fixed search budget per
+task, has an absorption probability that decreases with token depth. That makes the threshold unstable.
+- MDL with the stratified gate raised the curve about 3× (p\* 0.06 → 0.30), but not past the critical point, so the
+  collapse is slower, not absent.
+- The exposure decline means a fixed uplift buys only a fixed number of generations.
+- Durable unboundedness needs absorption that does not fall with token depth or length. That means decoupling
+  learning from solving the whole task:
+  - learning from failed tasks by decomposition at intermediate states;
+  - budget that targets the frontier (τ ≈ 3–4), where the curve drops;
+  - segmentation that recovers concepts from re-expressed solutions (equational normal forms), which raises p at
+    τ = 2.
+
+This is a property of the learning loop, not a provable limit. The measured gap to criticality is 8%.
+
 ## 6. v25–v26: MDL lexicon selection and a stratified gate
 
 **MDL selection** (`mdl_select`). The pool is the top 64 behavioural groups from (hierarchical) mining. Greedily add
@@ -199,6 +242,13 @@ The comparison carries the class cap (§8), because `-ps` without it degrades at
   missing (τ at arrival 3.8 against 2.2): the branching chain. Only 16% of their solutions contain an equivalent
   span: segmentation. Inspected extras (§1) suggest the re-factorings are arithmetic and filter re-expressions
   (`add(5) add(1)` ≡ `add(3) add(3)`; `keep_gt(0) add(2) keep_gt(6)` ≡ `add(2) keep_gt(6)`), not commutations.
+- **The remaining 20-generation arms (v27b).**
+  - `mdls` against plain `tcself` (the 20-generation grammar-world champion): **+0.058 [+0.034, +0.082]**;
+    `mdls-cap24`: +0.048 [+0.025, +0.071].
+  - Plain `tcself` collapses in the deep world: p by window 0.30, 0.09, 0.05, 0.07; τ 2.0 → 4.7; total compute 18,078.
+  - Without recognition, `fp-c16-mdl` against `fp-c16`: +0.022 [−0.002, +0.047] (+0.068 at 10 generations), at 44% of
+    the compute (5,870 against 13,383). Its p falls below threshold sooner (0.70, 0.51, 0.23, 0.20): with a steeper
+    solve-versus-τ curve, the feedback of §5a bites earlier.
 - **v30, MDL over the commutation closure** (`-mdlsc`: each corpus entry is the set of programs reachable by
   swapping commuting adjacent steps, scored by its best variant; pool 128). Falsified: −0.032 [−0.061, −0.004] vs
   `mdls` (3 seeds); p unchanged (0.53 vs 0.56); mining compute ×10. Commutation is not the main form of
