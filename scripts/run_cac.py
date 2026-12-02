@@ -7,7 +7,6 @@
 """
 
 import argparse
-import dataclasses
 import json
 import statistics as st
 import sys
@@ -16,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from medha.compounding import ARMS, PRESETS, CACRun  # noqa: E402
+from medha.compounding.presets import configure  # noqa: E402
 
 
 def report(folder: Path) -> str:
@@ -79,14 +79,8 @@ def main():
     if args.report:
         print(report(Path(args.report)))
         return
-    cfg = PRESETS[args.preset]
-    cfg = dataclasses.replace(cfg, **{k: v for k, v in {"model": args.model, "cycles": args.cycles}.items() if v},
-                              grammar=args.grammar, alias_check=not args.no_alias_check)
-    if args.cac_r:
-        cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True)
-    if args.all_leads:  # every lead that survived its compute-matched control, plus CAC-R
-        cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True,
-                                  search_channel=True, search_depth=4, search_budget=600)
+    cfg = configure(args.preset, model=args.model, cycles=args.cycles, grammar=args.grammar,
+                    alias_check=not args.no_alias_check, cac_r=args.cac_r, all_leads=args.all_leads)
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
     arms = sorted(args.arms, key=lambda a: a == "matched")  # cac must finish before its compute-matched control

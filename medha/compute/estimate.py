@@ -1,0 +1,167 @@
+"""Price a rung on an HF Jobs flavor: seconds per step under each scenario, then dollars.
+
+    est = Estimator(ProfileStore("infra/hf/workloads.json")).estimate(rung("rung1"), flavor("l40sx1"))
+    print(est.markdown())
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .hardware import Flavor
+from .models import ModelSpec, model
+from .plan import Rung, Step
+from .profile import ProfileStore, Workload
+from .timing import SCENARIOS, TimeModel
+
+
+def money(x: float) -> str:
+    return f"${x:.2f}" if x < 10 else f"${x:.0f}"
+
+
+@dataclass
+class StepCost:
+    label: str
+    seconds: dict[str, float]
+
+
+@dataclass
+class Estimate:
+    rung: str
+    flavor: Flavor
+    fits: bool
+    fit_note: str
+    steps: list[StepCost] = field(default_factory=list)
+    overhead: dict[str, float] = field(default_factory=dict)
+    calibrated: bool = False
+
+    def hours(self, scenario: str) -> float:
+        return (self.overhead[scenario] + sum(s.seconds[scenario] for s in self.steps)) / 3600
+
+    def usd(self, scenario: str) -> float:
+        return math.ceil(self.hours(scenario) * 60) * self.flavor.usd_per_minute   # billed per minute
+
+    def timeout_hours(self, max_usd: float | None = None, margin: float = 1.25) -> float:
+        """Job timeout: the pessimistic time plus a margin, never more than the budget buys."""
+        t = self.hours("pessimistic") * margin
+        if max_usd is not None:
+            t = min(t, max_usd / self.flavor.usd_per_hour)
+        return max(0.5, round(t, 2))
+
+    def summary(self) -> dict:
+        return {"rung": self.rung, "flavor": self.flavor.id, "usd_per_hour": self.flavor.usd_per_hour,
+                "fits": self.fits, "fit_note": self.fit_note, "calibrated": self.calibrated,
+                **{f"hours_{k}": round(self.hours(k), 2) for k in SCENARIOS},
+                **{f"usd_{k}": round(self.usd(k), 2) for k in SCENARIOS}}
+
+    def markdown(self) -> str:
+        head = (f"### {self.rung} on `{self.flavor.id}` ({self.flavor.gpus}x {self.flavor.gpu}, "
+                f"${self.flavor.usd_per_hour:.2f}/h){' — calibrated' if self.calibrated else ''}\n\n")
+        if not self.fits:
+            return head + f"**Does not fit:** {self.fit_note}\n"
+        rows = ["| Step | optimistic | expected | pessimistic |", "| --- | --- | --- | --- |"]
+        fmt = lambda s: f"{s / 3600:.2f} h"  # noqa: E731
+        rows.append("| startup, downloads, model loads | " + " | ".join(fmt(self.overhead[k]) for k in SCENARIOS) + " |")
+        rows += [f"| {s.label} | " + " | ".join(fmt(s.seconds[k]) for k in SCENARIOS) + " |" for s in self.steps]
+        rows.append("| **Total time** | " + " | ".join(f"**{self.hours(k):.1f} h**" for k in SCENARIOS) + " |")
+        rows.append("| **Cost** | " + " | ".join(f"**{money(self.usd(k))}**" for k in SCENARIOS) + " |")
+        note = f"\n{self.fit_note}\n" if self.fit_note else ""
+        return head + "\n".join(rows) + "\n" + note
+
+
+class Calibration:
+    """Measured/predicted ratios for bench compute, keyed by `flavor|model`, from a finished real run."""
+
+    def __init__(self, path: str | Path | None = None):
+        self.path = Path(path) if path else None
+        self.factors: dict[str, float] = json.loads(self.path.read_text()) if self.path and self.path.exists() else {}
+
+    def factor(self, g: Flavor, m: ModelSpec) -> float | None:
+        return self.factors.get(f"{g.id}|{m.key}")
+
+    def fit(self, results: Path, g: Flavor, m: ModelSpec, step: Step, store: ProfileStore) -> float:
+        """Ratio of measured seconds (results/*.json 'final.seconds') to the expected-scenario prediction."""
+        tm, measured, predicted = TimeModel(SCENARIOS["expected"]), 0.0, 0.0
+        for f in sorted(results.glob(f"{step.bench}__*__s*.json")):
+            r = json.loads(f.read_text())
+            w = store.get(step.profile_key(r["arm"]))
+            if w is None or not isinstance(r.get("final", {}).get("seconds"), (int, float)):
+                continue
+            measured += r["final"]["seconds"]
+            predicted += tm.bench_seconds(w, m, g)
+        if predicted == 0:
+            raise ValueError(f"nothing to calibrate against in {results}")
+        k = measured / predicted
+        self.factors[f"{g.id}|{m.key}"] = round(k, 3)
+        if self.path:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps(self.factors, indent=1, sort_keys=True))
+        return k
+
+
+class Estimator:
+    def __init__(self, store: ProfileStore, calibration: Calibration | None = None):
+        self.store, self.cal = store, calibration or Calibration()
+
+    def fits(self, r: Rung, g: Flavor) -> tuple[bool, str]:
+        notes, ok = [], True
+        for key in r.models():
+            m = model(key)
+            need = max(m.train_mem_gb(), m.vllm_mem_gb() if any(s.kind != "bench" and s.model == key for s in r.steps) else 0)
+            if need > 0.95 * g.mem_gb:   # the code places the model on one GPU; extra GPUs on a flavor sit idle
+                ok = False
+                notes.append(f"{key} needs ~{need:.0f} GB on one GPU; {g.gpu} has {g.mem_gb:.0f} GB")
+            elif need > 0.85 * g.mem_gb:
+                notes.append(f"{key} is tight: ~{need:.0f} of {g.mem_gb:.0f} GB")
+        if g.gpus > 1:
+            notes.append(f"{g.gpus - 1} of {g.gpus} GPUs would sit idle: the runs place the model on one GPU")
+        if g.gpu == "T4":
+            notes.append("T4 has no bf16: runs fall back to fp16")
+        return ok, "; ".join(notes)
+
+    def workload(self, step: Step, arm: str, seeds: int) -> Workload:
+        w = self.store.get(step.profile_key(arm))
+        if w is None:
+            raise KeyError(f"no profile for {step.profile_key(arm)}: run scripts/hf_job.py profile first")
+        return w.scaled(seeds)
+
+    def estimate(self, r: Rung, g: Flavor) -> Estimate:
+        ok, note = self.fits(r, g)
+        est = Estimate(r.name, g, ok, note)
+        if not ok:
+            return est
+        for name, sc in SCENARIOS.items():
+            tm = TimeModel(sc)
+            over = sc.startup_min * 60 + sum(tm.download_seconds(model(k)) for k in r.models())
+            for step in r.steps:
+                m = model(step.model)
+                if step.kind == "bench":
+                    over += tm.load_seconds(m, sum(self.workload(step, a, n).loads for a, n in step.units()))
+                else:
+                    over += sc.vllm_init_s
+            est.overhead[name] = over
+        for step in r.steps:
+            m, secs = model(step.model), {}
+            k = self.cal.factor(g, m) if step.kind == "bench" else None
+            for name, sc in SCENARIOS.items():
+                tm, total = TimeModel(sc), 0.0
+                for arm, n in step.units():
+                    w = self.workload(step, arm, n)
+                    if step.kind == "bench":
+                        total += tm.bench_seconds(w, m, g) * (k or 1.0)
+                    else:   # LLM time plus host-side execution/search, measured on the profiling CPU
+                        total += tm.generate_seconds(w, m, g) + w.wall_seconds * sc.host_factor
+                secs[name] = total
+            est.calibrated |= k is not None
+            label = (f"{step.model} {step.bench}" + {"facts": f" ({step.writes} writes)", "evolve": f" (budget {step.budget})",
+                                                    "autonomy": f" ({step.cycles} cycles x {step.budget})"}[step.bench]
+                     if step.kind == "bench" else f"{step.model} CAC gate (pass@{step.gate_k})" if step.kind == "gate"
+                     else f"{step.model} CAC {step.grammar}{' all-leads' if step.all_leads else ''}")
+            est.steps.append(StepCost(f"{label}, {len(step.seeds)} seed(s)" if step.kind != "gate" else label, secs))
+        return est
+
+
+__all__ = ["Estimate", "Estimator", "Calibration", "StepCost"]

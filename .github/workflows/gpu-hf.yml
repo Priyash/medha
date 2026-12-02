@@ -1,0 +1,149 @@
+# GPU validation on Hugging Face Jobs, driven from GitHub Actions. Manual dispatch only, owner only.
+#
+#   action=estimate  price the rung on the flavor (free; no token needed) and write it to the run summary
+#   action=check     free pre-flight with HF_TOKEN: token valid, Jobs reachable, live price, model ids accessible
+#   action=launch    estimate -> tests -> start the HF Job (detached). Refuses if the expected cost > max_usd;
+#                    the Job timeout is capped so the bill cannot exceed max_usd even if the run hangs.
+#   action=status    stage + last log lines of a launched run       (needs run_name)
+#   action=collect   download its results and publish them to the orphan `gpu-results` branch (needs run_name)
+#   action=cancel    stop it                                         (needs run_name)
+#
+# Setup once: Settings -> Secrets and variables -> Actions -> New repository secret HF_TOKEN (a WRITE token;
+# accept the Gemma licence on its model page first). Optional variable HF_RESULTS_REPO (default
+# <your HF user>/medha-results, created private). HF Jobs need a positive credit balance (PRO credits count).
+name: gpu-hf
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [estimate, check, launch, status, collect, cancel]
+        default: estimate
+      rung:
+        type: choice
+        options: [calibrate, gate, rung1, rung1-benches, rung1-cac, rung2, rung3]
+        default: calibrate
+      flavor:
+        type: choice
+        options: [l40sx1, rtx-pro-6000, a100-large, h200, a10g-large, a10g-small, l4x1, t4-medium, t4-small]
+        default: l40sx1
+      max_usd:
+        description: "hard budget in USD for launch"
+        default: "5"
+      run_name:
+        description: "status / collect / cancel: the run name printed by launch"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: gpu-hf-${{ inputs.action }}-${{ inputs.run_name || inputs.rung }}
+  cancel-in-progress: false
+env:
+  RUNG: ${{ inputs.rung }}
+  FLAVOR: ${{ inputs.flavor }}
+  MAX_USD: ${{ inputs.max_usd }}
+  RUN_NAME: ${{ inputs.run_name }}
+  HF_RESULTS_REPO: ${{ vars.HF_RESULTS_REPO }}
+jobs:
+  estimate:
+    if: github.actor == github.repository_owner && (inputs.action == 'estimate' || inputs.action == 'launch' || inputs.action == 'check')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip}
+      - name: Validate inputs
+        run: python -c "import os,sys; float(os.environ['MAX_USD']); sys.exit(0 if 0 < float(os.environ['MAX_USD']) <= 2000 else 'max_usd must be in (0, 2000]')"
+      - name: Install (CPU)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]" transformers peft
+      - name: Estimate
+        run: |
+          python scripts/hf_job.py estimate --rung "$RUNG" --flavor "$FLAVOR" --max-usd "$MAX_USD" \
+            --markdown estimate.md --json estimate.json
+          cat estimate.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Pre-flight with HF_TOKEN (free)
+        if: inputs.action == 'check' || inputs.action == 'launch'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          test -n "$HF_TOKEN" || { echo "::error::add the HF_TOKEN repository secret first"; exit 1; }
+          pip install "huggingface_hub>=1.0"
+          python scripts/hf_job.py check --rung "$RUNG" --flavor "$FLAVOR" | tee check.txt
+          { echo '```'; cat check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Tests (must pass before any GPU money is spent)
+        if: inputs.action == 'launch'
+        run: python -m pytest -q -x
+      - uses: actions/upload-artifact@v4
+        with: {name: "estimate-${{ github.run_id }}", path: "estimate.*"}
+
+  launch:
+    needs: estimate
+    if: github.actor == github.repository_owner && inputs.action == 'launch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: gpu   # optional: add required reviewers to this environment for a second confirmation
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip}
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e . "huggingface_hub>=1.0"
+      - name: Launch on HF Jobs
+        run: |
+          test -n "$HF_TOKEN" || { echo "::error::add the HF_TOKEN repository secret first"; exit 1; }
+          python scripts/hf_job.py launch --rung "$RUNG" --flavor "$FLAVOR" --max-usd "$MAX_USD" \
+            ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee launch.json
+          {
+            echo "### Launched \`$RUNG\` on \`$FLAVOR\` (budget \$$MAX_USD)"
+            echo '```json'; cat launch.json; echo '```'
+            echo "Re-run this workflow with action=status / collect and run_name=\`$(python -c "import json; print(json.load(open('launch.json'))['run_name'])")\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  manage:
+    if: github.actor == github.repository_owner && (inputs.action == 'status' || inputs.action == 'cancel' || inputs.action == 'collect')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # collect publishes to the gpu-results branch
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      ACTION: ${{ inputs.action }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip}
+      - name: Install
+        run: |
+          python -c "import os,re,sys; sys.exit(0 if re.fullmatch(r'[A-Za-z0-9._-]+', os.environ['RUN_NAME']) else 'set a valid run_name')"
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e . "huggingface_hub>=1.0"
+      - name: Status / cancel / download
+        run: |
+          case "$ACTION" in
+            status)  python scripts/hf_job.py status --run-name "$RUN_NAME" --logs 60 ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt ;;
+            cancel)  python scripts/hf_job.py cancel --run-name "$RUN_NAME" ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt ;;
+            collect) python scripts/hf_job.py status --run-name "$RUN_NAME" ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt
+                     python scripts/hf_job.py collect --run-name "$RUN_NAME" --out /tmp/gpu ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} ;;
+          esac
+          { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish to gpu-results (orphan branch holding only results)
+        if: inputs.action == 'collect'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin gpu-results >/dev/null; then
+            git fetch origin gpu-results && git checkout gpu-results
+          else
+            git checkout --orphan gpu-results && git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          fi
+          mkdir -p "runs/$RUN_NAME" && cp -r /tmp/gpu/runs/"$RUN_NAME"/. "runs/$RUN_NAME/"
+          git add -f runs
+          git commit -m "GPU results: $RUN_NAME" || echo "nothing new"
+          git push origin gpu-results

@@ -1,0 +1,91 @@
+"""From counted work to seconds on a given GPU.
+
+Every term is a roofline with an efficiency factor plus a fixed overhead, bracketed by three scenarios:
+
+    forward pass   max(2·C·T / (peak·mfu), W / (bw·bw_eff)) + layers · launch      (eager PyTorch, no KV cache)
+    training step  2 x the forward compute and weight traffic (the base is frozen: activation grads only)
+                   + 2.5 x the launch overhead + a CPU-side cost per step (optimizer, CPS bookkeeping)
+    vLLM generate  prefill 2·C·P / (peak·mfu) + decode steps · (max(W/(bw·bw_eff), 2·C·n/(peak·mfu)) + step overhead)
+
+C: compute parameters, W: weight bytes, T: tokens in the batch (padded), P: prompt tokens, n: samples per call.
+`optimistic` and `pessimistic` move every factor together, so the bracket is wide on purpose; `calibrate`
+narrows it with seconds measured on a real run.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from .hardware import Flavor
+from .models import ModelSpec
+from .profile import Workload
+
+
+@dataclass(frozen=True)
+class Scenario:
+    name: str
+    chars_per_token: float = 3.2     # stand-in counts bytes; real tokenizers pack ~2.5-4 chars per token here
+    mfu: float = 0.30                # achieved fraction of peak FLOPs, small-batch eager PyTorch
+    bw_eff: float = 0.65             # achieved fraction of HBM bandwidth
+    launch_ms_per_layer: float = 0.5 # eager kernel-launch + Python overhead per decoder layer per forward
+    step_cpu_ms: float = 10.0        # per training step, outside the model
+    out_tokens: float = 180.0        # CAC: mean generated tokens per sample (capped by max_tokens)
+    tail: float = 1.5                # CAC: decode steps per call = longest sample / mean sample
+    vllm_step_ms: float = 3.0        # vLLM scheduler overhead per decode step
+    vllm_init_s: float = 120.0       # engine start: weights + CUDA graphs + KV-cache profiling
+    startup_min: float = 9.0         # image pull + pip install + test suite, once per Job
+    download_gbps: float = 0.3       # GB/s from the Hub into the Job (once per model)
+    load_gbps: float = 1.0           # GB/s from local cache into GPU (each bench arm reloads)
+    host_factor: float = 1.0         # CAC host work (sandbox, search) on the Job's CPU vs the profiling CPU
+
+
+SCENARIOS = {
+    "optimistic": Scenario("optimistic", chars_per_token=4.0, mfu=0.45, bw_eff=0.80, launch_ms_per_layer=0.35,
+                           step_cpu_ms=5, out_tokens=110, tail=1.3, vllm_step_ms=2, vllm_init_s=60, startup_min=6,
+                           download_gbps=0.5, load_gbps=2.0, host_factor=0.6),
+    "expected": Scenario("expected"),
+    "pessimistic": Scenario("pessimistic", chars_per_token=2.5, mfu=0.20, bw_eff=0.50, launch_ms_per_layer=0.7,
+                            step_cpu_ms=20, out_tokens=384, tail=1.0, vllm_step_ms=5, vllm_init_s=240,
+                            startup_min=14, download_gbps=0.15, load_gbps=0.5, host_factor=1.5),
+}
+
+
+class TimeModel:
+    def __init__(self, scenario: Scenario):
+        self.s = scenario
+
+    def _pass(self, m: ModelSpec, g: Flavor, calls: int, tokens: float) -> float:
+        """Seconds for `calls` forward passes covering `tokens` real tokens in total."""
+        if calls == 0:
+            return 0.0
+        per_call_tokens = tokens / calls
+        compute = 2 * m.compute_b * 1e9 * per_call_tokens / (g.tflops * 1e12 * self.s.mfu)
+        memory = m.weights_gb * 1e9 / (g.tbps * 1e12 * self.s.bw_eff)
+        return calls * (max(compute, memory) + m.layers * self.s.launch_ms_per_layer / 1e3)
+
+    def bench_seconds(self, w: Workload, m: ModelSpec, g: Flavor) -> float:
+        cpt = self.s.chars_per_token
+        fwd = self._pass(m, g, w.fwd_calls, w.fwd_tokens / cpt)
+        train = 2 * self._pass(m, g, w.train_calls, w.train_tokens / cpt)
+        train += w.train_calls * (0.5 * m.layers * self.s.launch_ms_per_layer + self.s.step_cpu_ms) / 1e3
+        return fwd + train
+
+    def generate_seconds(self, w: Workload, m: ModelSpec, g: Flavor) -> float:
+        if w.gen_calls == 0:
+            return 0.0
+        peak = g.tflops * 1e12
+        prompt_tokens = w.prompt_chars / self.s.chars_per_token
+        prefill = 2 * m.compute_b * 1e9 * prompt_tokens / (peak * self.s.mfu)
+        n = w.gen_seqs / w.gen_calls
+        steps = min(w.max_tokens or self.s.out_tokens, self.s.out_tokens * self.s.tail)
+        step = max(m.weights_gb * 1e9 / (g.tbps * 1e12 * self.s.bw_eff), 2 * m.compute_b * 1e9 * n / (peak * self.s.mfu))
+        return prefill + w.gen_calls * steps * (step + self.s.vllm_step_ms / 1e3)
+
+    def load_seconds(self, m: ModelSpec, loads: int) -> float:
+        return loads * (m.weights_gb / self.s.load_gbps + 10)
+
+    def download_seconds(self, m: ModelSpec) -> float:
+        return m.weights_gb / self.s.download_gbps
+
+
+__all__ = ["Scenario", "SCENARIOS", "TimeModel"]

@@ -1,4 +1,4 @@
-# Rung 2: Gemma 4 12B on one H100 80GB (bf16 weights ~27 GB). ~8-15 GPU-hours.
+# Rung 2: Gemma 4 12B on one 80+ GB GPU. Cost: python scripts/hf_job.py estimate --rung rung2.
 name: medha-rung2
 resources:
   accelerators: H100:1

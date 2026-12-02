@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import dataclasses
+
 from .loop import Config
 
 PRESETS = {
@@ -33,3 +35,16 @@ PRESETS = {
     "colab-gemma": Config(backend="vllm", model="google/gemma-4-E4B", cycles=20, train_per_cycle=48,
                           validation_per_cycle=12, sealed_per_cycle=20, samples=16, admission_samples=6),
 }
+
+
+def configure(preset: str, *, model: str | None = None, cycles: int | None = None, grammar: str = "latent",
+              alias_check: bool = True, cac_r: bool = False, all_leads: bool = False) -> Config:
+    """The run configuration scripts/run_cac.py builds from its flags (shared with the cost profiler)."""
+    cfg = dataclasses.replace(PRESETS[preset], **{k: v for k, v in {"model": model, "cycles": cycles}.items() if v},
+                              grammar=grammar, alias_check=alias_check)
+    if cac_r:
+        cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True)
+    if all_leads:  # every lead that survived its compute-matched control, plus CAC-R
+        cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True,
+                                  search_channel=True, search_depth=4, search_budget=600)
+    return cfg

@@ -1,4 +1,4 @@
-# Rung 3: Gemma 4 31B dense (bf16 ~70 GB) on 2x H100 80GB, device_map=auto. ~20-40 GPU-hours.
+# Rung 3: Gemma 4 31B dense (bf16 ~62 GB). Cost: python scripts/hf_job.py estimate --rung rung3.
 name: medha-rung3
 resources:
   accelerators: H100:2

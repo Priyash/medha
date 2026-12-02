@@ -1,0 +1,131 @@
+"""Cost estimation for GPU runs: plan, counting, extrapolation, pricing and budget caps."""
+
+import json
+
+import pytest
+import torch
+
+from medha.compute import Calibration, Estimator, ProfileStore, Step, Workload, flavor, rung
+from medha.compute.profile import BackboneCounter, CountingBackend
+from medha.compute.replay import _affine, standin_cortex
+from medha.compute.timing import SCENARIOS, TimeModel
+
+
+def test_plan_argv_matches_scripts():
+    s = Step("bench", "qwen3-4b", (0, 1), bench="autonomy", cycles=10, budget=20)
+    assert s.argv()[:6] == ["python", "scripts/validate_at_scale.py", "--model", "qwen3-4b", "--bench", "autonomy"]
+    assert "--cycles" in s.argv() and s.argv()[s.argv().index("--seeds") + 1:][:2] == ["0", "1"]
+    c = Step("cac", "qwen3-4b", (0,), grammar="iid", all_leads=True)
+    assert "--all-leads" in c.argv() and c.out.endswith("colab-iid-all")
+    assert [a for a, _ in c.units()] == ["cac", "exemplars", "everything", "matched"]
+    assert rung("rung1").models() == ["qwen3-4b", "gemma4-e4b"]
+
+
+def test_workload_arithmetic_keeps_token_cap():
+    w = Workload(loads=1, fwd_calls=10, fwd_tokens=100, max_tokens=384)
+    three = w.scaled(3)
+    assert (three.loads, three.fwd_tokens, three.max_tokens) == (3, 300, 384)
+    assert (w + w).fwd_calls == 20 and (w + w).max_tokens == 384
+
+
+def test_extrapolation_is_exact_for_affine_work():
+    f = lambda x: Workload(loads=1, fwd_tokens=500 + 30 * x, train_calls=60 * x, max_tokens=384)  # noqa: E731
+    got = _affine(f(10), f(20), 10, 20, 300)
+    assert (got.fwd_tokens, got.train_calls, got.loads, got.max_tokens) == (500 + 9000, 18000, 1, 384)
+
+
+def test_backbone_counter_counts_grad_and_no_grad_passes():
+    model, w = standin_cortex(max_len_bytes=64, mem_slots=16), Workload()
+    idx = torch.randint(0, 256, (2, 8))
+    with BackboneCounter(w):
+        with torch.no_grad():
+            model(idx)
+        model.mem.values.requires_grad_(True)
+        model(idx).sum().backward()
+    assert (w.fwd_calls, w.fwd_tokens, w.train_calls, w.train_tokens) == (1, 16, 1, 16)
+    assert w.backward_calls == 1
+    model(idx)   # patch removed on exit
+    assert w.fwd_calls + w.train_calls == 2
+
+
+def test_counting_backend_records_generate_calls():
+    class Echo:
+        def generate(self, prompt, n, max_tokens, temperature):
+            return [prompt] * n
+
+    w = Workload()
+    b = CountingBackend(Echo(), w)
+    b.generate("abcd", 16, 384, 0.8)
+    assert (w.gen_calls, w.gen_seqs, w.prompt_chars, w.max_tokens) == (1, 16, 4, 384)
+
+
+def _store(tmp_path, step, w):
+    store = ProfileStore(tmp_path / "w.json")
+    for arm, _ in step.units():
+        store.put(step.profile_key(arm), w)
+    return store
+
+
+def test_estimate_orders_scenarios_and_bills_per_minute(tmp_path):
+    r = rung("calibrate")
+    step = r.steps[0]
+    store = _store(tmp_path, step, Workload(loads=1, fwd_calls=2000, fwd_tokens=200_000, train_calls=600,
+                                            train_tokens=60_000, backward_calls=600))
+    e = Estimator(store).estimate(r, flavor("l40sx1"))
+    assert e.fits
+    h = [e.hours(k) for k in SCENARIOS]
+    assert h[0] < h[1] < h[2]
+    assert e.usd("expected") == pytest.approx(round(e.hours("expected") * 60 + 0.4999) * 1.80 / 60, abs=0.031)
+    assert e.timeout_hours(max_usd=1.0) <= 1.0 / 1.80 + 1e-9 or e.timeout_hours(max_usd=1.0) == 0.5
+
+
+def test_memory_fit_rejects_31b_on_48gb_and_flags_idle_gpus(tmp_path):
+    r = rung("rung3")
+    est = Estimator(ProfileStore(tmp_path / "empty.json"))
+    assert not est.estimate(r, flavor("l40sx1")).fits
+    ok, note = est.fits(r, flavor("rtx-pro-6000x2"))
+    assert ok and "idle" in note
+
+
+def test_more_bandwidth_is_faster_for_small_batches():
+    from medha.compute import model
+
+    w = Workload(fwd_calls=1000, fwd_tokens=20_000)
+    tm = TimeModel(SCENARIOS["expected"])
+    assert tm.bench_seconds(w, model("qwen3-4b"), flavor("h200")) < tm.bench_seconds(w, model("qwen3-4b"), flavor("l4x1"))
+
+
+def test_calibration_scales_bench_time(tmp_path):
+    r = rung("calibrate")
+    step = r.steps[0]
+    store = _store(tmp_path, step, Workload(loads=1, fwd_calls=1000, fwd_tokens=50_000, train_calls=300,
+                                            train_tokens=30_000))
+    g = flavor("l40sx1")
+    from medha.compute import model
+
+    m = model("qwen3-4b")
+    predicted = TimeModel(SCENARIOS["expected"]).bench_seconds(store.get(step.profile_key("cps")), m, g)
+    res = tmp_path / "res"
+    res.mkdir()
+    for arm in ("cps", "cps-sft", "lora-replay"):
+        (res / f"facts__{arm}__s0.json").write_text(json.dumps({"arm": arm, "final": {"seconds": 2 * predicted}}))
+    cal = Calibration(tmp_path / "cal.json")
+    assert cal.fit(res, g, m, step, store) == pytest.approx(2.0, rel=1e-6)
+    before = Estimator(store).estimate(r, g)
+    after = Estimator(store, Calibration(tmp_path / "cal.json")).estimate(r, g)
+    assert after.calibrated and after.steps[0].seconds["expected"] == pytest.approx(2 * before.steps[0].seconds["expected"])
+
+
+def test_job_boot_command_is_valid_shell_and_runs_the_rung():
+    import importlib.util
+    import shlex
+    import subprocess
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("hf_job", Path(__file__).parents[1] / "scripts/hf_job.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    cmd = mod.boot_command("https://codeload.github.com/o/r/tar.gz/abc", "models,dev", "rung1", "rung1-l40sx1-x", "u/res")
+    assert subprocess.run(["bash", "-n", "-c", cmd]).returncode == 0
+    assert "execute --rung rung1 --run-name rung1-l40sx1-x --results-repo u/res" in cmd
+    assert "urlretrieve('https://codeload.github.com/o/r/tar.gz/abc'" in shlex.split(cmd.split("python -c ")[1])[0]

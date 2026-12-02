@@ -1,4 +1,4 @@
-# Rung 1: 4B-class bases on one 24-48 GB GPU (L4 / A10G / L40S / A100). ~2-6 GPU-hours.
+# Rung 1: 4B-class bases on one 24-80 GB GPU. Cost: python scripts/hf_job.py estimate --rung rung1 (counted work, not a guess).
 # sky launch -c medha-r1 infra/skypilot/rung1.yaml --env HF_TOKEN
 name: medha-rung1
 resources:
