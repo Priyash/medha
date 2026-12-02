@@ -43,6 +43,7 @@ env:
   FLAVOR: ${{ inputs.flavor }}
   MAX_USD: ${{ inputs.max_usd }}
   RUN_NAME: ${{ inputs.run_name }}
+  ACTION: ${{ inputs.action }}
   HF_RESULTS_REPO: ${{ vars.HF_RESULTS_REPO }}
 jobs:
   estimate:
@@ -61,7 +62,8 @@ jobs:
           pip install -e ".[dev]" transformers peft
       - name: Estimate
         run: |
-          python scripts/hf_job.py estimate --rung "$RUNG" --flavor "$FLAVOR" --max-usd "$MAX_USD" \
+          BUDGET=(); [ "$ACTION" = launch ] && BUDGET=(--max-usd "$MAX_USD")   # only launch enforces the budget
+          python scripts/hf_job.py estimate --rung "$RUNG" --flavor "$FLAVOR" "${BUDGET[@]}" \
             --markdown estimate.md --json estimate.json
           cat estimate.md >> "$GITHUB_STEP_SUMMARY"
       - name: Pre-flight with HF_TOKEN (free)
@@ -114,7 +116,6 @@ jobs:
       contents: write   # collect publishes to the gpu-results branch
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
-      ACTION: ${{ inputs.action }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
