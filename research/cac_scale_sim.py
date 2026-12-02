@@ -140,11 +140,13 @@ class GrammarWorld:
     """A growing hidden concept grammar: concepts are compositions of primitives and earlier concepts."""
 
     def __init__(self, seed: int, n0: int = 3, p_existing: float = 0.6, max_len: int = 4, zipf: float = 1.0,
-                 p_concept: float = 0.75, max_task_len: int = 8, n_concepts: int = 64):
+                 p_concept: float = 0.75, max_task_len: int = 8, n_concepts: int = 64, len_every: int | None = None):
         self.seed, self.max_len, self.zipf, self.p_concept, self.max_task_len = seed, max_len, zipf, p_concept, max_task_len
+        self.len_every = len_every       # "deep" world: the concept length cap grows by one every len_every concepts
         rng = random.Random(7_000 + seed)
         self.concepts: list[tuple] = []
         while len(self.concepts) < n_concepts:      # sequential: the first 64 do not depend on n_concepts
+            cap = max_len + (len(self.concepts) // len_every if len_every else 0)
             parts = []
             for _ in range(2):
                 if self.concepts and rng.random() < p_existing:
@@ -152,12 +154,19 @@ class GrammarWorld:
                 else:
                     parts.append((rng.randrange(N_STEPS),))
             c = parts[0] + parts[1]
-            if len(c) <= max_len and c not in self.concepts and len(set(c)) > 1:
+            if len(c) <= cap and c not in self.concepts and len(set(c)) > 1:
                 self.concepts.append(c)
         self.n0 = n0
 
     def available(self, cycle: int) -> list[tuple]:
         return self.concepts[: self.n0 + cycle]
+
+    def task_len(self, cycle: int) -> int:
+        """Longest task (in base steps). Fixed in the plain grammar world; in the deep world it grows with the
+        longest available concept, so tasks lengthen without bound and primitive-only reach falls off."""
+        if not self.len_every:
+            return self.max_task_len
+        return max(self.max_task_len, max(len(c) for c in self.available(cycle)) + 4)
 
     def element_probs(self, cycle: int):
         cs = self.available(cycle)
@@ -177,7 +186,7 @@ class GrammarWorld:
         while len(out) < n:
             k = rng.choice((2, 3))
             steps = tuple(itertools.chain.from_iterable(rng.choices(elems, weights)[0] for _ in range(k)))
-            if len(steps) > self.max_task_len:
+            if len(steps) > self.task_len(cycle):
                 continue
             t = _informative(steps, rng)
             if t:
@@ -248,15 +257,35 @@ class Attempt:
     cost: int
     seq: tuple = ()
     tokens: tuple = ()
+    extra: tuple = ()        # further verified base programs for the same task (diverse wake solutions; mining only)
+    near: tuple = ()         # on failure: the first program that fit the examples but failed the hidden tests
 
 
 class Solver:
+    # diverse solutions (wake only): after the first verified solution keep searching for up to n_extra more distinct
+    # base programs, while total units stay within div_mult x the units spent to find the first one
+    n_extra: int = 0
+    div_mult: float = 2.0
+
     def __init__(self, library: list[tuple], prior, forbidden: frozenset, max_pat: int, budget: int, max_len: int = 6,
                  noise: tuple | None = None, salt: int = 0):
         self.tokens = [(i,) for i in range(N_STEPS)] + list(library)
         self.prior, self.forbidden, self.max_pat = prior, forbidden, max_pat
         self.budget, self.max_len = budget, max_len
         self.noise, self.salt = noise, salt     # noise = (trap rate, random false-positive rate): learning-time only
+
+    def _found(self, st: dict, units: int, base: tuple, toks: tuple) -> bool:
+        """Record a verified solution in diverse mode; True when the search should stop. A verified solution is a
+        leaf: any extension that still matches only appends steps that are the identity on the examples."""
+        if st["first"] is None:
+            st["first"] = (base, toks)
+            st["seen"].add(base)
+            st["cap"] = min(self.budget, self.div_mult * units)
+            return False
+        if base not in st["seen"]:
+            st["seen"].add(base)
+            st["extra"].append(base)
+        return len(st["extra"]) >= self.n_extra
 
     def _false_positive(self, task: Task, near_miss=None):
         """A noisy verifier on a task the search failed. Trap tasks (rate tau, a property of the task) always yield
@@ -293,7 +322,8 @@ class Solver:
         heap = [(0.0, next(cnt), (), (), task.ex_in, None, 0)]
         units = 0
         near_miss = None
-        while heap and units < self.budget:
+        st = {"first": None, "seen": set(), "extra": [], "cap": self.budget}
+        while heap and units < st["cap"]:
             c, _, toks, base, parent_out, tid, run = heapq.heappop(heap)
             if tid is not None:
                 tok = self.tokens[tid]
@@ -305,7 +335,11 @@ class Solver:
                 if outs == task.ex_out:
                     units += 2
                     if run_many(base, task.te_in) == task.te_out:
-                        return Attempt(True, units, base, toks)
+                        if not self.n_extra:
+                            return Attempt(True, units, base, toks)
+                        if self._found(st, units, base, toks):
+                            break
+                        continue
                     if near_miss is None:
                         near_miss = (base, toks)
             else:
@@ -319,11 +353,13 @@ class Solver:
                 if len(nb) > self.max_len or not self._ok(nb, nrun):
                     continue
                 heapq.heappush(heap, (c + self.prior.nlp(ctx, j), next(cnt), toks + (j,), nb, outs, j, nrun))
+        if st["first"] is not None:
+            return Attempt(True, units, st["first"][0], st["first"][1], tuple(st["extra"]))
         if self.noise:
             fp = self._false_positive(task, near_miss)
             if fp:
                 return fp
-        return Attempt(False, self.budget)
+        return Attempt(False, self.budget, near=near_miss[0] if near_miss else ())
 
 
 # ----------------------------------------------------------------------------------------------- task-conditioned policy
@@ -391,6 +427,21 @@ class StepPolicy:
                     w.append(0.0)
                 self.log_marg.append(-math.log(self.n_out))
                 self.count.append(0)
+        return self
+
+    def reclass(self, keep_tokens) -> "StepPolicy":
+        """Bounded capacity: output classes only for the primitives and `keep_tokens`. Columns of kept classes are
+        warm-started, new ones start at zero, every other class is dropped (its token then scores and dreams as its
+        first step)."""
+        cls = {(i,): i for i in range(N_STEPS)}
+        for t in keep_tokens:
+            cls.setdefault(t, len(cls))
+        n = len(cls)
+        src = [self.cls.get(t) for t in sorted(cls, key=cls.get)]
+        self.W = [[w[o] if o is not None else 0.0 for o in src] for w in self.W]
+        self.log_marg = [self.log_marg[o] if o is not None else -math.log(n) for o in src]
+        self.count = [self.count[o] if o is not None else 0 for o in src]
+        self.cls, self.n_out = cls, n
         return self
 
     def snapshot(self):
@@ -494,7 +545,7 @@ def library_dreams(n_programs: int, rng: random.Random, library: list, prior, po
         kept += 1
         state = t.ex_in
         for j in seq:
-            data.append((tc_features(state, t.ex_out), policy.cls[toks[j]]))
+            data.append((tc_features(state, t.ex_out), policy.cls.get(toks[j], toks[j][0])))   # unclassed: 1st step
             for st in toks[j]:
                 state = tuple(STEP_FNS[st](x) for x in state)
                 units += 1
@@ -544,7 +595,8 @@ class TCSolver(Solver):
         units = 0
         near_miss = None
         lq, beta = self.policy.log_marg, self.beta
-        while heap and units < self.budget:
+        st = {"first": None, "seen": set(), "extra": [], "cap": self.budget}
+        while heap and units < st["cap"]:
             c, _, toks, base, parent_out, tid, run_ = heapq.heappop(heap)
             if tid is not None:
                 tok = self.tokens[tid]
@@ -556,7 +608,11 @@ class TCSolver(Solver):
                 if outs == task.ex_out:
                     units += 2
                     if run_many(base, task.te_in) == task.te_out:
-                        return Attempt(True, units, base, toks)
+                        if not self.n_extra:
+                            return Attempt(True, units, base, toks)
+                        if self._found(st, units, base, toks):
+                            break
+                        continue
                     if near_miss is None:
                         near_miss = (base, toks)
             else:
@@ -574,11 +630,13 @@ class TCSolver(Solver):
                     continue
                 heapq.heappush(heap, (c + self.prior.nlp(ctx, j) + adj[self.tc_cls[j]], next(cnt), toks + (j,), nb,
                                       outs, j, nrun))
+        if st["first"] is not None:
+            return Attempt(True, units, st["first"][0], st["first"][1], tuple(st["extra"]))
         if self.noise:
             fp = self._false_positive(task, near_miss)
             if fp:
                 return fp
-        return Attempt(False, self.budget)
+        return Attempt(False, self.budget, near=near_miss[0] if near_miss else ())
 
 
 # ----------------------------------------------------------------------------------------------- self-discovery
@@ -761,12 +819,38 @@ ARMS = {
     "fp-c16-tcself-pg": (True, True, True, False, False),  # tcself + persistence gate (recurring structure, no harm)
     "trace-tcself": (True, True, True, False,  False),       # fp-c16-tcself with a per-task wake trace (diagnosis)
     "fp-c16-tcself-ps": (True, True, True, False, False),  # tcself, 48 candidates with a 4-task pre-screen
+    "fp-c16-tcself-ps-dv": (True, True, True, False, False),   # -ps + up to 3 diverse wake solutions per task (2x)
+    "fp-c16-tcself-ps-dv4": (True, True, True, False, False),  # same within 4x the first solution's units
+    "fp-c16-tcself-ps-dvr": (True, True, True, False, False),  # diverse extras may only reinforce existing groups
+    "fp-c16-tcself-ps-cap24": (True, True, True, False, False),  # -ps with policy classes for <= 24 library tokens
+    "fp-c16-tcself-ps-hm": (True, True, True, False, False),     # -ps + hierarchical mining (macros of macros)
+    # near-miss mining under an exact verifier (from the v21 finding that near-miss noise helped fp-c16)
+    "fp-c16-nmm": (True, True, True, False, False),          # near misses of failed wake tasks feed mining only
+    # v25: MDL lexicon selection (joint corpus compression) + a no-harm gate, with hierarchical mining
+    "fp-c16-tcself-mdl": (True, True, True, False, False),
+    "fp-c16-tcself-mdlu": (True, True, True, False, False),  # ablation: MDL selection, old usage gate
+    "fp-c16-mdl": (True, True, True, False, False),          # MDL without recognition
+    "fp-c16-tcself-mdls": (True, True, True, False, False),  # MDL selection + stratified (importance-sampled) gate
+    "fp-c16-tcself-mdls-cap24": (True, True, True, False, False),  # + policy classes for <= 24 library tokens
+    "fp-c16-tcself-mdls-nm": (True, True, True, False, False),     # the stratified gate under the noisy verifier
+    "trace-mdls": (True, True, True, False, False),                 # fp-c16-tcself-mdls with a per-task wake trace
+    "fp-c16-tcself-mdlsc": (True, True, True, False, False),        # mdls + commutation closure (version-space MDL)
+    "fp-c16-mdlc": (True, True, True, False, False),                # fp-c16-mdl + commutation closure
+    "fp-c16-nma": (True, True, True, False, False),          # ... mining and the prior fit
+    "fp-c16-tcself-ps-nmm": (True, True, True, False, False),
+    "fp-c16-tcself-ps-nma": (True, True, True, False, False),
+    # noisy learning-time verifier (near-miss + 10% traps; sealed stays exact): the unstructured-domain proxy
+    "fp-c16-nm": (True, True, True, False, False),
+    "fp-c16-tcself-nm": (True, True, True, False, False),
+    "fp-c16-tcself-ps-nm": (True, True, True, False, False),
+    "fp-c16-tcself-ps-dv-nm": (True, True, True, False, False),
     "fp-c16-pg": (True, True, True,  False,   False),        # the persistence gate without recognition (control)
     "oracle-tcself": (False, False, False, False, True),  # the upper bound with a co-evolving policy (true concepts)
     "oracle-tcn": (False, False, False, False,  True),
     "fp-c16-tcselfn": (True, True, True, False,  False),
     "disc-amort": (False, False, False, True,    False),
 }
+NM = (0.1, 0.0, 1.0)      # near-miss noise: accept the first example-fitting program that fails the hidden tests; 10% traps
 ABSORB = {"lib_candidates": 8, "min_count": 2, "lib_max": 48, "turnover": 4}
 ARM_OPTS = {
     "cacg+": {**ABSORB},
@@ -806,6 +890,67 @@ ARM_OPTS = {
     "oracle-tc": {"tc": True},
     "fp-c16-tcself-ps": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
                          "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "prescreen": 4},
+    "fp-c16-tcself-ps-dv": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                            "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                            "prescreen": 4, "diverse": 3, "div_mult": 2.0},
+    "fp-c16-tcself-ps-dv4": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                             "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                             "prescreen": 4, "diverse": 3, "div_mult": 4.0},
+    "fp-c16-tcself-ps-dvr": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                             "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                             "prescreen": 4, "diverse": 3, "div_mult": 2.0, "div_reinforce": True},
+    "fp-c16-tcself-ps-cap24": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                               "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                               "prescreen": 4, "tc_cap": 24},
+    "fp-c16-tcself-ps-hm": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                            "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                            "prescreen": 4, "hier_mine": True},
+    "fp-c16-tcself-mdl": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                          "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                          "hier_mine": True, "mdl": True, "mdl_pool": 64, "mdl_gate": 0.05},
+    "fp-c16-tcself-mdlu": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                           "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                           "hier_mine": True, "mdl": True, "mdl_pool": 64},
+    "fp-c16-tcself-mdls": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                           "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                           "hier_mine": True, "mdl": True, "mdl_pool": 64, "sgate": 3},
+    "fp-c16-tcself-mdls-cap24": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                                 "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                                 "hier_mine": True, "mdl": True, "mdl_pool": 64, "sgate": 3, "tc_cap": 24},
+    "fp-c16-tcself-mdls-nm": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                              "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                              "hier_mine": True, "mdl": True, "mdl_pool": 64, "sgate": 3, "noise": NM},
+    "trace-mdls": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                   "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "hier_mine": True, "mdl": True,
+                   "mdl_pool": 64, "sgate": 3, "trace": True},
+    "fp-c16-tcself-mdlsc": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                            "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                            "hier_mine": True, "mdl": True, "mdl_pool": 128, "sgate": 3, "mdl_comm": 8},
+    "fp-c16-mdlc": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                    "mine_window": 4, "fp_mine": True, "hier_mine": True, "mdl": True, "mdl_pool": 128,
+                    "mdl_gate": 0.05, "mdl_comm": 8},
+    "fp-c16-mdl": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                   "mine_window": 4, "fp_mine": True, "hier_mine": True, "mdl": True, "mdl_pool": 64, "mdl_gate": 0.05},
+    "fp-c16-nmm": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                   "mine_window": 4, "fp_mine": True, "nm_mine": "mine"},
+    "fp-c16-nma": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                   "mine_window": 4, "fp_mine": True, "nm_mine": "all"},
+    "fp-c16-tcself-ps-nmm": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                             "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                             "prescreen": 4, "nm_mine": "mine"},
+    "fp-c16-tcself-ps-nma": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                             "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                             "prescreen": 4, "nm_mine": "all"},
+    "fp-c16-nm": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                  "mine_window": 4, "fp_mine": True, "noise": NM},
+    "fp-c16-tcself-nm": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
+                         "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "noise": NM},
+    "fp-c16-tcself-ps-nm": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                            "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                            "prescreen": 4, "noise": NM},
+    "fp-c16-tcself-ps-dv-nm": {**ABSORB, "lib_candidates": 48, "lib_max": 96, "wake_mult": 4, "fit_window": 4,
+                               "smooth": 0.3, "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000,
+                               "prescreen": 4, "diverse": 3, "div_mult": 2.0, "noise": NM},
     "trace-tcself": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
                      "mine_window": 4, "fp_mine": True, "tc": True, "tc_self": 3000, "trace": True},
     "fp-c16-tcself-pg": {**ABSORB, "lib_candidates": 16, "lib_max": 96, "wake_mult": 4, "fit_window": 4, "smooth": 0.3,
@@ -876,6 +1021,68 @@ class Cfg:
     iid_sealed_depths: tuple = (2, 3, 4, 5)
 
 
+def mdl_select(corpus: list[tuple], lib_forms: list[set], cand_forms: list[tuple[tuple, set]], max_pick: int):
+    """Greedy MDL lexicon selection (v25). Description length of the corpus = the number of tokens in its cheapest
+    parse, where a token is a primitive or any surface form of an active pattern (a pattern is a behavioural group:
+    every chunk with the same fingerprint), plus, for each new entry, the tokens needed to spell it and one for the
+    entry itself. Repeatedly add the candidate that shortens the total most; stop when none does. Joint selection
+    discounts decoys: once the true units are in, a chunk that straddles them no longer compresses anything.
+    lib_forms: forms of the current library's patterns; cand_forms: (representative, forms) per candidate.
+    Returns (representatives in pick order, ops, {rep: ids of corpus programs containing one of its forms}) with
+    ops = substring lookups (charged by the caller)."""
+    ops = 0
+    active: set = set().union(*lib_forms) if lib_forms else set()
+
+    def ntok(x, act, lens):
+        nonlocal ops
+        n = len(x)
+        dp = [0] + [0] * n
+        for i in range(1, n + 1):
+            b = dp[i - 1] + 1
+            for L in lens:
+                if L <= i:
+                    ops += 1
+                    if dp[i - L] + 1 < b and x[i - L:i] in act:
+                        b = dp[i - L] + 1
+            dp[i] = b
+        return dp[n]
+
+    lens = sorted({len(f) for f in active} | {len(f) for _, fs in cand_forms for f in fs})
+    # an entry may be a list of equivalent programs (e.g. commutation variants): its length is the minimum over them
+    corpus = [x if isinstance(x, list) else [x] for x in corpus]
+    index: dict = defaultdict(set)                 # substring -> ids of corpus entries containing it
+    for i, xs in enumerate(corpus):
+        for x in xs:
+            for L in lens:
+                for j in range(len(x) - L + 1):
+                    index[x[j:j + L]].add(i)
+
+    def ntok_e(xs, act):
+        return min(ntok(x, act, lens) for x in xs)
+    N = [ntok_e(xs, active) for xs in corpus]
+    remaining = [(rep_, fs, set().union(*(index.get(f, set()) for f in fs))) for rep_, fs in cand_forms]
+    picked, aff_of = [], {}
+    while remaining and len(picked) < max_pick:
+        best, best_gain = None, 0.0
+        for k, (rep_, fs, aff) in enumerate(remaining):
+            if not aff:
+                continue
+            act = active | fs
+            saved = sum(N[i] - ntok_e(corpus[i], act) for i in aff)
+            gain = saved - ntok(rep_, active, lens) - 1
+            if gain > best_gain:
+                best, best_gain = k, gain
+        if best is None:
+            break
+        rep_, fs, aff = remaining.pop(best)
+        active |= fs
+        for i in aff:
+            N[i] = ntok_e(corpus[i], active)
+        picked.append(rep_)
+        aff_of[rep_] = aff
+    return picked, ops, aff_of
+
+
 def parse(seq: tuple, library: list[tuple]) -> list[int]:
     """Greedy longest-match of a base program into token ids (primitives + library)."""
     lib = sorted(((t, N_STEPS + i) for i, t in enumerate(library)), key=lambda x: -len(x[0]))
@@ -900,11 +1107,24 @@ def run_arm(job) -> dict:
     min_count = opt.get("min_count", cfg.min_count)
     lib_max = opt.get("lib_max", cfg.lib_max)
     turnover = opt.get("turnover", 2)
-    world = IIDWorld(seed) if world_name == "iid" else GrammarWorld(seed, n_concepts=cfg.n_concepts)
+    if world_name == "iid":
+        world = IIDWorld(seed)
+    elif world_name == "deep":
+        world = GrammarWorld(seed, n_concepts=cfg.n_concepts, p_existing=0.75, len_every=4)
+    else:
+        world = GrammarWorld(seed, n_concepts=cfg.n_concepts)
+    deep = world_name == "deep"
+
+    def max_len():                       # the solver's (and dreams') program length bound follows the world
+        return world.task_len(cycle) if deep else cfg.max_len
     train_d, sealed_d = cfg.iid_train_depths, cfg.iid_sealed_depths
     library: list[tuple] = []
     solutions: list[tuple] = []          # accumulated verified base programs (train + val only; never sealed)
     sol_cycle: list[int] = []            # cycle in which each solution was found (for fit_window)
+    extras: list[tuple] = []             # (cycle, main solution, further verified solutions): diverse wake, mining only
+    near_log: list[tuple] = []           # (cycle, near-miss program of a failed wake task): nm_mine, mining only
+    wake_log: list[tuple] = []           # (cycle, task, verified solution) of solved wake tasks: sgate evidence
+    comm_cache: dict = {}                # (step, step) -> commutes on the probes (mdl_comm)
     wake_mult = opt.get("wake_mult", 1)
     fit_window = opt.get("fit_window")
     orc_lag = opt.get("oracle_lib_lag")
@@ -948,12 +1168,12 @@ def run_arm(job) -> dict:
 
     def solver(lib, pr, exact=False):
         forb = frozenset(disc.forbidden) if disc else frozenset()
-        return mk(lib, pr, forb, (disc.length if disc else 0), cfg.budget, cfg.max_len,
+        return mk(lib, pr, forb, (disc.length if disc else 0), cfg.budget, max_len(),
                   noise=None if exact else noise)
 
     def plain_solver(lib, pr, exact=False):
         forb = frozenset(disc.forbidden) if disc else frozenset()
-        return Solver(lib, pr, forb, (disc.length if disc else 0), cfg.budget, cfg.max_len,
+        return Solver(lib, pr, forb, (disc.length if disc else 0), cfg.budget, max_len(),
                       noise=None if exact else noise)
 
     def evaluate(sv, tasks):
@@ -1006,12 +1226,19 @@ def run_arm(job) -> dict:
                 # tc_self_uniform: the dream-volume control (same number of dreams, all uniform primitive programs)
                 lib_d = list(world.available(cycle)) if use_oracle else library
                 pri_d = make_prior(lib_d, 0) if use_oracle else prior
-                tcpol.extend(lib_d)
+                cap = opt.get("tc_cap")
+                if cap is None:
+                    tcpol.extend(lib_d)
+                else:
+                    # bounded capacity: classes for at most `cap` library tokens, the most used under the prior
+                    # (ties: newest first); pruned and unranked tokens lose their class
+                    rank = sorted(range(len(lib_d)), key=lambda i: (pri_d.nlp((), N_STEPS + i), -i))
+                    tcpol.reclass([lib_d[i] for i in rank[:cap]])
                 rng_d = random.Random(66_000 + 1_000 * seed + g)
                 if opt.get("tc_self_uniform"):
                     d1, u1 = dream_trajectories(opt["tc_self"], rng_d)
                 else:
-                    d1, u1 = library_dreams(opt["tc_self"], rng_d, lib_d, pri_d, tcpol)
+                    d1, u1 = library_dreams(opt["tc_self"], rng_d, lib_d, pri_d, tcpol, max_len=max(8, max_len()))
                 d2, u2 = dream_trajectories(opt["tc_self"], rng_d)
                 tcpol.train(d1 + d2, epochs=2, lr=0.05, seed=seed + g)
                 ledger["dream"] += u1 + u2
@@ -1036,15 +1263,30 @@ def run_arm(job) -> dict:
                     prior = make_prior(library, order)
                 sv = solver(library, prior)
             if wake_mult != 1:
-                sv = mk(sv.tokens[N_STEPS:], sv.prior, sv.forbidden, sv.max_pat, cfg.budget * wake_mult, cfg.max_len,
+                sv = mk(sv.tokens[N_STEPS:], sv.prior, sv.forbidden, sv.max_pat, cfg.budget * wake_mult, max_len(),
                             sv.noise)
+            if opt.get("diverse"):
+                sv.n_extra, sv.div_mult = opt["diverse"], opt.get("div_mult", 2.0)
             # ---- wake: solve training tasks at the world's current state ----------------------------------
             train = world.stream("train", cycle, cfg.n_train, train_d)
             tr_res, tr_s, tr_c = evaluate(sv, train)
             ledger["wake"] += tr_c
+            n_extra_found = sum(len(r.extra) for r in tr_res)
+            wake_log.extend((cycle, t, r.seq) for r, t in zip(tr_res, train) if r.solved)
+            prel_of, ev_of = {}, {}
+            nmm = opt.get("nm_mine")
+            n_near = 0
+            if nmm:   # near-miss mining with an EXACT verifier: example-fitting programs of failed tasks, never solutions
+                near = [r.near for r in tr_res if not r.solved and r.near]
+                n_near = len(near)
+                if nmm == "all":
+                    add_solutions(near)          # mining and the prior fit (what the noisy verifier did implicitly)
+                else:
+                    near_log.extend((cycle, x) for x in near)       # mining only
+            extras.extend((cycle, r.seq, r.extra) for r in tr_res if r.solved and r.extra)
             fm = opt.get("frontier_mult")
             if fm:   # frontier-targeted amplification: re-solve only the failed tasks with a much larger budget
-                svf = mk(sv.tokens[N_STEPS:], sv.prior, sv.forbidden, sv.max_pat, cfg.budget * fm, cfg.max_len, sv.noise)
+                svf = mk(sv.tokens[N_STEPS:], sv.prior, sv.forbidden, sv.max_pat, cfg.budget * fm, max_len(), sv.noise)
                 for i, (r, t) in enumerate(zip(tr_res, train)):
                     if not r.solved:
                         r2 = svf.solve(t)
@@ -1073,23 +1315,86 @@ def run_arm(job) -> dict:
             if use_lib:
                 counts = Counter()
                 mw = opt.get("mine_window")
+
+                lib_now = list(library)
+
+                def chunks(s):
+                    out = {s[i:i + L] for L in (2, 3, 4) for i in range(len(s) - L + 1)}
+                    if opt.get("hier_mine") and lib_now:
+                        # hierarchical: also 2-4 token chunks of the parse under the current library, so a macro
+                        # can be built from macros (base-step chunks alone cap a new concept at 4 steps)
+                        tk = [(t,) if t < N_STEPS else lib_now[t - N_STEPS] for t in parse(s, lib_now)]
+                        for L in (2, 3, 4):
+                            for i in range(len(tk) - L + 1):
+                                if any(len(x) > 1 for x in tk[i:i + L]):
+                                    out.add(tuple(itertools.chain.from_iterable(tk[i:i + L])))
+                    return out
+                Kc = opt.get("mdl_comm", 0)
+                variants = None
+                if Kc:
+                    # commutation closure: programs reachable by swapping adjacent steps that commute (checked on the
+                    # probes); a task's chunks are the union over its variants, and MDL scores it by its best variant
+                    def commutes(a, b):
+                        v = comm_cache.get((a, b))
+                        if v is None:
+                            ledger["mining"] += 4 * len(probes) / 4
+                            v = comm_cache[(a, b)] = comm_cache[(b, a)] = \
+                                run_many((a, b), probes) == run_many((b, a), probes)
+                        return v
+
+                    def variants(x):
+                        seen, frontier = {x}, [x]
+                        while frontier and len(seen) < Kc:
+                            y = frontier.pop(0)
+                            for i in range(len(y) - 1):
+                                if y[i] != y[i + 1] and commutes(y[i], y[i + 1]):
+                                    z = y[:i] + (y[i + 1], y[i]) + y[i + 2:]
+                                    if z not in seen and len(seen) < Kc:
+                                        seen.add(z)
+                                        frontier.append(z)
+                        return sorted(seen, key=lambda z: z != x)
                 for s in (solutions if mw is None else [x for x, c in zip(solutions, sol_cycle) if c > cycle - mw]):
-                    seen = set()
-                    for L in (2, 3, 4):
-                        for i in range(len(s) - L + 1):
-                            seen.add(s[i:i + L])
-                    counts.update(seen)
+                    counts.update(set().union(*map(chunks, variants(s))) if Kc else chunks(s))
+                # diverse solutions: each task contributes the union of its solutions' chunks (a chunk counts once
+                # per task), so a concept the first solution factored differently can still recur across tasks
+                for c0, x in near_log:
+                    if mw is None or c0 > cycle - mw:
+                        counts.update(chunks(x))
+                reinforce = opt.get("div_reinforce")
+                x_tasks = []
+                for c0, main, ex in extras:
+                    if mw is None or c0 > cycle - mw:
+                        if reinforce:          # fingerprinted after the groups are built (below)
+                            x_tasks.append((chunks(main), set().union(*map(chunks, ex))))
+                        else:
+                            counts.update(set().union(*map(chunks, ex)) - chunks(main))
                 if opt.get("fp_mine"):
                     # behavioural mining: merge equivalent surface forms by fingerprint; skip what the library or a
                     # single primitive (or the identity) already covers; represent a group by its commonest form
                     covered = {run_many(t, probes) for t in library} | {run_many((i,), probes) for i in range(N_STEPS)}
                     covered.add(probes)
                     groups: dict = defaultdict(Counter)
+                    fpc = {}
+
+                    def fp(ch):
+                        k = fpc.get(ch)
+                        if k is None:
+                            ledger["mining"] += len(ch) * len(probes) / 4
+                            k = fpc[ch] = run_many(ch, probes)
+                        return k
                     for ch, c in counts.items():
-                        ledger["mining"] += len(ch) * len(probes) / 4
-                        k = run_many(ch, probes)
+                        k = fp(ch)
                         if k not in covered:
                             groups[k][ch] += c
+                    # div_reinforce: a task's extra solutions only add to behavioural groups the main solutions
+                    # already formed, once per task per function, and only functions its own main solution lacked
+                    for main_ch, ex_ch in x_tasks:
+                        have = {fp(ch) for ch in main_ch}
+                        for ch in sorted(ex_ch):
+                            k = fp(ch)
+                            if k in groups and k not in have:
+                                groups[k][ch] += 1
+                                have.add(k)
                     cands = []
                     for sc in groups.values():
                         tot = sum(sc.values())
@@ -1099,7 +1404,32 @@ def run_arm(job) -> dict:
                 else:
                     cands = [(c * (len(ch) - 1), ch) for ch, c in counts.items()
                              if c >= min_count and ch not in library]
-                cands = [ch for _, ch in sorted(cands, reverse=True)[: lib_candidates]]
+                cands = [ch for _, ch in sorted(cands, reverse=True)[: opt.get("mdl_pool", lib_candidates)]]
+                win_fps = None
+                if opt.get("mdl"):
+                    # MDL lexicon selection over the window's solution corpus (see mdl_select); the pool is the top
+                    # mdl_pool groups by the old score, each pattern matching every surface form with its fingerprint
+                    by_fp: dict = defaultdict(set)
+                    for ch, k in fpc.items():
+                        by_fp[k].add(ch)
+                    win_fps = set(by_fp)
+                    lib_forms = [by_fp.get(run_many(t, probes), set()) | {t} for t in library]
+                    corpus = [x for x, c in zip(solutions, sol_cycle) if mw is None or c > cycle - mw]
+                    if variants is not None:
+                        corpus = [variants(x) for x in corpus]
+                    cand_forms = [(ch, by_fp[fp(ch)] | {ch}) for ch in cands]
+                    cands, mops, aff_of = mdl_select(corpus, lib_forms, cand_forms, lib_candidates)
+                    ledger["mining"] += mops / 3       # a lookup ~ a slice + hash of ~5 elements; a unit ~ 32 ops
+                    if opt.get("sgate"):
+                        # stratified gate inputs: relevance rate, and the most recent wake tasks whose verified
+                        # solution contains one of the candidate's forms (its evidence)
+                        forms_of = dict(cand_forms)
+                        for ch in cands:
+                            prel_of[ch] = len(aff_of[ch]) / max(1, len(corpus))
+                            fs = forms_of[ch]
+                            ev = [t for c0, t, x in reversed(wake_log) if (mw is None or c0 > cycle - mw)
+                                  and any(x[i:i + len(f)] == f for f in fs for i in range(len(x) - len(f) + 1))]
+                            ev_of[ch] = ev[: opt["sgate"]]
                 K = opt.get("compose", 0)
                 failed = [t for r, t in zip(tr_res, train) if not r.solved]
                 if K and failed:
@@ -1199,7 +1529,23 @@ def run_arm(job) -> dict:
                             seen_c.add(cycle)
                             persistent = len([c0 for c0 in seen_c if c0 > cycle - opt["persist_gate"]]) >= 2
                         no_harm = s_ >= b_s and c_ <= 1.02 * b_c
-                        if ((s_ > b_s or (s_ == b_s and c_ < b_c)) and used > 0) or (persistent and no_harm):
+                        mdl_ok = opt.get("mdl_gate") is not None and s_ >= b_s and c_ <= (1 + opt["mdl_gate"]) * b_c
+                        if opt.get("sgate") and ch in ev_of:
+                            # stratified (importance-sampled) estimate of the cost change per future task:
+                            # p_rel x change on the tasks it is relevant to (its evidence, re-solved with and
+                            # without it) + (1 - p_rel) x change on random validation tasks (dilution)
+                            evs = ev_of[ch]
+                            d_rel = gain_rel = 0
+                            if evs:
+                                r0 = [gate_solver(library, prior).solve(t) for t in evs]
+                                r1 = [gate_solver(trial, tp).solve(t) for t in evs]
+                                ledger["admission"] += sum(r.cost for r in r0) + sum(r.cost for r in r1)
+                                d_rel = (sum(r.cost for r in r1) - sum(r.cost for r in r0)) / len(evs)
+                                gain_rel = sum(r.solved for r in r1) - sum(r.solved for r in r0)
+                            pr_ = prel_of.get(ch, 0.0)
+                            est = pr_ * d_rel + (1 - pr_) * (c_ - b_c) / len(val)
+                            mdl_ok = s_ >= b_s and (est < 0 or gain_rel > 0)
+                        if ((s_ > b_s or (s_ == b_s and c_ < b_c)) and used > 0) or (persistent and no_harm) or mdl_ok:
                             library, prior, b_s, b_c = trial, tp, s_, c_
                             pre_base = None                     # the library changed: re-baseline the pre-screen
                             admitted.append([STEP_NAMES[i] for i in ch])
@@ -1211,7 +1557,8 @@ def run_arm(job) -> dict:
                     add_solutions([r.seq for r in res if r.solved])
                 # turnover: drop library entries no verified solution of the last two cycles would use
                 recent = solutions[-2 * turnover * cfg.n_train:]
-                keep = [t for t in library if any(t == s[i:i + len(t)] for s in recent for i in range(len(s)))]
+                keep = [t for t in library if any(t == s[i:i + len(t)] for s in recent for i in range(len(s)))
+                        or (win_fps is not None and run_many(t, probes) in win_fps)]   # mdl: any equivalent form
                 if len(keep) < len(library):
                     pruned = [[STEP_NAMES[i] for i in t] for t in library if t not in keep]
                     library = keep
@@ -1225,7 +1572,7 @@ def run_arm(job) -> dict:
             se_res, se_s, se_c = evaluate(sv, sealed)
             ledger["sealed"] += se_c
             cov = None
-            if world_name == "grammar":
+            if world_name in ("grammar", "deep"):
                 lib_fp = {run_many(t, probes) for t in (world.available(cycle) if use_oracle else library)}
                 cs = world.available(cycle)
                 pr = world.element_probs(cycle)
@@ -1241,6 +1588,7 @@ def run_arm(job) -> dict:
                 "sealed_depths": [len(t.steps) for t in sealed],
                 "admitted": admitted, "pruned": pruned, "composed_promoted": n_comp_used, "composed_solved": n_comp_solved,
                 "composed_admitted": n_comp_admitted, "rejected": rejected, "candidates": cand_log,
+                "extra_solutions": n_extra_found, "near_misses": n_near, "policy_classes": tcpol.n_out if tcpol is not None else None,
                 "wake_solutions": [list(r.seq) for r in tr_res if r.solved] if opt.get("trace") else None,
                 "wake_trace": [{"steps": list(t.steps), "solved": r.solved, "seq": list(r.seq)} for r, t in zip(tr_res, train)]
                 if opt.get("trace") else None,

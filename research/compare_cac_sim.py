@@ -150,19 +150,16 @@ def trend(d: str, oracle: str, arms: list[str], world: str = "grammar", start: i
 
 
 if __name__ == "__main__":
-    if "--world" in sys.argv:              # --world iid (default grammar); must come right after the directory
+    W = "grammar"
+    if "--world" in sys.argv:              # --world NAME anywhere (default grammar): iid, deep, ...
         i = sys.argv.index("--world")
         W = sys.argv[i + 1]
         del sys.argv[i:i + 2]
-        main(sys.argv[1], sys.argv[2:], world=W) if sys.argv[2] not in ("--vs",) else \
-            paired(sys.argv[1], sys.argv[3], sys.argv[4:], world=W)
-        sys.exit()
     if sys.argv[2] == "--trend":           # --trend ORACLE ARMS
-        trend(sys.argv[1], sys.argv[3], sys.argv[4:])
-        sys.exit()
-    if sys.argv[2] == "--vs":
-        paired(sys.argv[1], sys.argv[3], sys.argv[4:])
+        trend(sys.argv[1], sys.argv[3], sys.argv[4:], world=W)
+    elif sys.argv[2] == "--vs":
+        paired(sys.argv[1], sys.argv[3], sys.argv[4:], world=W)
     elif sys.argv[2] == "--oracle":          # share relative to another upper-bound arm
-        main(sys.argv[1], sys.argv[4:], oracle=sys.argv[3])
+        main(sys.argv[1], sys.argv[4:], world=W, oracle=sys.argv[3])
     else:
-        main(sys.argv[1], sys.argv[2:])
+        main(sys.argv[1], sys.argv[2:], world=W)

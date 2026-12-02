@@ -1,0 +1,11 @@
+10 jobs, 0 sweeps, 2 procs
+deep     fp-c16-tcself-mdlsc s0  sealed 0.57  lib 35  forb     0     232s
+deep     fp-c16-tcself-mdlsc s1  sealed 0.38  lib 27  forb     0     277s
+deep     fp-c16-mdlc  s0  sealed 0.62  lib 30  forb     0     644s
+deep     fp-c16-tcself-mdlsc s2  sealed 0.78  lib 31  forb     0     188s
+deep     fp-c16-mdlc  s1  sealed 0.28  lib 25  forb     0     474s
+deep     fp-c16-tcself-mdlsc s3  sealed 0.62  lib 33  forb     0     167s
+deep     fp-c16-mdlc  s2  sealed 0.38  lib 32  forb     0     572s
+deep     fp-c16-mdlc  s3  sealed 0.60  lib 36  forb     0     387s
+deep     fp-c16-tcself-mdlsc s4  sealed 0.45  lib 29  forb     0     206s
+deep     fp-c16-mdlc  s4  sealed 0.33  lib 33  forb     0     480s

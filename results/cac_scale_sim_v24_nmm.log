@@ -1,0 +1,5 @@
+40 jobs, 0 sweeps, 4 procs
+grammar  fp-c16-tcself-ps-nma s0  sealed 0.68  lib 19  forb     0     230s
+grammar  fp-c16-tcself-ps-nmm s0  sealed 0.60  lib 23  forb     0     231s
+/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/multiprocessing/resource_tracker.py:475: UserWarning: resource_tracker: There appear to be 6 leaked semaphore objects to clean up at shutdown: {'/mp-n3726o1d', '/mp-euc9jtko', '/mp-bw7nqwrh', '/mp-rp2d1ro5', '/mp-sk8d2o2k', '/mp-b385rb1b'}
+  warnings.warn(
