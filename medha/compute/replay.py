@@ -158,9 +158,9 @@ class Replayer:
         backend = CountingBackend(ScriptedBackend(0), w)
         solver = Solver(backend, Executor(), step.gate_k, cfg.max_tokens, cfg.temperature, reveal_reference=False)
         gen, empty = TaskGenerator(3), Library()
-        for d in cfg.sealed_depths:
-            for task in gen.batch([d] * step.gate_tasks):
-                backend.generate(solver.prompt(task, empty), step.gate_k, cfg.max_tokens, cfg.temperature)
+        for d in cfg.sealed_depths:   # as scripts/cac_gate.py: one batched call per depth
+            tasks = gen.batch([d] * step.gate_tasks)
+            backend.generate_batch([solver.prompt(t, empty) for t in tasks], step.gate_k, cfg.max_tokens, cfg.temperature)
         return {"gate": w}
 
     def _cac(self, step: Step) -> dict[str, Workload]:

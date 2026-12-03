@@ -26,7 +26,7 @@ Everything here is computed by `scripts/hf_job.py` from **counted work**, not gu
 certification passes. Real 4B models stop early on most writes, so the `cps` arm (the largest bench cost)
 is probably over-counted. Calibration corrects this.
 
-## Estimates (expected column is the planning number)
+## Estimates on HF Jobs (the expected column is the planning number)
 
 ## calibrate: qwen3-4b facts, 10 writes, 1 seed: measures real seconds per write for --calibrate
 
@@ -47,13 +47,13 @@ is probably over-counted. Calibration corrects this.
 
 | Flavor | GPU | $/h | Hours (opt / exp / pess) | Cost (opt / exp / pess) |
 | --- | --- | --- | --- | --- |
-| `a10g-small` | A10G | 1.00 | 81.5 / 160.1 / 293.3 | $82 / $160 / $293 |
-| `a100-large` | A100 80GB | 2.50 | 37.7 / 71.1 / 127.2 | $94 / $178 / $318 |
-| `rtx-pro-6000` | RTX PRO 6000 | 2.75 | 39.4 / 73.7 / 130.0 | $108 / $203 / $358 |
-| `l40sx1` | L40S | 1.80 | 61.0 / 115.3 / 201.6 | $110 / $208 / $363 |
-| `l4x1` | L4 | 0.80 | 138.3 / 264.9 / 460.5 | $111 / $212 / $368 |
-| `a10g-large` | A10G | 1.50 | 81.5 / 160.1 / 293.3 | $122 / $240 / $440 |
-| `h200` | H200 | 5.00 | 27.1 / 49.8 / 88.8 | $135 / $249 / $444 |
+| `l40sx1` | L40S | 1.80 | 39.3 / 65.1 / 107.5 | $71 / $117 / $193 |
+| `a100-large` | A100 80GB | 2.50 | 28.5 / 49.5 / 85.1 | $71 / $124 / $213 |
+| `l4x1` | L4 | 0.80 | 86.3 / 155.5 / 277.5 | $69 / $124 / $222 |
+| `rtx-pro-6000` | RTX PRO 6000 | 2.75 | 27.8 / 46.0 / 75.3 | $77 / $127 / $207 |
+| `a10g-small` | A10G | 1.00 | 64.9 / 132.2 / 255.8 | $65 / $132 / $256 |
+| `h200` | H200 | 5.00 | 20.8 / 33.8 / 54.7 | $104 / $169 / $273 |
+| `a10g-large` | A10G | 1.50 | 64.9 / 132.2 / 255.8 | $97 / $198 / $384 |
 
 
 ## rung1-benches: rung 1 without CAC
@@ -73,15 +73,15 @@ is probably over-counted. Calibration corrects this.
 
 | Flavor | GPU | $/h | Hours (opt / exp / pess) | Cost (opt / exp / pess) |
 | --- | --- | --- | --- | --- |
-| `t4-small` | T4 | 0.40 | 78.7 / 183.6 / 345.3 | $31 / $73 / $138 |
-| `a10g-small` | A10G | 1.00 | 45.3 / 106.3 / 205.1 | $45 / $106 / $205 |
-| `a100-large` | A100 80GB | 2.50 | 18.1 / 43.1 / 85.4 | $45 / $108 / $214 |
-| `t4-medium` | T4 | 0.60 | 78.7 / 183.6 / 345.3 | $47 / $110 / $207 |
-| `rtx-pro-6000` | RTX PRO 6000 | 2.75 | 19.3 / 45.9 / 90.6 | $53 / $126 / $249 |
-| `h200` | H200 | 5.00 | 11.4 / 27.4 / 56.4 | $57 / $137 / $282 |
-| `l40sx1` | L40S | 1.80 | 33.3 / 78.3 / 150.4 | $60 / $141 / $271 |
-| `l4x1` | L4 | 0.80 | 83.1 / 194.0 / 364.5 | $67 / $155 / $292 |
-| `a10g-large` | A10G | 1.50 | 45.3 / 106.3 / 205.1 | $68 / $159 / $308 |
+| `rtx-pro-6000` | RTX PRO 6000 | 2.75 | 7.8 / 18.2 / 35.9 | $21 / $50 / $99 |
+| `l40sx1` | L40S | 1.80 | 11.5 / 28.0 / 56.3 | $21 / $50 / $101 |
+| `a100-large` | A100 80GB | 2.50 | 8.9 / 21.6 / 43.3 | $22 / $54 / $108 |
+| `h200` | H200 | 5.00 | 5.0 / 11.4 / 22.2 | $25 / $57 / $111 |
+| `t4-small` | T4 | 0.40 | 50.3 / 154.4 / 358.8 | $20 / $62 / $144 |
+| `l4x1` | L4 | 0.80 | 31.1 / 84.7 / 181.5 | $25 / $68 / $145 |
+| `a10g-small` | A10G | 1.00 | 28.8 / 78.3 / 167.5 | $29 / $78 / $168 |
+| `t4-medium` | T4 | 0.60 | 50.3 / 154.4 / 358.8 | $30 / $93 / $215 |
+| `a10g-large` | A10G | 1.50 | 28.8 / 78.3 / 167.5 | $43 / $118 / $251 |
 
 
 ## rung2: Gemma 4 12B
@@ -115,21 +115,25 @@ is probably over-counted. Calibration corrects this.
 | gemma4-e4b facts (100 writes), 3 seed(s) | 3.03 h | 4.33 h | 6.52 h |
 | gemma4-e4b evolve (budget 60), 3 seed(s) | 2.68 h | 3.72 h | 5.36 h |
 | gemma4-e4b autonomy (10 cycles x 20), 3 seed(s) | 5.40 h | 7.41 h | 10.64 h |
-| qwen3-4b CAC gate (pass@64) | 0.02 h | 0.06 h | 0.11 h |
-| qwen3-4b CAC latent, 3 seed(s) | 5.34 h | 12.91 h | 25.78 h |
-| qwen3-4b CAC latent all-leads, 3 seed(s) | 3.46 h | 7.95 h | 15.44 h |
-| qwen3-4b CAC iid, 3 seed(s) | 5.46 h | 13.24 h | 26.51 h |
-| qwen3-4b CAC iid all-leads, 3 seed(s) | 3.66 h | 8.62 h | 16.97 h |
-| **Total time** | **37.7 h** | **71.1 h** | **127.2 h** |
-| **Cost** | **$94** | **$178** | **$318** |
+| qwen3-4b CAC gate (pass@64) | 0.01 h | 0.04 h | 0.08 h |
+| qwen3-4b CAC latent, 3 seed(s) | 1.98 h | 4.86 h | 9.75 h |
+| qwen3-4b CAC latent all-leads, 3 seed(s) | 2.19 h | 5.16 h | 10.15 h |
+| qwen3-4b CAC iid, 3 seed(s) | 2.00 h | 4.95 h | 9.99 h |
+| qwen3-4b CAC iid all-leads, 3 seed(s) | 2.51 h | 6.23 h | 12.70 h |
+| **Total time** | **28.5 h** | **49.5 h** | **85.1 h** |
+| **Cost** | **$71** | **$124** | **$213** |
 
-## What dominates, and the cheap fix
+## Batched generation (done)
 
-CAC is about 60% of rung 1, and almost all of it is waiting on single-prompt decoding: `VLLMBackend.generate`
-submits one prompt at a time with n=16, so each decode step reads the full weights to advance only 16
-sequences. Submitting a cycle's tasks to vLLM as one batch (48 prompts x 16 samples) would make decode
-compute-bound and cut CAC GPU time by roughly 10-15x (rung 1 from ~$178 to ~$80 on A100). This change is
-not made yet, because it touches the experiment's solver.
+CAC now sends each phase's prompts to vLLM in one call (`LLMBackend.generate_batch`,
+`Solver.attempt_many`): the wake tasks, the sealed tasks, every admission evaluation, and the gate. The
+results are byte-identical on the scripted backend (all arms, seeds, with and without all leads, and the
+gate), and `tests/test_cac_batching.py` keeps them so. This cut rung 1 CAC on `a100-large` from $108 to
+$54 expected. The remaining CAC time is now split between compute-bound batched decoding and the
+exemplars arm's wake phase. That phase stays one task at a time because its prompt shows the latest
+solutions, so batching it would change the experiment.
+
+## Cheaper than HF Jobs: see docs/WHERE_TO_RUN.md
 
 ## Running it
 
@@ -156,5 +160,5 @@ Suggested order:
 1. `check`
 2. `launch calibrate` (about $0.50), then calibrate
 3. `launch rung1-benches`, budget from the calibrated estimate
-4. batch CAC, then `launch rung1-cac`
+4. `launch rung1-cac` (generation is batched)
 5. `rung2` and `rung3`, only if rung 1 holds

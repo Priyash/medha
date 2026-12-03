@@ -18,6 +18,7 @@ class ModelSpec:
     compute_b: float
     weights_b: float
     layers: int
+    kv_kb_per_token: float = 144.0 # KV cache per token, bf16: 2 x layers x kv_heads x head_dim x 2 bytes
     bytes_per_param: float = 2.0   # bf16
 
     @property
@@ -29,11 +30,15 @@ class ModelSpec:
         return self.weights_gb * 1.15 + 3.0
 
     def vllm_mem_gb(self) -> float:
-        return self.weights_gb + 6.0   # KV cache for 16 short sequences plus CUDA graphs
+        return self.weights_gb + 6.0   # weights + CUDA graphs + a minimal KV cache; the rest becomes KV pool
+
+    def kv_capacity_tokens(self, gpu_mem_gb: float, utilisation: float = 0.85) -> float:
+        """Tokens vLLM can keep in flight: its share of memory minus weights and ~2 GB of runtime."""
+        return max(0.0, gpu_mem_gb * utilisation - self.weights_gb - 2.0) * 1e6 / self.kv_kb_per_token
 
 
 MODELS: dict[str, ModelSpec] = {m.key: m for m in [
-    ModelSpec("qwen3-4b", "Qwen/Qwen3-4B", 4.0, 4.0, 36),
+    ModelSpec("qwen3-4b", "Qwen/Qwen3-4B", 4.0, 4.0, 36, kv_kb_per_token=144),   # 36 x 8 KV heads x 128
     ModelSpec("gemma4-e4b", "google/gemma-4-E4B", 4.5, 8.0, 42),
     ModelSpec("gemma4-12b", "google/gemma-4-12B", 11.95, 11.95, 48),
     ModelSpec("gemma4-31b", "google/gemma-4-31B", 30.7, 30.7, 60),

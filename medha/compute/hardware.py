@@ -13,13 +13,17 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Flavor:
-    id: str               # the `--flavor` / `flavor=` identifier
+    id: str               # the `--flavor` / `flavor=` identifier (HF Jobs) or provider-gpu label (others)
     gpu: str
     gpus: int
     mem_gb: float         # per GPU
     usd_per_hour: float   # whole flavor
     tflops: float         # peak dense bf16 per GPU
     tbps: float           # HBM bandwidth per GPU, TB/s
+    provider: str = "hf-jobs"
+    guaranteed: bool = True   # on-demand and never preempted once running
+    session_hours: float = 0  # hard cap on one session (0: none); longer runs must resume across sessions
+    note: str = ""
 
     @property
     def total_mem_gb(self) -> float:
@@ -49,8 +53,34 @@ FLAVORS: dict[str, Flavor] = {f.id: f for f in [
 ]}
 
 
+# Other places to run the same plan (read 2026-12-03; marketplace prices move daily). Used by
+# `hf_job.py compare`; only HF Jobs has a launcher here.
+OTHER: dict[str, Flavor] = {f.id: f for f in [
+    Flavor("thunder-a6000", "RTX A6000", 1, 48, 0.35, 155, 0.768, "Thunder Compute",
+           note="never preempted, per-minute; GPU attached over the network (adds latency per CUDA call)"),
+    Flavor("thunder-a100", "A100 80GB", 1, 80, 1.09, 312, 1.94, "Thunder Compute",
+           note="never preempted, per-minute; GPU attached over the network"),
+    Flavor("vast-a6000", "RTX A6000", 1, 48, 0.45, 155, 0.768, "Vast.ai",
+           note="on-demand rental, marketplace host; pick a verified datacenter host"),
+    Flavor("runpod-a40", "A40", 1, 48, 0.59, 150, 0.696, "RunPod", note="Secure Cloud, per-second"),
+    Flavor("runpod-a6000", "RTX A6000", 1, 48, 0.69, 155, 0.768, "RunPod", note="Secure Cloud, per-second"),
+    Flavor("runpod-l40s", "L40S", 1, 48, 1.09, 362, 0.86, "RunPod", note="Secure Cloud, per-second"),
+    Flavor("runpod-a100", "A100 80GB", 1, 80, 2.09, 312, 1.94, "RunPod", note="Secure Cloud, per-second"),
+    Flavor("colab-t4", "T4", 1, 15, 0.12, 65, 0.32, "Colab (compute units)", False, 24,
+           "1.19 units/h at $0.10/unit; GPU type not reserved; background runs up to 24 h on Pro+"),
+    Flavor("colab-l4", "L4", 1, 22.5, 0.17, 121, 0.30, "Colab (compute units)", False, 24,
+           "1.71 units/h; not reserved"),
+    Flavor("colab-a100", "A100 40GB", 1, 40, 0.54, 312, 1.555, "Colab (compute units)", False, 24,
+           "5.4 units/h; not reserved, often unavailable"),
+    Flavor("kaggle-t4", "T4", 1, 16, 0.0, 65, 0.32, "Kaggle (free)", False, 12,
+           "2x T4 per session (code uses one), ~30 GPU-h/week quota, 12 h sessions"),
+    Flavor("mac-m2max", "M2 Max", 1, 32, 0.0, 27, 0.40, "your MacBook", True, 0,
+           "unified memory; MPS bf16 for benches, MLX for CAC (no vLLM)"),
+]}
+
+
 def flavor(fid: str) -> Flavor:
     try:
-        return FLAVORS[fid]
+        return FLAVORS[fid] if fid in FLAVORS else OTHER[fid]
     except KeyError:
-        raise ValueError(f"unknown flavor {fid!r}; known: {sorted(FLAVORS)}") from None
+        raise ValueError(f"unknown flavor {fid!r}; known: {sorted(FLAVORS) + sorted(OTHER)}") from None

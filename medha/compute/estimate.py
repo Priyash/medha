@@ -116,6 +116,9 @@ class Estimator:
                 notes.append(f"{key} needs ~{need:.0f} GB on one GPU; {g.gpu} has {g.mem_gb:.0f} GB")
             elif need > 0.85 * g.mem_gb:
                 notes.append(f"{key} is tight: ~{need:.0f} of {g.mem_gb:.0f} GB")
+        if g.id.startswith("mac") and any(s.kind != "bench" for s in r.steps):
+            ok = False
+            notes.append("CAC on a Mac runs through MLX one sample at a time (no vLLM batching); not modelled")
         if g.gpus > 1:
             notes.append(f"{g.gpus - 1} of {g.gpus} GPUs would sit idle: the runs place the model on one GPU")
         if g.gpu == "T4":

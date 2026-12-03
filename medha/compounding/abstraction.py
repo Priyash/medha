@@ -66,8 +66,7 @@ class AdmissionTest:
 
     def evaluate(self, library: Library, validation) -> tuple[int, int]:
         solved, cost = 0, 0
-        for t in validation:
-            at = self.solver.attempt(t, library, samples=self.samples)
+        for at in self.solver.attempt_many(validation, library, samples=self.samples):
             solved += at.solved
             cost += at.cost
         return solved, cost

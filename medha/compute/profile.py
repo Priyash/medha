@@ -31,9 +31,10 @@ class Workload:
     train_calls: int = 0        # forward passes with gradients
     train_tokens: int = 0
     backward_calls: int = 0
-    gen_calls: int = 0          # LLM generate calls (CAC)
-    gen_seqs: int = 0           # sum of n over them
-    prompt_chars: int = 0       # sum of prompt length over calls (prefilled once per call)
+    gen_calls: int = 0          # LLM backend calls (CAC); a batched call counts once
+    gen_prompts: int = 0        # prompts over them (a batched call carries many)
+    gen_seqs: int = 0           # sequences sampled over them (prompts x n)
+    prompt_chars: int = 0       # sum of prompt lengths (each prefilled once, shared by its n samples)
     max_tokens: int = 0         # the per-sequence cap used
     wall_seconds: float = 0.0   # time the profiling replay took (CPU; for reference only)
 
@@ -111,12 +112,21 @@ class CountingBackend:
     def __getattr__(self, item):
         return getattr(self.inner, item)
 
-    def generate(self, prompt, n, max_tokens, temperature):
+    def _count(self, prompts, n, max_tokens):
         self.w.gen_calls += 1
-        self.w.gen_seqs += n
-        self.w.prompt_chars += len(prompt)
+        self.w.gen_prompts += len(prompts)
+        self.w.gen_seqs += n * len(prompts)
+        self.w.prompt_chars += sum(len(p) for p in prompts)
         self.w.max_tokens = max(self.w.max_tokens, max_tokens)
+
+    def generate(self, prompt, n, max_tokens, temperature):
+        self._count([prompt], n, max_tokens)
         return self.inner.generate(prompt, n, max_tokens, temperature)
+
+    def generate_batch(self, prompts, n, max_tokens, temperature):
+        if prompts:
+            self._count(prompts, n, max_tokens)
+        return [self.inner.generate(p, n, max_tokens, temperature) for p in prompts]
 
 
 __all__ = ["Workload", "ProfileStore", "BackboneCounter", "CountingBackend"]

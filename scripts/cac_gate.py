@@ -54,8 +54,9 @@ def main():
     by_depth = {}
     for d in args.depths or list(cfg.sealed_depths):
         scores = []
-        for task in gen.batch([d] * args.tasks):
-            comps = backend.generate(solver.prompt(task, empty), args.k, cfg.max_tokens, cfg.temperature)
+        tasks = gen.batch([d] * args.tasks)
+        batches = backend.generate_batch([solver.prompt(t, empty) for t in tasks], args.k, cfg.max_tokens, cfg.temperature)
+        for task, comps in zip(tasks, batches):
             correct = 0
             for comp in comps:
                 fns = [src for name, src in parse_functions(comp.text) if name == "solve"]

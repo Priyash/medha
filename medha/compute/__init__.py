@@ -9,11 +9,11 @@
 """
 
 from .estimate import Calibration, Estimate, Estimator
-from .hardware import FLAVORS, Flavor, flavor
+from .hardware import FLAVORS, OTHER, Flavor, flavor
 from .models import MODELS, ModelSpec, model
 from .plan import RUNGS, Rung, Step, rung
 from .profile import ProfileStore, Workload
 from .timing import SCENARIOS, TimeModel
 
-__all__ = ["Calibration", "Estimate", "Estimator", "FLAVORS", "Flavor", "flavor", "MODELS", "ModelSpec", "model",
+__all__ = ["Calibration", "Estimate", "Estimator", "FLAVORS", "OTHER", "Flavor", "flavor", "MODELS", "ModelSpec", "model",
            "RUNGS", "Rung", "Step", "rung", "ProfileStore", "Workload", "SCENARIOS", "TimeModel"]

@@ -130,6 +130,23 @@ class CACRun:
         self._search_hits += 1
         return Attempt(True, 0, 0, code, ())
 
+    def _attempts(self, tasks, samples: int, sequential: bool = False):
+        """Yield (task, attempt) in task order. The symbolic channel goes first (it depends only on the policy
+        refitted at cycle start); the remaining tasks go to the LLM as one batch, because their prompts share
+        the same library and exemplars. `sequential` keeps the one-by-one path for the wake phase of the
+        exemplars arm, whose prompt shows the latest solutions and so changes after every solved task."""
+        tasks = list(tasks)
+        if sequential:
+            for task in tasks:
+                yield task, (self._search(task) or
+                             self.solver.attempt(task, self.library, self._exemplars(), samples=samples))
+            return
+        found = [self._search(t) for t in tasks]
+        todo = [t for t, f in zip(tasks, found) if f is None]
+        llm = iter(self.solver.attempt_many(todo, self.library, self._exemplars(), samples=samples))
+        for task, f in zip(tasks, found):
+            yield task, f if f is not None else next(llm)
+
     def _mining_pool(self) -> list[str]:
         """C3 tracking: the most recent verified solutions; optionally hard-won ones first (they carry the
         newest structure: the simulator found mining over all history never captures new concepts)."""
@@ -173,8 +190,8 @@ class CACRun:
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
         if self.channel is not None:
             self.channel.refit()
-        for task in self.train.batch(self.frontier_depths()):
-            at = self._search(task) or self.solver.attempt(task, self.library, self._exemplars(), samples=wake)
+        for task, at in self._attempts(self.train.batch(self.frontier_depths()), wake,
+                                       sequential=self.arm == "exemplars"):
             tokens += at.cost
             self.rates.setdefault(task.depth, []).append(int(at.solved))
             if at.solved:
@@ -214,9 +231,9 @@ class CACRun:
                 factor = 1 + max(0.0, extra) / ref["sealed_tokens"]
                 samples = max(1, round(self.cfg.samples * min(factor, self.cfg.max_match_factor)))
         sealed_solved, sealed_tokens, reused = 0, 0, 0
-        for task in self.sealed.batch([self.cfg.sealed_depths[i % len(self.cfg.sealed_depths)]
-                                       for i in range(self.cfg.sealed_per_cycle)]):
-            at = self._search(task) or self.solver.attempt(task, self.library, self._exemplars(), samples=samples)
+        sealed = self.sealed.batch([self.cfg.sealed_depths[i % len(self.cfg.sealed_depths)]
+                                    for i in range(self.cfg.sealed_per_cycle)])
+        for task, at in self._attempts(sealed, samples):
             self.sealed_costs.append(at.cost)
             sealed_tokens += at.cost
             sealed_solved += at.solved

@@ -50,8 +50,21 @@ class Solver:
 
     def attempt(self, task: Task, library: Library, exemplars=(), samples: int | None = None) -> Attempt:
         prompt = self.prompt(task, library, exemplars)
+        return self._judge(task, library, self.backend.generate(prompt, samples or self.samples, self.max_tokens,
+                                                                self.temperature))
+
+    def attempt_many(self, tasks, library: Library, exemplars=(), samples: int | None = None) -> list[Attempt]:
+        """`attempt` for tasks whose prompts do not depend on each other's outcome (same library and
+        exemplars), sent to the backend as one batch. Results equal calling `attempt` on each in order."""
+        tasks = list(tasks)
+        prompts = [self.prompt(t, library, exemplars) for t in tasks]
+        batches = self.backend.generate_batch(prompts, samples or self.samples, self.max_tokens, self.temperature)
+        return [self._judge(t, library, comps) for t, comps in zip(tasks, batches)]
+
+    def _judge(self, task: Task, library: Library, completions) -> Attempt:
+        """Cost counts every completion up to and including the first one that passes the hidden tests."""
         cost, n = 0, 0
-        for comp in self.backend.generate(prompt, samples or self.samples, self.max_tokens, self.temperature):
+        for comp in completions:
             n += 1
             cost += comp.prompt_tokens + comp.output_tokens
             fns = [src for name, src in parse_functions(comp.text) if name == "solve"]

@@ -3,6 +3,7 @@
     python scripts/hf_job.py profile                         # count each rung's work on stand-ins (CPU, cached)
     python scripts/hf_job.py estimate --rung rung1           # price a rung on every flavor that fits
     python scripts/hf_job.py estimate --rung rung1 --flavor l40sx1 --max-usd 60
+    python scripts/hf_job.py compare --rung rung1            # HF Jobs vs RunPod, Vast, Thunder, Colab, Kaggle, Mac
     python scripts/hf_job.py check --rung rung1 --flavor l40sx1                   # free: token, Jobs access, model ids
     python scripts/hf_job.py launch --rung rung1 --flavor l40sx1 --max-usd 60      # needs HF_TOKEN (write)
     python scripts/hf_job.py status --run-name NAME
@@ -30,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from medha.compute.estimate import money  # noqa: E402
-from medha.compute import FLAVORS, RUNGS, Calibration, Estimator, ProfileStore, flavor, model, rung  # noqa: E402
+from medha.compute import FLAVORS, OTHER, RUNGS, Calibration, Estimator, ProfileStore, flavor, model, rung  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / "infra/hf/workloads.json"
@@ -91,6 +92,35 @@ def cmd_estimate(args):
         if args.max_usd is not None and e.usd("pessimistic") > args.max_usd:
             print(f"WARNING: the pessimistic cost ${e.usd('pessimistic'):.0f} exceeds the budget; the Job timeout "
                   f"({summary['timeout_hours']} h) will stop it at ${args.max_usd:.0f} with partial results uploaded.")
+
+
+def cmd_compare(args):
+    """The same counted work priced everywhere it could run, cheapest expected first."""
+    r, est = rung(args.rung), estimator()
+    rows = []
+    for g in [f for f in FLAVORS.values() if f.gpus == 1] + list(OTHER.values()):
+        e = est.estimate(r, g)
+        if e.fits:
+            rows.append(e)
+    rows.sort(key=lambda e: (e.usd("expected"), e.hours("expected")))
+    lines = [f"## {r.name}: where to run it\n", "| Where | GPU | $/h | Guaranteed | Hours (exp) | Cost (opt / exp / pess) | Notes |",
+             "| --- | --- | --- | --- | --- | --- | --- |"]
+    for e in rows:
+        g, h = e.flavor, e.hours("expected")
+        extra = [g.note] if g.note else []
+        if g.provider.startswith("Kaggle"):
+            extra.append(f"~{h / 30:.1f} weeks of quota")
+        if g.session_hours:
+            extra.append(f"needs {max(1, round(h / g.session_hours + 0.49))} sessions of <= {g.session_hours:.0f} h")
+        if e.fit_note:
+            extra.append(e.fit_note)
+        lines.append(f"| {g.provider} `{g.id}` | {g.gpu} | {g.usd_per_hour:.2f} | {'yes' if g.guaranteed else 'no'} | "
+                     f"{h:.0f} | {money(e.usd('optimistic'))} / {money(e.usd('expected'))} / {money(e.usd('pessimistic'))} | "
+                     f"{'; '.join(extra)} |")
+    text = "\n".join(lines) + "\n"
+    print(text)
+    if args.markdown:
+        Path(args.markdown).write_text(text)
 
 
 def cmd_calibrate(args):
@@ -270,6 +300,9 @@ def main():
     p.add_argument("--detail", action="store_true", help="per-step tables for every fitting flavor")
     p.add_argument("--markdown")
     p.add_argument("--json")
+    p = sub.add_parser("compare")
+    p.add_argument("--rung", default="rung1", choices=sorted(RUNGS))
+    p.add_argument("--markdown")
     p = sub.add_parser("calibrate")
     p.add_argument("--results", required=True, help="results/scale/<model> folder of a finished real run")
     p.add_argument("--flavor", required=True, choices=sorted(FLAVORS))

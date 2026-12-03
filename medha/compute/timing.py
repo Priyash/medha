@@ -5,9 +5,12 @@ Every term is a roofline with an efficiency factor plus a fixed overhead, bracke
     forward pass   max(2·C·T / (peak·mfu), W / (bw·bw_eff)) + layers · launch      (eager PyTorch, no KV cache)
     training step  2 x the forward compute and weight traffic (the base is frozen: activation grads only)
                    + 2.5 x the launch overhead + a CPU-side cost per step (optimizer, CPS bookkeeping)
-    vLLM generate  prefill 2·C·P / (peak·mfu) + decode steps · (max(W/(bw·bw_eff), 2·C·n/(peak·mfu)) + step overhead)
+    vLLM generate  prefill 2·C·P / (peak·mfu) + waves · decode steps · (W/(bw·bw_eff) + 2·C·c/(peak·mfu) + step overhead)
+                   c = sequences in flight = min(sequences in the call, KV-cache capacity / tokens per sequence),
+                   waves = sequences / c. The weight read and the compute are added, not maxed: an upper
+                   bound that stays safe when calls of very different sizes are averaged.
 
-C: compute parameters, W: weight bytes, T: tokens in the batch (padded), P: prompt tokens, n: samples per call.
+C: compute parameters, W: weight bytes, T: tokens in the batch (padded), P: prompt tokens.
 `optimistic` and `pessimistic` move every factor together, so the bracket is wide on purpose; `calibrate`
 narrows it with seconds measured on a real run.
 """
@@ -73,13 +76,17 @@ class TimeModel:
     def generate_seconds(self, w: Workload, m: ModelSpec, g: Flavor) -> float:
         if w.gen_calls == 0:
             return 0.0
-        peak = g.tflops * 1e12
-        prompt_tokens = w.prompt_chars / self.s.chars_per_token
-        prefill = 2 * m.compute_b * 1e9 * prompt_tokens / (peak * self.s.mfu)
-        n = w.gen_seqs / w.gen_calls
+        peak, cpt = g.tflops * 1e12, self.s.chars_per_token
+        prompts = w.gen_prompts or w.gen_calls          # profiles made before batching: one prompt per call
+        prefill = 2 * m.compute_b * 1e9 * (w.prompt_chars / cpt) / (peak * self.s.mfu)
         steps = min(w.max_tokens or self.s.out_tokens, self.s.out_tokens * self.s.tail)
-        step = max(m.weights_gb * 1e9 / (g.tbps * 1e12 * self.s.bw_eff), 2 * m.compute_b * 1e9 * n / (peak * self.s.mfu))
-        return prefill + w.gen_calls * steps * (step + self.s.vllm_step_ms / 1e3)
+        per_seq_tokens = w.prompt_chars / cpt / prompts + steps
+        seqs_per_call = w.gen_seqs / w.gen_calls
+        in_flight = max(1.0, min(seqs_per_call, m.kv_capacity_tokens(g.mem_gb) / per_seq_tokens))
+        waves = seqs_per_call / in_flight
+        step = (m.weights_gb * 1e9 / (g.tbps * 1e12 * self.s.bw_eff)
+                + 2 * m.compute_b * 1e9 * in_flight / (peak * self.s.mfu) + self.s.vllm_step_ms / 1e3)
+        return prefill + w.gen_calls * waves * steps * step
 
     def load_seconds(self, m: ModelSpec, loads: int) -> float:
         return loads * (m.weights_gb / self.s.load_gbps + 10)

@@ -29,6 +29,11 @@ class LLMBackend:
     def generate(self, prompt: str, n: int, max_tokens: int, temperature: float) -> list[Completion]:
         raise NotImplementedError
 
+    def generate_batch(self, prompts: list[str], n: int, max_tokens: int, temperature: float) -> list[list[Completion]]:
+        """Completions for several prompts, in order. Backends that can share a decode step across prompts
+        (vLLM) override this; the default is the one-at-a-time loop, so results are unchanged elsewhere."""
+        return [self.generate(p, n, max_tokens, temperature) for p in prompts]
+
 
 def make_backend(kind: str, model: str | None = None, **kw) -> LLMBackend:
     if kind == "scripted":
@@ -114,6 +119,18 @@ class VLLMBackend(LLMBackend):
                             SamplingParams(n=n, max_tokens=max_tokens, temperature=temperature, top_p=0.95),
                             chat_template_kwargs={"enable_thinking": self.thinking})[0]
         return [Completion(o.text, len(out.prompt_token_ids), len(o.token_ids)) for o in out.outputs]
+
+    def generate_batch(self, prompts, n, max_tokens, temperature):
+        """One vLLM call for all prompts: every decode step advances len(prompts) x n sequences instead of n,
+        turning a weight-bandwidth-bound loop into a compute-bound one (the bulk of CAC's GPU time)."""
+        from vllm import SamplingParams
+
+        if not prompts:
+            return []
+        outs = self.llm.chat([[{"role": "user", "content": p}] for p in prompts],
+                             SamplingParams(n=n, max_tokens=max_tokens, temperature=temperature, top_p=0.95),
+                             chat_template_kwargs={"enable_thinking": self.thinking})
+        return [[Completion(o.text, len(out.prompt_token_ids), len(o.token_ids)) for o in out.outputs] for out in outs]
 
 
 class ScriptedBackend(LLMBackend):
