@@ -84,7 +84,8 @@ def discover(env: dict) -> dict:
     """Secrets by name. The workflow passes the secrets named in its inputs as CUSTOM_KAGGLE / CUSTOM_COLAB
     (with their names in KAGGLE_SECRET_NAME / COLAB_SECRET_NAME); they are filed under those names, marked so
     each is tried first for its service. A JSON object of secrets in SECRETS_JSON is also accepted."""
-    found = {k: v for k, v in env.items() if isinstance(v, str)}
+    known = KAGGLE_NAMES + COLAB_NAMES + ("KAGGLE_USERNAME",)
+    found = {k: env[k] for k in known if isinstance(env.get(k), str) and env[k]}   # never other env vars
     raw = env.get("SECRETS_JSON")
     if raw:
         try:

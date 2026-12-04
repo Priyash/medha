@@ -50,6 +50,13 @@ def test_secrets_named_in_workflow_inputs_are_tried_first(tmp_path):
     assert "CUSTOM_KAGGLE" not in gp.cli_env(tmp_path, {}) or os.environ.get("CUSTOM_KAGGLE") is None
 
 
+def test_workflow_switches_are_never_taken_for_credentials(tmp_path):
+    env = {"KAGGLE_PROBE": "true", "COLAB_ALLOCATE": "false", "PROBE_KAGGLE_RUN": "true", "PATH": "/usr/bin"}
+    assert gp.discover(env) == {}
+    assert gp.resolve_kaggle(env, tmp_path / "k")["method"] is None
+    assert gp.resolve_colab(env, tmp_path / "c")["problem"] is None
+
+
 def test_colab_credentials_and_unusable_ones(tmp_path):
     adc = {"type": "authorized_user", "client_id": "x", "client_secret": "y", "refresh_token": "1//zzz"}
     a = gp.resolve_colab({"COLAB_ADC_JSON": json.dumps(adc)}, tmp_path / "a")

@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v7
         with: {python-version: "3.12"}
       - name: Install the Kaggle and Colab command-line tools
-        run: pip install -q kaggle google-colab-cli
+        run: pip install -q kaggle six google-colab-cli   # kaggle imports six without declaring it
       - name: Probe
         env:
           # Only the two secrets named in the inputs (plus a KAGGLE_USERNAME secret, if any) reach the script.
@@ -51,13 +51,13 @@ jobs:
           KAGGLE_SECRET_NAME: ${{ inputs.kaggle_secret }}
           COLAB_SECRET_NAME: ${{ inputs.colab_secret }}
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          KAGGLE_PROBE: ${{ inputs.kaggle_probe }}
-          COLAB_ALLOCATE: ${{ inputs.colab_allocate }}
-          KAGGLE_USER_INPUT: ${{ inputs.kaggle_username }}
+          PROBE_KAGGLE_RUN: ${{ inputs.kaggle_probe }}
+          PROBE_COLAB_ALLOCATE: ${{ inputs.colab_allocate }}
+          PROBE_KAGGLE_USER: ${{ inputs.kaggle_username }}
         run: |
           ARGS=(--out probe.md)
-          [ "$KAGGLE_PROBE" = "true" ] || ARGS+=(--no-kaggle-probe)
-          [ "$COLAB_ALLOCATE" = "true" ] && ARGS+=(--colab-allocate)
-          [ -n "$KAGGLE_USER_INPUT" ] && ARGS+=(--kaggle-username "$KAGGLE_USER_INPUT")
+          [ "$PROBE_KAGGLE_RUN" = "true" ] || ARGS+=(--no-kaggle-probe)
+          [ "$PROBE_COLAB_ALLOCATE" = "true" ] && ARGS+=(--colab-allocate)
+          [ -n "$PROBE_KAGGLE_USER" ] && ARGS+=(--kaggle-username "$PROBE_KAGGLE_USER")
           python scripts/gpu_probe.py "${ARGS[@]}"
           cat probe.md >> "$GITHUB_STEP_SUMMARY"
