@@ -39,6 +39,17 @@ def test_secrets_found_under_any_name_and_recognised_by_value(tmp_path):
     assert "HF_TOKEN" not in k["found"] + c["found"]
 
 
+def test_secrets_named_in_workflow_inputs_are_tried_first(tmp_path):
+    adc = {"type": "authorized_user", "client_id": "x", "client_secret": "y", "refresh_token": "1//zzz"}
+    env = {"CUSTOM_KAGGLE": "KGAT_custom", "KAGGLE_SECRET_NAME": "KGL", "KAGGLE_API_TOKEN": "KGAT_default",
+           "CUSTOM_COLAB": json.dumps(adc), "COLAB_SECRET_NAME": "MY_GOOG"}
+    k = gp.resolve_kaggle(env, tmp_path / "k")
+    assert k["env"] == {"KAGGLE_API_TOKEN": "KGAT_custom"} and k["method"].startswith("KGL [kaggle input]")
+    c = gp.resolve_colab(env, tmp_path / "c")
+    assert c["auth"] == "adc" and c["method"].startswith("MY_GOOG [colab input]")
+    assert "CUSTOM_KAGGLE" not in gp.cli_env(tmp_path, {}) or os.environ.get("CUSTOM_KAGGLE") is None
+
+
 def test_colab_credentials_and_unusable_ones(tmp_path):
     adc = {"type": "authorized_user", "client_id": "x", "client_secret": "y", "refresh_token": "1//zzz"}
     a = gp.resolve_colab({"COLAB_ADC_JSON": json.dumps(adc)}, tmp_path / "a")

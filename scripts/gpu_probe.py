@@ -81,17 +81,26 @@ def _json(value: str):
 
 
 def discover(env: dict) -> dict:
-    """Secrets by name. In the workflow every repository secret arrives as one JSON object (SECRETS_JSON),
-    so names chosen freely still work; otherwise the process environment is used."""
+    """Secrets by name. The workflow passes the secrets named in its inputs as CUSTOM_KAGGLE / CUSTOM_COLAB
+    (with their names in KAGGLE_SECRET_NAME / COLAB_SECRET_NAME); they are filed under those names, marked so
+    each is tried first for its service. A JSON object of secrets in SECRETS_JSON is also accepted."""
+    found = {k: v for k, v in env.items() if isinstance(v, str)}
     raw = env.get("SECRETS_JSON")
     if raw:
         try:
             found = {k: v for k, v in json.loads(raw).items() if isinstance(v, str) and v}
             found.pop("github_token", None)
-            return found
         except ValueError:
             pass
-    return {k: v for k, v in env.items() if isinstance(v, str)}
+    for service in ("KAGGLE", "COLAB"):
+        value = env.get(f"CUSTOM_{service}", "")
+        found.pop(f"CUSTOM_{service}", None)
+        if value:
+            name = (env.get(f"{service}_SECRET_NAME") or f"CUSTOM_{service}").strip()
+            found[f"{name} [{service.lower()} input]"] = value
+    for k in ("KAGGLE_SECRET_NAME", "COLAB_SECRET_NAME", "SECRETS_JSON"):
+        found.pop(k, None)
+    return found
 
 
 def _ranked(secrets: dict, words: tuple[str, ...], first: tuple[str, ...]) -> list[str]:
@@ -104,8 +113,9 @@ def resolve_kaggle(env: dict, home: Path) -> dict:
     """Configure the kaggle CLI from whichever Kaggle secret is set, recognised by its value.
     Returns {'found', 'method', 'username', 'env'}."""
     secrets = discover(env)
-    names = _ranked(secrets, ("KAGGLE",), KAGGLE_NAMES + ("KAGGLE_USERNAME",))
-    user_names = [n for n in names if "USER" in n.upper()]
+    chosen = [n for n in secrets if n.endswith("[kaggle input]")]
+    names = chosen + [n for n in _ranked(secrets, ("KAGGLE",), KAGGLE_NAMES + ("KAGGLE_USERNAME",)) if n not in chosen]
+    user_names = [n for n in names if "USER" in n.upper() and n not in chosen]
     out = {"found": names, "method": None, "username": (secrets[user_names[0]].strip() if user_names else None),
            "env": {}}
     kdir = home / ".kaggle"
@@ -134,8 +144,10 @@ def resolve_colab(env: dict, home: Path) -> dict:
     """Place a Colab credential where the Colab CLI looks, recognised by its value.
     Returns {'found', 'method', 'auth', 'env', 'problem'}."""
     secrets = discover(env)
-    names = _ranked(secrets, ("COLAB",), COLAB_NAMES) + [n for n in _ranked(secrets, ("GOOGLE", "GCP", "GCLOUD", "ADC"),
-                                                                             COLAB_NAMES) if "COLAB" not in n.upper()]
+    chosen = [n for n in secrets if n.endswith("[colab input]")]
+    names = chosen + [n for n in _ranked(secrets, ("COLAB",), COLAB_NAMES)
+                      + [n for n in _ranked(secrets, ("GOOGLE", "GCP", "GCLOUD", "ADC"), COLAB_NAMES)
+                         if "COLAB" not in n.upper()] if n not in chosen]
     out = {"found": names, "method": None, "auth": None, "env": {}, "problem": None}
     for name in names:
         value = secrets[name].strip()
@@ -170,7 +182,8 @@ def resolve_colab(env: dict, home: Path) -> dict:
 
 def cli_env(home: Path, extra: dict) -> dict:
     """The process environment minus every candidate secret, plus the one credential chosen."""
-    drop = set(KAGGLE_NAMES + COLAB_NAMES + ("KAGGLE_USERNAME", "GOOGLE_APPLICATION_CREDENTIALS", "SECRETS_JSON"))
+    drop = set(KAGGLE_NAMES + COLAB_NAMES + ("KAGGLE_USERNAME", "GOOGLE_APPLICATION_CREDENTIALS", "SECRETS_JSON",
+                                              "CUSTOM_KAGGLE", "CUSTOM_COLAB"))
     return {**{k: v for k, v in os.environ.items() if k not in drop}, "HOME": str(home), **extra}
 
 
@@ -197,8 +210,8 @@ def kaggle_section(env: dict, home: Path, secrets: list[str], probe: bool, usern
     cfg = resolve_kaggle(env, home)
     lines = ["## Kaggle", ""]
     if not cfg["method"]:
-        lines += [("No Kaggle credential found: no secret has KAGGLE in its name (for example KAGGLE_API_TOKEN, "
-                   "or KAGGLE_USERNAME + KAGGLE_KEY)."), ""]
+        lines += [(f"No Kaggle credential found: the secret `{env.get('KAGGLE_SECRET_NAME') or 'KAGGLE_API_TOKEN'}` "
+                   "is empty or does not exist. Re-run with the kaggle_secret input set to your secret's name."), ""]
         return lines
     run_env = cli_env(home, cfg["env"])
     lines += [f"Credential: `{cfg['method']}`", ""]
@@ -301,8 +314,9 @@ def colab_section(env: dict, home: Path, secrets: list[str], allocate: bool) -> 
     if cfg["problem"]:
         return lines + [cfg["problem"] + ".", ""]
     if not cfg["method"]:
-        return lines + [("No Colab credential found: no secret has COLAB, GOOGLE, GCP or ADC in its name "
-                         "(for example COLAB_ADC_JSON)."), ""]
+        return lines + [(f"No Colab credential found: the secret `{env.get('COLAB_SECRET_NAME') or 'COLAB_ADC_JSON'}` "
+                         "is empty or does not exist. Re-run with the colab_secret input set to your secret's name."),
+                        ""]
     if not shutil.which("colab"):
         return lines + ["The Colab CLI is not installed (pip install google-colab-cli).", ""]
     run_env = cli_env(home, cfg["env"])
@@ -335,8 +349,8 @@ def main():
     args = ap.parse_args()
     env = dict(os.environ)
     found = discover(env)
-    secrets = [v for v in found.values() if v] if "SECRETS_JSON" in env else \
-        [env[n] for n in KAGGLE_NAMES + COLAB_NAMES + ("KAGGLE_USERNAME",) if env.get(n)]
+    secrets = [env[n] for n in KAGGLE_NAMES + COLAB_NAMES + ("KAGGLE_USERNAME", "CUSTOM_KAGGLE", "CUSTOM_COLAB")
+               if env.get(n)] + ([v for v in found.values() if v] if "SECRETS_JSON" in env else [])
     home = Path(tempfile.mkdtemp(prefix="probe-home-"))
     try:
         lines = ["# GPU access check", ""]
