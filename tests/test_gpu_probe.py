@@ -141,3 +141,25 @@ def test_kaggle_section_reports_rejected_token(fake_kaggle):
     home.mkdir()
     text = "\n".join(gp.kaggle_section({"KAGGLE_API_TOKEN": "KGAT_bad"}, home, ["KGAT_bad"], True, None))
     assert "not accepted" in text and "401" in text and "Got a GPU" not in text
+
+
+def test_workflow_reads_every_name_the_script_knows():
+    import yaml
+
+    wf = yaml.safe_load((Path(__file__).parents[1] / ".github/workflows/gpu-probe.yml").read_text())
+    env = next(s["env"] for s in wf["jobs"]["probe"]["steps"] if s.get("name") == "Probe")
+    for n in gp.KAGGLE_NAMES + gp.KAGGLE_USER_NAMES + gp.COLAB_NAMES:
+        assert env[n] == f"${{{{ secrets.{n} }}}}" and env[gp.VAR_PREFIX + n] == f"${{{{ vars.{n} }}}}", n
+    assert not any("toJSON(secrets)" in str(v) for v in env.values())   # never all secrets at once
+
+
+def test_repository_variables_and_fallback_past_unusable_values(tmp_path):
+    adc = {"type": "authorized_user", "client_id": "x", "client_secret": "y", "refresh_token": "1//zzz"}
+    env = {"VAR__KAGGLE_API_KEY": "KGAT_fromvar", "GOOGLE_API_KEY": "AIzaSyFake", "COLAB_TOKEN": "ya29.old",
+           "GCP_CREDENTIALS": json.dumps(adc)}
+    k = gp.resolve_kaggle(env, tmp_path / "k")
+    assert k["method"].startswith("KAGGLE_API_KEY (variable)") and k["env"] == {"KAGGLE_API_TOKEN": "KGAT_fromvar"}
+    c = gp.resolve_colab(env, tmp_path / "c")
+    assert c["auth"] == "adc" and c["method"].startswith("GCP_CREDENTIALS")       # skipped the unusable ones
+    only_bad = gp.resolve_colab({"GOOGLE_API_KEY": "AIzaSyFake"}, tmp_path / "d")
+    assert only_bad["method"] is None and "API key" in only_bad["problem"]

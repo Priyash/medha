@@ -2,8 +2,9 @@
 # Manual dispatch, owner only. Secret values are never printed (GitHub masks them, and the script redacts
 # anything token-shaped). See scripts/gpu_probe.py for what each check does.
 #
-# Secrets it reads: the two named in the kaggle_secret / colab_secret inputs (defaults KAGGLE_API_TOKEN and
-# COLAB_ADC_JSON), plus KAGGLE_USERNAME if set. Formats are recognised by value:
+# Secrets it reads: every common Kaggle/Colab name (secret or repository variable; the list is in
+# scripts/gpu_probe.py), plus any exact names given in the kaggle_secret / colab_secret inputs.
+# Formats are recognised by value:
 #   Kaggle: an API token (KGAT_...), the contents of kaggle.json, or a legacy 32-hex key + KAGGLE_USERNAME.
 #   Colab:  the application-default credentials JSON written by
 #             gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory
@@ -22,11 +23,11 @@ on:
         type: boolean
         default: false
       kaggle_secret:
-        description: "Name of the repository secret holding your Kaggle token (KGAT_..., or kaggle.json contents)"
-        default: "KAGGLE_API_TOKEN"
+        description: "Only if your Kaggle secret has an unusual name: its exact name"
+        default: ""
       colab_secret:
-        description: "Name of the repository secret holding your Colab credential (application-default credentials JSON)"
-        default: "COLAB_ADC_JSON"
+        description: "Only if your Colab secret has an unusual name: its exact name"
+        default: ""
       kaggle_username:
         description: "Kaggle username, only if the token alone does not reveal it"
         default: ""
@@ -45,12 +46,127 @@ jobs:
         run: pip install -q kaggle six google-colab-cli   # kaggle imports six without declaring it
       - name: Probe
         env:
-          # Only the two secrets named in the inputs (plus a KAGGLE_USERNAME secret, if any) reach the script.
-          CUSTOM_KAGGLE: ${{ secrets[inputs.kaggle_secret] }}
-          CUSTOM_COLAB: ${{ secrets[inputs.colab_secret] }}
+          # GENERATED from the name lists in scripts/gpu_probe.py (tests/test_gpu_probe.py checks they match).
+          # Each common Kaggle/Colab name is read as a secret and as a repository variable (VAR__ prefix);
+          # only names that are set ever reach the CLIs, and values are never printed.
+          CUSTOM_KAGGLE: ${{ inputs.kaggle_secret != '' && secrets[inputs.kaggle_secret] || '' }}
+          CUSTOM_COLAB: ${{ inputs.colab_secret != '' && secrets[inputs.colab_secret] || '' }}
           KAGGLE_SECRET_NAME: ${{ inputs.kaggle_secret }}
           COLAB_SECRET_NAME: ${{ inputs.colab_secret }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          VAR__KAGGLE_API_TOKEN: ${{ vars.KAGGLE_API_TOKEN }}
+          KAGGLE_TOKEN: ${{ secrets.KAGGLE_TOKEN }}
+          VAR__KAGGLE_TOKEN: ${{ vars.KAGGLE_TOKEN }}
+          KAGGLE_ACCESS_TOKEN: ${{ secrets.KAGGLE_ACCESS_TOKEN }}
+          VAR__KAGGLE_ACCESS_TOKEN: ${{ vars.KAGGLE_ACCESS_TOKEN }}
+          KAGGLE_JSON: ${{ secrets.KAGGLE_JSON }}
+          VAR__KAGGLE_JSON: ${{ vars.KAGGLE_JSON }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          VAR__KAGGLE_KEY: ${{ vars.KAGGLE_KEY }}
+          KAGGLE_API_KEY: ${{ secrets.KAGGLE_API_KEY }}
+          VAR__KAGGLE_API_KEY: ${{ vars.KAGGLE_API_KEY }}
+          KAGGLE_APIKEY: ${{ secrets.KAGGLE_APIKEY }}
+          VAR__KAGGLE_APIKEY: ${{ vars.KAGGLE_APIKEY }}
+          KAGGLE_SECRET: ${{ secrets.KAGGLE_SECRET }}
+          VAR__KAGGLE_SECRET: ${{ vars.KAGGLE_SECRET }}
+          KAGGLE_CREDENTIALS: ${{ secrets.KAGGLE_CREDENTIALS }}
+          VAR__KAGGLE_CREDENTIALS: ${{ vars.KAGGLE_CREDENTIALS }}
+          KAGGLE_AUTH: ${{ secrets.KAGGLE_AUTH }}
+          VAR__KAGGLE_AUTH: ${{ vars.KAGGLE_AUTH }}
+          KAGGLE_PAT: ${{ secrets.KAGGLE_PAT }}
+          VAR__KAGGLE_PAT: ${{ vars.KAGGLE_PAT }}
+          KAGGLE_API: ${{ secrets.KAGGLE_API }}
+          VAR__KAGGLE_API: ${{ vars.KAGGLE_API }}
+          KAGGLE: ${{ secrets.KAGGLE }}
+          VAR__KAGGLE: ${{ vars.KAGGLE }}
+          KAGGLE_CONFIG: ${{ secrets.KAGGLE_CONFIG }}
+          VAR__KAGGLE_CONFIG: ${{ vars.KAGGLE_CONFIG }}
+          KAGGLE_KEY_JSON: ${{ secrets.KAGGLE_KEY_JSON }}
+          VAR__KAGGLE_KEY_JSON: ${{ vars.KAGGLE_KEY_JSON }}
+          KAGGLE_API_CREDENTIALS: ${{ secrets.KAGGLE_API_CREDENTIALS }}
+          VAR__KAGGLE_API_CREDENTIALS: ${{ vars.KAGGLE_API_CREDENTIALS }}
+          KAGGLE_ACCESS_KEY: ${{ secrets.KAGGLE_ACCESS_KEY }}
+          VAR__KAGGLE_ACCESS_KEY: ${{ vars.KAGGLE_ACCESS_KEY }}
+          KAGGLETOKEN: ${{ secrets.KAGGLETOKEN }}
+          VAR__KAGGLETOKEN: ${{ vars.KAGGLETOKEN }}
+          KGL_TOKEN: ${{ secrets.KGL_TOKEN }}
+          VAR__KGL_TOKEN: ${{ vars.KGL_TOKEN }}
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          VAR__KAGGLE_USERNAME: ${{ vars.KAGGLE_USERNAME }}
+          KAGGLE_USER: ${{ secrets.KAGGLE_USER }}
+          VAR__KAGGLE_USER: ${{ vars.KAGGLE_USER }}
+          KAGGLE_USER_NAME: ${{ secrets.KAGGLE_USER_NAME }}
+          VAR__KAGGLE_USER_NAME: ${{ vars.KAGGLE_USER_NAME }}
+          COLAB_ADC_JSON: ${{ secrets.COLAB_ADC_JSON }}
+          VAR__COLAB_ADC_JSON: ${{ vars.COLAB_ADC_JSON }}
+          COLAB_CREDENTIALS: ${{ secrets.COLAB_CREDENTIALS }}
+          VAR__COLAB_CREDENTIALS: ${{ vars.COLAB_CREDENTIALS }}
+          COLAB_TOKEN_JSON: ${{ secrets.COLAB_TOKEN_JSON }}
+          VAR__COLAB_TOKEN_JSON: ${{ vars.COLAB_TOKEN_JSON }}
+          COLAB_TOKEN: ${{ secrets.COLAB_TOKEN }}
+          VAR__COLAB_TOKEN: ${{ vars.COLAB_TOKEN }}
+          COLAB_ACCESS_TOKEN: ${{ secrets.COLAB_ACCESS_TOKEN }}
+          VAR__COLAB_ACCESS_TOKEN: ${{ vars.COLAB_ACCESS_TOKEN }}
+          COLAB_ADC: ${{ secrets.COLAB_ADC }}
+          VAR__COLAB_ADC: ${{ vars.COLAB_ADC }}
+          COLAB: ${{ secrets.COLAB }}
+          VAR__COLAB: ${{ vars.COLAB }}
+          COLAB_API_TOKEN: ${{ secrets.COLAB_API_TOKEN }}
+          VAR__COLAB_API_TOKEN: ${{ vars.COLAB_API_TOKEN }}
+          COLAB_API_KEY: ${{ secrets.COLAB_API_KEY }}
+          VAR__COLAB_API_KEY: ${{ vars.COLAB_API_KEY }}
+          COLAB_KEY: ${{ secrets.COLAB_KEY }}
+          VAR__COLAB_KEY: ${{ vars.COLAB_KEY }}
+          COLAB_SECRET: ${{ secrets.COLAB_SECRET }}
+          VAR__COLAB_SECRET: ${{ vars.COLAB_SECRET }}
+          COLAB_JSON: ${{ secrets.COLAB_JSON }}
+          VAR__COLAB_JSON: ${{ vars.COLAB_JSON }}
+          COLAB_AUTH: ${{ secrets.COLAB_AUTH }}
+          VAR__COLAB_AUTH: ${{ vars.COLAB_AUTH }}
+          COLAB_OAUTH: ${{ secrets.COLAB_OAUTH }}
+          VAR__COLAB_OAUTH: ${{ vars.COLAB_OAUTH }}
+          COLAB_OAUTH_TOKEN: ${{ secrets.COLAB_OAUTH_TOKEN }}
+          VAR__COLAB_OAUTH_TOKEN: ${{ vars.COLAB_OAUTH_TOKEN }}
+          COLAB_REFRESH_TOKEN: ${{ secrets.COLAB_REFRESH_TOKEN }}
+          VAR__COLAB_REFRESH_TOKEN: ${{ vars.COLAB_REFRESH_TOKEN }}
+          COLAB_CLI_TOKEN: ${{ secrets.COLAB_CLI_TOKEN }}
+          VAR__COLAB_CLI_TOKEN: ${{ vars.COLAB_CLI_TOKEN }}
+          GOOGLE_COLAB_TOKEN: ${{ secrets.GOOGLE_COLAB_TOKEN }}
+          VAR__GOOGLE_COLAB_TOKEN: ${{ vars.GOOGLE_COLAB_TOKEN }}
+          GOOGLE_COLAB: ${{ secrets.GOOGLE_COLAB }}
+          VAR__GOOGLE_COLAB: ${{ vars.GOOGLE_COLAB }}
+          GOOGLE_COLAB_API_KEY: ${{ secrets.GOOGLE_COLAB_API_KEY }}
+          VAR__GOOGLE_COLAB_API_KEY: ${{ vars.GOOGLE_COLAB_API_KEY }}
+          GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON }}
+          VAR__GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ vars.GOOGLE_APPLICATION_CREDENTIALS_JSON }}
+          GOOGLE_ADC_JSON: ${{ secrets.GOOGLE_ADC_JSON }}
+          VAR__GOOGLE_ADC_JSON: ${{ vars.GOOGLE_ADC_JSON }}
+          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          VAR__GOOGLE_CREDENTIALS: ${{ vars.GOOGLE_CREDENTIALS }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS }}
+          VAR__GOOGLE_APPLICATION_CREDENTIALS: ${{ vars.GOOGLE_APPLICATION_CREDENTIALS }}
+          GOOGLE_TOKEN: ${{ secrets.GOOGLE_TOKEN }}
+          VAR__GOOGLE_TOKEN: ${{ vars.GOOGLE_TOKEN }}
+          GOOGLE_ACCESS_TOKEN: ${{ secrets.GOOGLE_ACCESS_TOKEN }}
+          VAR__GOOGLE_ACCESS_TOKEN: ${{ vars.GOOGLE_ACCESS_TOKEN }}
+          GOOGLE_OAUTH_TOKEN: ${{ secrets.GOOGLE_OAUTH_TOKEN }}
+          VAR__GOOGLE_OAUTH_TOKEN: ${{ vars.GOOGLE_OAUTH_TOKEN }}
+          GOOGLE_REFRESH_TOKEN: ${{ secrets.GOOGLE_REFRESH_TOKEN }}
+          VAR__GOOGLE_REFRESH_TOKEN: ${{ vars.GOOGLE_REFRESH_TOKEN }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          VAR__GOOGLE_API_KEY: ${{ vars.GOOGLE_API_KEY }}
+          GCP_CREDENTIALS: ${{ secrets.GCP_CREDENTIALS }}
+          VAR__GCP_CREDENTIALS: ${{ vars.GCP_CREDENTIALS }}
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          VAR__GCP_SA_KEY: ${{ vars.GCP_SA_KEY }}
+          GCP_TOKEN: ${{ secrets.GCP_TOKEN }}
+          VAR__GCP_TOKEN: ${{ vars.GCP_TOKEN }}
+          GCLOUD_TOKEN: ${{ secrets.GCLOUD_TOKEN }}
+          VAR__GCLOUD_TOKEN: ${{ vars.GCLOUD_TOKEN }}
+          GCLOUD_AUTH: ${{ secrets.GCLOUD_AUTH }}
+          VAR__GCLOUD_AUTH: ${{ vars.GCLOUD_AUTH }}
+          ADC_JSON: ${{ secrets.ADC_JSON }}
+          VAR__ADC_JSON: ${{ vars.ADC_JSON }}
           PROBE_KAGGLE_RUN: ${{ inputs.kaggle_probe }}
           PROBE_COLAB_ALLOCATE: ${{ inputs.colab_allocate }}
           PROBE_KAGGLE_USER: ${{ inputs.kaggle_username }}
