@@ -2,13 +2,12 @@
 # Manual dispatch, owner only. Secret values are never printed (GitHub masks them, and the script redacts
 # anything token-shaped). See scripts/gpu_probe.py for what each check does.
 #
-# Secrets it looks for (add whichever you have in Settings -> Secrets and variables -> Actions):
-#   Kaggle: KAGGLE_API_TOKEN (new-style token), or KAGGLE_JSON (contents of kaggle.json),
-#           or KAGGLE_USERNAME + KAGGLE_KEY (legacy). KAGGLE_TOKEN / KAGGLE_ACCESS_TOKEN also work.
-#   Colab:  COLAB_ADC_JSON: the file written by
+# Secrets it uses: any whose name contains KAGGLE (an API token KGAT_..., the contents of kaggle.json, or a
+# legacy key plus a *USER* secret with your username) and any whose name contains COLAB / GOOGLE / GCP / ADC:
+#   Colab needs COLAB_ADC_JSON-style content: the file written by
 #             gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/colaboratory
 #           (~/.config/gcloud/application_default_credentials.json), or the Colab CLI's own
-#           ~/.config/colab-cli/token.json as COLAB_TOKEN_JSON. COLAB_TOKEN / COLAB_CREDENTIALS also work.
+#           ~/.config/colab-cli/token.json. A bare ya29... access token expires in an hour and cannot be used.
 name: gpu-probe
 on:
   workflow_dispatch:
@@ -39,21 +38,9 @@ jobs:
         run: pip install -q kaggle google-colab-cli
       - name: Probe
         env:
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          KAGGLE_TOKEN: ${{ secrets.KAGGLE_TOKEN }}
-          KAGGLE_ACCESS_TOKEN: ${{ secrets.KAGGLE_ACCESS_TOKEN }}
-          KAGGLE_JSON: ${{ secrets.KAGGLE_JSON }}
-          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
-          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
-          COLAB_ADC_JSON: ${{ secrets.COLAB_ADC_JSON }}
-          COLAB_CREDENTIALS: ${{ secrets.COLAB_CREDENTIALS }}
-          COLAB_TOKEN_JSON: ${{ secrets.COLAB_TOKEN_JSON }}
-          COLAB_TOKEN: ${{ secrets.COLAB_TOKEN }}
-          COLAB_ACCESS_TOKEN: ${{ secrets.COLAB_ACCESS_TOKEN }}
-          COLAB_ADC: ${{ secrets.COLAB_ADC }}
-          GOOGLE_APPLICATION_CREDENTIALS_JSON: ${{ secrets.GOOGLE_APPLICATION_CREDENTIALS_JSON }}
-          GOOGLE_ADC_JSON: ${{ secrets.GOOGLE_ADC_JSON }}
-          GOOGLE_CREDENTIALS: ${{ secrets.GOOGLE_CREDENTIALS }}
+          # Every repository secret, as one JSON object: the script keeps only names containing KAGGLE,
+          # COLAB, GOOGLE, GCP or ADC, prints names only, and passes each CLI just the credential it uses.
+          SECRETS_JSON: ${{ toJSON(secrets) }}
           KAGGLE_PROBE: ${{ inputs.kaggle_probe }}
           COLAB_ALLOCATE: ${{ inputs.colab_allocate }}
           KAGGLE_USER_INPUT: ${{ inputs.kaggle_username }}

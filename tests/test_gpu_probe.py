@@ -20,9 +20,23 @@ def test_kaggle_credentials_all_formats(tmp_path):
     cfg = tmp_path / "b/.kaggle/kaggle.json"
     assert b["username"] == "priy" and json.loads(cfg.read_text())["key"] == "k" * 32
     assert stat.S_IMODE(cfg.stat().st_mode) == 0o600
-    c = gp.resolve_kaggle({"KAGGLE_KEY": "legacykey", "KAGGLE_USERNAME": "priy"}, tmp_path / "c")
-    assert c["env"] == {"KAGGLE_USERNAME": "priy", "KAGGLE_KEY": "legacykey"}
+    key = "0123456789abcdef" * 2
+    c = gp.resolve_kaggle({"KAGGLE_KEY": key, "KAGGLE_USERNAME": "priy"}, tmp_path / "c")
+    assert c["env"] == {"KAGGLE_USERNAME": "priy", "KAGGLE_KEY": key}
     assert gp.resolve_kaggle({}, tmp_path / "d")["method"] is None
+
+
+def test_secrets_found_under_any_name_and_recognised_by_value(tmp_path):
+    adc = {"type": "authorized_user", "client_id": "x", "client_secret": "y", "refresh_token": "1//zzz"}
+    every = {"github_token": "ghs_x", "HF_TOKEN": "hf_x", "MY_KAGGLE_SECRET": "KGAT_abc",
+             "Colab_Login": json.dumps(adc)}
+    env = {"SECRETS_JSON": json.dumps(every)}
+    assert set(gp.discover(env)) == {"HF_TOKEN", "MY_KAGGLE_SECRET", "Colab_Login"}   # never github_token
+    k = gp.resolve_kaggle(env, tmp_path / "k")
+    assert k["method"].startswith("MY_KAGGLE_SECRET") and k["env"] == {"KAGGLE_API_TOKEN": "KGAT_abc"}
+    c = gp.resolve_colab(env, tmp_path / "c")
+    assert c["auth"] == "adc" and c["method"].startswith("Colab_Login")
+    assert "HF_TOKEN" not in k["found"] + c["found"]
 
 
 def test_colab_credentials_and_unusable_ones(tmp_path):
