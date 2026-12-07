@@ -344,6 +344,24 @@ def test_vllm_is_installed_only_for_rungs_that_generate(tmp_path):
     assert "vllm" in pushed_packages(rung("gate"))
 
 
+def test_vllm_gets_half_precision_on_a_t4(monkeypatch):
+    import torch
+
+    from medha.compounding.backends import VLLMBackend
+
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda i=0: (7, 5))
+    assert VLLMBackend.dtype() == "half"
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda i=0: (8, 9))
+    assert VLLMBackend.dtype() == "auto"
+
+
+def test_colab_fallback_for_a_vllm_rung_skips_the_t4(tmp_path):
+    fc = FakeColab(grant={"T4": True, "L4": True})
+    res = launch(_plan(tmp_path, r=rung("gate"), order=("colab",)), _est(), None, _colab(fc), log=lambda *a: None)
+    asked = [c[c.index("--gpu") + 1] for c in fc.calls if c and c[0] == "new"]
+    assert res["state"] == "complete" and asked == ["L4"]
+
+
 def test_launch_kaggle_success_never_touches_colab(tmp_path):
     fk = FakeKaggle(output_status={"run_name": "run-1", "finished": True, "ok": True})
     fc = FakeColab()

@@ -103,6 +103,8 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
                 continue
             usable = []
             for g in colab.gpus:
+                if "vllm" in packages and g == "T4" and len(colab.gpus) > 1:
+                    continue          # vLLM in fp16 on a T4 is unproven: don't spend units repeating a Kaggle T4 failure
                 fits, need, _ = _hours(est, plan, COLAB_FLAVORS.get(g, "colab-a100"))
                 if fits:
                     usable.append((g, need))

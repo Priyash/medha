@@ -109,8 +109,16 @@ class VLLMBackend(LLMBackend):
     def __init__(self, model: str, gpu_memory_utilization: float = 0.85, thinking: bool = False):
         from vllm import LLM
 
-        self.llm = LLM(model=model, gpu_memory_utilization=gpu_memory_utilization)
+        self.llm = LLM(model=model, gpu_memory_utilization=gpu_memory_utilization, dtype=self.dtype())
         self.thinking = thinking
+
+    @staticmethod
+    def dtype() -> str:
+        """"auto" (the checkpoint's bf16) on GPUs with native bf16; "half" before Ampere. vLLM refuses a bf16
+        model on a T4 ("bfloat16 is only supported on GPUs with compute capability of at least 8.0")."""
+        from ..utils.device import cuda_native_bf16
+
+        return "auto" if cuda_native_bf16() else "half"
 
     def generate(self, prompt, n, max_tokens, temperature):
         from vllm import SamplingParams
