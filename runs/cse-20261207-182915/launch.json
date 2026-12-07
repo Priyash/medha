@@ -1,0 +1,9 @@
+{
+ "state": "failed",
+ "attempts": [
+  {
+   "backend": "kaggle",
+   "result": "push refused: Kernel push error: Maximum batch GPU session count of 2 reached."
+  }
+ ]
+}
