@@ -76,24 +76,44 @@ not needed. It stood down anyway, because Mochizuki had an L4 running on the acc
 | cps-sft | 0.8 | 0.8 | 0.94 / 1.00 | -0.0003 | 289 |
 | lora-replay | 1.0 | 1.0 | 0.33 / 0.29 | +0.155 | 105 |
 
-With one seed and 10 writes this is a smoke test, not a result. Still, it is the first time the
-pattern shows on a real 4B model: the CPS arms add facts without disturbing what the model already
-knew, while LoRA-replay learns the new facts by overwriting old ones. fp16 on the T4 ran clean (no
-NaNs). The cost model predicted 895 s of bench compute against 965 s measured (x1.08, stored in
+With one seed and 10 writes this is a smoke test, not a result. fp16 on the T4 ran clean (no NaNs).
+
+**Correction, same day: the comparison flattered CPS.** Reading the raw curves showed three problems,
+fixed for the `facts-fair` rung:
+- The CPS writer was given the known-fact bank and half the text corpus to protect, while LoRA-replay
+  replayed only the new facts and was forced through at least 20 steps at lr 2e-4 on its first fact
+  (held-out text loss +2.5 nats after one write). LoRA now replays the same protected material, stops
+  as soon as a fact is learned, and picks its learning rate on separate validation facts.
+- Held-out known facts went 18/18 to 17/18 at the first CPS checkpoint, identically in both CPS arms,
+  then never moved. The base was scored one fact at a time and the checkpoints as a batch (fp16), so the
+  base is now scored the same way and the lost facts are listed by index.
+- CPS's real weakness is writing, not forgetting: writes #2, #3 (both arms) and #5 (cps) never took.
+  Every write now records why (slots added, offsets left uncovered, subject gate, steps, losses). The cost model predicted 895 s of bench compute against 965 s measured (x1.08, stored in
 `infra/hf/calibration.json`). It under-predicted cps-sft (x1.87) and over-predicted cps (x0.88).
 
 ## Which rungs fit
 
 | Rung | Kaggle T4 | Colab T4 | Colab L4 |
 | --- | --- | --- | --- |
-| `calibrate` (Qwen3-4B, 10 writes) | ~0.4 h (up to 0.7) | ~0.4 h, at most ~1 unit | ~0.4 h, at most ~1.6 units |
+| `calibrate` (Qwen3-4B, 10 writes) | ~0.5 h (up to 0.9) | ~0.5 h, at most ~1.2 units | ~0.4 h, at most ~1.9 units |
 | `gate` (CAC pass@64) | ~0.6 h (up to 1.3) | ~0.7 h, at most ~2.1 units | ~0.4 h, at most ~2.2 units |
+| `facts-fair` (30 writes x 2 seeds, fair LoRA) | ~2.3 h (up to 3.9) | ~2.1 h, at most ~5.1 units | ~1.8 h, at most ~7.4 units |
+| `open` (gate, then open-ended CAC, 3 arms) | ~2.4 h (up to 5.2) | vLLM: skipped on T4 | ~1.7 h, at most ~9.4 units |
+| `cse` (CSE vs consolidate-everything, 2 seeds) | ~4.9 h (up to 7.8) | ~4.6 h, at most ~10.1 units | ~4.4 h, at most ~17.1 units |
+| `autonomy` (unattended cycles, 1 seed) | ~4.8 h (up to 7.1) | ~4.5 h, at most ~9.3 units | ~4.4 h, at most ~16.9 units |
 | `rung1-benches` | no: Gemma E4B needs ~21 GB | no | no (22 GB is too tight) |
 | `rung1-cac` | no: ~150 h, more than a 12-hour session | no: ~180 h | no: ~90 h |
 
 These are the cost model's numbers (`python scripts/hf_job.py compare`). The full rungs need either
 larger GPUs (docs/WHERE_TO_RUN.md) or splitting into session-sized pieces, which is not built yet.
-CAC on a T4 (vLLM, fp16) has never been run, so the `gate` rung is the first real test of it.
+CAC on a T4 (vLLM, fp16) has never been run, so the `gate` rung is the first real test of it. vLLM reserves
+KV cache for one sequence of the model's full context and refuses to start if it does not fit: Qwen3-4B's
+40,960 tokens need about 5.6 GiB, and a 16 GB T4 has about 3.5 GiB left after the fp16 weights. The
+backend now caps the context at 16k tokens (CAC prompts are about 3k). The `gate` run queued on 7 Dec was
+launched before that fix, so expect it to stop at start-up; `open` runs the gate again with the fix.
+
+The weekly Kaggle quota (about 30 GPU hours) is shared with Mochizuki. All four new rungs together are
+about 14.5 GPU hours.
 
 ## Precision
 

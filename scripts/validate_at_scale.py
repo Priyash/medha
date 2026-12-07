@@ -42,9 +42,10 @@ def summary(folder: Path) -> str:
     for f in sorted(folder.glob("*__*__s*.json")):
         r = json.loads(f.read_text())
         rows.setdefault((r["bench"], r["arm"]), []).append(r["final"])
-    out = ["| Bench | Arm | Seeds | " + " | ".join(k for k in next(iter(rows.values()))[0] if k != "seconds") + " |"] if rows else []
+    first = next(iter(rows.values()))[0] if rows else {}
+    keys = [k for k, v in first.items() if k != "seconds" and isinstance(v, (int, float)) and not isinstance(v, bool)]
+    out = ["| Bench | Arm | Seeds | " + " | ".join(keys) + " |"] if rows else []
     if rows:
-        keys = [k for k in next(iter(rows.values()))[0] if k != "seconds"]
         out.append("|" + " --- |" * (3 + len(keys)))
         for (bench, arm), finals in rows.items():
             cells = []
@@ -52,9 +53,34 @@ def summary(folder: Path) -> str:
                 vals = [f.get(k) for f in finals if isinstance(f.get(k), (int, float)) and f.get(k) == f.get(k)]
                 cells.append(f"{st.mean(vals):.3f}" if vals else "n/a")
             out.append(f"| {bench} | {arm} | {len(finals)} | " + " | ".join(cells) + " |")
+    out += write_diagnostics(folder)
     text = "\n".join(out) + "\n"
     (folder / "summary.md").write_text(text)
     return text
+
+
+def write_diagnostics(folder: Path) -> list[str]:
+    """Facts bench: the same-way base, the chosen LoRA learning rate, and every write that did not take."""
+    out = []
+    for f in sorted(folder.glob("facts__*__s*.json")):
+        r = json.loads(f.read_text())
+        if not r.get("writes"):
+            continue
+        n = r.get("notes", {})
+        head = (f"- **{r['arm']} s{r['seed']}**: base held-out {n.get('base_known_held_out', float('nan')):.3f}, "
+                f"bank {n.get('base_known_bank', float('nan')):.3f}")
+        if "lora" in n:
+            head += f"; learning rate {n['lora']['lr']}"
+        bad = [w for w in r["writes"] if not w.get("learned")]
+        out.append(head + f"; writes that did not take: {len(bad)}/{len(r['writes'])}")
+        for w in bad:
+            stats = ", ".join(f"{k} {w[k]:.3g}" if isinstance(w[k], float) else f"{k} {w[k]}"
+                              for k in ("offsets_wrong", "slots_added", "conditional", "subject_gate", "keys_rejected",
+                                        "offsets_uncovered", "first_uncovered", "steps", "loss_first", "loss_last")
+                              if k in w)
+            out.append(f"  - #{w['write']} {w['fact']!r}: phrasings {w['phrasings']}, answer tokens "
+                       f"{w['answer_tokens']}, subject tokens {w['subject_tokens']}; {stats}")
+    return (["", "## Write diagnostics", *out]) if out else []
 
 
 def main():

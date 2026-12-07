@@ -355,6 +355,28 @@ def test_vllm_gets_half_precision_on_a_t4(monkeypatch):
     assert VLLMBackend.dtype() == "auto"
 
 
+def test_vllm_context_fits_a_t4_kv_cache(monkeypatch):
+    """vLLM refuses to start unless one sequence of max_model_len fits the KV cache. Qwen3-4B's full context
+    (40,960 tokens) does not fit next to fp16 weights on a 16 GB T4; the backend's default must."""
+    import sys
+    import types
+
+    import torch
+
+    from medha.compounding.backends import VLLMBackend
+    from medha.compute import flavor
+    from medha.compute.models import MODELS
+
+    seen = {}
+    fake = types.ModuleType("vllm")
+    fake.LLM = lambda **kw: seen.update(kw) or object()
+    monkeypatch.setitem(sys.modules, "vllm", fake)
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda i=0: (7, 5))
+    VLLMBackend("Qwen/Qwen3-4B")
+    cap = MODELS["qwen3-4b"].kv_capacity_tokens(flavor("kaggle-t4").mem_gb, seen["gpu_memory_utilization"])
+    assert seen["dtype"] == "half" and seen["max_model_len"] <= cap < 40960
+
+
 def test_colab_fallback_for_a_vllm_rung_skips_the_t4(tmp_path):
     fc = FakeColab(grant={"T4": True, "L4": True})
     res = launch(_plan(tmp_path, r=rung("gate"), order=("colab",)), _est(), None, _colab(fc), log=lambda *a: None)
@@ -434,7 +456,7 @@ def test_t4_gets_fp16_not_emulated_bf16(monkeypatch):
     assert device.pick_dtype("cuda") == "bfloat16"
 
 
-@pytest.mark.parametrize("name", ["calibrate", "gate"])
+@pytest.mark.parametrize("name", ["calibrate", "gate", "facts-fair", "open", "cse", "autonomy"])
 def test_small_rungs_fit_one_kaggle_session(name, tmp_path):
     e = _est().estimate(rung(name), __import__("medha.compute", fromlist=["flavor"]).flavor("kaggle-t4"))
     assert e.fits and e.hours("pessimistic") < 11.5

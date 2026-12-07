@@ -21,6 +21,24 @@ def test_plan_argv_matches_scripts():
     assert rung("rung1").models() == ["qwen3-4b", "gemma4-e4b"]
 
 
+def test_open_rung_runs_the_unboundedness_test_with_its_controls():
+    """The open-ended rung: every surviving lead, against memory without abstraction and compute-matched sampling."""
+    import subprocess
+    import sys
+
+    gate, step = rung("open").steps
+    assert gate.kind == "gate" and gate.preset == step.preset == "kaggle"   # the pre-registered gate comes first
+    argv = step.argv()
+    assert {"--open", "--all-leads"} <= set(argv) and argv[argv.index("--arms") + 1:][:3] == ["cac", "exemplars", "matched"]
+    assert [a for a, _ in step.units()] == ["cac", "exemplars", "matched"]
+    assert step.profile_key("cac").endswith("|open|cac") and step.out.endswith("-open")
+    # the runner accepts exactly these flags
+    out = subprocess.run([sys.executable, *argv[1:argv.index("--out")], "--help"], capture_output=True, text=True)
+    assert out.returncode == 0 and "--open" in out.stdout
+    (facts,) = rung("facts-fair").steps
+    assert facts.bench == "facts" and facts.writes >= 10 and len(facts.seeds) >= 2
+
+
 def test_workload_arithmetic_keeps_token_cap():
     w = Workload(loads=1, fwd_calls=10, fwd_tokens=100, max_tokens=384)
     three = w.scaled(3)

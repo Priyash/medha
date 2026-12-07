@@ -28,6 +28,8 @@ class Step:
     gate_k: int = 64
     gate_tasks: int = 20
     cac_cycles: int = 0             # 0: the preset's cycles; set only by the profiler's small proxies
+    open_ended: bool = False        # cac steps: the unboundedness test (presets.configure(open_ended=True))
+    arms: tuple[str, ...] = ()      # cac steps: a subset of CAC_ARMS (default: all)
     extra: tuple[str, ...] = field(default_factory=tuple)
 
     @property
@@ -36,7 +38,8 @@ class Step:
             return f"results/scale/{self.model}"
         if self.kind == "gate":
             return f"results/cac/gate_{self.preset}.json"
-        return f"results/cac/{self.preset}-{self.grammar}" + ("-all" if self.all_leads else "")
+        return (f"results/cac/{self.preset}-{self.grammar}" + ("-all" if self.all_leads else "")
+                + ("-open" if self.open_ended else ""))
 
     def argv(self) -> list[str]:
         seeds = [str(s) for s in self.seeds]
@@ -49,7 +52,9 @@ class Step:
             return ["python", "scripts/cac_gate.py", "--preset", self.preset, "--k", str(self.gate_k),
                     "--tasks", str(self.gate_tasks), "--out", self.out]
         return ["python", "scripts/run_cac.py", "--preset", self.preset, "--grammar", self.grammar,
-                "--seeds", *seeds, *(["--all-leads"] if self.all_leads else []), "--out", self.out]
+                "--seeds", *seeds, *(["--all-leads"] if self.all_leads else []),
+                *(["--open"] if self.open_ended else []), *(["--arms", *self.arms] if self.arms else []),
+                "--out", self.out, *self.extra]
 
     def profile_key(self, arm: str) -> str:
         """Workloads depend on the step's sizes and arm, not on the model or the seed."""
@@ -58,13 +63,14 @@ class Step:
         if self.kind == "gate":
             return f"gate|{self.preset}|k{self.gate_k}|t{self.gate_tasks}"
         cyc = f"|c{self.cac_cycles}" if self.cac_cycles else ""
-        return f"cac|{self.preset}|{self.grammar}|{'all' if self.all_leads else 'base'}{cyc}|{arm}"
+        return (f"cac|{self.preset}|{self.grammar}|{'all' if self.all_leads else 'base'}"
+                f"{'|open' if self.open_ended else ''}{cyc}|{arm}")
 
     def units(self) -> list[tuple[str, int]]:
         """(arm, how many seeds) pairs this step runs."""
         if self.kind == "gate":
             return [("gate", 1)]
-        arms = BENCH_ARMS[self.bench] if self.kind == "bench" else CAC_ARMS
+        arms = BENCH_ARMS[self.bench] if self.kind == "bench" else (self.arms or CAC_ARMS)
         return [(a, len(self.seeds)) for a in arms]
 
 
@@ -97,6 +103,23 @@ RUNGS: dict[str, Rung] = {
     "calibrate": Rung("calibrate", (Step("bench", "qwen3-4b", (0,), bench="facts", writes=10),),
                       "qwen3-4b facts, 10 writes, 1 seed: measures real seconds per write for --calibrate"),
     "gate": Rung("gate", (Step("gate", "qwen3-4b"),), "CAC capability gate only (Qwen3-4B, pass@64)"),
+    # the facts comparison made fair (same protected material for LoRA, tuned learning rate, same-way base,
+    # per-write diagnostics); the first 10 facts of seed 0 are the calibrate run's, so failures can be compared
+    "facts-fair": Rung("facts-fair", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30),),
+                       "qwen3-4b facts, 30 writes x 2 seeds, fair LoRA baseline, per-write diagnostics"),
+    # the unboundedness test on a real model, after the pre-registered capability gate on the same preset:
+    # growing world, no depth ceiling, frontier probe, UnboundednessMeter; every surviving lead (cac) against
+    # memory without abstraction (exemplars) and compute-matched sampling (matched)
+    "open": Rung("open", (Step("gate", "qwen3-4b", preset="kaggle"),
+                          Step("cac", "qwen3-4b", (0,), preset="kaggle", grammar="growing", all_leads=True,
+                               open_ended=True, arms=("cac", "exemplars", "matched"))),
+                 "CAC gate, then open-ended CAC on Qwen3-4B (T4-sized): does reach keep rising vs matched compute?"),
+    # self-directed consolidation (CSE) against consolidate-everything, on a messy natural-language stream
+    "cse": Rung("cse", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60),),
+                "CSE vs consolidate-everything on Qwen3-4B, 2 seeds (one Kaggle session)"),
+    # unattended self-evolution cycles: world-anchored self-play (wacs), document voting, CSE
+    "autonomy": Rung("autonomy", (Step("bench", "qwen3-4b", (0,), bench="autonomy", cycles=10, budget=20),),
+                     "unattended self-evolution cycles on Qwen3-4B, 1 seed (one Kaggle session)"),
     "rung1": Rung("rung1", tuple(_benches("qwen3-4b", S3, 100, 60, 10, 20) + _benches("gemma4-e4b", S3, 100, 60, 10, 20)
                                  + _cac(S3)), "4B class: both bases, all benches, CAC baseline vs all leads"),
     "rung1-benches": Rung("rung1-benches", tuple(_benches("qwen3-4b", S3, 100, 60, 10, 20)

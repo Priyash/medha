@@ -110,10 +110,15 @@ class MLXBackend(LLMBackend):
 class VLLMBackend(LLMBackend):
     name = "vllm"
 
-    def __init__(self, model: str, gpu_memory_utilization: float = 0.85, thinking: bool = False):
+    def __init__(self, model: str, gpu_memory_utilization: float = 0.85, thinking: bool = False,
+                 max_model_len: int = 16384):
+        """max_model_len: vLLM reserves KV cache for one sequence of the model's full context (Qwen3-4B: 40,960
+        tokens, about 5.6 GiB) and refuses to start if it does not fit. On a 16 GB T4 about 3.5 GiB is left after
+        the fp16 weights. CAC prompts with a full 64-entry library are about 3k tokens, so 16k is ample."""
         from vllm import LLM
 
-        self.llm = LLM(model=model, gpu_memory_utilization=gpu_memory_utilization, dtype=self.dtype())
+        self.llm = LLM(model=model, gpu_memory_utilization=gpu_memory_utilization, dtype=self.dtype(),
+                       max_model_len=max_model_len)
         self.thinking = thinking
 
     @staticmethod

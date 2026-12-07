@@ -8,21 +8,31 @@ Arms (same backend, same task streams):
                   spent on mining and admission as extra samples on the sealed tasks (Berlot-Attwell et al.
                   2024 found library gains vanish under compute matching; this arm tests exactly that)
 Every cycle also records a reuse audit: the share of solved sealed tasks whose solution calls a library helper.
-Streams use disjoint seeds: training (wake), validation (admission), sealed (evaluation only).
+Streams use disjoint seeds: training (wake), validation (admission), sealed (evaluation only), and a frontier
+probe (evaluation only, open-ended runs).
+
+Unboundedness (research/LEADS.md, "Sweep 4"): every cycle feeds the UnboundednessMeter from quantities the
+loop cannot talk up: verified information (surprisal of executor-verified solves), compute (tokens), the
+sealed score, and the depth-cost slope. The run also tracks REACH, the deepest depth mastered without gaps,
+and whether it is still rising in the second half. A bounded world or a depth ceiling shows up as a reach
+that stops; an open-ended run (`open_ended` in presets.configure) removes both ceilings.
 """
 
 from __future__ import annotations
 
 import json
+import math
+import random
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from ..autonomy.meter import UnboundednessMeter
 from .abstraction import AdmissionTest, Miner
 from .backends import make_backend
 from .dsl import TaskGenerator
 from .library import Entry, Library
-from .metrics import cost_slope, elasticity, non_saturation
+from .metrics import _ols, cost_slope, elasticity, non_saturation
 from .sandbox import Executor
 from .solver import Solver
 
@@ -59,6 +69,9 @@ class Config:
     search_depth: int = 4               # amplification margin: beyond the deployed solver's reach
     search_budget: int = 600            # symbol evaluations per task
     search_window: int = 30             # tracking: the policy is refit on the last N certified programs
+    # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
+    max_depth: int = 8                  # curriculum ceiling. Stage 1 keeps 8; open-ended runs raise it
+    frontier_probe: int = 0             # fresh sealed tasks per cycle at the reach and just beyond (evaluation only)
 
 
 class CACRun:
@@ -84,6 +97,9 @@ class CACRun:
         self.train = TaskGenerator(1000 * seed + 1, grammar=cfg.grammar, grammar_seed=seed)
         self.valid = TaskGenerator(1000 * seed + 2, grammar=cfg.grammar, grammar_seed=seed)
         self.sealed = TaskGenerator(1000 * seed + 3, grammar=cfg.grammar, grammar_seed=seed)
+        # its own stream, so adding the probe never changes which sealed tasks Stage 1 sees
+        self.probe = TaskGenerator(1000 * seed + 4, grammar=cfg.grammar, grammar_seed=seed)
+        self.meter = UnboundednessMeter()
         self.channel = None
         if cfg.search_channel:
             from .search_channel import SearchChannel
@@ -102,21 +118,34 @@ class CACRun:
             raise ValueError("the matched arm needs the finished cac run of the same seed (run cac first)")
 
     # ------------------------------------------------------------------ curriculum
+    def _rate(self) -> dict[int, float]:
+        return {d: sum(v[-20:]) / len(v[-20:]) for d, v in self.rates.items() if v}
+
     def frontier_depths(self) -> list[int]:
         lo, hi = self.cfg.band
-        rate = {d: sum(v[-20:]) / len(v[-20:]) for d, v in self.rates.items() if v}
+        rate = self._rate()
         in_band = [d for d, r in rate.items() if lo <= r <= hi]
-        nxt = min([d for d in range(1, 9) if rate.get(d, 0.0) < hi], default=8)
+        top = self.cfg.max_depth
+        nxt = min([d for d in range(1, top + 1) if rate.get(d, 0.0) < hi], default=top)
         pool = sorted(set(in_band + [nxt, max(1, nxt - 1)]))
         return [pool[i % len(pool)] for i in range(self.cfg.train_per_cycle)]
+
+    def reach(self) -> int:
+        """The deepest depth d such that every depth 1..d is solved at the top of the band (recent, verified
+        training attempts). Unlike the sealed score, it has no ceiling of its own except `max_depth`."""
+        rate, d = self._rate(), 0
+        while rate.get(d + 1, 0.0) >= self.cfg.band[1] and len(self.rates.get(d + 1, ())) >= 5:
+            d += 1
+        return d
 
     def _exemplars(self) -> list[str]:
         return self.corpus[-3:] if self.arm == "exemplars" else []
 
     _search_hits = 0
 
-    def _search(self, task):
-        """The symbolic search channel: a verified hit costs symbol evaluations, not LLM tokens."""
+    def _search(self, task, learn: bool = True):
+        """The symbolic search channel: a verified hit costs symbol evaluations, not LLM tokens. Only training
+        hits (`learn`) join the programs the policy is refit on: sealed and probe tasks are evaluation only."""
         if self.channel is None:
             return None
         from .solver import Attempt
@@ -126,11 +155,12 @@ class CACRun:
         code = self.channel.code(prog)
         if not self.executor.verify(code, task.examples + task.tests).ok:
             return None   # fits the examples only: never certified without the full check
-        self.channel.record(prog)
+        if learn:
+            self.channel.record(prog)
         self._search_hits += 1
         return Attempt(True, 0, 0, code, ())
 
-    def _attempts(self, tasks, samples: int, sequential: bool = False):
+    def _attempts(self, tasks, samples: int, sequential: bool = False, learn: bool = True):
         """Yield (task, attempt) in task order. The symbolic channel goes first (it depends only on the policy
         refitted at cycle start); the remaining tasks go to the LLM as one batch, because their prompts share
         the same library and exemplars. `sequential` keeps the one-by-one path for the wake phase of the
@@ -138,10 +168,10 @@ class CACRun:
         tasks = list(tasks)
         if sequential:
             for task in tasks:
-                yield task, (self._search(task) or
+                yield task, (self._search(task, learn) or
                              self.solver.attempt(task, self.library, self._exemplars(), samples=samples))
             return
-        found = [self._search(t) for t in tasks]
+        found = [self._search(t, learn) for t in tasks]
         todo = [t for t, f in zip(tasks, found) if f is None]
         llm = iter(self.solver.attempt_many(todo, self.library, self._exemplars(), samples=samples))
         for task, f in zip(tasks, found):
@@ -185,16 +215,24 @@ class CACRun:
         t0, tokens = time.time(), 0
         solved = 0
         if self.cfg.grammar == "growing" and c > 1:   # Stage 1b: the hidden grammar grows each cycle
-            for gen in (self.train, self.valid, self.sealed):
+            for gen in (self.train, self.valid, self.sealed, self.probe):
                 gen.grow()
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
         if self.channel is not None:
             self.channel.refit()
+        # verified information: a solve the executor certified, worth -log2 of how likely a solve at that depth
+        # was before this cycle (Laplace-smoothed). Solving what was already routine is worth ~0 bits.
+        prior = {d: (sum(v[-20:]), len(v[-20:])) for d, v in self.rates.items()}
+        bits, cost_at_depth = 0.0, []
         for task, at in self._attempts(self.train.batch(self.frontier_depths()), wake,
                                        sequential=self.arm == "exemplars"):
             tokens += at.cost
             self.rates.setdefault(task.depth, []).append(int(at.solved))
             if at.solved:
+                s, n = prior.get(task.depth, (0, 0))
+                bits += -math.log2((s + 1) / (n + 2))
+                if at.cost > 0:     # LLM solves only: the symbolic channel costs symbol evaluations, not tokens
+                    cost_at_depth.append((task.depth, math.log(at.cost)))
                 solved += 1
                 note = ("# steps: " + " | ".join(s.code() for s in task.steps) + "\n") if self.solver.reveal else ""
                 self.corpus.append(note + at.code)
@@ -233,11 +271,17 @@ class CACRun:
         sealed_solved, sealed_tokens, reused = 0, 0, 0
         sealed = self.sealed.batch([self.cfg.sealed_depths[i % len(self.cfg.sealed_depths)]
                                     for i in range(self.cfg.sealed_per_cycle)])
-        for task, at in self._attempts(sealed, samples):
+        for _task, at in self._attempts(sealed, samples, learn=False):
             self.sealed_costs.append(at.cost)
             sealed_tokens += at.cost
             sealed_solved += at.solved
             reused += bool(at.solved and at.used)
+        reach = self.reach()
+        probe, probe_tokens = self._probe(reach)
+        depths = {d for d, _ in cost_at_depth}
+        slope = _ols([d for d, _ in cost_at_depth], [c for _, c in cost_at_depth]) if len(depths) >= 2 else None
+        self.meter.record(bits, tokens + admission_tokens + sealed_tokens, sealed_solved / self.cfg.sealed_per_cycle,
+                          slope)
         rec = {"cycle": c, "train_solved": solved, "library": len(self.library), "admitted": admitted,
                "tokens": tokens, "admission_tokens": admission_tokens, "sealed_tokens": sealed_tokens,
                "sealed_samples": samples, "sealed_solve_rate": sealed_solved / self.cfg.sealed_per_cycle,
@@ -245,9 +289,25 @@ class CACRun:
                "decisions": decisions, "structure_gate": gate, "wake_samples": wake,
                "search_evals": self.channel.evals if self.channel else 0,
                "search_solved_total": self._search_hits,
+               "verified_bits": round(bits, 3), "depth_cost_slope": slope, "reach": reach,
+               "probe": probe, "probe_tokens": probe_tokens,
                "seconds": round(time.time() - t0, 1)}
         self.cycles.append(rec)
         return rec
+
+    def _probe(self, reach: int) -> tuple[dict, int]:
+        """Fresh sealed tasks at the reach and one and two deeper: does the reach hold on tasks never trained
+        on, and how close is the next depth? Evaluation only; it never feeds the corpus or the library."""
+        n = self.cfg.frontier_probe
+        if n <= 0:
+            return {}, 0
+        depths = [max(1, reach + (i % 3)) for i in range(n)]
+        out, cost = {}, 0
+        for task, at in self._attempts(self.probe.batch(depths), self.cfg.samples, learn=False):
+            cost += at.cost
+            s = out.setdefault(str(task.depth), [0, 0])
+            s[0], s[1] = s[0] + int(at.solved), s[1] + 1
+        return out, cost
 
     # ------------------------------------------------------------------ the whole run
     def run(self, log=print) -> dict:
@@ -270,6 +330,29 @@ class CACRun:
                       / max(sum(c["sealed_solve_rate"] for c in self.cycles), 1e-9)),
             "library": {e.name: {"code": e.code, "cycle": e.cycle, "uses": e.uses} for e in self.library.entries.values()},
             "ledger": self.library.ledger, "sealed_costs": self.sealed_costs, "cycles": self.cycles,
+            # sealed noise: a drop must exceed about two standard errors of a 3-cycle average to count (C3)
+            "unboundedness": self.meter.report(tolerance=1 / math.sqrt(3 * self.cfg.sealed_per_cycle), window=3),
+            "frontier": frontier_trend([c["reach"] for c in self.cycles], self.cfg.max_depth, seed=self.seed),
         }
         (self.out / f"{self.arm}__s{self.seed}.json").write_text(json.dumps(summary, indent=1, default=str))
         return summary
+
+
+def frontier_trend(reach: list[int], ceiling: int, n_boot: int = 2000, seed: int = 0) -> dict:
+    """Is the frontier still climbing late in the run? OLS slope of reach on cycle over the SECOND half, with a
+    bootstrap CI over cycles; `still_rising` needs the lower bound above 0. `at_ceiling` flags a reach that
+    hit the curriculum's own limit, where a plateau says nothing about the learner."""
+    out = {"reach": reach, "final": reach[-1] if reach else 0, "max": max(reach, default=0),
+           "at_ceiling": bool(reach) and max(reach) >= ceiling}
+    half = reach[len(reach) // 2:]
+    xs = list(range(len(reach) - len(half) + 1, len(reach) + 1))
+    if len(half) < 4:
+        return out | {"late_slope": None, "ci": None, "still_rising": False}
+    rng, boots = random.Random(seed), []
+    for _ in range(n_boot):
+        idx = [rng.randrange(len(half)) for _ in half]
+        if len({xs[i] for i in idx}) > 1:
+            boots.append(_ols([xs[i] for i in idx], [half[i] for i in idx]))
+    boots.sort()
+    lo, hi = boots[int(0.025 * len(boots))], boots[int(0.975 * len(boots)) - 1]
+    return out | {"late_slope": _ols(xs, half), "ci": (lo, hi), "still_rising": lo > 0}

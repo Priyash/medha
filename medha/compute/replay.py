@@ -171,7 +171,8 @@ class Replayer:
         from ..compounding.backends import ScriptedBackend
         from ..compounding.presets import configure
 
-        cfg = configure(step.preset, grammar=step.grammar, all_leads=step.all_leads, cycles=step.cac_cycles or None)
+        cfg = configure(step.preset, grammar=step.grammar, all_leads=step.all_leads, cycles=step.cac_cycles or None,
+                        open_ended=step.open_ended)
         cfg = dataclasses.replace(cfg, backend="scripted")   # same sizes; scripted completions
         out = {}
         with tempfile.TemporaryDirectory() as tmp:

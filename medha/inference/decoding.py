@@ -56,16 +56,23 @@ class Decoder:
         return outs
 
     @torch.no_grad()
+    def correct(self, pairs, extras=(), batch: int = 256) -> list[bool]:
+        """Per-pair exact match, teacher-forced, computed in exactly the batches `evaluate` uses. In half
+        precision the batch shape can flip a borderline answer, so scores that are compared (a base and a
+        checkpoint) must come from the same list scored the same way: this is that way."""
+        out: list[bool] = []
+        with activate(self.model, *extras):
+            for i in range(0, len(pairs), batch):
+                b = self._batch(pairs[i : i + batch])
+                out += [bool(x) for x in ((self._forward(b.inp).argmax(-1) == b.tgt) | (b.mask == 0)).all(1)]
+        return out
+
     def evaluate(self, pairs, extras=(), batch: int = 256) -> float:
         """Exact-match accuracy, teacher-forced (identical to greedy decoding)."""
         if not pairs:
             return float("nan")
-        hits = 0
-        with activate(self.model, *extras):
-            for i in range(0, len(pairs), batch):
-                b = self._batch(pairs[i : i + batch])
-                hits += int(((self._forward(b.inp).argmax(-1) == b.tgt) | (b.mask == 0)).all(1).sum())
-        return hits / len(pairs)
+        hits = self.correct(pairs, extras, batch)
+        return sum(hits) / len(hits)
 
     @torch.no_grad()
     def losses(self, pairs, extras=()) -> torch.Tensor:

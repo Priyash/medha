@@ -31,6 +31,9 @@ PRESETS = {
     # Colab L4/A100 or a rented H100: vLLM, Qwen3-4B. The pre-registered main run.
     "colab": Config(backend="vllm", model="Qwen/Qwen3-4B", cycles=20, train_per_cycle=48, validation_per_cycle=12,
                     sealed_per_cycle=20, samples=16, admission_samples=6),
+    # Kaggle's free T4 (16 GB, fp16 only): vLLM, Qwen3-4B, sized so three arms of one seed fit one 12-hour session
+    "kaggle": Config(backend="vllm", model="Qwen/Qwen3-4B", cycles=20, train_per_cycle=24, validation_per_cycle=8,
+                     sealed_per_cycle=12, samples=8, admission_samples=4),
     # same, on Gemma 4 E4B (accept the license on Hugging Face first)
     "colab-gemma": Config(backend="vllm", model="google/gemma-4-E4B", cycles=20, train_per_cycle=48,
                           validation_per_cycle=12, sealed_per_cycle=20, samples=16, admission_samples=6),
@@ -38,8 +41,13 @@ PRESETS = {
 
 
 def configure(preset: str, *, model: str | None = None, cycles: int | None = None, grammar: str = "latent",
-              alias_check: bool = True, cac_r: bool = False, all_leads: bool = False) -> Config:
-    """The run configuration scripts/run_cac.py builds from its flags (shared with the cost profiler)."""
+              alias_check: bool = True, cac_r: bool = False, all_leads: bool = False,
+              open_ended: bool = False) -> Config:
+    """The run configuration scripts/run_cac.py builds from its flags (shared with the cost profiler).
+
+    open_ended: the unboundedness test. The world keeps growing (grammar "growing": new routines built on the
+    newest ones every cycle), the curriculum has no practical depth ceiling, and a sealed probe follows the
+    frontier, so growth past the fixed sealed depths can be seen and a plateau is the learner's, not the test's."""
     cfg = dataclasses.replace(PRESETS[preset], **{k: v for k, v in {"model": model, "cycles": cycles}.items() if v},
                               grammar=grammar, alias_check=alias_check)
     if cac_r:
@@ -47,4 +55,8 @@ def configure(preset: str, *, model: str | None = None, cycles: int | None = Non
     if all_leads:  # every lead that survived its compute-matched control, plus CAC-R
         cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True,
                                   search_channel=True, search_depth=4, search_budget=600)
+    if open_ended:
+        cfg = dataclasses.replace(cfg, grammar="growing", max_depth=max(cfg.max_depth, 32),
+                                  frontier_probe=cfg.frontier_probe or max(6, cfg.sealed_per_cycle // 2),
+                                  max_tokens=max(cfg.max_tokens, 512))
     return cfg

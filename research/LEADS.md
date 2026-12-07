@@ -846,3 +846,35 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
 - smooth recency decay (−0.047 to −0.099).
 
 **Scorecard:** 23 tested, 4 survive (verified knowledge, amplification margin, self-distilled policy, recency tracking), 1 partial.
+
+
+## Real models: the first run read honestly, and the unboundedness test wired into the real loop (2026-12-07)
+
+**Calibrate (Qwen3-4B, Kaggle T4, 10 writes, 1 seed) is a smoke test, and it flattered CPS.**
+- CPS never forgot a fact once learned and left held-out text loss unchanged.
+- LoRA-replay broke the model on its first write (text loss 3.14 → 5.66; known facts 35/35 → 6/35). But it was not given the protected material CPS's writer gets, and it was forced through 20 steps on one fact. The comparison is withdrawn until the fair rung runs.
+- CPS's weakness is writing: 3/10 (cps) and 2/10 (cps-sft) writes never took, the same facts (#2, #3) in both arms.
+
+**Fixes (rung `facts-fair`, 30 writes × 2 seeds):**
+- LoRA replays the same protected background as CPS.
+- LoRA stops as soon as the fact is learned.
+- LoRA tunes its learning rate on separate validation facts (never the stream or the damage probes).
+- The base is scored exactly as the checkpoints are (fp16 batch effects).
+- Every write records why it did or did not take (slots, uncovered offsets, subject gate, steps, losses).
+
+**Unboundedness on a real model (rung `open`).** Until now only the simulator measured the four conditions. The real CAC loop now does it every cycle, from governance-owned quantities:
+- C1 verified information: surprisal of executor-verified solves.
+- C2 the depth-cost slope.
+- C3 sealed drops beyond noise.
+- C4 returns.
+- REACH: the deepest depth mastered without gaps, plus a late-slope test of whether it is still rising.
+
+Two ceilings built into the test itself are removed in open-ended mode:
+- the curriculum's depth cap of 8 (now `max_depth`; Stage 1 keeps 8);
+- the fixed sealed depths. A sealed probe now follows the frontier, so growth past depth 5 is visible.
+
+The world grows every cycle (grammar `growing`). Sealed and probe solutions no longer train the search policy; before, a sealed task solved by the symbolic channel joined the policy's refit corpus.
+
+**The claim the run can support:** cac unbounded-so-far (C1 ∧ C3 ∧ C4) with reach still rising late, where compute-matched sampling is not, in every seed. Nothing can show growth beyond the cycles run. The bar for a breakthrough is unchanged: a horizon ≥ 10 at 4B that grows with model size.
+
+**Also fixed:** vLLM refused to start on a 16 GB T4 with Qwen3-4B's full 40,960-token context. The KV cache for one sequence needs about 5.6 GiB, and about 3.5 GiB is free. The context is now capped at 16k; CAC prompts are about 3k.

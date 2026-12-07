@@ -124,14 +124,16 @@ class CertifiedSlotTarget(ParameterTarget):
         cover = wrong if self.cover == "wrong" else b.mask.bool()
         answer = b.mask.bool()
         keys, thetas, stages = [], [], []
+        rejected, uncovered = [0], []   # diagnostics only: candidate keys that failed, offsets left with no key
 
         def certified(sel, stage):
-            added = 0
-            for key, members in self._keys_for(sel):
+            added, cands = 0, self._keys_for(sel)
+            for key, members in cands:
                 theta = (self.bank @ key).max() + self.delta
                 if bool(((members @ key) > theta).all()):
                     keys.append(key), thetas.append(theta), stages.append(stage)
                     added += 1
+            rejected[0] += len(cands) - added
             return added
 
         offsets = sorted(set(offset[cover].tolist()))
@@ -148,7 +150,8 @@ class CertifiedSlotTarget(ParameterTarget):
                 if bool(((sel @ key) > theta).all()):
                     keys.append(key), thetas.append(theta), stages.append(2)
                     continue
-            certified(sel, 0)
+            if certified(sel, 0) == 0:
+                uncovered.append(j)
         self.owner = max(self.owner, int(side.owner.max()) if len(side) else 0) + 1  # unique, also after a reload
         if keys:
             new = side.grow(torch.stack(keys), torch.stack(thetas), self.owner, torch.tensor(stages))
@@ -161,7 +164,9 @@ class CertifiedSlotTarget(ParameterTarget):
         self.bank = torch.cat([self.bank, a[b.inp != tok.pad]])  # this memory is preserved from now on
         self.rows[self.owner] = (start, int(self.bank.shape[0]))
         self.stats = {"offsets_wrong": len(set(offset[wrong].tolist())), "slots_added": len(keys),
-                      "conditional": stages.count(2),
+                      "conditional": stages.count(2), "subject_gate": bool(conjunctive),
+                      "keys_rejected": rejected[0], "offsets_uncovered": len(uncovered),
+                      "first_uncovered": uncovered[0] if uncovered else -1,
                       "side_slots": len(side), "bank": int(self.bank.shape[0])}
 
     def release(self, model, owner: int) -> None:

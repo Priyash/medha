@@ -90,3 +90,57 @@ def test_scale_bench_runs_end_to_end_on_a_tiny_random_model(tmp_path):
     res = bench.facts("cps-sft", 0)
     assert res.final["writes"] == 2 and 0.0 <= res.final["retention"] <= 1.0
     assert (tmp_path / "facts__cps-sft__s0.json").exists()
+
+
+def _tiny_cortex():
+    return PretrainedCortex(tiny_qwen(), HFTokenizer(ByteHF()),
+                            PretrainedConfig(model_id="tiny-random", mem_slots=256, mem_topk=4, max_len=96))
+
+
+def test_decoder_correct_is_evaluate_per_pair():
+    """Per-pair exact match comes from the same batches as the score, so flips and scores agree."""
+    dec = Decoder(_tiny_cortex())
+    pairs = [("ab", "c"), ("hello", " w"), ("x", "yz"), ("The capital of A is", " B")]
+    hits = dec.correct(pairs, batch=3)
+    assert len(hits) == 4 and all(isinstance(h, bool) for h in hits)
+    assert dec.evaluate(pairs, batch=3) == sum(hits) / 4
+
+
+def test_fair_lora_baseline_replays_background_stops_early_and_tunes_on_validation_only():
+    pytest.importorskip("peft")
+    from medha.experiments.pretrained_stream import LoRAReplayBaseline, NaturalFacts, bank_text
+
+    model = _tiny_cortex()
+    bank = [("The capital of A is", " B")]
+    lora = LoRAReplayBaseline(model, background=bank + bank_text(), max_steps=10, seed=0)
+    seen = []
+    real = lora.rng.sample
+    lora.rng.sample = lambda pop, k: (seen.append(list(pop)), real(pop, k))[1]
+    gen = NaturalFacts(1)
+    item = gen.item(*gen.fact())
+    rep = lora.write(item, [])
+    assert 0 <= rep["steps"] <= 10 and "loss_first" in rep
+    assert any(bank[0] in pop for pop in seen), "the protected background must be replayed"
+    # the stopping check runs before the first step: a fact already answered costs no training at all
+    lora.reader.evaluate = lambda pairs: 1.0
+    assert lora.write(item, [])["steps"] == 0
+    del lora.reader.evaluate
+    # tuning: every learning rate tried from the untouched adapter, which is restored afterwards (the base model)
+    lora.rng.sample = real
+    out = lora.tune([gen.item(*gen.fact()) for _ in range(2)], bank, bank_text())
+    assert [t["lr"] for t in out["trials"]] == list(LoRAReplayBaseline.LRS) and out["lr"] in LoRAReplayBaseline.LRS
+    after = {n: p for n, p in model.lm.named_parameters() if p.requires_grad}
+    assert after and all(torch.equal(lora._init[n], after[n]) for n in lora._init)
+
+
+def test_facts_bench_records_a_same_way_base_and_every_write(tmp_path):
+    from medha.experiments.pretrained_stream import PretrainedScaleBench
+
+    bench = PretrainedScaleBench(_tiny_cortex, "tiny-random", n_writes=2, eval_every=1, out=tmp_path)
+    res = bench.facts("cps-sft", 0)
+    assert "base_known_held_out" in res.notes and "base_known_bank" in res.notes
+    assert [w["write"] for w in res.writes] == [1, 2]
+    w = res.writes[0]
+    assert len(w["phrasings"]) == 3 and w["learned"] == all(w["phrasings"])
+    assert {"slots_added", "offsets_uncovered", "subject_gate", "steps"} <= set(w)
+    assert {"held_out_damage", "bank_damage", "forgotten"} <= set(res.final)

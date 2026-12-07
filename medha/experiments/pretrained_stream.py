@@ -112,6 +112,7 @@ class ScaleResult:
     final: dict = field(default_factory=dict)
     known_total: int = 0
     notes: dict = field(default_factory=dict)
+    writes: list = field(default_factory=list)   # facts: one diagnostic record per write
 
     def save(self, folder: Path) -> Path:
         folder.mkdir(parents=True, exist_ok=True)
@@ -128,41 +129,95 @@ def split_known(model, seed: int):
     return known[:h], known[h:]
 
 
-def text_loss(model) -> float:
-    """Loss on held-out text (never in the bank, never trained on)."""
+def text_loss(model, pairs=None) -> float:
+    """Loss on held-out text (never in the bank, never trained on), or on `pairs`."""
     with torch.no_grad():
-        return float(Decoder(model).losses(probe_text()).mean())
+        return float(Decoder(model).losses(probe_text() if pairs is None else pairs).mean())
 
 
 class LoRAReplayBaseline:
-    """The standard baseline on a Hugging Face base: PEFT LoRA, supervised, with uniform replay of old facts."""
+    """The standard baseline, made fair to CPS (2026-12-07; the calibrate run used the earlier, unfair version).
 
-    def __init__(self, model, rank: int = 16, lr: float = 2e-4, steps: int = 20, max_steps: int = 60,
-                 replay: int = 4, seed: int = 0):
+    PEFT LoRA, supervised. Each step trains the new fact with
+      - uniform replay of up to `replay` earlier facts, and
+      - `background_per_step` pairs from `background`: the same protected material the CPS writer is given
+        (the known-fact bank and the preserved half of the text), so both methods protect the same things.
+    Early stopping is checked from the first step (the old version forced 20 steps on one fact at 2e-4,
+    which raised held-out text loss by 2.5 nats on its first write). The learning rate is picked by `tune`
+    on validation facts that are neither in the evaluated stream nor among the damage probes.
+    """
+
+    LRS = (5e-5, 1e-4, 2e-4)
+
+    def __init__(self, model, rank: int = 16, lr: float = 1e-4, max_steps: int = 60, check_every: int = 5,
+                 replay: int = 4, background=(), background_per_step: int = 4, seed: int = 0):
         from peft import LoraConfig, get_peft_model
 
         targets = sorted({n.split(".")[-1] for n, m in model.lm.named_modules()
                           if isinstance(m, torch.nn.Linear) and n.split(".")[-1] in
                           {"q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"}})
         model.lm = get_peft_model(model.lm, LoraConfig(r=rank, lora_alpha=2 * rank, target_modules=targets))
-        self.model, self.steps, self.max_steps, self.replay = model, steps, max_steps, replay
-        self.opt = torch.optim.AdamW([p for p in model.lm.parameters() if p.requires_grad], lr=lr)
-        self.rng, self.reader = random.Random(seed), Decoder(model)
+        self.model, self.max_steps, self.check_every, self.replay = model, max_steps, check_every, replay
+        self.background, self.background_per_step = list(background), background_per_step
+        self.lr, self.rng, self.reader = lr, random.Random(seed), Decoder(model)
+        self._init = {n: p.detach().clone() for n, p in model.lm.named_parameters() if p.requires_grad}
+        self._optimizer()
 
-    def write(self, item: Item, old: list[Item]):
+    def _optimizer(self):
+        self.opt = torch.optim.AdamW([p for p in self.model.lm.parameters() if p.requires_grad], lr=self.lr)
+
+    def reset(self):
+        """Back to the untouched adapter (LoRA B starts at zero, so this is the base model) and a fresh optimizer."""
+        with torch.no_grad():
+            for n, p in self.model.lm.named_parameters():
+                if n in self._init:
+                    p.copy_(self._init[n])
+        self._optimizer()
+
+    def write(self, item: Item, old: list[Item]) -> dict:
         from ..utils import model_batch, per_sample_loss
 
-        for step in range(max(self.steps, self.max_steps)):
-            if step >= self.steps and step % 5 == 0 and self.reader.evaluate(item.queries) == 1.0:
+        report, step = {}, 0
+        for step in range(self.max_steps + 1):
+            if step % self.check_every == 0 and self.reader.evaluate(item.queries) == 1.0:
+                break
+            if step == self.max_steps:
                 break
             pairs = list(item.queries) + [q for it in self.rng.sample(old, min(self.replay, len(old))) for q in it.queries]
+            pairs += self.rng.sample(self.background, min(self.background_per_step, len(self.background)))
             self.model.train()
             b = model_batch(self.model, pairs)
-            loss = per_sample_loss(self.model(b.inp), b.tgt, b.mask).mean()
+            losses = per_sample_loss(self.model(b.inp), b.tgt, b.mask)
+            loss = losses.mean()
             self.opt.zero_grad()
             loss.backward()
             self.opt.step()
+            report.setdefault("loss_first", float(losses[: len(item.queries)].mean().detach()))
+            report["loss_last"] = float(losses[: len(item.queries)].mean().detach())
         self.model.eval()
+        report["steps"] = step
+        return report
+
+    def tune(self, facts: list[Item], bank, bank_pairs) -> dict:
+        """Pick the learning rate on validation facts, judged only on what the method is allowed to see:
+        share of validation facts learned, minus damage to the protected bank, minus the rise in loss on the
+        protected text. The damage probes and the held-out text play no part. Ends reset to the base."""
+        base_bank, base_text = self.reader.evaluate(bank), text_loss(self.model, bank_pairs)
+        trials = []
+        for lr in self.LRS:
+            self.lr = lr
+            self.reset()
+            for i, it in enumerate(facts):
+                self.write(it, facts[:i])
+            learned = sum(self.reader.evaluate(it.queries) == 1.0 for it in facts) / len(facts)
+            damage = max(0.0, base_bank - self.reader.evaluate(bank)) if bank else 0.0
+            drift = max(0.0, text_loss(self.model, bank_pairs) - base_text)
+            trials.append({"lr": lr, "learned": learned, "bank_damage": damage, "text_drift": drift,
+                           "score": learned - damage - drift})
+        best = max(trials, key=lambda t: (round(t["score"], 6), -t["lr"]))
+        self.lr = best["lr"]
+        self.reset()
+        return {"lr": self.lr, "trials": trials}
 
 
 class PretrainedScaleBench:
@@ -181,28 +236,55 @@ class PretrainedScaleBench:
         bank, probes = split_known(model, seed)
         gen = NaturalFacts(10_000 + seed)
         items = [gen.item(*gen.fact()) for _ in range(self.n_writes)]
-        base_loss = text_loss(model)
+        reader = Decoder(model)
+        # The base, scored exactly as every checkpoint scores it (same lists, same batches). split_known scores
+        # one fact at a time, and in half precision a batch can flip a borderline answer, so damage is
+        # measured against this, not against "everything split_known kept".
+        base_loss, base_probe, base_bank = text_loss(model), reader.correct(probes), reader.correct(bank)
+        mean = lambda xs: sum(xs) / len(xs) if xs else float("nan")  # noqa: E731
         res = ScaleResult("facts", arm, seed, self.model_name, known_total=len(bank) + len(probes),
-                          notes={"bank": len(bank), "probes": len(probes), "base_text_loss": base_loss})
+                          notes={"bank": len(bank), "probes": len(probes), "base_text_loss": base_loss,
+                                 "base_known_held_out": mean(base_probe), "base_known_bank": mean(base_bank)})
         if arm == "lora-replay":
-            writer = LoRAReplayBaseline(model, seed=seed)
+            writer = LoRAReplayBaseline(model, background=bank + bank_text(), seed=seed)
+            val = NaturalFacts(30_000 + seed)       # validation facts: not in the stream, not damage probes
+            res.notes["lora"] = writer.tune([val.item(*val.fact()) for _ in range(3)], bank, bank_text())
+            print(f"[facts {arm} s{seed}] learning rate {res.notes['lora']['lr']} "
+                  f"(trials {res.notes['lora']['trials']})", flush=True)
         else:
             cfg = method_config("medha" if arm == "cps" else "cps-sft", max_steps=60, cps_siblings=4)
             writer = Writer.build(cfg, model, background=bank + bank_text())
-        reader, at_write, t0 = Decoder(model), [], time.time()
+        tok, at_write, t0 = model.tokenizer, [], time.time()
         for i, item in enumerate(items):
+            t = time.time()
             if arm == "lora-replay":
-                writer.write(item, items[:i])
+                rep = writer.write(item, items[:i])
             else:
-                writer.write(model, [item], rng=random.Random(i))
-            at_write.append(reader.evaluate(item.queries) == 1.0)
+                rep = writer.write(model, [item], rng=random.Random(i))
+            phrasings = reader.correct(item.queries)
+            at_write.append(all(phrasings))
+            answer = item.queries[0][1]
+            res.writes.append({"write": i + 1, "fact": item.context, "learned": all(phrasings),
+                               "phrasings": phrasings, "answer_tokens": len(tok.encode(answer)),
+                               "subject_tokens": len(tok.encode(" " + item.context.split("'s ")[0])),
+                               "seconds": round(time.time() - t, 1),
+                               **{k: v for k, v in (rep or {}).items() if isinstance(v, (bool, int, float, str))}})
             if (i + 1) % self.eval_every == 0 or i + 1 == len(items):
+                kept = [all(reader.correct(it.queries)) for it in items[: i + 1]]
+                probe_now, bank_now = reader.correct(probes), reader.correct(bank)
+                # against the same-way base: known facts lost, and new facts lost after being learned
+                held_lost = [j for j, (b, n) in enumerate(zip(base_probe, probe_now, strict=True)) if b and not n]
+                bank_lost = [j for j, (b, n) in enumerate(zip(base_bank, bank_now, strict=True)) if b and not n]
                 point = {"writes": i + 1,
-                         "retention": sum(reader.evaluate(it.queries) == 1.0 for it in items[: i + 1]) / (i + 1),
+                         "retention": sum(kept) / (i + 1),
                          "plasticity": sum(at_write) / len(at_write),
-                         "known_held_out": reader.evaluate(probes) if probes else float("nan"),
-                         "known_bank": reader.evaluate(bank) if bank else float("nan"),
+                         "known_held_out": mean(probe_now),
+                         "known_bank": mean(bank_now),
+                         "held_out_damage": len(held_lost) / max(1, sum(base_probe)),
+                         "bank_damage": len(bank_lost) / max(1, sum(base_bank)),
                          "text_loss_drift": text_loss(model) - base_loss,
+                         "held_out_lost": held_lost, "bank_lost": bank_lost,
+                         "forgotten": [j + 1 for j, (w, k) in enumerate(zip(at_write, kept, strict=True)) if w and not k],
                          "seconds": round(time.time() - t0)}
                 res.curve.append(point)
                 res.final = point
