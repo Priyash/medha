@@ -78,7 +78,7 @@ jobs:
       - name: Tests (must pass before any GPU money is spent)
         if: inputs.action == 'launch'
         run: python -m pytest -q -x
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: {name: "estimate-${{ github.run_id }}", path: "estimate.*"}
 
   launch:
