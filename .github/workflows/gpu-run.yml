@@ -1,0 +1,141 @@
+# Run a rung on GPUs: Kaggle's free T4s first, Colab's prepaid units if Kaggle cannot take it.
+# Manual dispatch, owner only. See scripts/gpu_run.py and medha/compute/runners/ for every guard.
+#
+#   action=check    free: sign-ins, Kaggle GPU hours left, Colab balance, whether the rung fits each GPU
+#   action=launch   tests first, then Kaggle; Colab only if Kaggle refuses or fails early, and only if the run
+#                   is expected to finish within max_units. Results go to the gpu-results branch.
+#   action=collect  fetch a Kaggle run that was still running at launch (run_name from the launch summary);
+#                   with fallback_colab, redo it on Colab if it failed.
+#
+# Secrets (the same names and values as in Priyash/mochizuki; secrets do not carry across repositories):
+#   KAGGLE_USERNAME, KAGGLE_API_TOKEN (or a legacy KAGGLE_KEY), COLAB_ADC_JSON (docs/GPU_KAGGLE_COLAB.md).
+name: gpu-run
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [check, launch, collect]
+        default: check
+      rung:
+        description: "rungs that fit one Kaggle/Colab session (the full rungs need 21+ GB or days: see docs)"
+        type: choice
+        options: [calibrate, gate]
+        default: calibrate
+      order:
+        description: "where to try, in order"
+        type: choice
+        options: ["kaggle,colab", "kaggle", "colab"]
+        default: "kaggle,colab"
+      max_units:
+        description: "Colab cap for this run, in compute units (about $0.10 each)"
+        default: "3"
+      gpus:
+        description: "Colab GPUs to ask for, cheapest first"
+        default: "T4,L4"
+      run_name:
+        description: "collect: the run name from the launch summary (launch: optional)"
+        default: ""
+      fallback_colab:
+        description: "collect: redo the run on Colab if the Kaggle run failed"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: gpu-run
+  cancel-in-progress: false
+jobs:
+  run:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write          # results are committed to the gpu-results branch
+    env:
+      ACTION: ${{ inputs.action }}
+      RUNG: ${{ inputs.rung }}
+      ORDER: ${{ inputs.order }}
+      MAX_UNITS: ${{ inputs.max_units }}
+      GPUS: ${{ inputs.gpus }}
+      RUN_NAME_IN: ${{ inputs.run_name }}
+      FALLBACK: ${{ inputs.fallback_colab }}
+    steps:
+      - name: Deadline for anything this job watches (the job itself ends at 350 min)
+        run: echo "GPU_JOB_DEADLINE=$(( $(date +%s) + 320 * 60 ))" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12", cache: pip}
+      - name: Check the inputs
+        run: |
+          python - <<'EOF'
+          import os, re, sys
+          units = float(os.environ["MAX_UNITS"])
+          if not 0 < units <= 20:
+              sys.exit("max_units must be between 0 and 20")
+          if not re.fullmatch(r"[A-Za-z0-9,]+", os.environ["GPUS"]):
+              sys.exit("gpus must look like T4,L4")
+          name = os.environ["RUN_NAME_IN"]
+          if name and not re.fullmatch(r"[A-Za-z0-9._-]{1,50}", name):
+              sys.exit("run_name may hold letters, digits, . _ - only")
+          if os.environ["ACTION"] == "collect" and not name:
+              sys.exit("collect needs the run_name from the launch summary")
+          EOF
+          name="${RUN_NAME_IN:-$RUNG-$(date -u +%Y%m%d-%H%M%S)}"
+          echo "RUN_NAME=$name" >> "$GITHUB_ENV"
+      - name: Install (CPU torch for the cost model; the GPU machines install their own)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]" transformers peft "kaggle>=1.7" six google-colab-cli
+      - name: Tests (must pass before any GPU time is used)
+        if: inputs.action != 'check'
+        run: python -m pytest -q -x
+      - name: Colab sign-in
+        env:
+          COLAB_ADC_JSON: ${{ secrets.COLAB_ADC_JSON }}
+        run: |
+          if [ -z "$COLAB_ADC_JSON" ]; then echo "no COLAB_ADC_JSON secret: Colab is skipped"; exit 0; fi
+          mkdir -p "$HOME/.config/gcloud"
+          printf '%s' "$COLAB_ADC_JSON" > "$HOME/.config/gcloud/application_default_credentials.json"
+          chmod 600 "$HOME/.config/gcloud/application_default_credentials.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/.config/gcloud/application_default_credentials.json" >> "$GITHUB_ENV"
+      - name: Run
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          COLAB_CLI_REQUEST_TIMEOUT: "600"     # GPUs can take minutes to assign; the CLI's default gives up at 120 s
+          COLAB_CLI_ASSIGN_RETRIES: "1"
+        run: |
+          common=(--rung "$RUNG" --max-units "$MAX_UNITS" --gpus "$GPUS" --summary summary.md)
+          set +e
+          case "$ACTION" in
+            check)   python scripts/gpu_run.py check "${common[@]}" ;;
+            launch)  python scripts/gpu_run.py launch "${common[@]}" --order "$ORDER" --run-name "$RUN_NAME" ;;
+            collect) extra=(); [ "$FALLBACK" = "true" ] && extra=(--fallback-colab)
+                     python scripts/gpu_run.py collect "${common[@]}" --run-name "$RUN_NAME" "${extra[@]}" ;;
+          esac
+          code=$?
+          [ -f summary.md ] && cat summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - name: Stop this run's Colab VM, whatever happened (a VM nobody watches still bills)
+        if: always() && inputs.action != 'check' && env.GOOGLE_APPLICATION_CREDENTIALS != ''
+        run: colab --auth adc stop -s "medha-$RUN_NAME" 2>/dev/null || true
+      - name: Forget the Colab sign-in
+        if: always()
+        run: rm -f "$HOME/.config/gcloud/application_default_credentials.json"
+      - name: Publish results to gpu-results (an orphan branch holding only results)
+        if: always() && inputs.action != 'check' && hashFiles(format('gpu-run/out/{0}/launch.json', env.RUN_NAME)) != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -r "gpu-run/out/$RUN_NAME" /tmp/run-out
+          if git ls-remote --exit-code origin gpu-results >/dev/null; then
+            git fetch -q origin gpu-results && git checkout -q -f gpu-results
+          else
+            git checkout -q --orphan gpu-results && git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          fi
+          mkdir -p "runs/$RUN_NAME" && cp -r /tmp/run-out/. "runs/$RUN_NAME/"
+          git add -f "runs/$RUN_NAME"
+          git commit -q -m "GPU run $RUN_NAME ($ACTION)" || echo "nothing new"
+          git push -q origin gpu-results

@@ -1,0 +1,419 @@
+"""Kaggle-first, Colab-fallback GPU runs: the job script, both runners and the launch order, against stand-ins.
+Nothing here touches a real account; the stand-ins record every command so the money guards can be checked."""
+
+import io
+import json
+import os
+import subprocess
+import sys
+import tarfile
+import time
+from pathlib import Path
+
+import pytest
+
+from medha.compute import Estimator, ProfileStore, rung
+from medha.compute.plan import Rung, Step
+from medha.compute.runners import ColabRunner, KaggleRunner, LaunchPlan, launch
+from medha.compute.runners.colab import RATES, clean
+from medha.compute.runners.job import render
+from medha.compute.runners.kaggle import parse_gpu_hours_left, parse_status
+
+ROOT = Path(__file__).parents[1]
+
+
+# ---------------------------------------------------------------- the job script, run for real on stand-ins
+FAKE_TORCH = '''
+__version__ = "0.0-fake"
+class _P:
+    name = "Tesla T4"
+    total_memory = 15_000_000_000
+class cuda:
+    @staticmethod
+    def is_available():
+        import os
+        return os.environ.get("FAKE_GPU") == "1"
+    @staticmethod
+    def get_device_properties(i): return _P()
+    @staticmethod
+    def device_count(): return 2
+    @staticmethod
+    def get_device_capability(i): return (7, 5)
+'''
+
+
+def _code_tarball(tmp: Path, fail_second: bool = False) -> str:
+    """A stand-in repository at GitHub's tarball layout (<repo>-<sha>/...), served as a file:// URL."""
+    repo = tmp / "medha-abc123"
+    (repo / "scripts").mkdir(parents=True)
+    (repo / "scripts/one.py").write_text("import os, json\nos.makedirs('results/x', exist_ok=True)\n"
+                                         "json.dump({'ok': 1}, open('results/x/one.json', 'w'))\nprint('one done')\n")
+    (repo / "scripts/two.py").write_text(f"import sys\nprint('two running')\nsys.exit({5 if fail_second else 0})\n")
+    tgz = tmp / "src.tgz"
+    with tarfile.open(tgz, "w:gz") as t:
+        t.add(repo, arcname=repo.name)
+    return tgz.as_uri()
+
+
+def _run_job(tmp: Path, platform: str, gpu: bool, fail_second=False, deadline_in=3600, steps=None):
+    fake = tmp / "fakepkgs"
+    (fake / "torch").mkdir(parents=True, exist_ok=True)
+    (fake / "torch/__init__.py").write_text(FAKE_TORCH)
+    out = tmp / "out"
+    steps = steps or [["python", "scripts/one.py"], ["python", "scripts/two.py"]]
+    script = render(run_name="run-1", rung="calibrate", platform=platform, src=_code_tarball(tmp, fail_second),
+                    steps=steps, out=str(out), deadline=time.time() + deadline_in,
+                    install=[sys.executable, "-c", "print('installed')"])
+    job = tmp / "job.py"
+    job.write_text(script)
+    env = {**os.environ, "PYTHONPATH": str(fake), "FAKE_GPU": "1" if gpu else "0"}
+    r = subprocess.run([sys.executable, str(job)], capture_output=True, text=True, env=env, timeout=120, check=False)
+    status = json.loads((out / "status.json").read_text())
+    with tarfile.open(out / "results.tar.gz") as t:
+        names = t.getnames()
+    return r, status, names
+
+
+def test_job_runs_every_step_and_packs_results(tmp_path):
+    r, status, names = _run_job(tmp_path, "kaggle", gpu=True)
+    assert r.returncode == 0 and "MEDHA-DONE" in r.stdout, r.stdout + r.stderr
+    assert status["ok"] and status["finished"] and status["gpu"]["name"] == "Tesla T4"
+    assert [s["exit"] for s in status["steps"]] == [0, 0]
+    assert "results/x/one.json" in names and "logs/step01.log" in names and "status.json" in names
+
+
+def test_job_without_a_gpu_stops_before_installing(tmp_path):
+    r, status, _ = _run_job(tmp_path, "kaggle", gpu=False)
+    assert r.returncode == 3 and "MEDHA-NO-GPU" in r.stdout      # a Kaggle notebook ends in "error"
+    assert status["ok"] is False and status["stage"] == "checking the GPU" and status["steps"] == []
+
+
+def test_job_failed_step_keeps_earlier_results_and_exits_nonzero_on_kaggle(tmp_path):
+    r, status, names = _run_job(tmp_path, "kaggle", gpu=True, fail_second=True)
+    assert r.returncode == 3 and "MEDHA-FAILED" in r.stdout
+    assert [s["exit"] for s in status["steps"]] == [0, 5] and "results/x/one.json" in names
+
+
+def test_job_on_colab_never_exits_with_an_error_and_ends_promptly(tmp_path):
+    t0 = time.time()
+    r, status, _ = _run_job(tmp_path, "colab", gpu=True, fail_second=True)
+    assert r.returncode == 0 and "MEDHA-FAILED" in r.stdout and status["ok"] is False
+    assert time.time() - t0 < 60          # its give-the-VM-back timers do not hold the process open
+
+
+def test_job_skips_steps_too_close_to_the_deadline(tmp_path):
+    _, status, _ = _run_job(tmp_path, "kaggle", gpu=True, deadline_in=300)   # inside the 600 s margin
+    assert all("skipped" in s for s in status["steps"]) and status["ok"] is True and status["skipped"] == 2
+
+
+# ---------------------------------------------------------------- Kaggle
+class FakeKaggle:
+    def __init__(self, statuses=("queued", "running", "complete"), push="Kernel version 2 successfully pushed.",
+                 push_code=0, quota="GPU,10.0h,20.0h", auth_ok=True, output_status=None):
+        self.statuses, self.push, self.push_code = list(statuses), push, push_code
+        self.quota, self.auth_ok, self.output_status, self.calls = quota, auth_ok, output_status, []
+
+    def run(self, args, timeout=300):
+        self.calls.append(args)
+        if args[:2] == ["kernels", "list"]:
+            return (0, "ref,title\n") if self.auth_ok else (1, "401 Unauthorized")
+        if args[:1] == ["quota"]:
+            return 0, self.quota
+        if args[:2] == ["kernels", "push"]:
+            self.pushed = json.loads((Path(args[3]) / "kernel-metadata.json").read_text())
+            return self.push_code, self.push
+        if args[:2] == ["kernels", "status"]:
+            s = self.statuses.pop(0) if len(self.statuses) > 1 else self.statuses[0]
+            return 0, f'{args[2]} has status "KernelWorkerStatus.{s.upper()}"'
+        if args[:2] == ["kernels", "output"]:
+            if self.output_status is not None:
+                dest = Path(args[args.index("-p") + 1]) / "medha-out"
+                dest.mkdir(parents=True, exist_ok=True)
+                with tarfile.open(dest / "results.tar.gz", "w:gz") as t:
+                    data = json.dumps(self.output_status).encode()
+                    info = tarfile.TarInfo("status.json")
+                    info.size = len(data)
+                    t.addfile(info, io.BytesIO(data))
+            return 0, "Output file downloaded"
+        return 1, "unexpected"
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1_000_000.0
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def _kaggle(fake, clock=None):
+    clock = clock or Clock()
+    return KaggleRunner(fake, "priyash11", poll_s=30, sleep=clock.sleep, clock=clock, log=lambda *a: None)
+
+
+def test_kaggle_parsers():
+    assert parse_status(0, 'u/k has status "KernelWorkerStatus.RUNNING"') == "running"
+    assert parse_status(0, 'u/k has status "complete"') == "complete"
+    assert parse_status(1, "404 Not Found") == "missing"
+    assert parse_gpu_hours_left("Resource,Used,Left\nGPU,12.5h,17.5h\nTPU,0h,20h") == 17.5
+    assert parse_gpu_hours_left("nothing") is None
+
+
+def test_kaggle_ready_checks_sign_in_quota_and_session_length():
+    assert not _kaggle(FakeKaggle(auth_ok=False)).ready(1)[0]
+    ok, why = _kaggle(FakeKaggle(quota="GPU,29.0h,1.0h")).ready(2)
+    assert not ok and "1.0 GPU hours left" in why
+    assert not _kaggle(FakeKaggle()).ready(12)[0]                 # longer than one 12 h session
+    assert _kaggle(FakeKaggle()).ready(2)[0]
+
+
+def test_kaggle_push_is_private_gpu_internet_and_names_no_accelerator(tmp_path):
+    fake = FakeKaggle()
+    o = _kaggle(fake).submit("calibrate", "print(1)", 3600, tmp_path)
+    assert o.state == "queued" and o.ref == "priyash11/medha-calibrate"
+    m = fake.pushed
+    assert (m["is_private"], m["enable_gpu"], m["enable_internet"], m["kernel_type"]) == ("true", "true", "true", "script")
+    push = next(c for c in fake.calls if c[:2] == ["kernels", "push"])
+    assert "--accelerator" not in push and push[push.index("-t") + 1] == "3600"
+
+
+def test_kaggle_refused_push_is_reported(tmp_path):
+    fake = FakeKaggle(push="Kernel push error: Maximum batch GPU session count of 2 reached.", push_code=0)
+    o = _kaggle(fake).submit("calibrate", "print(1)", 3600, tmp_path)
+    assert o.state == "refused" and "Maximum batch GPU session" in o.message
+
+
+def test_kaggle_stale_finished_state_is_not_believed():
+    fake = FakeKaggle(statuses=["complete", "queued", "running", "complete"])   # first one is the old version's
+    o = _kaggle(fake).watch("priyash11/medha-calibrate", ("complete", "error", "cancelled"), 3600)
+    assert o.state == "complete" and o.seen[:3] == ["complete", "queued", "running"]
+
+
+def test_kaggle_collect_rejects_another_runs_output(tmp_path):
+    fake = FakeKaggle(output_status={"run_name": "older-run", "finished": True, "ok": True})
+    o = _kaggle(fake).collect("priyash11/medha-calibrate", tmp_path / "o", "run-1")
+    assert o.state == "unknown" and "older-run" in o.message
+    fake = FakeKaggle(output_status={"run_name": "run-1", "finished": True, "ok": True})
+    assert _kaggle(fake).collect("priyash11/medha-calibrate", tmp_path / "p", "run-1").state == "complete"
+
+
+# ---------------------------------------------------------------- Colab
+class FakeColab:
+    """Records every command. `grant` maps GPU -> granted?; `foreign` VMs belong to another pipeline."""
+
+    def __init__(self, grant=None, balance=90.0, foreign=(), job_tail="MEDHA-DONE", job_ok=True, late=None,
+                 usage_ok=True, listable=True):
+        self.grant = grant or {"T4": True}
+        self.balance, self.usage_ok, self.listable = balance, usage_ok, listable
+        self.vms = [dict(v) for v in foreign]
+        self.job_tail, self.job_ok, self.late = job_tail, job_ok, late
+        self.calls, self.unassigned, self.stream_deadline, self.n = [], [], None, 0
+
+    def usage(self):
+        if not self.usage_ok:
+            return None, None
+        return self.balance, 0.08
+
+    def assignments(self):
+        return [dict(v) for v in self.vms] if self.listable else None
+
+    def unassign(self, endpoint):
+        self.unassigned.append(endpoint)
+        self.vms = [v for v in self.vms if v["endpoint"] != endpoint]
+        return True
+
+    def run(self, args, timeout=600):
+        self.calls.append(args)
+        if args[0] == "new":
+            g = args[args.index("--gpu") + 1]
+            if self.grant.get(g):
+                self.n += 1
+                self.vms.append({"endpoint": f"mine-{self.n}", "accelerator": g, "session": args[2]})
+                return 0, "session ready"
+            if self.late == g:                       # Colab grants it after the request gave up
+                self.vms.append({"endpoint": f"late-{g}", "accelerator": g})
+            return 1, "\x1b[31mError: Bad Gateway\x1b[0m"
+        if args[0] == "download":
+            dest = Path(args[-1])
+            with tarfile.open(dest, "w:gz") as t:
+                data = json.dumps({"run_name": "run-1", "finished": True, "ok": self.job_ok,
+                                   "error": "" if self.job_ok else "a step failed"}).encode()
+                info = tarfile.TarInfo("status.json")
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+            return 0, "downloaded"
+        if args[0] == "stop":
+            self.balance -= 0.5                       # what the VM cost
+            self.vms = [v for v in self.vms if v.get("session") != args[2]]
+            return 0, "stopped"
+        return 1, "unexpected"
+
+    def stream(self, args, deadline, on_line=None):
+        self.calls.append(args)
+        self.stream_deadline = deadline
+        return 0, f"[medha] step 1/1\n{self.job_tail}"
+
+
+def _colab(fake, gpus=("T4", "L4"), min_balance=20.0):
+    return ColabRunner(fake, gpus=gpus, min_balance=min_balance, log=lambda *a: None)
+
+
+def test_colab_ready_guards():
+    assert not _colab(FakeColab(usage_ok=False)).ready(3)[0]
+    ok, why = _colab(FakeColab(balance=22.0)).ready(3)
+    assert not ok and "floor" in why
+    ok, why = _colab(FakeColab(foreign=[{"endpoint": "film", "accelerator": "L4"}])).ready(3)
+    assert not ok and "another GPU VM" in why
+    assert _colab(FakeColab(foreign=[{"endpoint": "film-cpu", "accelerator": "NONE"}])).ready(3)[0]  # CPU VMs are fine
+    assert not _colab(FakeColab(listable=False)).ready(3)[0]
+
+
+def test_colab_run_cheapest_granted_gpu_then_always_stops(tmp_path):
+    fake = FakeColab(grant={"T4": False, "L4": True})
+    t0 = time.time()
+    o = _colab(fake).run("medha-run-1", lambda d: f"# deadline {d}", 3.0, t0 + 5 * 3600, tmp_path)
+    assert o.state == "complete" and o.gpu == "L4" and o.units_used == 0.5
+    asked = [c[c.index("--gpu") + 1] for c in fake.calls if c[0] == "new"]
+    assert asked == ["T4", "L4"] and ["stop", "-s", "medha-run-1"] in fake.calls
+    assert fake.stream_deadline <= t0 + 3.0 / RATES["L4"] * 3600 + 61     # cannot outrun the unit cap
+    assert not fake.vms
+
+
+def test_colab_never_touches_another_pipelines_vm(tmp_path):
+    film = {"endpoint": "film-l4", "accelerator": "L4"}
+    fake = FakeColab(grant={"T4": False, "L4": True}, late="T4")
+    fake.vms.append(dict(film))           # appears during the run (Mochizuki started a VM meanwhile)
+    _colab(fake).run("medha-run-1", lambda d: "x", 3.0, time.time() + 3600, tmp_path)
+    assert "film-l4" not in fake.unassigned and "late-T4" in fake.unassigned
+    assert any(v["endpoint"] == "film-l4" for v in fake.vms)
+
+
+def test_colab_lost_job_keeps_packed_results_and_stops_vm(tmp_path):
+    fake = FakeColab(job_tail="connection reset")
+    o = _colab(fake).run("medha-run-1", lambda d: "x", 3.0, time.time() + 3600, tmp_path)
+    assert o.state == "lost" and o.results is not None and ["stop", "-s", "medha-run-1"] in fake.calls
+
+
+def test_colab_no_gpu_anywhere_bills_nothing(tmp_path):
+    fake = FakeColab(grant={"T4": False, "L4": False})
+    o = _colab(fake).run("medha-run-1", lambda d: "x", 3.0, time.time() + 3600, tmp_path)
+    assert o.state == "no_gpu" and "Bad Gateway" in o.message and not any(c[0] == "exec" for c in fake.calls)
+    assert "\x1b" not in o.message
+
+
+def test_clean_hides_account_email():
+    assert clean("signed in as priyash@example.com \x1b[1mok\x1b[0m") == "signed in as <account> ok"
+
+
+# ---------------------------------------------------------------- launch order
+def _est():
+    return Estimator(ProfileStore(ROOT / "infra/hf/workloads.json"))
+
+
+def _plan(tmp_path, r=None, **kw):
+    return LaunchPlan(r or rung("calibrate"), "run-1", "https://codeload.github.com/Priyash/medha/tar.gz/abc",
+                      workdir=tmp_path / "w", job_deadline=time.time() + 5 * 3600, **kw)
+
+
+def test_launch_kaggle_refused_falls_back_to_colab(tmp_path):
+    k = _kaggle(FakeKaggle(push="Kernel push error: Maximum batch GPU session count of 2 reached."))
+    c = _colab(FakeColab())
+    res = launch(_plan(tmp_path), _est(), k, c, log=lambda *a: None)
+    assert res["state"] == "complete" and res["backend"] == "colab" and res["gpu"] == "T4"
+    assert "Maximum batch GPU session" in res["attempts"][0]["result"]
+
+
+def test_vllm_is_installed_only_for_rungs_that_generate(tmp_path):
+    import base64
+    import re
+
+    def pushed_packages(r):
+        fk = FakeKaggle(output_status={"run_name": "run-1", "finished": True, "ok": True})
+        launch(_plan(tmp_path, r=r, order=("kaggle",)), _est(), _kaggle(fk), None, log=lambda *a: None)
+        script = (tmp_path / "w" / "kaggle-push" / "medha_job.py").read_text()
+        cfg = json.loads(base64.b64decode(re.search(r'b64decode\("([^"]+)"\)', script).group(1)))
+        return cfg["packages"]
+
+    assert "vllm" not in pushed_packages(rung("calibrate"))
+    assert "vllm" in pushed_packages(rung("gate"))
+
+
+def test_launch_kaggle_success_never_touches_colab(tmp_path):
+    fk = FakeKaggle(output_status={"run_name": "run-1", "finished": True, "ok": True})
+    fc = FakeColab()
+    res = launch(_plan(tmp_path), _est(), _kaggle(fk), _colab(fc), log=lambda *a: None)
+    assert res["state"] == "complete" and res["backend"] == "kaggle" and fc.calls == []
+
+
+def test_launch_kaggle_still_running_is_left_alone(tmp_path):
+    fk = FakeKaggle(statuses=["queued", "running"])
+    fc = FakeColab()
+    res = launch(_plan(tmp_path), _est(), _kaggle(fk), _colab(fc), log=lambda *a: None)
+    assert res["state"] == "running" and fc.calls == []
+
+
+def test_launch_kaggle_queued_too_long_does_not_double_run(tmp_path):
+    fk = FakeKaggle(statuses=["queued"])
+    fc = FakeColab()
+    res = launch(_plan(tmp_path), _est(), _kaggle(fk), _colab(fc), log=lambda *a: None)
+    assert res["state"] == "queued" and fc.calls == []
+
+
+def test_launch_kaggle_early_failure_falls_back(tmp_path):
+    fk = FakeKaggle(statuses=["queued", "running", "error"],
+                    output_status={"run_name": "run-1", "finished": True, "ok": False, "error": "no GPU visible"})
+    res = launch(_plan(tmp_path), _est(), _kaggle(fk), _colab(FakeColab()), log=lambda *a: None)
+    assert res["backend"] == "colab" and "no GPU visible" in res["attempts"][0]["result"]
+
+
+def test_launch_colab_not_started_when_run_cannot_finish_within_cap(tmp_path):
+    fc = FakeColab()
+    res = launch(_plan(tmp_path, order=("colab",), max_units=0.05), _est(), None, _colab(fc), log=lambda *a: None)
+    assert res["state"] == "failed" and "over the cap" in res["attempts"][0]["result"] and fc.calls == []
+
+
+def test_launch_skips_kaggle_for_a_rung_too_big_for_a_t4(tmp_path):
+    big = Rung("big", (Step("bench", "gemma4-12b", (0,), bench="facts", writes=10),))
+    res = launch(_plan(tmp_path, r=big, order=("kaggle",)), _est(), _kaggle(FakeKaggle()), None, log=lambda *a: None)
+    assert res["state"] == "failed" and "does not fit a Kaggle T4" in res["attempts"][0]["result"]
+
+
+def test_launch_without_credentials_says_what_is_missing(tmp_path):
+    res = launch(_plan(tmp_path), _est(), None, None, log=lambda *a: None)
+    assert [a["backend"] for a in res["attempts"]] == ["kaggle", "colab"]
+    assert "KAGGLE_API_TOKEN" in res["attempts"][0]["result"] and "COLAB_ADC_JSON" in res["attempts"][1]["result"]
+
+
+# ---------------------------------------------------------------- the workflow and the bf16 fix
+def test_workflow_uses_mochizukis_secret_names_and_always_stops_the_vm():
+    import yaml
+
+    wf = yaml.safe_load((ROOT / ".github/workflows/gpu-run.yml").read_text())
+    steps = wf["jobs"]["run"]["steps"]
+    text = json.dumps(steps)
+    for s in ("secrets.KAGGLE_USERNAME", "secrets.KAGGLE_API_TOKEN", "secrets.COLAB_ADC_JSON"):
+        assert s in text
+    stop = next(s for s in steps if s.get("name", "").startswith("Stop this run's Colab VM"))
+    assert stop["if"].startswith("always()") and 'medha-$RUN_NAME' in stop["run"]
+    assert "toJSON(secrets)" not in text
+
+
+def test_t4_gets_fp16_not_emulated_bf16(monkeypatch):
+    import torch
+
+    from medha.utils import device
+
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda i=0: (7, 5))
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda *a, **k: True)   # what torch says on a T4
+    assert device.pick_dtype("cuda") == "float16"
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda i=0: (8, 9))
+    assert device.pick_dtype("cuda") == "bfloat16"
+
+
+@pytest.mark.parametrize("name", ["calibrate", "gate"])
+def test_small_rungs_fit_one_kaggle_session(name, tmp_path):
+    e = _est().estimate(rung(name), __import__("medha.compute", fromlist=["flavor"]).flavor("kaggle-t4"))
+    assert e.fits and e.hours("pessimistic") < 11.5

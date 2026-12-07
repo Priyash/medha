@@ -15,13 +15,22 @@ def pick_device(prefer: str | None = None) -> str:
     return "cpu"
 
 
+def cuda_native_bf16(index: int = 0) -> bool:
+    """bf16 in hardware: compute capability 8.0+ (A100, L4, L40S, H100...). `torch.cuda.is_bf16_supported()`
+    also says yes on a T4 (7.5), where bf16 is only emulated and many times slower, so it is not used."""
+    try:
+        return torch.cuda.get_device_capability(index)[0] >= 8
+    except (RuntimeError, AssertionError):
+        return False
+
+
 def pick_dtype(device: str) -> str:
     """Weights dtype for a frozen pretrained base: bf16 where the hardware has it (A100/H100, Apple M2+),
     fp16 on older GPUs such as Colab's T4, fp32 on CPU."""
     if device == "cpu":
         return "float32"
     if device.startswith("cuda"):
-        return "bfloat16" if torch.cuda.is_bf16_supported() else "float16"
+        return "bfloat16" if cuda_native_bf16() else "float16"
     try:
         torch.zeros(1, dtype=torch.bfloat16, device=device)
         return "bfloat16"

@@ -1,0 +1,83 @@
+# GPU runs on Kaggle first, then Colab
+
+`.github/workflows/gpu-run.yml` runs a rung on **Kaggle's free T4s**. It uses **Colab's prepaid
+compute units** only when Kaggle can't take the run. Both are driven exactly the way the Mochizuki
+pipeline already drives them, on the same accounts.
+
+## One-time setup: copy three secrets from mochizuki
+
+GitHub secrets belong to one repository, so Medha can't read the ones in `Priyash/mochizuki`. Add the
+same values to `Priyash/medha` under Settings → Secrets and variables → Actions. From the Mac with the
+GitHub CLI signed in:
+
+```bash
+gh secret set KAGGLE_USERNAME  -R Priyash/medha --body priyash11
+gh secret set KAGGLE_API_TOKEN -R Priyash/medha            # paste the Kaggle token at the prompt
+gh secret set COLAB_ADC_JSON   -R Priyash/medha < ~/.config/gcloud/application_default_credentials.json
+```
+
+The last file is the Google sign-in that Mochizuki's `COLAB_ADC_JSON` came from (`docs/colab.md` there).
+If it is no longer on the Mac, make it again with the same `gcloud auth application-default login
+--scopes=...colaboratory` command. Values never appear in logs.
+
+## Running it
+
+Actions → **gpu-run** → Run workflow:
+
+| action | cost | what it does |
+| --- | --- | --- |
+| `check` | free | sign-ins, Kaggle GPU hours left this week, Colab balance, whether the rung fits each GPU |
+| `launch` | Kaggle quota, or Colab units up to `max_units` | tests first; then Kaggle; Colab only if Kaggle refuses or fails early |
+| `collect` | free (Colab units only with `fallback_colab`) | fetches a Kaggle run that was still running when `launch` ended |
+
+Results are committed to the `gpu-results` branch under `runs/<run name>/`: `status.json`, the
+`results/` folder, and a log for each step.
+
+## What happens, in order
+
+**Kaggle** (free: about 30 GPU hours a week, 2 GPU sessions at once, 12 hours per session).
+- It's skipped when the rung doesn't fit a 16 GB T4, needs more than one session, or the week's
+  hours are short.
+- The push names no accelerator. On this account, pushes that named one sat queued for hours.
+- A refused push (both GPU sessions busy, or no quota left) or an early failure (no GPU, install
+  error, failed step) moves on to Colab.
+- A run that is still queued is left alone, so the same work never runs twice.
+- A run still healthy after 10 minutes keeps running on Kaggle; use `collect` later.
+
+**Colab** (prepaid units, about $0.10 each; measured on this account: T4 1.24–1.40 units/h,
+L4 2.81 units/h).
+- It starts only if all of these hold:
+  - the balance stays above a floor kept for Mochizuki (`min_balance`, 20 units) plus this run's cap;
+  - the run is expected to finish within `max_units` on the cheapest GPU that fits;
+  - no other GPU machine is running on the account.
+- It asks for the GPUs cheapest first (T4, then L4), caps the run's length at `max_units` worth of
+  time, and always stops the machine. If the GitHub job is cancelled, the machine stops by itself.
+- It never touches a machine it didn't start.
+
+## Sharing the accounts with Mochizuki
+
+- **Kaggle** allows 2 GPU sessions at a time for the whole account. When Mochizuki holds both, Medha's
+  push is refused and the run moves on to Colab.
+- **Colab:** when Mochizuki starts a batch, it stops every GPU machine on the account it didn't start,
+  and that would include Medha's. Medha therefore doesn't start while another GPU machine is running.
+  If its machine is stopped mid-run anyway, every step that had already finished is kept.
+- **Spending:** units Medha spends come out of the balance Mochizuki's film budget uses, which is
+  what the 20-unit floor protects.
+
+## Which rungs fit
+
+| Rung | Kaggle T4 | Colab T4 | Colab L4 |
+| --- | --- | --- | --- |
+| `calibrate` (Qwen3-4B, 10 writes) | ~0.4 h (up to 0.7) | ~0.4 h, at most ~1 unit | ~0.4 h, at most ~1.6 units |
+| `gate` (CAC pass@64) | ~0.6 h (up to 1.3) | ~0.7 h, at most ~2.1 units | ~0.4 h, at most ~2.2 units |
+| `rung1-benches` | no: Gemma E4B needs ~21 GB | no | no (22 GB is too tight) |
+| `rung1-cac` | no: ~150 h, more than a 12-hour session | no: ~180 h | no: ~90 h |
+
+These are the cost model's numbers (`python scripts/hf_job.py compare`). The full rungs need either
+larger GPUs (docs/WHERE_TO_RUN.md) or splitting into session-sized pieces, which is not built yet.
+CAC on a T4 (vLLM, fp16) has never been run, so the `gate` rung is the first real test of it.
+
+## Precision
+
+T4s have no native bf16. Medha now uses fp16 there instead of the bf16 that PyTorch emulates slowly
+(`medha/utils/device.py`), and bf16 on L4, A100 and newer GPUs.
