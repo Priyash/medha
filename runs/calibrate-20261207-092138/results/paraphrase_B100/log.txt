@@ -1,0 +1,6 @@
+medha                seed 0  retention 0.985  first10 1.000  plasticity 0.985  background 0.970  reading 1.000  242s  paraphrase 0.970
+sft-lora+replay      seed 0  retention 0.780  first10 0.650  plasticity 1.000  background 0.143  reading 1.000  197s  paraphrase 0.740
+medha                seed 1  retention 0.975  first10 1.000  plasticity 0.975  background 0.917  reading 1.000  208s  paraphrase 0.910
+sft-lora+replay      seed 1  retention 0.780  first10 0.800  plasticity 1.000  background 0.140  reading 0.995  156s  paraphrase 0.810
+medha                seed 2  retention 0.995  first10 1.000  plasticity 0.995  background 0.877  reading 1.000  216s  paraphrase 0.960
+sft-lora+replay      seed 2  retention 0.670  first10 0.750  plasticity 1.000  background 0.160  reading 1.000  177s  paraphrase 0.690

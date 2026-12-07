@@ -1,0 +1,32 @@
+{
+ "policy-150": {
+  "late_share": 0.759,
+  "evals": 23937,
+  "depth_slope": 0.907
+ },
+ "value-150": {
+  "late_share": 0.775,
+  "evals": 22868,
+  "depth_slope": 0.852
+ },
+ "policy-600": {
+  "late_share": 0.866,
+  "evals": 51661,
+  "depth_slope": 1.146
+ },
+ "value-600": {
+  "late_share": 0.873,
+  "evals": 45626,
+  "depth_slope": 1.023
+ },
+ "value_minus_policy_150": [
+  0.016,
+  -0.007,
+  0.041
+ ],
+ "value_minus_policy_600": [
+  0.007,
+  -0.016,
+  0.032
+ ]
+}

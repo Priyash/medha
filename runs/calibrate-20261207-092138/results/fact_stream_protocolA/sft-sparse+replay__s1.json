@@ -1,0 +1,104 @@
+{
+ "method": "sft-sparse+replay",
+ "seed": 1,
+ "config": {
+  "objective": "supervised",
+  "teacher": "original",
+  "target": "sparse",
+  "steps": 20,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "random",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 0.8,
+   "first10": 0.4,
+   "background": 0.9333333333333333,
+   "reading": 1.0,
+   "seconds": 14.8
+  },
+  {
+   "writes": 10,
+   "retention": 0.8333333333333334,
+   "first10": 0.8333333333333334,
+   "background": 0.87,
+   "reading": 1.0,
+   "seconds": 31.5
+  },
+  {
+   "writes": 15,
+   "retention": 0.7333333333333333,
+   "first10": 0.7666666666666667,
+   "background": 0.76,
+   "reading": 1.0,
+   "seconds": 48.5
+  },
+  {
+   "writes": 20,
+   "retention": 0.5,
+   "first10": 0.43333333333333335,
+   "background": 0.6666666666666666,
+   "reading": 1.0,
+   "seconds": 63.0
+  },
+  {
+   "writes": 25,
+   "retention": 0.52,
+   "first10": 0.43333333333333335,
+   "background": 0.62,
+   "reading": 1.0,
+   "seconds": 75.4
+  },
+  {
+   "writes": 30,
+   "retention": 0.5,
+   "first10": 0.3333333333333333,
+   "background": 0.68,
+   "reading": 1.0,
+   "seconds": 88.6
+  },
+  {
+   "writes": 35,
+   "retention": 0.44761904761904764,
+   "first10": 0.3333333333333333,
+   "background": 0.6166666666666667,
+   "reading": 1.0,
+   "seconds": 99.4
+  },
+  {
+   "writes": 40,
+   "retention": 0.5416666666666666,
+   "first10": 0.5333333333333333,
+   "background": 0.64,
+   "reading": 1.0,
+   "seconds": 108.4
+  }
+ ],
+ "final": {
+  "writes": 40,
+  "retention": 0.5416666666666666,
+  "first10": 0.5333333333333333,
+  "background": 0.64,
+  "reading": 1.0,
+  "seconds": 108.4
+ },
+ "plasticity": 0.8166666666666667,
+ "params_changed": 118784,
+ "params_total": 1213953
+}

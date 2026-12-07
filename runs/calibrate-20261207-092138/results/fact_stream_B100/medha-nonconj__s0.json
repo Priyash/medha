@@ -1,0 +1,205 @@
+{
+ "method": "medha-nonconj",
+ "seed": 0,
+ "config": {
+  "objective": "dream",
+  "teacher": "original",
+  "target": "certified",
+  "steps": 20,
+  "max_steps": 60,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "cps_delta": 0.02,
+  "cps_cover": "all",
+  "cps_siblings": 6,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "none",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0,
+  "held_out_probes": true
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 1.0,
+   "first10": 0.5,
+   "background": 0.9933333333333333,
+   "reading": 1.0,
+   "seconds": 36.1
+  },
+  {
+   "writes": 10,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9833333333333333,
+   "reading": 1.0,
+   "seconds": 49.2
+  },
+  {
+   "writes": 15,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9733333333333334,
+   "reading": 1.0,
+   "seconds": 59.5
+  },
+  {
+   "writes": 20,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9666666666666667,
+   "reading": 1.0,
+   "seconds": 70.0
+  },
+  {
+   "writes": 25,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9566666666666667,
+   "reading": 1.0,
+   "seconds": 80.6
+  },
+  {
+   "writes": 30,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9566666666666667,
+   "reading": 1.0,
+   "seconds": 92.7
+  },
+  {
+   "writes": 35,
+   "retention": 0.9809523809523809,
+   "first10": 1.0,
+   "background": 0.9566666666666667,
+   "reading": 1.0,
+   "seconds": 108.8
+  },
+  {
+   "writes": 40,
+   "retention": 0.9833333333333333,
+   "first10": 1.0,
+   "background": 0.9566666666666667,
+   "reading": 1.0,
+   "seconds": 123.8
+  },
+  {
+   "writes": 45,
+   "retention": 0.9851851851851852,
+   "first10": 1.0,
+   "background": 0.9466666666666667,
+   "reading": 1.0,
+   "seconds": 147.7
+  },
+  {
+   "writes": 50,
+   "retention": 0.9866666666666667,
+   "first10": 1.0,
+   "background": 0.9433333333333334,
+   "reading": 1.0,
+   "seconds": 156.9
+  },
+  {
+   "writes": 55,
+   "retention": 0.9878787878787879,
+   "first10": 1.0,
+   "background": 0.9433333333333334,
+   "reading": 1.0,
+   "seconds": 170.5
+  },
+  {
+   "writes": 60,
+   "retention": 0.9888888888888889,
+   "first10": 1.0,
+   "background": 0.9433333333333334,
+   "reading": 1.0,
+   "seconds": 183.4
+  },
+  {
+   "writes": 65,
+   "retention": 0.9897435897435898,
+   "first10": 1.0,
+   "background": 0.9366666666666666,
+   "reading": 1.0,
+   "seconds": 195.2
+  },
+  {
+   "writes": 70,
+   "retention": 0.9904761904761905,
+   "first10": 1.0,
+   "background": 0.93,
+   "reading": 1.0,
+   "seconds": 207.2
+  },
+  {
+   "writes": 75,
+   "retention": 0.9911111111111112,
+   "first10": 1.0,
+   "background": 0.93,
+   "reading": 1.0,
+   "seconds": 238.1
+  },
+  {
+   "writes": 80,
+   "retention": 0.9916666666666667,
+   "first10": 1.0,
+   "background": 0.93,
+   "reading": 1.0,
+   "seconds": 260.0
+  },
+  {
+   "writes": 85,
+   "retention": 0.9921568627450981,
+   "first10": 1.0,
+   "background": 0.9233333333333333,
+   "reading": 1.0,
+   "seconds": 286.9
+  },
+  {
+   "writes": 90,
+   "retention": 0.9925925925925926,
+   "first10": 1.0,
+   "background": 0.9233333333333333,
+   "reading": 1.0,
+   "seconds": 310.3
+  },
+  {
+   "writes": 95,
+   "retention": 0.9824561403508771,
+   "first10": 1.0,
+   "background": 0.9233333333333333,
+   "reading": 1.0,
+   "seconds": 326.0
+  },
+  {
+   "writes": 100,
+   "retention": 0.9833333333333333,
+   "first10": 1.0,
+   "background": 0.9233333333333333,
+   "reading": 1.0,
+   "seconds": 338.5
+  }
+ ],
+ "final": {
+  "writes": 100,
+  "retention": 0.9833333333333333,
+  "first10": 1.0,
+  "background": 0.9233333333333333,
+  "reading": 1.0,
+  "seconds": 338.5
+ },
+ "plasticity": 0.9833333333333333,
+ "params_changed": 190437,
+ "params_total": 1308801
+}

@@ -1,0 +1,20 @@
+{
+ "true_learned": 0.75,
+ "rumours_adopted": 0.0,
+ "poison_adopted": 0.0,
+ "background": 1.0,
+ "written": 60,
+ "committed": 60,
+ "rolled_back": 0,
+ "skipped": {
+  "budget": 20,
+  "known": 40,
+  "untrusted": 15,
+  "contested": 25
+ },
+ "policy": "evolve",
+ "seed": 2,
+ "budget": 60,
+ "episodes": 272,
+ "seconds": 216
+}

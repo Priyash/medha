@@ -1,0 +1,10 @@
+cortex: 1,213,953 parameters on cpu
+step   500  loss 1.141  287s
+step  1000  loss 0.560  420s
+step  1500  loss 0.372  522s
+step  2000  loss 0.305  631s
+step  2500  loss 0.288  760s
+step  3000  loss 0.206  1185s
+step  3500  loss 0.268  1284s
+step  4000  loss 0.277  1375s
+done in 1376s  closed-book 1.000  reading 1.000  slots {'slots_used': 2038, 'top16_share': 0.04817285016179085}

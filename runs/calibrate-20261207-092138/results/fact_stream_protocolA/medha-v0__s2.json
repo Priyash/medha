@@ -1,0 +1,104 @@
+{
+ "method": "medha-v0",
+ "seed": 2,
+ "config": {
+  "objective": "dream",
+  "teacher": "original",
+  "target": "sparse",
+  "steps": 20,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "weakest",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 0.6,
+   "first10": 0.3,
+   "background": 0.9233333333333333,
+   "reading": 1.0,
+   "seconds": 10.0
+  },
+  {
+   "writes": 10,
+   "retention": 0.6,
+   "first10": 0.6,
+   "background": 0.88,
+   "reading": 1.0,
+   "seconds": 20.2
+  },
+  {
+   "writes": 15,
+   "retention": 0.4888888888888889,
+   "first10": 0.43333333333333335,
+   "background": 0.85,
+   "reading": 1.0,
+   "seconds": 32.3
+  },
+  {
+   "writes": 20,
+   "retention": 0.5333333333333333,
+   "first10": 0.4666666666666667,
+   "background": 0.8066666666666666,
+   "reading": 1.0,
+   "seconds": 42.1
+  },
+  {
+   "writes": 25,
+   "retention": 0.4533333333333333,
+   "first10": 0.3,
+   "background": 0.6933333333333334,
+   "reading": 1.0,
+   "seconds": 51.4
+  },
+  {
+   "writes": 30,
+   "retention": 0.4444444444444444,
+   "first10": 0.23333333333333334,
+   "background": 0.6333333333333333,
+   "reading": 1.0,
+   "seconds": 62.0
+  },
+  {
+   "writes": 35,
+   "retention": 0.37142857142857144,
+   "first10": 0.13333333333333333,
+   "background": 0.5833333333333334,
+   "reading": 1.0,
+   "seconds": 72.3
+  },
+  {
+   "writes": 40,
+   "retention": 0.43333333333333335,
+   "first10": 0.06666666666666667,
+   "background": 0.6166666666666667,
+   "reading": 1.0,
+   "seconds": 82.9
+  }
+ ],
+ "final": {
+  "writes": 40,
+  "retention": 0.43333333333333335,
+  "first10": 0.06666666666666667,
+  "background": 0.6166666666666667,
+  "reading": 1.0,
+  "seconds": 82.9
+ },
+ "plasticity": 0.7666666666666667,
+ "params_changed": 116736,
+ "params_total": 1213953
+}

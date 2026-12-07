@@ -1,0 +1,3 @@
+2 jobs, 0 sweeps, 2 procs
+grammar  trace-fp     s1  sealed 0.45  lib 24  forb     0     577s
+grammar  trace-fp     s0  sealed 0.47  lib 24  forb     0     701s

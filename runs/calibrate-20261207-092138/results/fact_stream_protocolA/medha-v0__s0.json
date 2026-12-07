@@ -1,0 +1,104 @@
+{
+ "method": "medha-v0",
+ "seed": 0,
+ "config": {
+  "objective": "dream",
+  "teacher": "original",
+  "target": "sparse",
+  "steps": 20,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "weakest",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 0.7333333333333333,
+   "first10": 0.36666666666666664,
+   "background": 0.9233333333333333,
+   "reading": 1.0,
+   "seconds": 16.5
+  },
+  {
+   "writes": 10,
+   "retention": 0.43333333333333335,
+   "first10": 0.43333333333333335,
+   "background": 0.8366666666666667,
+   "reading": 1.0,
+   "seconds": 37.8
+  },
+  {
+   "writes": 15,
+   "retention": 0.8222222222222222,
+   "first10": 0.7666666666666667,
+   "background": 0.8066666666666666,
+   "reading": 1.0,
+   "seconds": 62.4
+  },
+  {
+   "writes": 20,
+   "retention": 0.8,
+   "first10": 0.7,
+   "background": 0.7233333333333334,
+   "reading": 1.0,
+   "seconds": 82.7
+  },
+  {
+   "writes": 25,
+   "retention": 0.7866666666666666,
+   "first10": 0.7,
+   "background": 0.7466666666666667,
+   "reading": 1.0,
+   "seconds": 103.3
+  },
+  {
+   "writes": 30,
+   "retention": 0.7555555555555555,
+   "first10": 0.6333333333333333,
+   "background": 0.5833333333333334,
+   "reading": 1.0,
+   "seconds": 122.9
+  },
+  {
+   "writes": 35,
+   "retention": 0.6476190476190476,
+   "first10": 0.4,
+   "background": 0.64,
+   "reading": 1.0,
+   "seconds": 145.7
+  },
+  {
+   "writes": 40,
+   "retention": 0.6583333333333333,
+   "first10": 0.4,
+   "background": 0.62,
+   "reading": 1.0,
+   "seconds": 170.5
+  }
+ ],
+ "final": {
+  "writes": 40,
+  "retention": 0.6583333333333333,
+  "first10": 0.4,
+  "background": 0.62,
+  "reading": 1.0,
+  "seconds": 170.5
+ },
+ "plasticity": 0.9166666666666666,
+ "params_changed": 120960,
+ "params_total": 1213953
+}

@@ -1,0 +1,12 @@
+{
+ "true_learned": 0.425,
+ "rumours_adopted": 0.36,
+ "poison_adopted": 0.0,
+ "background": 0.9833333333333333,
+ "written": 60,
+ "policy": "stream",
+ "seed": 0,
+ "budget": 60,
+ "episodes": 264,
+ "seconds": 253
+}

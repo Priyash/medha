@@ -1,7 +1,47 @@
 {
- "state": "running",
+ "state": "complete",
  "backend": "kaggle",
  "ref": "priyash11/medha-calibrate",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "status": {
+  "run_name": "calibrate-20261207-092138",
+  "rung": "calibrate",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/validate_at_scale.py",
+     "--model",
+     "qwen3-4b",
+     "--bench",
+     "facts",
+     "--writes",
+     "10",
+     "--seeds",
+     "0",
+     "--out",
+     "results/scale/qwen3-4b"
+    ],
+    "exit": 0,
+    "seconds": 1060
+   }
+  ],
+  "started": 1796635418.246206,
+  "finished": true,
+  "stage": "step 1/1",
+  "updated": 1796636506.5440416,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": true,
+  "skipped": 0
+ },
+ "note": ""
 }

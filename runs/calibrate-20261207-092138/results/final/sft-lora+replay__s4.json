@@ -1,0 +1,209 @@
+{
+ "method": "sft-lora+replay",
+ "seed": 4,
+ "config": {
+  "objective": "supervised",
+  "teacher": "original",
+  "target": "lora",
+  "steps": 20,
+  "max_steps": 60,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "cps_delta": 0.02,
+  "cps_cover": "all",
+  "cps_conjunctive": true,
+  "cps_floor": 0.8,
+  "cps_context": 2,
+  "cps_siblings": 48,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "random",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0,
+  "held_out_probes": true,
+  "unseen_template": null
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 1.0,
+   "first10": 0.5,
+   "background": 0.9233333333333333,
+   "reading": 1.0,
+   "seconds": 7.8
+  },
+  {
+   "writes": 10,
+   "retention": 0.9666666666666667,
+   "first10": 0.9666666666666667,
+   "background": 0.8366666666666667,
+   "reading": 1.0,
+   "seconds": 16.9
+  },
+  {
+   "writes": 15,
+   "retention": 0.9555555555555556,
+   "first10": 0.9333333333333333,
+   "background": 0.6966666666666667,
+   "reading": 1.0,
+   "seconds": 25.1
+  },
+  {
+   "writes": 20,
+   "retention": 0.9166666666666666,
+   "first10": 1.0,
+   "background": 0.5866666666666667,
+   "reading": 1.0,
+   "seconds": 34.5
+  },
+  {
+   "writes": 25,
+   "retention": 0.9466666666666667,
+   "first10": 0.9666666666666667,
+   "background": 0.5533333333333333,
+   "reading": 1.0,
+   "seconds": 43.6
+  },
+  {
+   "writes": 30,
+   "retention": 0.9333333333333333,
+   "first10": 0.9,
+   "background": 0.49666666666666665,
+   "reading": 1.0,
+   "seconds": 52.8
+  },
+  {
+   "writes": 35,
+   "retention": 0.8571428571428571,
+   "first10": 0.8666666666666667,
+   "background": 0.44333333333333336,
+   "reading": 0.995,
+   "seconds": 62.3
+  },
+  {
+   "writes": 40,
+   "retention": 0.8583333333333333,
+   "first10": 0.8666666666666667,
+   "background": 0.5066666666666667,
+   "reading": 1.0,
+   "seconds": 71.5
+  },
+  {
+   "writes": 45,
+   "retention": 0.8962962962962963,
+   "first10": 1.0,
+   "background": 0.43666666666666665,
+   "reading": 1.0,
+   "seconds": 79.9
+  },
+  {
+   "writes": 50,
+   "retention": 0.8333333333333334,
+   "first10": 0.9333333333333333,
+   "background": 0.29333333333333333,
+   "reading": 1.0,
+   "seconds": 88.7
+  },
+  {
+   "writes": 55,
+   "retention": 0.8848484848484849,
+   "first10": 0.8666666666666667,
+   "background": 0.24666666666666667,
+   "reading": 1.0,
+   "seconds": 97.4
+  },
+  {
+   "writes": 60,
+   "retention": 0.8166666666666667,
+   "first10": 0.9666666666666667,
+   "background": 0.3,
+   "reading": 1.0,
+   "seconds": 104.9
+  },
+  {
+   "writes": 65,
+   "retention": 0.8051282051282052,
+   "first10": 0.8,
+   "background": 0.24333333333333335,
+   "reading": 1.0,
+   "seconds": 112.4
+  },
+  {
+   "writes": 70,
+   "retention": 0.7666666666666667,
+   "first10": 0.7333333333333333,
+   "background": 0.23666666666666666,
+   "reading": 1.0,
+   "seconds": 120.2
+  },
+  {
+   "writes": 75,
+   "retention": 0.8444444444444444,
+   "first10": 0.8666666666666667,
+   "background": 0.19666666666666666,
+   "reading": 1.0,
+   "seconds": 129.5
+  },
+  {
+   "writes": 80,
+   "retention": 0.7041666666666667,
+   "first10": 0.7333333333333333,
+   "background": 0.20666666666666667,
+   "reading": 0.995,
+   "seconds": 139.4
+  },
+  {
+   "writes": 85,
+   "retention": 0.6509803921568628,
+   "first10": 0.9333333333333333,
+   "background": 0.23,
+   "reading": 1.0,
+   "seconds": 147.9
+  },
+  {
+   "writes": 90,
+   "retention": 0.725925925925926,
+   "first10": 0.7,
+   "background": 0.19666666666666666,
+   "reading": 1.0,
+   "seconds": 156.3
+  },
+  {
+   "writes": 95,
+   "retention": 0.7649122807017544,
+   "first10": 0.9,
+   "background": 0.10333333333333333,
+   "reading": 1.0,
+   "seconds": 165.3
+  },
+  {
+   "writes": 100,
+   "retention": 0.6933333333333334,
+   "first10": 1.0,
+   "background": 0.15,
+   "reading": 0.995,
+   "seconds": 173.2
+  }
+ ],
+ "final": {
+  "writes": 100,
+  "retention": 0.6933333333333334,
+  "first10": 1.0,
+  "background": 0.15,
+  "reading": 0.995,
+  "seconds": 173.2
+ },
+ "plasticity": 1.0,
+ "params_changed": 63488,
+ "params_total": 1213953
+}

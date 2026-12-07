@@ -1,0 +1,37 @@
+{
+ "world": {
+  "late_share": 0.827,
+  "annecs_final": 0,
+  "annecs_slope_late": 0.0
+ },
+ "challenger": {
+  "late_share": 0.746,
+  "annecs_final": 39.8,
+  "annecs_slope_late": 2.03
+ },
+ "random": {
+  "late_share": 0.768,
+  "annecs_final": 61.6,
+  "annecs_slope_late": 3.83
+ },
+ "frozen": {
+  "late_share": 0.738,
+  "annecs_final": 39,
+  "annecs_slope_late": 1.88
+ },
+ "challenger_minus_world": [
+  -0.081,
+  -0.207,
+  0.031
+ ],
+ "challenger_minus_random": [
+  -0.022,
+  -0.083,
+  0.035
+ ],
+ "challenger_minus_frozen": [
+  0.008,
+  -0.046,
+  0.082
+ ]
+}

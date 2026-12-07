@@ -1,0 +1,205 @@
+{
+ "method": "sft-full",
+ "seed": 0,
+ "config": {
+  "objective": "supervised",
+  "teacher": "original",
+  "target": "full",
+  "steps": 20,
+  "max_steps": 60,
+  "lr": 0.0001,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "cps_delta": 0.02,
+  "cps_cover": "all",
+  "cps_siblings": 6,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "none",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0,
+  "held_out_probes": true
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 0.5333333333333333,
+   "first10": 0.26666666666666666,
+   "background": 0.9133333333333333,
+   "reading": 1.0,
+   "seconds": 10.3
+  },
+  {
+   "writes": 10,
+   "retention": 0.4,
+   "first10": 0.4,
+   "background": 0.8433333333333334,
+   "reading": 1.0,
+   "seconds": 20.9
+  },
+  {
+   "writes": 15,
+   "retention": 0.35555555555555557,
+   "first10": 0.23333333333333334,
+   "background": 0.8066666666666666,
+   "reading": 1.0,
+   "seconds": 31.0
+  },
+  {
+   "writes": 20,
+   "retention": 0.2833333333333333,
+   "first10": 0.1,
+   "background": 0.76,
+   "reading": 1.0,
+   "seconds": 42.6
+  },
+  {
+   "writes": 25,
+   "retention": 0.28,
+   "first10": 0.1,
+   "background": 0.8233333333333334,
+   "reading": 1.0,
+   "seconds": 54.0
+  },
+  {
+   "writes": 30,
+   "retention": 0.28888888888888886,
+   "first10": 0.0,
+   "background": 0.7466666666666667,
+   "reading": 1.0,
+   "seconds": 65.5
+  },
+  {
+   "writes": 35,
+   "retention": 0.17142857142857143,
+   "first10": 0.0,
+   "background": 0.7,
+   "reading": 1.0,
+   "seconds": 74.5
+  },
+  {
+   "writes": 40,
+   "retention": 0.10833333333333334,
+   "first10": 0.0,
+   "background": 0.6133333333333333,
+   "reading": 1.0,
+   "seconds": 87.4
+  },
+  {
+   "writes": 45,
+   "retention": 0.1925925925925926,
+   "first10": 0.0,
+   "background": 0.5433333333333333,
+   "reading": 1.0,
+   "seconds": 96.7
+  },
+  {
+   "writes": 50,
+   "retention": 0.15333333333333332,
+   "first10": 0.0,
+   "background": 0.5566666666666666,
+   "reading": 1.0,
+   "seconds": 108.1
+  },
+  {
+   "writes": 55,
+   "retention": 0.1393939393939394,
+   "first10": 0.06666666666666667,
+   "background": 0.49,
+   "reading": 1.0,
+   "seconds": 121.9
+  },
+  {
+   "writes": 60,
+   "retention": 0.11666666666666667,
+   "first10": 0.0,
+   "background": 0.4766666666666667,
+   "reading": 1.0,
+   "seconds": 132.5
+  },
+  {
+   "writes": 65,
+   "retention": 0.1282051282051282,
+   "first10": 0.06666666666666667,
+   "background": 0.49,
+   "reading": 1.0,
+   "seconds": 145.4
+  },
+  {
+   "writes": 70,
+   "retention": 0.08095238095238096,
+   "first10": 0.0,
+   "background": 0.3566666666666667,
+   "reading": 1.0,
+   "seconds": 157.4
+  },
+  {
+   "writes": 75,
+   "retention": 0.08888888888888889,
+   "first10": 0.03333333333333333,
+   "background": 0.4,
+   "reading": 0.995,
+   "seconds": 168.9
+  },
+  {
+   "writes": 80,
+   "retention": 0.09166666666666666,
+   "first10": 0.0,
+   "background": 0.3933333333333333,
+   "reading": 1.0,
+   "seconds": 181.4
+  },
+  {
+   "writes": 85,
+   "retention": 0.09019607843137255,
+   "first10": 0.03333333333333333,
+   "background": 0.39666666666666667,
+   "reading": 1.0,
+   "seconds": 191.9
+  },
+  {
+   "writes": 90,
+   "retention": 0.06666666666666667,
+   "first10": 0.03333333333333333,
+   "background": 0.46,
+   "reading": 0.995,
+   "seconds": 200.3
+  },
+  {
+   "writes": 95,
+   "retention": 0.08421052631578947,
+   "first10": 0.0,
+   "background": 0.41333333333333333,
+   "reading": 1.0,
+   "seconds": 210.7
+  },
+  {
+   "writes": 100,
+   "retention": 0.08333333333333333,
+   "first10": 0.06666666666666667,
+   "background": 0.2966666666666667,
+   "reading": 0.995,
+   "seconds": 222.6
+  }
+ ],
+ "final": {
+  "writes": 100,
+  "retention": 0.08333333333333333,
+  "first10": 0.06666666666666667,
+  "background": 0.2966666666666667,
+  "reading": 0.995,
+  "seconds": 222.6
+ },
+ "plasticity": 1.0,
+ "params_changed": 1213953,
+ "params_total": 1213953
+}

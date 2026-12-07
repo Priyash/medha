@@ -1,0 +1,205 @@
+{
+ "method": "sft-lora+replay",
+ "seed": 1,
+ "config": {
+  "objective": "supervised",
+  "teacher": "original",
+  "target": "lora",
+  "steps": 20,
+  "max_steps": 60,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "cps_delta": 0.02,
+  "cps_cover": "all",
+  "cps_siblings": 6,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "random",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0,
+  "held_out_probes": true
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 0.9333333333333333,
+   "first10": 0.4666666666666667,
+   "background": 0.8966666666666666,
+   "reading": 1.0,
+   "seconds": 8.6
+  },
+  {
+   "writes": 10,
+   "retention": 0.9666666666666667,
+   "first10": 0.9666666666666667,
+   "background": 0.79,
+   "reading": 1.0,
+   "seconds": 16.2
+  },
+  {
+   "writes": 15,
+   "retention": 0.9333333333333333,
+   "first10": 0.9,
+   "background": 0.65,
+   "reading": 1.0,
+   "seconds": 24.3
+  },
+  {
+   "writes": 20,
+   "retention": 0.9,
+   "first10": 1.0,
+   "background": 0.63,
+   "reading": 1.0,
+   "seconds": 32.6
+  },
+  {
+   "writes": 25,
+   "retention": 0.9466666666666667,
+   "first10": 1.0,
+   "background": 0.61,
+   "reading": 1.0,
+   "seconds": 41.4
+  },
+  {
+   "writes": 30,
+   "retention": 0.9666666666666667,
+   "first10": 0.9333333333333333,
+   "background": 0.59,
+   "reading": 1.0,
+   "seconds": 49.2
+  },
+  {
+   "writes": 35,
+   "retention": 0.8285714285714286,
+   "first10": 0.9333333333333333,
+   "background": 0.42,
+   "reading": 1.0,
+   "seconds": 58.7
+  },
+  {
+   "writes": 40,
+   "retention": 0.8833333333333333,
+   "first10": 0.9666666666666667,
+   "background": 0.4766666666666667,
+   "reading": 1.0,
+   "seconds": 67.4
+  },
+  {
+   "writes": 45,
+   "retention": 0.8814814814814815,
+   "first10": 0.9666666666666667,
+   "background": 0.3933333333333333,
+   "reading": 1.0,
+   "seconds": 77.8
+  },
+  {
+   "writes": 50,
+   "retention": 0.7733333333333333,
+   "first10": 0.8333333333333334,
+   "background": 0.30333333333333334,
+   "reading": 0.995,
+   "seconds": 87.1
+  },
+  {
+   "writes": 55,
+   "retention": 0.7878787878787878,
+   "first10": 0.8333333333333334,
+   "background": 0.2833333333333333,
+   "reading": 1.0,
+   "seconds": 96.6
+  },
+  {
+   "writes": 60,
+   "retention": 0.8222222222222222,
+   "first10": 0.8666666666666667,
+   "background": 0.26,
+   "reading": 0.995,
+   "seconds": 106.1
+  },
+  {
+   "writes": 65,
+   "retention": 0.8564102564102564,
+   "first10": 0.8333333333333334,
+   "background": 0.24,
+   "reading": 1.0,
+   "seconds": 116.9
+  },
+  {
+   "writes": 70,
+   "retention": 0.8,
+   "first10": 0.7666666666666667,
+   "background": 0.20666666666666667,
+   "reading": 0.995,
+   "seconds": 126.7
+  },
+  {
+   "writes": 75,
+   "retention": 0.7288888888888889,
+   "first10": 0.6333333333333333,
+   "background": 0.20666666666666667,
+   "reading": 1.0,
+   "seconds": 135.7
+  },
+  {
+   "writes": 80,
+   "retention": 0.7875,
+   "first10": 1.0,
+   "background": 0.21333333333333335,
+   "reading": 1.0,
+   "seconds": 144.0
+  },
+  {
+   "writes": 85,
+   "retention": 0.8196078431372549,
+   "first10": 0.8666666666666667,
+   "background": 0.17333333333333334,
+   "reading": 1.0,
+   "seconds": 152.3
+  },
+  {
+   "writes": 90,
+   "retention": 0.6222222222222222,
+   "first10": 0.9333333333333333,
+   "background": 0.15,
+   "reading": 1.0,
+   "seconds": 162.2
+  },
+  {
+   "writes": 95,
+   "retention": 0.7578947368421053,
+   "first10": 0.8666666666666667,
+   "background": 0.12666666666666668,
+   "reading": 1.0,
+   "seconds": 172.0
+  },
+  {
+   "writes": 100,
+   "retention": 0.73,
+   "first10": 0.8,
+   "background": 0.15,
+   "reading": 1.0,
+   "seconds": 181.5
+  }
+ ],
+ "final": {
+  "writes": 100,
+  "retention": 0.73,
+  "first10": 0.8,
+  "background": 0.15,
+  "reading": 1.0,
+  "seconds": 181.5
+ },
+ "plasticity": 1.0,
+ "params_changed": 63488,
+ "params_total": 1213953
+}

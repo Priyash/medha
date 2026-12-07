@@ -1,0 +1,229 @@
+{
+ "method": "medha",
+ "seed": 1,
+ "config": {
+  "objective": "dream",
+  "teacher": "original",
+  "target": "certified",
+  "steps": 20,
+  "max_steps": 60,
+  "lr": null,
+  "samples_per_query": 3,
+  "onpolicy_frac": 0.5,
+  "temperature": 1.0,
+  "max_new": 10,
+  "topt": 64,
+  "cps_delta": 0.02,
+  "cps_cover": "all",
+  "cps_conjunctive": true,
+  "cps_floor": 0.8,
+  "cps_siblings": 6,
+  "lora_rank": 8,
+  "anchor_weight": 4.0,
+  "anchor_batch": 16,
+  "replay": "none",
+  "replay_items": 4,
+  "replay_candidates": 8,
+  "grad_clip": 1.0,
+  "held_out_probes": true,
+  "unseen_template": 2
+ },
+ "base": {
+  "background": 1.0,
+  "reading": 1.0
+ },
+ "curve": [
+  {
+   "writes": 5,
+   "retention": 1.0,
+   "first10": 0.5,
+   "background": 0.99,
+   "reading": 1.0,
+   "seconds": 35.2,
+   "paraphrase": 1.0
+  },
+  {
+   "writes": 10,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.99,
+   "reading": 1.0,
+   "seconds": 43.6,
+   "paraphrase": 1.0
+  },
+  {
+   "writes": 15,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9866666666666667,
+   "reading": 1.0,
+   "seconds": 54.2,
+   "paraphrase": 0.9333333333333333
+  },
+  {
+   "writes": 20,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9866666666666667,
+   "reading": 1.0,
+   "seconds": 61.9,
+   "paraphrase": 0.95
+  },
+  {
+   "writes": 25,
+   "retention": 1.0,
+   "first10": 1.0,
+   "background": 0.9866666666666667,
+   "reading": 1.0,
+   "seconds": 72.7,
+   "paraphrase": 0.92
+  },
+  {
+   "writes": 30,
+   "retention": 0.9833333333333333,
+   "first10": 1.0,
+   "background": 0.9833333333333333,
+   "reading": 1.0,
+   "seconds": 83.1,
+   "paraphrase": 0.9
+  },
+  {
+   "writes": 35,
+   "retention": 0.9714285714285714,
+   "first10": 1.0,
+   "background": 0.97,
+   "reading": 1.0,
+   "seconds": 92.4,
+   "paraphrase": 0.8857142857142857
+  },
+  {
+   "writes": 40,
+   "retention": 0.975,
+   "first10": 1.0,
+   "background": 0.97,
+   "reading": 1.0,
+   "seconds": 99.4,
+   "paraphrase": 0.9
+  },
+  {
+   "writes": 45,
+   "retention": 0.9777777777777777,
+   "first10": 1.0,
+   "background": 0.97,
+   "reading": 1.0,
+   "seconds": 107.1,
+   "paraphrase": 0.8888888888888888
+  },
+  {
+   "writes": 50,
+   "retention": 0.98,
+   "first10": 1.0,
+   "background": 0.97,
+   "reading": 1.0,
+   "seconds": 114.1,
+   "paraphrase": 0.9
+  },
+  {
+   "writes": 55,
+   "retention": 0.9727272727272728,
+   "first10": 1.0,
+   "background": 0.96,
+   "reading": 1.0,
+   "seconds": 125.2,
+   "paraphrase": 0.8909090909090909
+  },
+  {
+   "writes": 60,
+   "retention": 0.975,
+   "first10": 1.0,
+   "background": 0.96,
+   "reading": 1.0,
+   "seconds": 135.0,
+   "paraphrase": 0.8833333333333333
+  },
+  {
+   "writes": 65,
+   "retention": 0.9769230769230769,
+   "first10": 1.0,
+   "background": 0.9466666666666667,
+   "reading": 1.0,
+   "seconds": 144.8,
+   "paraphrase": 0.8923076923076924
+  },
+  {
+   "writes": 70,
+   "retention": 0.9642857142857143,
+   "first10": 1.0,
+   "background": 0.9466666666666667,
+   "reading": 1.0,
+   "seconds": 159.5,
+   "paraphrase": 0.8714285714285714
+  },
+  {
+   "writes": 75,
+   "retention": 0.9666666666666667,
+   "first10": 1.0,
+   "background": 0.9366666666666666,
+   "reading": 1.0,
+   "seconds": 167.8,
+   "paraphrase": 0.88
+  },
+  {
+   "writes": 80,
+   "retention": 0.96875,
+   "first10": 1.0,
+   "background": 0.9366666666666666,
+   "reading": 1.0,
+   "seconds": 175.8,
+   "paraphrase": 0.8875
+  },
+  {
+   "writes": 85,
+   "retention": 0.9705882352941176,
+   "first10": 1.0,
+   "background": 0.9366666666666666,
+   "reading": 1.0,
+   "seconds": 183.5,
+   "paraphrase": 0.8941176470588236
+  },
+  {
+   "writes": 90,
+   "retention": 0.9722222222222222,
+   "first10": 1.0,
+   "background": 0.9366666666666666,
+   "reading": 1.0,
+   "seconds": 191.5,
+   "paraphrase": 0.9
+  },
+  {
+   "writes": 95,
+   "retention": 0.9736842105263158,
+   "first10": 1.0,
+   "background": 0.9266666666666666,
+   "reading": 1.0,
+   "seconds": 199.6,
+   "paraphrase": 0.9052631578947369
+  },
+  {
+   "writes": 100,
+   "retention": 0.975,
+   "first10": 1.0,
+   "background": 0.9166666666666666,
+   "reading": 1.0,
+   "seconds": 208.2,
+   "paraphrase": 0.91
+  }
+ ],
+ "final": {
+  "writes": 100,
+  "retention": 0.975,
+  "first10": 1.0,
+  "background": 0.9166666666666666,
+  "reading": 1.0,
+  "seconds": 208.2,
+  "paraphrase": 0.91
+ },
+ "plasticity": 0.975,
+ "params_changed": 132355,
+ "params_total": 1279873
+}

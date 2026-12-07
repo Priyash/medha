@@ -1,0 +1,113 @@
+{
+ "bench": "facts",
+ "arm": "lora-replay",
+ "seed": 0,
+ "model": "qwen3-4b",
+ "curve": [
+  {
+   "writes": 1,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.16666666666666666,
+   "known_bank": 0.17647058823529413,
+   "text_loss_drift": 2.5168254375457764,
+   "seconds": 9
+  },
+  {
+   "writes": 2,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.3333333333333333,
+   "known_bank": 0.29411764705882354,
+   "text_loss_drift": 0.1489722728729248,
+   "seconds": 19
+  },
+  {
+   "writes": 3,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.3333333333333333,
+   "known_bank": 0.4117647058823529,
+   "text_loss_drift": 0.03167533874511719,
+   "seconds": 28
+  },
+  {
+   "writes": 4,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.3333333333333333,
+   "known_bank": 0.5294117647058824,
+   "text_loss_drift": 0.04844951629638672,
+   "seconds": 38
+  },
+  {
+   "writes": 5,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.3888888888888889,
+   "known_bank": 0.4117647058823529,
+   "text_loss_drift": 0.11027979850769043,
+   "seconds": 49
+  },
+  {
+   "writes": 6,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.2777777777777778,
+   "known_bank": 0.29411764705882354,
+   "text_loss_drift": 1.1574032306671143,
+   "seconds": 60
+  },
+  {
+   "writes": 7,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.3333333333333333,
+   "known_bank": 0.4117647058823529,
+   "text_loss_drift": 0.1535651683807373,
+   "seconds": 71
+  },
+  {
+   "writes": 8,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.3333333333333333,
+   "known_bank": 0.29411764705882354,
+   "text_loss_drift": 0.08118057250976562,
+   "seconds": 82
+  },
+  {
+   "writes": 9,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.3333333333333333,
+   "known_bank": 0.29411764705882354,
+   "text_loss_drift": 0.08901667594909668,
+   "seconds": 94
+  },
+  {
+   "writes": 10,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "known_held_out": 0.3333333333333333,
+   "known_bank": 0.29411764705882354,
+   "text_loss_drift": 0.1549971103668213,
+   "seconds": 105
+  }
+ ],
+ "final": {
+  "writes": 10,
+  "retention": 1.0,
+  "plasticity": 1.0,
+  "known_held_out": 0.3333333333333333,
+  "known_bank": 0.29411764705882354,
+  "text_loss_drift": 0.1549971103668213,
+  "seconds": 105
+ },
+ "known_total": 35,
+ "notes": {
+  "bank": 17,
+  "probes": 18,
+  "base_text_loss": 3.1393611431121826
+ }
+}
