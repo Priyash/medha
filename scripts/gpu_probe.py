@@ -149,6 +149,8 @@ def resolve_kaggle(env: dict, home: Path) -> dict:
             out["method"] = f"{name} + {user_names[0]} (legacy key)"
             return out
         out["env"] = {"KAGGLE_API_TOKEN": value}                      # API token (KGAT_..., new style)
+        if out["username"]:                                            # `kernels status` needs the owner too
+            out["env"]["KAGGLE_USERNAME"] = out["username"]
         out["method"] = f"{name} (API token)" + ("; looks like a legacy key, add your username as a secret "
                                                  "named KAGGLE_USERNAME if it is rejected" if legacy else "")
         return out

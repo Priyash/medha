@@ -16,6 +16,8 @@ SPEC.loader.exec_module(gp)
 def test_kaggle_credentials_all_formats(tmp_path):
     a = gp.resolve_kaggle({"KAGGLE_API_TOKEN": "KGAT_abc123"}, tmp_path / "a")
     assert a["method"].startswith("KAGGLE_API_TOKEN") and a["env"] == {"KAGGLE_API_TOKEN": "KGAT_abc123"}
+    au = gp.resolve_kaggle({"KAGGLE_API_TOKEN": "KGAT_abc123", "KAGGLE_USERNAME": "priy"}, tmp_path / "au")
+    assert au["env"] == {"KAGGLE_API_TOKEN": "KGAT_abc123", "KAGGLE_USERNAME": "priy"}
     b = gp.resolve_kaggle({"KAGGLE_JSON": json.dumps({"username": "priy", "key": "k" * 32})}, tmp_path / "b")
     cfg = tmp_path / "b/.kaggle/kaggle.json"
     assert b["username"] == "priy" and json.loads(cfg.read_text())["key"] == "k" * 32
