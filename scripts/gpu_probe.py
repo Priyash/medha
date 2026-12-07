@@ -246,7 +246,9 @@ def kaggle_section(env: dict, home: Path, secrets: list[str], probe: bool, usern
     lines += [f"Token accepted. Your most recent notebooks ({len(refs)} shown):", ""]
     for ref in refs[:5]:
         _, st = _run(["kaggle", "kernels", "status", ref], run_env, secrets, timeout=60)
-        lines.append(f"- `{ref}`: latest run {_status_word(st)}")
+        word = _status_word(st)
+        tail = st.strip().splitlines()[-1][:160] if st.strip() else "no output"
+        lines.append(f"- `{ref}`: latest run {word}" + ("" if word != "unknown" else f" (kaggle said: {tail})"))
     lines.append("")
     lines.append("Interactive sessions you have open in the browser are not visible through the API; only saved "
                  "runs are.")
