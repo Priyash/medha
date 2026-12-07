@@ -7,7 +7,8 @@ In order, it:
   3. installs Medha's model dependencies (the platforms' preinstalled torch is kept; Medha itself is imported
      from the source tree, as every script does);
   4. runs the rung's steps in order, stopping before a step when the deadline is near;
-  5. after every step, packs results/, the step logs and status.json into results.tar.gz, written aside and
+  5. after every step, packs the results it wrote (not those already in the repository), the step logs and
+     status.json into results.tar.gz, written aside and
      swapped in whole, so whatever is fetched at any moment is complete up to the last finished step.
 It prints MEDHA-NO-GPU, MEDHA-DONE or MEDHA-FAILED for the runner to read. On Kaggle it also exits non-zero
 on failure, so the notebook's status shows "error". On Colab it never exits (it runs inside the VM's
@@ -111,6 +112,17 @@ else:
             finish(False, "MEDHA-FAILED", error="install failed: " + (r.stdout + r.stderr)[-800:])
         else:
             failed = False
+            res_dir = os.path.join(SRC, "results")
+
+            def files_now():
+                found = {}
+                for root, _, names in os.walk(res_dir):
+                    for n in names:
+                        f = os.path.join(root, n)
+                        found[f] = os.path.getmtime(f)
+                return found
+
+            committed = files_now()   # results already in the repository are not this run's output
             for i, argv in enumerate(CFG["steps"], 1):
                 left = CFG["deadline"] - time.time()
                 if left < float(CFG.get("step_margin", 600)):
@@ -128,8 +140,11 @@ else:
                         log.write(line)
                     code = proc.wait()
                 STATUS["steps"].append({"argv": argv[1:], "exit": code, "seconds": round(time.time() - t0)})
-                if os.path.isdir(os.path.join(SRC, "results")):
-                    shutil.copytree(os.path.join(SRC, "results"), os.path.join(OUT, "results"), dirs_exist_ok=True)
+                for f, mtime in files_now().items():   # only what this run wrote or changed
+                    if committed.get(f) != mtime:
+                        dest = os.path.join(OUT, "results", os.path.relpath(f, res_dir))
+                        os.makedirs(os.path.dirname(dest), exist_ok=True)
+                        shutil.copy2(f, dest)
                 save()
                 pack()
                 if code != 0:

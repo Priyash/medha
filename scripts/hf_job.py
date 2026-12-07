@@ -305,7 +305,7 @@ def main():
     p.add_argument("--markdown")
     p = sub.add_parser("calibrate")
     p.add_argument("--results", required=True, help="results/scale/<model> folder of a finished real run")
-    p.add_argument("--flavor", required=True, choices=sorted(FLAVORS))
+    p.add_argument("--flavor", required=True, choices=sorted(FLAVORS) + sorted(OTHER))
     p.add_argument("--model", default="qwen3-4b")
     p.add_argument("--bench", default="facts")
     p.add_argument("--writes", type=int, default=10)

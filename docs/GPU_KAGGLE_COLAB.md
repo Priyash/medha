@@ -64,6 +64,24 @@ L4 2.81 units/h).
 - **Spending:** units Medha spends come out of the balance Mochizuki's film budget uses, which is
   what the 20-unit floor protects.
 
+## First run: `calibrate` on Kaggle, 7 Dec 2026
+
+The Kaggle push was accepted, queued, then ran on a Tesla T4 (2 GPUs, 15.6 GB each, fp16). Colab was
+not needed. It stood down anyway, because Mochizuki had an L4 running on the account. The step took
+17.7 minutes; results are in `gpu-results:runs/calibrate-20261207-092138/`.
+
+| Arm | Retention | New facts learned | Known facts (held out / bank) | Text loss drift | Seconds |
+| --- | --- | --- | --- | --- | --- |
+| cps | 0.7 | 0.7 | 0.94 / 1.00 | -0.0003 | 571 |
+| cps-sft | 0.8 | 0.8 | 0.94 / 1.00 | -0.0003 | 289 |
+| lora-replay | 1.0 | 1.0 | 0.33 / 0.29 | +0.155 | 105 |
+
+With one seed and 10 writes this is a smoke test, not a result. Still, it is the first time the
+pattern shows on a real 4B model: the CPS arms add facts without disturbing what the model already
+knew, while LoRA-replay learns the new facts by overwriting old ones. fp16 on the T4 ran clean (no
+NaNs). The cost model predicted 895 s of bench compute against 965 s measured (x1.08, stored in
+`infra/hf/calibration.json`). It under-predicted cps-sft (x1.87) and over-predicted cps (x0.88).
+
 ## Which rungs fit
 
 | Rung | Kaggle T4 | Colab T4 | Colab L4 |

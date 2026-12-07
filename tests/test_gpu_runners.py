@@ -46,6 +46,8 @@ def _code_tarball(tmp: Path, fail_second: bool = False) -> str:
     """A stand-in repository at GitHub's tarball layout (<repo>-<sha>/...), served as a file:// URL."""
     repo = tmp / "medha-abc123"
     (repo / "scripts").mkdir(parents=True)
+    (repo / "results/old").mkdir(parents=True)
+    (repo / "results/old/committed.json").write_text("{}")      # already in the repository
     (repo / "scripts/one.py").write_text("import os, json\nos.makedirs('results/x', exist_ok=True)\n"
                                          "json.dump({'ok': 1}, open('results/x/one.json', 'w'))\nprint('one done')\n")
     (repo / "scripts/two.py").write_text(f"import sys\nprint('two running')\nsys.exit({5 if fail_second else 0})\n")
@@ -80,6 +82,7 @@ def test_job_runs_every_step_and_packs_results(tmp_path):
     assert status["ok"] and status["finished"] and status["gpu"]["name"] == "Tesla T4"
     assert [s["exit"] for s in status["steps"]] == [0, 0]
     assert "results/x/one.json" in names and "logs/step01.log" in names and "status.json" in names
+    assert "results/old/committed.json" not in names          # only what the run wrote
 
 
 def test_job_without_a_gpu_stops_before_installing(tmp_path):
