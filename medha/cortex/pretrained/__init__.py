@@ -6,7 +6,7 @@
 """
 
 from .model import PretrainedConfig, PretrainedCortex, decoder_layers
-from .registry import BASES, BaseModel
+from .registry import BASES, OPEN_LICENSES, BaseModel, open_model
 from .tokenizer import HFTokenizer
 
-__all__ = ["PretrainedCortex", "PretrainedConfig", "HFTokenizer", "decoder_layers", "BASES", "BaseModel"]
+__all__ = ["PretrainedCortex", "PretrainedConfig", "HFTokenizer", "decoder_layers", "BASES", "BaseModel", "OPEN_LICENSES", "open_model"]

@@ -39,6 +39,9 @@ class ModelSpec:
 
 MODELS: dict[str, ModelSpec] = {m.key: m for m in [
     ModelSpec("qwen3-4b", "Qwen/Qwen3-4B", 4.0, 4.0, 36, kv_kb_per_token=144),   # 36 x 8 KV heads x 128
+    ModelSpec("qwen3-8b", "Qwen/Qwen3-8B", 8.2, 8.2, 36, kv_kb_per_token=144),    # 36 x 8 KV heads x 128
+    ModelSpec("qwen3-14b", "Qwen/Qwen3-14B", 14.8, 14.8, 40, kv_kb_per_token=160),  # 40 x 8 x 128
+    ModelSpec("qwen3-32b", "Qwen/Qwen3-32B", 32.8, 32.8, 64, kv_kb_per_token=256),  # 64 x 8 x 128
     ModelSpec("gemma4-e4b", "google/gemma-4-E4B", 4.5, 8.0, 42),
     ModelSpec("gemma4-12b", "google/gemma-4-12B", 11.95, 11.95, 48),
     ModelSpec("gemma4-31b", "google/gemma-4-31B", 30.7, 30.7, 60),

@@ -38,6 +38,10 @@ class LLMBackend:
 def make_backend(kind: str, model: str | None = None, **kw) -> LLMBackend:
     if kind == "scripted":
         return ScriptedBackend(**kw)
+    if kind in ("hf", "mlx", "vllm"):
+        from ..cortex.pretrained.registry import open_model
+
+        open_model(model)        # only openly licensed bases (Apache 2.0 / MIT), checked before weights load
     if kind == "hf":
         return HFBackend(model, **kw)
     if kind == "mlx":

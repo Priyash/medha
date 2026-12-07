@@ -16,10 +16,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from medha.cortex.pretrained import BASES, PretrainedConfig, PretrainedCortex  # noqa: E402
+from medha.cortex.pretrained.registry import open_model  # noqa: E402
 from medha.experiments.pretrained_stream import PretrainedScaleBench  # noqa: E402
 from medha.utils import pick_device, pick_dtype  # noqa: E402
 
-MODELS = {k: v.model_id for k, v in BASES.items()} | {"qwen3-4b": "Qwen/Qwen3-4B", "qwen3-8b": "Qwen/Qwen3-8B"}
+MODELS = {k: v.model_id for k, v in BASES.items()}
 
 
 def loader(model: str, device: str, dtype: str | None, max_len: int):
@@ -31,7 +32,7 @@ def loader(model: str, device: str, dtype: str | None, max_len: int):
 
         return lambda: PretrainedCortex(tiny_qwen(), HFTokenizer(ByteHF()),
                                         PretrainedConfig(model_id="tiny-random", mem_slots=256, mem_topk=4, max_len=96))
-    model_id = MODELS.get(model, model)
+    model_id = open_model(model).model_id     # refuses anything not registered with an open licence
     return lambda: PretrainedCortex.from_pretrained(model_id, device=device, mem_slots=1024, max_len=max_len,
                                                     dtype=dtype or pick_dtype(device))
 
