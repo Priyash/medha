@@ -1,0 +1,7 @@
+{
+ "state": "queued",
+ "backend": "kaggle",
+ "ref": "priyash11/medha-gate",
+ "attempts": [],
+ "note": "not started yet; left queued rather than doing the same work twice on Colab"
+}
