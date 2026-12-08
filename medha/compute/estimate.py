@@ -164,7 +164,7 @@ class Estimator:
                     if step.kind == "bench":
                         total += tm.bench_seconds(w, m, g) * (k or 1.0)
                     else:   # LLM time plus host-side execution/search, measured on the profiling CPU
-                        total += tm.generate_seconds(w, m, g) + w.wall_seconds * sc.host_factor
+                        total += tm.generate_seconds(w, m, g, step.thinking) + w.wall_seconds * sc.host_factor
                 secs[name] = total
             est.calibrated |= k is not None
             label = (f"{step.model} {step.bench}" + {"facts": f" ({step.writes} writes)", "evolve": f" (budget {step.budget})",

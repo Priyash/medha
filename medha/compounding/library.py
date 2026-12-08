@@ -106,8 +106,20 @@ def bundle_dependencies(functions: list[tuple[str, str]]) -> list[tuple[str, str
     return out
 
 
+def strip_reasoning(text: str) -> str:
+    """The answer part of a reasoning model's completion: what follows the last </think>. Drafts written while
+    reasoning never count, and a completion whose reasoning was cut off (max_tokens) has no answer at all."""
+    if "</think>" in text:
+        return text.rsplit("</think>", 1)[1]
+    if "<think>" in text:
+        return ""
+    return text
+
+
 def parse_functions(text: str) -> list[tuple[str, str]]:
-    """(name, source) of every single-argument top-level function in fenced or plain code."""
+    """(name, source) of every single-argument top-level function in fenced or plain code, in the answer part
+    of the completion (strip_reasoning)."""
+    text = strip_reasoning(text)
     blocks = [b.split("\n", 1)[1] if b.startswith(("python", "py")) else b for b in text.split("```")[1::2]] or [text]
     out = []
     for b in blocks:

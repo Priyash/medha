@@ -140,3 +140,53 @@ def test_the_miner_never_proposes_solve():
 
     names = [n for n, _ in Miner(Echo(), k=8).propose(["x"])]
     assert names == ["h"]
+
+
+def test_only_the_answer_after_reasoning_counts():
+    """Thinking mode: a draft solve() inside <think> must never be graded, and a reasoning block cut off by the
+    answer limit has no answer at all."""
+    from medha.compounding.library import parse_functions, strip_reasoning
+
+    draft = "def solve(xs):\n    return xs\n"
+    final = "def solve(xs):\n    return sorted(xs)\n"
+    text = f"<think>\nmaybe\n```python\n{draft}```\nno, sort it\n</think>\n\n```python\n{final}```"
+    assert [src for _, src in parse_functions(text)] == [final]
+    assert parse_functions(f"<think>\n```python\n{draft}```\nstill thinking") == []
+    assert strip_reasoning("plain answer") == "plain answer"
+
+
+def test_thinking_switch_gives_reasoning_room_and_qwens_temperature():
+    from medha.compounding import PRESETS
+    from medha.compounding.presets import THINK_TOKENS, with_thinking
+
+    real = with_thinking(PRESETS["kaggle"])
+    assert real.backend_kwargs.get("thinking") is True and real.max_tokens >= THINK_TOKENS and real.temperature == 0.6
+    scripted = with_thinking(PRESETS["smoke"])
+    assert "thinking" not in scripted.backend_kwargs        # the double takes no such switch
+    assert configure("kaggle", thinking=True).max_tokens >= THINK_TOKENS
+
+
+def test_gate_with_thinking_records_per_task_counts(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    out = tmp_path / "gate.json"
+    r = subprocess.run([sys.executable, str(root / "scripts/cac_gate.py"), "--preset", "smoke", "--thinking",
+                        "--k", "4", "--tasks", "3", "--out", str(out)], capture_output=True, text=True, timeout=600)
+    assert r.returncode == 0, r.stderr[-2000:]
+    d = json.loads(out.read_text())
+    assert d["thinking"] is True and d["k"] == 4
+    assert all(len(v) == 3 and all(n == 4 and 0 <= c <= 4 for n, c in v) for v in d["per_task"].values())
+
+
+def test_thinking_bake_off_rung():
+    from medha.compute import rung
+
+    steps = rung("think").steps
+    assert [s.model for s in steps] == ["qwen3-4b", "qwen3-8b", "qwen3-14b-awq"]
+    for s in steps:
+        argv = s.argv()
+        assert s.kind == "gate" and "--thinking" in argv and argv[argv.index("--k") + 1] == "8"
+        assert s.out.endswith("_think.json") and s.profile_key("gate").endswith("|think")

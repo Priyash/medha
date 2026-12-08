@@ -31,6 +31,7 @@ class Step:
     gate_tasks: int = 20
     cac_cycles: int = 0             # 0: the preset's cycles; set only by the profiler's small proxies
     open_ended: bool = False        # cac steps: the unboundedness test (presets.configure(open_ended=True))
+    thinking: bool = False          # gate/cac steps: Qwen3 thinking mode (presets.with_thinking)
     arms: tuple[str, ...] = ()      # cac steps: a subset of CAC_ARMS (default: all)
     extra: tuple[str, ...] = field(default_factory=tuple)
 
@@ -39,10 +40,11 @@ class Step:
         if self.kind == "bench":
             return f"results/scale/{self.model}"
         size = "" if self.model == "qwen3-4b" else f"_{self.model}"     # 4B keeps the paths it always had
+        think = "_think" if self.thinking else ""
         if self.kind == "gate":
-            return f"results/cac/gate_{self.preset}{size}.json"
+            return f"results/cac/gate_{self.preset}{size}{think}.json"
         return (f"results/cac/{self.preset}-{self.grammar}" + ("-all" if self.all_leads else "")
-                + ("-open" if self.open_ended else "") + size.replace("_", "-"))
+                + ("-open" if self.open_ended else "") + size.replace("_", "-") + think.replace("_", "-"))
 
     def argv(self) -> list[str]:
         seeds = [str(s) for s in self.seeds]
@@ -53,7 +55,7 @@ class Step:
                     "--seeds", *seeds, "--out", self.out, *self.extra]
         # the step's model is the one that runs (the preset fixes only the experiment's sizes), so a scale-up
         # changes nothing but the model, and the cost model prices what actually runs
-        model = ["--model", MODELS[self.model].hf_id]
+        model = ["--model", MODELS[self.model].hf_id, *(["--thinking"] if self.thinking else [])]
         if self.kind == "gate":
             return ["python", "scripts/cac_gate.py", "--preset", self.preset, *model, "--k", str(self.gate_k),
                     "--tasks", str(self.gate_tasks), "--out", self.out]
@@ -66,11 +68,12 @@ class Step:
         """Workloads depend on the step's sizes and arm, not on the model or the seed."""
         if self.kind == "bench":
             return f"bench|{self.bench}|{arm}|w{self.writes}|b{self.budget}|c{self.cycles}"
+        think = "|think" if self.thinking else ""
         if self.kind == "gate":
-            return f"gate|{self.preset}|k{self.gate_k}|t{self.gate_tasks}"
+            return f"gate|{self.preset}|k{self.gate_k}|t{self.gate_tasks}{think}"
         cyc = f"|c{self.cac_cycles}" if self.cac_cycles else ""
         return (f"cac|{self.preset}|{self.grammar}|{'all' if self.all_leads else 'base'}"
-                f"{'|open' if self.open_ended else ''}{cyc}|{arm}")
+                f"{'|open' if self.open_ended else ''}{think}{cyc}|{arm}")
 
     def units(self) -> list[tuple[str, int]]:
         """(arm, how many seeds) pairs this step runs."""
@@ -136,6 +139,14 @@ RUNGS: dict[str, Rung] = {
              arms=("cac", "exemplars", "matched"))),
         f"the open rung on Qwen's 4-bit AWQ {m}: the precision-matched size ladder on free T4s")
        for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b")},
+    # thinking-mode bake-off (8 Dec): the gate alone, with Qwen3 reasoning before it answers, at 4B, 8B and
+    # 14B (4-bit). Reasoning runs ~2,000 tokens a try and a T4's KV cache holds only a few such tries at once,
+    # so the bake-off is sized down: 8 tries on 10 tasks per depth. That makes the bar stricter (clearing 0.20
+    # at pass@8 clears it at pass@64) and keeps all three in one free Kaggle session (~3.3 h expected). The
+    # cheapest model that clears it carries the open-ended test at full size.
+    "think": Rung("think", tuple(Step("gate", m, preset="kaggle", gate_k=8, gate_tasks=10, thinking=True)
+                                 for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b-awq")),
+                  "thinking-mode gate at 4B, 8B and 14B-AWQ (pass@8, 10 tasks a depth)"),
     # self-directed consolidation (CSE) against consolidate-everything, on a messy natural-language stream
     "cse": Rung("cse", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60),),
                 "CSE vs consolidate-everything on Qwen3-4B, 2 seeds (one Kaggle session)"),

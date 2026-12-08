@@ -116,6 +116,8 @@ def main():
     ap.add_argument("--cac-r", action="store_true",
                     help="CAC-R settings: amplification margin 4, 8 candidates/cycle, hard-won recency mining, "
                          "structure gate (reports/CAC at scale.md)")
+    ap.add_argument("--thinking", action="store_true",
+                    help="Qwen3 thinking mode for every generation (4,096-token answers, temperature 0.6)")
     ap.add_argument("--open", action="store_true",
                     help="the unboundedness test: growing world, no depth ceiling, a sealed probe at the frontier")
     ap.add_argument("--out", default=None)
@@ -126,7 +128,7 @@ def main():
         return
     cfg = configure(args.preset, model=args.model, cycles=args.cycles, grammar=args.grammar,
                     alias_check=not args.no_alias_check, cac_r=args.cac_r, all_leads=args.all_leads,
-                    open_ended=args.open)
+                    open_ended=args.open, thinking=args.thinking)
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
     arms = sorted(args.arms, key=lambda a: a == "matched")  # cac must finish before its compute-matched control

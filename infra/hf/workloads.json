@@ -1359,6 +1359,20 @@
   "train_tokens": 0,
   "wall_seconds": 0.0
  },
+ "gate|kaggle|k16|t20|think": {
+  "backward_calls": 0,
+  "fwd_calls": 0,
+  "fwd_tokens": 0,
+  "gen_calls": 4,
+  "gen_prompts": 80,
+  "gen_seqs": 1280,
+  "loads": 0,
+  "max_tokens": 4096,
+  "prompt_chars": 33206,
+  "train_calls": 0,
+  "train_tokens": 0,
+  "wall_seconds": 0.0
+ },
  "gate|kaggle|k64|t20": {
   "backward_calls": 0,
   "fwd_calls": 0,
@@ -1369,6 +1383,20 @@
   "loads": 0,
   "max_tokens": 384,
   "prompt_chars": 33206,
+  "train_calls": 0,
+  "train_tokens": 0,
+  "wall_seconds": 0.0
+ },
+ "gate|kaggle|k8|t10|think": {
+  "backward_calls": 0,
+  "fwd_calls": 0,
+  "fwd_tokens": 0,
+  "gen_calls": 4,
+  "gen_prompts": 40,
+  "gen_seqs": 320,
+  "loads": 0,
+  "max_tokens": 4096,
+  "prompt_chars": 16193,
   "train_calls": 0,
   "train_tokens": 0,
   "wall_seconds": 0.0

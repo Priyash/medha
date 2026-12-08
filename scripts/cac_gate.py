@@ -22,6 +22,7 @@ from medha.compounding import PRESETS  # noqa: E402
 from medha.compounding.backends import make_backend  # noqa: E402
 from medha.compounding.dsl import TaskGenerator  # noqa: E402
 from medha.compounding.library import Library, parse_functions  # noqa: E402
+from medha.compounding.presets import with_thinking  # noqa: E402
 from medha.compounding.sandbox import Executor  # noqa: E402
 from medha.compounding.solver import Solver  # noqa: E402
 
@@ -43,17 +44,21 @@ def main():
     ap.add_argument("--tasks", type=int, default=20, help="sealed tasks per depth")
     ap.add_argument("--depths", nargs="*", type=int, default=None, help="default: the preset's sealed depths")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--thinking", action="store_true",
+                    help="Qwen3 thinking mode: reason before answering (4,096-token answers, temperature 0.6)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     cfg = PRESETS[args.preset]
     if args.model:
         cfg = dataclasses.replace(cfg, model=args.model)
+    if args.thinking:
+        cfg = with_thinking(cfg)
     backend = make_backend(cfg.backend, cfg.model, **cfg.backend_kwargs)
     solver = Solver(backend, Executor(), args.k, cfg.max_tokens, cfg.temperature, reveal_reference=cfg.backend == "scripted")
     gen, empty = TaskGenerator(1000 * args.seed + 3), Library()  # the sealed stream of seed `seed`
-    by_depth = {}
+    by_depth, counts = {}, {}
     for d in args.depths or list(cfg.sealed_depths):
-        scores = []
+        scores, counts[d] = [], []
         tasks = gen.batch([d] * args.tasks)
         batches = backend.generate_batch([solver.prompt(t, empty) for t in tasks], args.k, cfg.max_tokens, cfg.temperature)
         for task, comps in zip(tasks, batches):
@@ -62,13 +67,15 @@ def main():
                 fns = [src for name, src in parse_functions(comp.text) if name == "solve"]
                 correct += bool(fns) and solver.executor.verify(fns[0], task.examples + task.tests).ok
             scores.append(pass_at_k(len(comps), correct, min(args.k, len(comps))))
+            counts[d].append([len(comps), int(correct)])   # [samples, correct] per task: any pass@j, j <= k
         by_depth[d] = sum(scores) / len(scores)
         print(f"depth {d}: pass@{args.k} = {by_depth[d]:.3f}  ({args.tasks} tasks)", flush=True)
     overall = sum(by_depth.values()) / len(by_depth)
     verdict = ("PROCEED" if overall >= PROCEED else
                "RECALIBRATE the task suite" if overall < RECALIBRATE else "BORDERLINE: use a larger base model")
     result = {"preset": args.preset, "model": cfg.model, "k": args.k, "tasks_per_depth": args.tasks,
-              "pass_at_k": by_depth, "overall": overall, "verdict": verdict,
+              "thinking": args.thinking, "max_tokens": cfg.max_tokens, "temperature": cfg.temperature,
+              "pass_at_k": by_depth, "overall": overall, "verdict": verdict, "per_task": counts,
               "rule": f"proceed if pass@k >= {PROCEED}; recalibrate if < {RECALIBRATE}"}
     out = Path(args.out or f"results/cac/gate_{args.preset}.json")
     out.parent.mkdir(parents=True, exist_ok=True)

@@ -547,7 +547,7 @@ def test_t4_gets_fp16_not_emulated_bf16(monkeypatch):
     assert device.pick_dtype("cuda") == "bfloat16"
 
 
-@pytest.mark.parametrize("name", ["calibrate", "gate", "facts-fair", "open", "cse", "autonomy"])
+@pytest.mark.parametrize("name", ["calibrate", "gate", "facts-fair", "open", "cse", "autonomy", "think"])
 def test_small_rungs_fit_one_kaggle_session(name, tmp_path):
     e = _est().estimate(rung(name), __import__("medha.compute", fromlist=["flavor"]).flavor("kaggle-t4"))
     assert e.fits and e.hours("pessimistic") < 11.5

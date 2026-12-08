@@ -40,9 +40,21 @@ PRESETS = {
 }
 
 
+THINK_TOKENS, THINK_TEMPERATURE = 4096, 0.6
+
+
+def with_thinking(cfg: Config) -> Config:
+    """Qwen3's thinking mode: the model reasons before it answers. The answer limit must leave room for the
+    reasoning (4,096 tokens; the plain limit of 384-512 would cut it off before any code), and Qwen recommends
+    temperature 0.6 for thinking. Only real backends take the switch; the scripted double ignores it."""
+    kwargs = {**cfg.backend_kwargs, "thinking": True} if cfg.backend in ("vllm", "hf", "mlx") else cfg.backend_kwargs
+    return dataclasses.replace(cfg, backend_kwargs=kwargs, max_tokens=max(cfg.max_tokens, THINK_TOKENS),
+                               temperature=THINK_TEMPERATURE)
+
+
 def configure(preset: str, *, model: str | None = None, cycles: int | None = None, grammar: str = "latent",
               alias_check: bool = True, cac_r: bool = False, all_leads: bool = False,
-              open_ended: bool = False) -> Config:
+              open_ended: bool = False, thinking: bool = False) -> Config:
     """The run configuration scripts/run_cac.py builds from its flags (shared with the cost profiler).
 
     open_ended: the unboundedness test. The world keeps growing (grammar "growing": new routines built on the
@@ -59,4 +71,6 @@ def configure(preset: str, *, model: str | None = None, cycles: int | None = Non
         cfg = dataclasses.replace(cfg, grammar="growing", max_depth=max(cfg.max_depth, 32),
                                   frontier_probe=cfg.frontier_probe or max(6, cfg.sealed_per_cycle // 2),
                                   max_tokens=max(cfg.max_tokens, 512))
+    if thinking:
+        cfg = with_thinking(cfg)
     return cfg

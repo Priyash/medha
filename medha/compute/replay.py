@@ -154,7 +154,11 @@ class Replayer:
         from ..compounding.sandbox import Executor
         from ..compounding.solver import Solver
 
+        from ..compounding.presets import with_thinking
+
         cfg, w = PRESETS[step.preset], Workload()
+        if step.thinking:       # the answer limit is recorded (max_tokens); the time model sets the length
+            cfg = with_thinking(cfg)
         backend = CountingBackend(ScriptedBackend(0), w)
         solver = Solver(backend, Executor(), step.gate_k, cfg.max_tokens, cfg.temperature, reveal_reference=False)
         gen, empty = TaskGenerator(3), Library()
@@ -172,7 +176,7 @@ class Replayer:
         from ..compounding.presets import configure
 
         cfg = configure(step.preset, grammar=step.grammar, all_leads=step.all_leads, cycles=step.cac_cycles or None,
-                        open_ended=step.open_ended)
+                        open_ended=step.open_ended, thinking=step.thinking)
         cfg = dataclasses.replace(cfg, backend="scripted")   # same sizes; scripted completions
         out = {}
         with tempfile.TemporaryDirectory() as tmp:

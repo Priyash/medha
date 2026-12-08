@@ -33,6 +33,7 @@ class Scenario:
     launch_ms_per_layer: float = 0.5 # eager kernel-launch + Python overhead per decoder layer per forward
     step_cpu_ms: float = 10.0        # per training step, outside the model
     out_tokens: float = 180.0        # CAC: mean generated tokens per sample (capped by max_tokens)
+    think_tokens: float = 2000.0     # CAC in thinking mode: reasoning + answer per sample (capped by max_tokens)
     tail: float = 1.5                # CAC: decode steps per call = longest sample / mean sample
     vllm_step_ms: float = 3.0        # vLLM scheduler overhead per decode step
     vllm_init_s: float = 120.0       # engine start: weights + CUDA graphs + KV-cache profiling
@@ -44,10 +45,11 @@ class Scenario:
 
 SCENARIOS = {
     "optimistic": Scenario("optimistic", chars_per_token=4.0, mfu=0.45, bw_eff=0.80, launch_ms_per_layer=0.35,
-                           step_cpu_ms=5, out_tokens=110, tail=1.3, vllm_step_ms=2, vllm_init_s=60, startup_min=6,
+                           step_cpu_ms=5, out_tokens=110, think_tokens=1200, tail=1.3, vllm_step_ms=2,
+                           vllm_init_s=60, startup_min=6,
                            download_gbps=0.5, load_gbps=2.0, host_factor=0.6),
     "expected": Scenario("expected"),
-    "pessimistic": Scenario("pessimistic", chars_per_token=2.5, mfu=0.20, bw_eff=0.50, launch_ms_per_layer=0.7,
+    "pessimistic": Scenario("pessimistic", chars_per_token=2.5, think_tokens=3200, mfu=0.20, bw_eff=0.50, launch_ms_per_layer=0.7,
                             step_cpu_ms=20, out_tokens=384, tail=1.0, vllm_step_ms=5, vllm_init_s=240,
                             startup_min=14, download_gbps=0.15, load_gbps=0.5, host_factor=1.5),
 }
@@ -73,7 +75,7 @@ class TimeModel:
         train += w.train_calls * (0.5 * m.layers * self.s.launch_ms_per_layer + self.s.step_cpu_ms) / 1e3
         return fwd + train
 
-    def generate_seconds(self, w: Workload, m: ModelSpec, g: Flavor) -> float:
+    def generate_seconds(self, w: Workload, m: ModelSpec, g: Flavor, thinking: bool = False) -> float:
         if w.gen_calls == 0:
             return 0.0
         tp = m.vllm_tp(g.mem_gb, g.gpus)
@@ -81,7 +83,8 @@ class TimeModel:
         peak, cpt = g.tflops * 1e12 * scale, self.s.chars_per_token
         prompts = w.gen_prompts or w.gen_calls          # profiles made before batching: one prompt per call
         prefill = 2 * m.compute_b * 1e9 * (w.prompt_chars / cpt) / (peak * self.s.mfu)
-        steps = min(w.max_tokens or self.s.out_tokens, self.s.out_tokens * self.s.tail)
+        mean_out = self.s.think_tokens if thinking else self.s.out_tokens
+        steps = min(w.max_tokens or mean_out, mean_out * self.s.tail)
         per_seq_tokens = w.prompt_chars / cpt / prompts + steps
         seqs_per_call = w.gen_seqs / w.gen_calls
         kv = m.kv_capacity_tokens(g.mem_gb, m.vllm_utilisation(g.mem_gb, tp=tp), tp)

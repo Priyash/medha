@@ -24,7 +24,7 @@ on:
       rung:
         description: "rungs that fit one Kaggle/Colab session (the full rungs need 21+ GB or days: see docs)"
         type: choice
-        options: [calibrate, gate, facts-fair, open, cse, autonomy, open-8b, open-14b, open-4b-awq, open-8b-awq, open-14b-awq]
+        options: [calibrate, gate, facts-fair, open, cse, autonomy, open-8b, open-14b, open-4b-awq, open-8b-awq, open-14b-awq, think]
         default: calibrate
       order:
         description: "where to try, in order"
