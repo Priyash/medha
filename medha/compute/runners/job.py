@@ -149,6 +149,12 @@ else:
                         shutil.copy2(f, dest)
                 save()
                 pack()
+                if code == 75:   # run_cac --require-gate: the capability gate before it was not passed
+                    STATUS["steps"][-1]["skipped"] = "the capability gate before this step was not passed"
+                    STATUS["steps"] += [{"argv": a, "skipped": "an earlier capability gate was not passed"}
+                                        for a in CFG["steps"][i:]]
+                    STATUS["gate_stopped"] = True
+                    break
                 if code != 0:
                     failed = True
                     break

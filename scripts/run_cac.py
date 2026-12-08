@@ -105,6 +105,19 @@ def unbounded_report(by_arm: dict) -> str:
     return "\n".join(lines) + "\n\n" + "\n".join(f"- {v}" for v in verdicts) + f"\n- {claim}\n"
 
 
+EXIT_GATE_NOT_PASSED = 75   # the GPU job runner records the step as skipped and runs nothing after it
+
+
+def gate_verdict(path: Path) -> str:
+    """The verdict word of a scripts/cac_gate.py result (PROCEED, RECALIBRATE, BORDERLINE), or why there is none."""
+    if not path.exists():
+        return "missing"
+    try:
+        return json.loads(path.read_text()).get("verdict", "no verdict").split()[0]
+    except (json.JSONDecodeError, AttributeError, IndexError):
+        return "unreadable"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preset", default="smoke", choices=sorted(PRESETS))
@@ -126,10 +139,19 @@ def main():
                     help="the unboundedness test: growing world, no depth ceiling, a sealed probe at the frontier")
     ap.add_argument("--out", default=None)
     ap.add_argument("--report", default=None, help="only build the comparison for a finished results folder")
+    ap.add_argument("--require-gate", default=None, metavar="GATE_JSON",
+                    help="run only if this capability gate result says PROCEED (the pre-registered rule, "
+                         "docs/experiments/CAC_STAGE1.md); otherwise exit with code 75 and run nothing")
     args = ap.parse_args()
     if args.report:
         print(report(Path(args.report)))
         return
+    if args.require_gate:
+        verdict = gate_verdict(Path(args.require_gate))
+        if verdict != "PROCEED":
+            print(f"[run_cac] not running: the capability gate {args.require_gate} says {verdict!r}, and the "
+                  f"pre-registered rule is to proceed only on PROCEED (pass@k >= 0.20)", flush=True)
+            sys.exit(EXIT_GATE_NOT_PASSED)
     cfg = configure(args.preset, model=args.model, cycles=args.cycles, grammar=args.grammar,
                     alias_check=not args.no_alias_check, cac_r=args.cac_r, all_leads=args.all_leads,
                     open_ended=args.open, thinking=args.thinking)

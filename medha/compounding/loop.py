@@ -77,6 +77,10 @@ class Config:
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
     max_depth: int = 8                  # curriculum ceiling. Stage 1 keeps 8; open-ended runs raise it
     frontier_probe: int = 0             # fresh sealed tasks per cycle at the reach and just beyond (evaluation only)
+    # Honest depth (9 Dec): a task of depth d is accepted only if no shorter program computes the same function,
+    # checked exactly up to `depth_cap` steps (dsl.TaskGenerator, depth.FunctionTable). Off in Stage 1.
+    irreducible: bool = False
+    depth_cap: int = 4
 
 
 class CACRun:
@@ -99,11 +103,13 @@ class CACRun:
         self.admission = AdmissionTest(self.solver, self.executor, samples=cfg.admission_samples, fingerprint=fp)
         self.library = Library(cfg.library_max)
         # one hidden grammar per seed, shared by the train, validation and sealed streams
-        self.train = TaskGenerator(1000 * seed + 1, grammar=cfg.grammar, grammar_seed=seed)
-        self.valid = TaskGenerator(1000 * seed + 2, grammar=cfg.grammar, grammar_seed=seed)
-        self.sealed = TaskGenerator(1000 * seed + 3, grammar=cfg.grammar, grammar_seed=seed)
+        world = {"grammar": cfg.grammar, "grammar_seed": seed, "irreducible": cfg.irreducible,
+                 "depth_cap": cfg.depth_cap}
+        self.train = TaskGenerator(1000 * seed + 1, **world)
+        self.valid = TaskGenerator(1000 * seed + 2, **world)
+        self.sealed = TaskGenerator(1000 * seed + 3, **world)
         # its own stream, so adding the probe never changes which sealed tasks Stage 1 sees
-        self.probe = TaskGenerator(1000 * seed + 4, grammar=cfg.grammar, grammar_seed=seed)
+        self.probe = TaskGenerator(1000 * seed + 4, **world)
         self.meter = UnboundednessMeter()
         self.channel = None
         if cfg.search_channel:

@@ -47,6 +47,12 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--thinking", action="store_true",
                     help="Qwen3 thinking mode: reason before answering (4,096-token answers, temperature 0.6)")
+    ap.add_argument("--grammar", default="iid", choices=["iid", "latent", "growing"],
+                    help="the sealed stream's grammar (default iid, as pre-registered); an open-ended run's gate "
+                         "should measure the stream that run faces (growing)")
+    ap.add_argument("--irreducible", action="store_true",
+                    help="only tasks no shorter program solves (honest depth, as in open-ended runs)")
+    ap.add_argument("--depth-cap", type=int, default=5, help="with --irreducible: steps checked exactly")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     cfg = PRESETS[args.preset]
@@ -56,7 +62,9 @@ def main():
         cfg = with_thinking(cfg)
     backend = make_backend(cfg.backend, cfg.model, **cfg.backend_kwargs)
     solver = Solver(backend, Executor(), args.k, cfg.max_tokens, cfg.temperature, reveal_reference=cfg.backend == "scripted")
-    gen, empty = TaskGenerator(1000 * args.seed + 3), Library()  # the sealed stream of seed `seed`
+    gen = TaskGenerator(1000 * args.seed + 3, grammar=args.grammar, grammar_seed=args.seed,  # seed's sealed stream
+                        irreducible=args.irreducible, depth_cap=args.depth_cap)
+    empty = Library()
     by_depth, counts, rejections = {}, {}, {}
     for d in args.depths or list(cfg.sealed_depths):
         scores, counts[d] = [], []
@@ -82,6 +90,7 @@ def main():
                "RECALIBRATE the task suite" if overall < RECALIBRATE else "BORDERLINE: use a larger base model")
     result = {"preset": args.preset, "model": cfg.model, "k": args.k, "tasks_per_depth": args.tasks,
               "thinking": args.thinking, "max_tokens": cfg.max_tokens, "temperature": cfg.temperature,
+              "grammar": args.grammar, "irreducible": args.irreducible,
               "pass_at_k": by_depth, "overall": overall, "verdict": verdict, "per_task": counts,
               # why the failing completions failed, per depth (no solve(), wrong output, a forbidden construct...)
               "rejections": {d: dict(c.most_common()) for d, c in rejections.items()},

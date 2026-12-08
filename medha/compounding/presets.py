@@ -67,10 +67,10 @@ def configure(preset: str, *, model: str | None = None, cycles: int | None = Non
     if all_leads:  # every lead that survived its compute-matched control, plus CAC-R
         cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True,
                                   search_channel=True, search_depth=4, search_budget=600)
-    if open_ended:
+    if open_ended:   # depth is measured honestly: no task collapses to a shorter program (exact up to 5 steps)
         cfg = dataclasses.replace(cfg, grammar="growing", max_depth=max(cfg.max_depth, 32),
                                   frontier_probe=cfg.frontier_probe or max(6, cfg.sealed_per_cycle // 2),
-                                  max_tokens=max(cfg.max_tokens, 512))
+                                  max_tokens=max(cfg.max_tokens, 512), irreducible=True, depth_cap=5)
     if thinking:
         cfg = with_thinking(cfg)
     return cfg
