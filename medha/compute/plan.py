@@ -122,6 +122,15 @@ RUNGS: dict[str, Rung] = {
     # per-write diagnostics); the first 10 facts of seed 0 are the calibrate run's, so failures can be compared
     "facts-fair": Rung("facts-fair", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30),),
                        "qwen3-4b facts, 30 writes x 2 seeds, fair LoRA baseline, per-write diagnostics"),
+    # the same, with a one-position CPS address: the default joins the previous token, which caps the match
+    # under a new phrasing near 0.5 (CPS answered 0% of held-out phrasings in facts-fair, 8 Dec)
+    "facts-ctx1": Rung("facts-ctx1", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30,
+                                           extra=("--cps-context", "1")),),
+                       "facts-fair with cps_context=1: does CPS recall a fact under a phrasing it was not taught?"),
+    # CSE against consolidate-everything, both taught the same two forms and both judged on the third
+    "cse-fair": Rung("cse-fair", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60,
+                                       extra=("--cps-context", "1")),),
+                     "CSE vs consolidate-everything, same taught forms, held-out form reported (cps_context=1)"),
     # the unboundedness test on a real model, after the pre-registered capability gate on the same preset:
     # growing world, no depth ceiling, frontier probe, UnboundednessMeter; every surviving lead (cac) against
     # memory without abstraction (exemplars), compute-matched sampling (matched) and no self-learning (frozen)

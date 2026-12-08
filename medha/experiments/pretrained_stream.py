@@ -224,10 +224,14 @@ class PretrainedScaleBench:
     ARMS = ("cps", "cps-sft", "lora-replay")
 
     def __init__(self, load_model, model_name: str, n_writes: int = 100, eval_every: int = 10,
-                 out: str | Path = "results/scale"):
-        """load_model: () -> a fresh PretrainedCortex (each arm starts from the same untouched base)."""
+                 out: str | Path = "results/scale", cps: dict | None = None):
+        """load_model: () -> a fresh PretrainedCortex (each arm starts from the same untouched base).
+        cps: WriteConfig overrides for every CPS writer (e.g. {"cps_context": 1}: the two-position address joins
+        the previous token, so under a new phrasing its match is capped near 0.5 - the 9 Dec review's lead
+        for CPS answering 0% of held-out phrasings)."""
         self.load_model, self.model_name = load_model, model_name
         self.n_writes, self.eval_every, self.out = n_writes, eval_every, Path(out)
+        self.cps = dict(cps or {})
 
     # ------------------------------------------------------------------ facts
     def facts(self, arm: str, seed: int) -> ScaleResult:
@@ -257,7 +261,7 @@ class PretrainedScaleBench:
             print(f"[facts {arm} s{seed}] learning rate {res.notes['lora']['lr']} "
                   f"(trials {res.notes['lora']['trials']})", flush=True)
         else:
-            cfg = method_config("medha" if arm == "cps" else "cps-sft", max_steps=60, cps_siblings=4)
+            cfg = method_config("medha" if arm == "cps" else "cps-sft", max_steps=60, cps_siblings=4, **self.cps)
             writer = Writer.build(cfg, model, background=bank + bank_text())
         tok, at_write, t0 = model.tokenizer, [], time.time()
         for i, (item, lesson) in enumerate(zip(items, taught, strict=True)):
@@ -327,22 +331,29 @@ class PretrainedScaleBench:
         rng.shuffle(episodes)
         for t, ep in enumerate(episodes):
             ep.t, ep.uid = t, t
-        writer = Writer.build(method_config("medha", max_steps=60, cps_siblings=4), model,
+        writer = Writer.build(method_config("medha", max_steps=60, cps_siblings=4, **self.cps), model,
                               background=bank + bank_text())
         t0 = time.time()
         if arm == "evolve":
             log = SelfEvolver(model, writer, writer.original, budget=budget, seed=seed).sleep(episodes)
             notes = {"written": log.written, "committed": log.committed, "rolled_back": log.rolled_back,
                      "skipped": log.skipped}
-        else:  # consolidate every trusted episode in arrival order
+        else:  # consolidate every trusted episode in arrival order, teaching the SAME forms CSE teaches
             written = 0
             for ep in episodes:
                 if ep.trusted and written < budget:
-                    writer.write(model, [ep.item], rng=random.Random(ep.t))
+                    writer.write(model, [Item(ep.item.context, ep.item.queries[:-1])], rng=random.Random(ep.t))
                     written += 1
             notes = {"written": written}
         reader = Decoder(model)
-        final = {"true_learned": sum(reader.evaluate(gen.item(x, y).queries) == 1.0 for x, y in truth.items()) / len(truth),
+        # Until 9 Dec consolidate-everything was taught all three question forms and scored on them, while CSE
+        # (check_form=-1) was taught two and needed the third: "41% vs 0%" mostly measured teaching the test
+        # phrasing. Both arms now teach the first two forms; the third is held out for both.
+        final = {"true_learned_taught": sum(reader.evaluate(gen.item(x, y).queries[:-1]) == 1.0
+                                            for x, y in truth.items()) / len(truth),
+                 "true_learned_heldout": sum(reader.evaluate(gen.item(x, y).queries[-1:]) == 1.0
+                                             for x, y in truth.items()) / len(truth),
+                 "true_learned": sum(reader.evaluate(gen.item(x, y).queries) == 1.0 for x, y in truth.items()) / len(truth),
                  "rumours_adopted": sum(reader.answer(f"The capital of {x} is")[0] in {f" {v}" for v in vals}
                                         for x, vals in rumours.items()) / len(rumours),
                  "known_held_out": reader.evaluate(probes) if probes else float("nan"),
@@ -416,7 +427,7 @@ class PretrainedScaleBench:
         torch.manual_seed(seed)
         model = self.load_model()
         bank, probes = split_known(model, seed)
-        writer = Writer.build(method_config("medha", max_steps=60, cps_siblings=4), model,
+        writer = Writer.build(method_config("medha", max_steps=60, cps_siblings=4, **self.cps), model,
                               background=bank + bank_text())
         if arm == "cse":
             policy = ConsolidationPolicy(writer.original, model)

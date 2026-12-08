@@ -139,10 +139,29 @@ class CertifiedSlotTarget(ParameterTarget):
         offsets = sorted(set(offset[cover].tolist()))
         # subject gate: the answer-start key, certified against the bank
         conjunctive = self.conjunctive and 0 in offsets and certified(a[(offset == 0) & answer], 1) > 0
+        # Which phrasings did a gate key actually certify? Until 9 Dec one certified key was taken to gate them
+        # all: a phrasing whose own key was rejected never opened its slots, its first answer token was skipped,
+        # and the writer spent its steps on a target it could not reach (22 of 23 failed writes on Qwen3-4B,
+        # facts-fair 8 Dec). A phrasing left without a gate now takes the unconditional path below.
+        rows_gated = torch.ones(a.shape[0], dtype=torch.bool, device=a.device)
+        if conjunctive:
+            gates = [(k, t) for k, t, st in zip(keys, thetas, stages) if st == 1]
+            first = (offset == 0) & answer
+            for r in range(a.shape[0]):
+                addr = a[r][first[r]]
+                rows_gated[r] = bool(len(addr)) and any(bool(((addr @ k) > t).all()) for k, t in gates)
+        gate_missing = [] if not conjunctive else [r for r in range(a.shape[0]) if not rows_gated[r]]
+        ungated = ~rows_gated[:, None]
         for j in offsets:
+            if conjunctive and gate_missing:   # the phrasings without a gate: keys certified against the bank
+                sel = a[(offset == j) & answer & ungated]
+                if len(sel) and certified(sel, 0) == 0:
+                    uncovered.append(j)
             if j == 0 and conjunctive:
                 continue
-            sel = a[(offset == j) & answer]
+            sel = a[(offset == j) & answer & (rows_gated[:, None] if conjunctive else answer)]
+            if not len(sel):
+                continue
             if conjunctive:  # opens only after this memory's subject gate: certify against its own other positions
                 key = F.normalize(sel.mean(0), dim=-1)
                 others = a[(b.inp != tok.pad) & ~((offset == j) & answer)]
@@ -165,7 +184,8 @@ class CertifiedSlotTarget(ParameterTarget):
         self.rows[self.owner] = (start, int(self.bank.shape[0]))
         self.stats = {"offsets_wrong": len(set(offset[wrong].tolist())), "slots_added": len(keys),
                       "conditional": stages.count(2), "subject_gate": bool(conjunctive),
-                      "keys_rejected": rejected[0], "offsets_uncovered": len(uncovered),
+                      "keys_rejected": rejected[0], "offsets_uncovered": len(set(uncovered)),
+                      "gate_missing": len(gate_missing),
                       "first_uncovered": uncovered[0] if uncovered else -1,
                       "side_slots": len(side), "bank": int(self.bank.shape[0])}
 
