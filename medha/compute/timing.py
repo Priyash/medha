@@ -82,7 +82,8 @@ class TimeModel:
         steps = min(w.max_tokens or self.s.out_tokens, self.s.out_tokens * self.s.tail)
         per_seq_tokens = w.prompt_chars / cpt / prompts + steps
         seqs_per_call = w.gen_seqs / w.gen_calls
-        in_flight = max(1.0, min(seqs_per_call, m.kv_capacity_tokens(g.mem_gb) / per_seq_tokens))
+        kv = m.kv_capacity_tokens(g.mem_gb, m.vllm_utilisation(g.mem_gb))
+        in_flight = max(1.0, min(seqs_per_call, kv / per_seq_tokens))
         waves = seqs_per_call / in_flight
         step = (m.weights_gb * 1e9 / (g.tbps * 1e12 * self.s.bw_eff)
                 + 2 * m.compute_b * 1e9 * in_flight / (peak * self.s.mfu) + self.s.vllm_step_ms / 1e3)

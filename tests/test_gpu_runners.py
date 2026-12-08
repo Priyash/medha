@@ -401,6 +401,27 @@ def test_vllm_context_fits_a_t4_kv_cache(monkeypatch):
     assert seen["dtype"] == "half" and seen["max_model_len"] <= cap < 40960
 
 
+def test_vllm_context_and_memory_share_are_fitted_to_the_gpu(monkeypatch):
+    """The runtime uses the cost model's rule: a big model on a small GPU gets the roomier share."""
+    from unittest import mock
+
+    import torch
+
+    from medha.compounding.backends import VLLMBackend
+
+    def on(gb):
+        props = mock.Mock(total_memory=gb * 1e9)
+        monkeypatch.setattr(torch.cuda, "get_device_properties", lambda i=0: props)
+
+    on(15.6)
+    assert VLLMBackend.fit_context("Qwen/Qwen3-4B") == (16384, 0.85)      # T4
+    on(23.6)
+    ctx, util = VLLMBackend.fit_context("Qwen/Qwen3-8B")                   # L4
+    assert util == 0.92 and 8192 <= ctx <= 16384
+    on(23.6)
+    assert VLLMBackend.fit_context("some/unknown-model") == (16384, 0.85)
+
+
 def test_colab_fallback_for_a_vllm_rung_skips_the_t4(tmp_path):
     fc = FakeColab(grant={"T4": True, "L4": True})
     res = launch(_plan(tmp_path, r=rung("gate"), order=("colab",)), _est(), None, _colab(fc), log=lambda *a: None)

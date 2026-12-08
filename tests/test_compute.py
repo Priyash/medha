@@ -39,6 +39,33 @@ def test_open_rung_runs_the_unboundedness_test_with_its_controls():
     assert facts.bench == "facts" and facts.writes >= 10 and len(facts.seeds) >= 2
 
 
+def test_scale_up_changes_only_the_model_and_the_model_is_what_runs():
+    """open-8b and open-14b are the open rung with another model: same preset, arms, seeds and grammar. The
+    model is passed explicitly (the preset alone would run Qwen3-4B while the cost model priced 8B)."""
+    base = rung("open").steps
+    for name, hf in (("open-8b", "Qwen/Qwen3-8B"), ("open-14b", "Qwen/Qwen3-14B")):
+        steps = rung(name).steps
+        assert [s.kind for s in steps] == [s.kind for s in base]
+        for s, b in zip(steps, base, strict=True):
+            assert (s.preset, s.arms, s.seeds, s.grammar, s.open_ended) == (b.preset, b.arms, b.seeds, b.grammar,
+                                                                           b.open_ended)
+            argv = s.argv()
+            assert argv[argv.index("--model") + 1] == hf
+            assert s.out != b.out and s.profile_key("cac") == b.profile_key("cac")   # same workload, own results
+    assert rung("open").steps[0].out == "results/cac/gate_kaggle.json"       # 4B keeps its paths
+
+
+def test_generation_only_rungs_are_fitted_on_vllm_memory_not_training_memory():
+    from pathlib import Path
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    assert est.fits(rung("open-8b"), flavor("colab-l4"))[0]          # 16.4 GB of weights on a 24 GB L4
+    assert not est.fits(rung("open-8b"), flavor("kaggle-t4"))[0]
+    assert not est.fits(rung("open-14b"), flavor("colab-l4"))[0]
+    assert est.fits(rung("open-14b"), flavor("thunder-a6000"))[0]
+    assert not est.fits(rung("rung2"), flavor("colab-l4"))[0]         # training Gemma 12B still needs more
+
+
 def test_workload_arithmetic_keeps_token_cap():
     w = Workload(loads=1, fwd_calls=10, fwd_tokens=100, max_tokens=384)
     three = w.scaled(3)

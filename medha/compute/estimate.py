@@ -110,8 +110,11 @@ class Estimator:
         notes, ok = [], True
         for key in r.models():
             m = model(key)
-            need = max(m.train_mem_gb(), m.vllm_mem_gb() if any(s.kind != "bench" and s.model == key for s in r.steps) else 0)
-            if need > 0.95 * g.mem_gb:   # the code places the model on one GPU; extra GPUs on a flavor sit idle
+            # benches train (train memory); the gate and CAC only generate with vLLM, which may take up to 92%
+            train = m.train_mem_gb() if any(s.kind == "bench" and s.model == key for s in r.steps) else 0.0
+            gen = m.vllm_mem_gb() if any(s.kind != "bench" and s.model == key for s in r.steps) else 0.0
+            need = max(train, gen)
+            if train > 0.95 * g.mem_gb or gen > 0.92 * g.mem_gb:   # one GPU per model; extra GPUs sit idle
                 ok = False
                 notes.append(f"{key} needs ~{need:.0f} GB on one GPU; {g.gpu} has {g.mem_gb:.0f} GB")
             elif need > 0.85 * g.mem_gb:

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .models import MODELS
+
 BENCH_ARMS = {"facts": ("cps", "cps-sft", "lora-replay"), "evolve": ("evolve", "stream"),
               "autonomy": ("wacs", "doc-vote", "cse")}
 CAC_ARMS = ("cac", "exemplars", "everything", "matched")
@@ -36,10 +38,11 @@ class Step:
     def out(self) -> str:
         if self.kind == "bench":
             return f"results/scale/{self.model}"
+        size = "" if self.model == "qwen3-4b" else f"_{self.model}"     # 4B keeps the paths it always had
         if self.kind == "gate":
-            return f"results/cac/gate_{self.preset}.json"
+            return f"results/cac/gate_{self.preset}{size}.json"
         return (f"results/cac/{self.preset}-{self.grammar}" + ("-all" if self.all_leads else "")
-                + ("-open" if self.open_ended else ""))
+                + ("-open" if self.open_ended else "") + size.replace("_", "-"))
 
     def argv(self) -> list[str]:
         seeds = [str(s) for s in self.seeds]
@@ -48,10 +51,13 @@ class Step:
                     "autonomy": ["--cycles", str(self.cycles), "--budget", str(self.budget)]}[self.bench]
             return ["python", "scripts/validate_at_scale.py", "--model", self.model, "--bench", self.bench, *size,
                     "--seeds", *seeds, "--out", self.out, *self.extra]
+        # the step's model is the one that runs (the preset fixes only the experiment's sizes), so a scale-up
+        # changes nothing but the model, and the cost model prices what actually runs
+        model = ["--model", MODELS[self.model].hf_id]
         if self.kind == "gate":
-            return ["python", "scripts/cac_gate.py", "--preset", self.preset, "--k", str(self.gate_k),
+            return ["python", "scripts/cac_gate.py", "--preset", self.preset, *model, "--k", str(self.gate_k),
                     "--tasks", str(self.gate_tasks), "--out", self.out]
-        return ["python", "scripts/run_cac.py", "--preset", self.preset, "--grammar", self.grammar,
+        return ["python", "scripts/run_cac.py", "--preset", self.preset, *model, "--grammar", self.grammar,
                 "--seeds", *seeds, *(["--all-leads"] if self.all_leads else []),
                 *(["--open"] if self.open_ended else []), *(["--arms", *self.arms] if self.arms else []),
                 "--out", self.out, *self.extra]
@@ -114,6 +120,14 @@ RUNGS: dict[str, Rung] = {
                           Step("cac", "qwen3-4b", (0,), preset="kaggle", grammar="growing", all_leads=True,
                                open_ended=True, arms=("cac", "exemplars", "matched"))),
                  "CAC gate, then open-ended CAC on Qwen3-4B (T4-sized): does reach keep rising vs matched compute?"),
+    # the scale-up: the same open-ended test with only the model changed (same sizes, seeds and arms), so
+    # "the horizon grows with model size" is a like-for-like comparison. 8B fits a 24 GB L4; 14B needs 40 GB+.
+    **{f"open-{m.split('-')[1]}": Rung(f"open-{m.split('-')[1]}", (
+        Step("gate", m, preset="kaggle"),
+        Step("cac", m, (0,), preset="kaggle", grammar="growing", all_leads=True, open_ended=True,
+             arms=("cac", "exemplars", "matched"))),
+        f"the open rung on {m}: gate, then open-ended CAC vs exemplars and compute-matched sampling")
+       for m in ("qwen3-8b", "qwen3-14b")},
     # self-directed consolidation (CSE) against consolidate-everything, on a messy natural-language stream
     "cse": Rung("cse", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60),),
                 "CSE vs consolidate-everything on Qwen3-4B, 2 seeds (one Kaggle session)"),

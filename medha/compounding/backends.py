@@ -111,15 +111,39 @@ class VLLMBackend(LLMBackend):
     name = "vllm"
 
     def __init__(self, model: str, gpu_memory_utilization: float = 0.85, thinking: bool = False,
-                 max_model_len: int = 16384):
+                 max_model_len: int | None = None):
         """max_model_len: vLLM reserves KV cache for one sequence of the model's full context (Qwen3-4B: 40,960
         tokens, about 5.6 GiB) and refuses to start if it does not fit. On a 16 GB T4 about 3.5 GiB is left after
-        the fp16 weights. CAC prompts with a full 64-entry library are about 3k tokens, so 16k is ample."""
+        the fp16 weights. CAC prompts with a full 64-entry library are about 3k tokens, so the context is fitted
+        to the GPU (`fit_context`) between 4k and 16k unless given."""
         from vllm import LLM
 
+        if max_model_len is None:
+            max_model_len, gpu_memory_utilization = self.fit_context(model, gpu_memory_utilization)
         self.llm = LLM(model=model, gpu_memory_utilization=gpu_memory_utilization, dtype=self.dtype(),
                        max_model_len=max_model_len)
         self.thinking = thinking
+
+    @staticmethod
+    def fit_context(model: str, utilisation: float = 0.85, cap: int = 16384,
+                    floor: int = 4096) -> tuple[int, float]:
+        """(max_model_len, gpu_memory_utilization) for this GPU: 80% of the KV room the cost model computes,
+        in steps of 1024, at most `cap`. A big model on a small GPU (Qwen3-8B on a 24 GB L4) gets the
+        roomier utilisation if the context would otherwise fall short of `cap`; CAC runs nothing else on the GPU."""
+        from ..compute.models import MODELS
+
+        spec = next((m for m in MODELS.values() if m.hf_id == model), None)
+        try:
+            import torch
+
+            total_gb = torch.cuda.get_device_properties(0).total_memory / 1e9
+        except (ImportError, RuntimeError, AssertionError, AttributeError):
+            return cap, utilisation
+        if spec is None:
+            return cap, utilisation
+        utilisation = max(utilisation, spec.vllm_utilisation(total_gb, cap))   # the cost model's rule
+        tokens = int(spec.kv_capacity_tokens(total_gb, utilisation) * 0.8) // 1024 * 1024
+        return max(floor, min(cap, tokens)), utilisation
 
     @staticmethod
     def dtype() -> str:

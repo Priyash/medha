@@ -30,11 +30,22 @@ class ModelSpec:
         return self.weights_gb * 1.15 + 3.0
 
     def vllm_mem_gb(self) -> float:
-        return self.weights_gb + 6.0   # weights + CUDA graphs + a minimal KV cache; the rest becomes KV pool
+        """What vLLM needs to start: the weights, ~2 GB of runtime (activations, CUDA graphs), and KV cache for
+        one 4k-token sequence, the floor of the context VLLMBackend fits (CAC prompts are about 3k tokens).
+        Everything past that becomes the KV pool (kv_capacity_tokens)."""
+        return self.weights_gb + 2.0 + 4096 * self.kv_kb_per_token / 1e6
 
     def kv_capacity_tokens(self, gpu_mem_gb: float, utilisation: float = 0.85) -> float:
         """Tokens vLLM can keep in flight: its share of memory minus weights and ~2 GB of runtime."""
         return max(0.0, gpu_mem_gb * utilisation - self.weights_gb - 2.0) * 1e6 / self.kv_kb_per_token
+
+    def vllm_utilisation(self, gpu_mem_gb: float, cap: int = 16384) -> float:
+        """The share of GPU memory vLLM is given; compounding.backends.VLLMBackend applies the same rule.
+        0.85, or 0.92 when the model is big for the GPU and 0.85 would leave room for less than one full
+        `cap`-token context (80% of the KV pool). CAC runs nothing else on the GPU."""
+        if self.kv_capacity_tokens(gpu_mem_gb, 0.85) * 0.8 < cap:
+            return 0.92
+        return 0.85
 
 
 MODELS: dict[str, ModelSpec] = {m.key: m for m in [
