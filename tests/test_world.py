@@ -16,7 +16,8 @@ import pytest
 from medha.compounding.depth import FAST, FunctionTable, run_fast
 from medha.compounding.dsl import PRIMITIVES, Step, TaskGenerator, run_steps, viable
 from medha.compounding.sandbox import Executor
-from medha.compute.plan import RUNGS, Step as PlanStep, gated
+from medha.compute.plan import RUNGS, gated
+from medha.compute.plan import Step as PlanStep
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -130,7 +131,7 @@ def _run_cac(tmp_path, verdict):
     gate.write_text(json.dumps({"verdict": verdict}))
     return subprocess.run([sys.executable, "scripts/run_cac.py", "--preset", "smoke", "--cycles", "1", "--arms", "cac",
                            "--require-gate", str(gate), "--out", str(tmp_path / "out")],
-                          cwd=ROOT, capture_output=True, text=True, timeout=300)
+                          cwd=ROOT, capture_output=True, text=True, timeout=300, check=False)
 
 
 def test_run_cac_refuses_when_the_gate_did_not_pass(tmp_path):

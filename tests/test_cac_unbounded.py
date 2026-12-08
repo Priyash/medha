@@ -64,8 +64,8 @@ def test_evaluation_tasks_never_train_the_search_policy(tmp_path):
     train_hits = []
     orig = run._search
 
-    def spy(task, learn=True):
-        hit = orig(task, learn)
+    def spy(task, learn=True, budget=None):
+        hit = orig(task, learn, budget)
         if hit is not None and learn:
             train_hits.append(task)
         return hit

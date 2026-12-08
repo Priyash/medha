@@ -73,7 +73,13 @@ class Config:
     search_channel: bool = False        # symbolic search with the self-distilled policy before the LLM
     search_depth: int = 4               # amplification margin: beyond the deployed solver's reach
     search_budget: int = 600            # symbol evaluations per task
-    search_window: int = 30             # tracking: the policy is refit on the last N certified programs
+    search_window: int = 30             # tracking: the policy is refit on the last N certified programs (0 = all)
+    # The symbolic library (9 Dec, symbolic.py): mine the search's certified programs, admit by the search
+    symbolic_mining: bool = False
+    symbolic_window: int = 60           # the most recent certified programs mined each cycle
+    macro_max_len: int = 12             # longest chunk mined (macros of any length reach the search)
+    symbolic_validation: int = 16       # validation tasks the search judges candidates on
+    mdl_admission: bool = False         # also admit what compresses held-out programs (replay: crowded the search)
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
     max_depth: int = 8                  # curriculum ceiling. Stage 1 keeps 8; open-ended runs raise it
     frontier_probe: int = 0             # fresh sealed tasks per cycle at the reach and just beyond (evaluation only)
@@ -119,6 +125,14 @@ class CACRun:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)
             self._fp = fp
+        self._table = None
+        if self.channel is not None:   # behaviour -> shortest chunk, for helpers of any length (max_chunk was 2)
+            from .depth import table
+            self._table = table(cfg.depth_cap if cfg.irreducible else 4)
+        self.sym_admission = None
+        if cfg.symbolic_mining and self.channel is not None:
+            from .symbolic import SearchAdmission
+            self.sym_admission = SearchAdmission(self.channel)
         self.rates: dict[int, list[int]] = {}
         self.corpus: list[str] = []
         self.corpus_meta: list[dict] = []   # per verified solution: cycle, samples needed, depth, hidden steps
@@ -154,13 +168,13 @@ class CACRun:
 
     _search_hits = 0
 
-    def _search(self, task, learn: bool = True):
+    def _search(self, task, learn: bool = True, budget: int | None = None):
         """The symbolic search channel: a verified hit costs symbol evaluations, not LLM tokens. Only training
         hits (`learn`) join the programs the policy is refit on: sealed and probe tasks are evaluation only."""
         if self.channel is None:
             return None
         from .solver import Attempt
-        prog = self.channel.solve(task)
+        prog = self.channel.solve(task, budget)
         if prog is None:
             return None
         code = self.channel.code(prog)
@@ -169,9 +183,58 @@ class CACRun:
         if learn:
             self.channel.record(prog)
         self._search_hits += 1
-        return Attempt(True, 0, 0, code, ())
+        used = self.channel.used(prog)   # the reuse audit counts helpers the search used, not only the LLM's
+        for n in used:
+            if n in self.library.entries:
+                self.library.entries[n].uses += 1
+        return Attempt(True, 0, 0, code, used)
 
-    def _attempts(self, tasks, samples: int, sequential: bool = False, learn: bool = True):
+    def _chunk_of_helper(self, name: str, src: str):
+        """The shortest step chunk an admitted helper computes, of any length up to the depth table's (it was
+        at most 2 steps: equivalence.BehaviouralFingerprint's max_chunk), so the search can use it as a macro."""
+        if self._table is None:
+            return None
+        outs = self.executor.run(f"{src}\ndef solve(xs):\n    return {name}(xs)\n", [list(x) for x in self._table.inputs])
+        if outs is None or any(isinstance(o, dict) for o in outs):
+            return None
+        return self._table.chunk_for_outputs(outs)
+
+    def _symbolic_sleep(self, c: int, validation) -> tuple[int, list, int]:
+        """Mine the search's certified programs (symbolic.mine_chunks) and admit by the search (cac) or admit
+        all (everything). Returns (admitted, decisions, symbol evaluations spent on admission)."""
+        from .symbolic import expand, heldout_gain, macro_code, macro_name, mine_chunks
+        ch = self.channel
+        progs = [expand(p, ch.macros) for p in ch.certified[-self.cfg.symbolic_window:]]
+        mined, heldout = progs[-2::-2], progs[::-1][::2]   # interleaved halves: mine one, judge on the other
+        known = [m.body for m in ch.macros.values()]
+        chunks = mine_chunks(mined, k=self.cfg.mine_k, max_len=self.cfg.macro_max_len, known=known,
+                             table=self._table)
+        evals0, admitted, decisions = self.sym_admission.evals, 0, []
+        baseline = self.sym_admission.baseline(validation) if self.arm == "cac" and chunks else None
+        for chunk in chunks:
+            name = macro_name(chunk)
+            if name in self.library.entries:
+                continue
+            if self.arm == "cac":
+                d = self.sym_admission.decide(name, ch.make_symbol(name, chunk), validation, baseline,
+                                              heldout_gain(chunk, heldout) if self.cfg.mdl_admission else 0.0)
+                ok, reason, ev = d.admitted, d.reason, d.evidence
+            else:
+                ok, reason, ev = True, "admitted", {"source": "symbolic"}
+            decisions.append({"name": name, "admitted": ok, "reason": reason, "chunk": list(chunk), **ev})
+            if ok:
+                self.library.add(Entry(name, macro_code(name, chunk), c, {**ev, "chunk": list(chunk)}))
+                ch.add_macro(name, chunk)
+                admitted += 1
+                if self.arm == "cac":   # the next candidate must improve on the library including this one
+                    baseline = self.sym_admission.baseline(validation)
+        for n in list(ch.macros):      # pruned library entries leave the search too
+            if n not in self.library.entries:
+                ch.remove_macro(n)
+        return admitted, decisions, self.sym_admission.evals - evals0
+
+    def _attempts(self, tasks, samples: int, sequential: bool = False, learn: bool = True,
+                  budget: int | None = None):
         """Yield (task, attempt) in task order. The symbolic channel goes first (it depends only on the policy
         refitted at cycle start); the remaining tasks go to the LLM as one batch, because their prompts share
         the same library and exemplars. `sequential` keeps the one-by-one path for the wake phase of the
@@ -179,10 +242,10 @@ class CACRun:
         tasks = list(tasks)
         if sequential:
             for task in tasks:
-                yield task, (self._search(task, learn) or
+                yield task, (self._search(task, learn, budget) or
                              self.solver.attempt(task, self.library, self._exemplars(), samples=samples))
             return
-        found = [self._search(t, learn) for t in tasks]
+        found = [self._search(t, learn, budget) for t in tasks]
         todo = [t for t, f in zip(tasks, found) if f is None]
         llm = iter(self.solver.attempt_many(todo, self.library, self._exemplars(), samples=samples))
         for task, f in zip(tasks, found):
@@ -250,10 +313,21 @@ class CACRun:
                 self.corpus.append(note + at.code)
                 self.corpus_meta.append({"cycle": c, "samples": at.samples, "depth": task.depth,
                                          "steps": tuple(str(s) for s in task.steps)})
-        admitted, decisions, admission_tokens = 0, [], 0
+        admitted, decisions, admission_tokens, admission_evals = 0, [], 0, 0
         gate = self._structure_gate()
-        if self.arm in ("cac", "everything") and self.corpus and gate.get("mine", True):
+        validation = None
+        if (self.arm in ("cac", "everything") and self.sym_admission is not None and self.channel.certified
+                and gate.get("mine", True)):
             validation = self.valid.batch(self.frontier_depths()[: self.cfg.validation_per_cycle])
+            # the search judges candidates on more tasks than the LLM can afford: they cost evaluations, not tokens
+            extra = self.valid.batch(self.frontier_depths()[: max(0, self.cfg.symbolic_validation
+                                                                  - len(validation))])
+            n, sym_decisions, admission_evals = self._symbolic_sleep(c, validation + extra)
+            admitted += n
+            decisions += sym_decisions
+        if self.arm in ("cac", "everything") and self.corpus and gate.get("mine", True):
+            if validation is None:
+                validation = self.valid.batch(self.frontier_depths()[: self.cfg.validation_per_cycle])
             if self.arm == "cac":
                 baseline = self.admission.evaluate(self.library, validation)
                 admission_tokens += baseline[1]
@@ -272,7 +346,7 @@ class CACRun:
                     self.library.add(Entry(name, src, c, d.evidence))
                     admitted += 1
                     if self.channel is not None:
-                        self.channel.add_macro(name, self._fp.chunk_of(name, src))
+                        self.channel.add_macro(name, self._chunk_of_helper(name, src))
         samples = self.cfg.samples
         if self.arm in MATCHED:  # spend what cac spent on sleep as extra sealed samples
             ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
@@ -280,10 +354,17 @@ class CACRun:
                 extra = ref.get("admission_tokens", 0) + ref["tokens"] - tokens
                 factor = 1 + max(0.0, extra) / ref["sealed_tokens"]
                 samples = max(1, round(self.cfg.samples * min(factor, self.cfg.max_match_factor)))
+        sealed_budget = None   # matched/frozen: the symbol evaluations cac spent on admission, as sealed search
+        if self.arm in MATCHED and self.channel is not None:
+            ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
+            if ref and ref.get("admission_evals"):
+                extra = ref["admission_evals"] / self.cfg.sealed_per_cycle
+                sealed_budget = int(min(self.cfg.search_budget + extra,
+                                        self.cfg.search_budget * self.cfg.max_match_factor))
         sealed_solved, sealed_tokens, reused = 0, 0, 0
         sealed = self.sealed.batch([self.cfg.sealed_depths[i % len(self.cfg.sealed_depths)]
                                     for i in range(self.cfg.sealed_per_cycle)])
-        for _task, at in self._attempts(sealed, samples, learn=False):
+        for _task, at in self._attempts(sealed, samples, learn=False, budget=sealed_budget):
             self.sealed_costs.append(at.cost)
             sealed_tokens += at.cost
             sealed_solved += at.solved
@@ -296,6 +377,8 @@ class CACRun:
                           slope)
         rec = {"cycle": c, "train_solved": solved, "library": len(self.library), "admitted": admitted,
                "tokens": tokens, "admission_tokens": admission_tokens, "sealed_tokens": sealed_tokens,
+               "admission_evals": admission_evals, "sealed_search_budget": sealed_budget,
+               "macros": len(self.channel.macros) if self.channel else 0,
                "sealed_samples": samples, "sealed_solve_rate": sealed_solved / self.cfg.sealed_per_cycle,
                "sealed_reuse": reused / sealed_solved if sealed_solved else 0.0,
                "decisions": decisions, "structure_gate": gate, "wake_samples": wake,
