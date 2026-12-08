@@ -1,0 +1,27 @@
+{
+ "bench": "evolve",
+ "arm": "evolve",
+ "seed": 1,
+ "model": "qwen3-4b",
+ "curve": [],
+ "final": {
+  "true_learned": 0.0,
+  "rumours_adopted": 0.0,
+  "known_held_out": 1.0,
+  "seconds": 2047
+ },
+ "known_total": 35,
+ "notes": {
+  "written": 60,
+  "committed": 0,
+  "rolled_back": 60,
+  "skipped": {
+   "budget": 20,
+   "contested": 25,
+   "untrusted": 15
+  },
+  "budget": 60,
+  "episodes": 232
+ },
+ "writes": []
+}

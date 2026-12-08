@@ -1,7 +1,48 @@
 {
- "state": "running",
+ "state": "complete",
  "backend": "kaggle",
  "ref": "priyash11/medha-cse",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "status": {
+  "run_name": "cse-20261208-054251",
+  "rung": "cse",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/validate_at_scale.py",
+     "--model",
+     "qwen3-4b",
+     "--bench",
+     "evolve",
+     "--budget",
+     "60",
+     "--seeds",
+     "0",
+     "1",
+     "--out",
+     "results/scale/qwen3-4b"
+    ],
+    "exit": 0,
+    "seconds": 9815
+   }
+  ],
+  "started": 1796708811.194699,
+  "finished": true,
+  "stage": "step 1/1",
+  "updated": 1796718657.0936954,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": true,
+  "skipped": 0
+ },
+ "note": ""
 }

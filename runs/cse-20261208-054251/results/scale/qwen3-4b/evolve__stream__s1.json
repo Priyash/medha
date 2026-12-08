@@ -1,0 +1,20 @@
+{
+ "bench": "evolve",
+ "arm": "stream",
+ "seed": 1,
+ "model": "qwen3-4b",
+ "curve": [],
+ "final": {
+  "true_learned": 0.3875,
+  "rumours_adopted": 0.6,
+  "known_held_out": 0.9444444444444444,
+  "seconds": 2964
+ },
+ "known_total": 35,
+ "notes": {
+  "written": 60,
+  "budget": 60,
+  "episodes": 232
+ },
+ "writes": []
+}
