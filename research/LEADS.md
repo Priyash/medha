@@ -897,3 +897,28 @@ The world grows every cycle (grammar `growing`). Sealed and probe solutions no l
 - The only multi-step candidates (square_cumulative_sum_list, square_prefix_sums) were rejected as "call to unknown function". Each was decided apart from the sibling helpers it called. That was our bug: proposals are now bundled with the siblings they call (library.bundle_dependencies), and a proposed solve() is never a candidate.
 
 **Reading:** no compounding on a real model yet. At 4B, growth came from search, not from learned abstractions, and it plateaued. The test was also handicapped by the bundling bug and by a model below the gate. Next: the 8B run (Kaggle, fp16 over two T4s, launched before the fix), then 14B-AWQ and 4B-AWQ with the fix.
+
+
+## CSE on a real model: Qwen3-4B, 8 Dec (2 seeds, Kaggle T4)
+
+**Result** (80 true facts, 25 rumours told two ways, 15 untrusted claims, 60-write budget):
+
+| | CSE | Consolidate everything |
+| --- | --- | --- |
+| True facts learned | 0% (both seeds) | 41% (0.4375 / 0.3875) |
+| Rumours adopted | 0% | 58% (0.56 / 0.60) |
+| Known facts kept (held-out) | 100% | 94.4% |
+
+**Why CSE learned nothing:**
+- It wrote 60 facts, committed 0 and rolled back 60. It also skipped 25 contested, 15 untrusted and 20 over budget.
+- Every write failed CSE's self-test. The test asks the fact under a phrasing that was not taught (check_form=-1).
+- A CPS slot is keyed on the read query at the answer position of the taught sentence patterns. On the real model that key does not fire for a new pattern.
+- The facts bench never saw this: it trained and tested the same three phrasings.
+
+**Reading:**
+- CSE's safeguards work on a real model.
+- Its learning does not: on 4B, CPS memories do not generalise across phrasing, and the self-test rightly refuses facts that only answer to the exact words they were taught.
+
+**Next:**
+- `facts-fair` now teaches two phrasings and tests the third, for CPS and the fair LoRA. That measures phrasing generalisation directly.
+- The fix to try is keying memories on the subject rather than on the sentence pattern; facts are retrieved at the subject's last token in mid-layer MLPs. A cheaper fix is teaching each fact with more varied phrasings.

@@ -78,7 +78,8 @@ def write_diagnostics(folder: Path) -> list[str]:
                               for k in ("offsets_wrong", "slots_added", "conditional", "subject_gate", "keys_rejected",
                                         "offsets_uncovered", "first_uncovered", "steps", "loss_first", "loss_last")
                               if k in w)
-            out.append(f"  - #{w['write']} {w['fact']!r}: phrasings {w['phrasings']}, answer tokens "
+            out.append(f"  - #{w['write']} {w['fact']!r}: taught phrasings {w['phrasings']}, new phrasing "
+                       f"{w.get('new_phrasing', 'n/a')}, answer tokens "
                        f"{w['answer_tokens']}, subject tokens {w['subject_tokens']}; {stats}")
     return (["", "## Write diagnostics", *out]) if out else []
 

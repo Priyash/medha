@@ -236,6 +236,11 @@ class PretrainedScaleBench:
         bank, probes = split_known(model, seed)
         gen = NaturalFacts(10_000 + seed)
         items = [gen.item(*gen.fact()) for _ in range(self.n_writes)]
+        # Each fact is taught with two phrasings and tested on a third it never saw, as CSE's self-test does
+        # (check_form=-1). On Qwen3-4B (8 Dec) CSE kept 0 of 60 writes: CPS facts recalled under the taught
+        # phrasings did not carry over to a new one. This bench now measures exactly that, for every arm.
+        taught = [Item(it.context, list(it.queries[:-1])) for it in items]
+        unseen = [it.queries[-1] for it in items]
         reader = Decoder(model)
         # The base, scored exactly as every checkpoint scores it (same lists, same batches). split_known scores
         # one fact at a time, and in half precision a batch can flip a borderline answer, so damage is
@@ -255,22 +260,24 @@ class PretrainedScaleBench:
             cfg = method_config("medha" if arm == "cps" else "cps-sft", max_steps=60, cps_siblings=4)
             writer = Writer.build(cfg, model, background=bank + bank_text())
         tok, at_write, t0 = model.tokenizer, [], time.time()
-        for i, item in enumerate(items):
+        for i, (item, lesson) in enumerate(zip(items, taught, strict=True)):
             t = time.time()
             if arm == "lora-replay":
-                rep = writer.write(item, items[:i])
+                rep = writer.write(lesson, taught[:i])
             else:
-                rep = writer.write(model, [item], rng=random.Random(i))
-            phrasings = reader.correct(item.queries)
+                rep = writer.write(model, [lesson], rng=random.Random(i))
+            phrasings = reader.correct(lesson.queries)
             at_write.append(all(phrasings))
             answer = item.queries[0][1]
             res.writes.append({"write": i + 1, "fact": item.context, "learned": all(phrasings),
-                               "phrasings": phrasings, "answer_tokens": len(tok.encode(answer)),
+                               "phrasings": phrasings, "new_phrasing": reader.correct([unseen[i]])[0],
+                               "answer_tokens": len(tok.encode(answer)),
                                "subject_tokens": len(tok.encode(" " + item.context.split("'s ")[0])),
                                "seconds": round(time.time() - t, 1),
                                **{k: v for k, v in (rep or {}).items() if isinstance(v, (bool, int, float, str))}})
             if (i + 1) % self.eval_every == 0 or i + 1 == len(items):
-                kept = [all(reader.correct(it.queries)) for it in items[: i + 1]]
+                kept = [all(reader.correct(it.queries)) for it in taught[: i + 1]]
+                carried = reader.correct(unseen[: i + 1])
                 probe_now, bank_now = reader.correct(probes), reader.correct(bank)
                 # against the same-way base: known facts lost, and new facts lost after being learned
                 held_lost = [j for j, (b, n) in enumerate(zip(base_probe, probe_now, strict=True)) if b and not n]
@@ -278,6 +285,10 @@ class PretrainedScaleBench:
                 point = {"writes": i + 1,
                          "retention": sum(kept) / (i + 1),
                          "plasticity": sum(at_write) / len(at_write),
+                         # the fact answered under a phrasing it was never taught (what CSE's self-test asks)
+                         "generalisation": sum(carried) / (i + 1),
+                         "generalisation_of_learned": (sum(c for c, k in zip(carried, kept, strict=True) if k)
+                                                       / max(1, sum(kept))),
                          "known_held_out": mean(probe_now),
                          "known_bank": mean(bank_now),
                          "held_out_damage": len(held_lost) / max(1, sum(base_probe)),

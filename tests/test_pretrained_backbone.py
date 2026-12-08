@@ -141,6 +141,7 @@ def test_facts_bench_records_a_same_way_base_and_every_write(tmp_path):
     assert "base_known_held_out" in res.notes and "base_known_bank" in res.notes
     assert [w["write"] for w in res.writes] == [1, 2]
     w = res.writes[0]
-    assert len(w["phrasings"]) == 3 and w["learned"] == all(w["phrasings"])
+    assert len(w["phrasings"]) == 2 and w["learned"] == all(w["phrasings"])      # two taught phrasings
+    assert isinstance(w["new_phrasing"], bool)                                   # and one it never saw
     assert {"slots_added", "offsets_uncovered", "subject_gate", "steps"} <= set(w)
-    assert {"held_out_damage", "bank_damage", "forgotten"} <= set(res.final)
+    assert {"held_out_damage", "bank_damage", "forgotten", "generalisation", "generalisation_of_learned"} <= set(res.final)
