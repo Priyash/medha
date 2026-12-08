@@ -44,15 +44,17 @@ BASES = {
     "qwen3-4b": BaseModel(
         "Qwen/Qwen3-4B", "4B", "4B-class baseline", "one T4 in fp16 (Kaggle), L4, M2 Max",
         "Runs cleanly in fp16 on free T4s, unlike Gemma; the model of the first GPU results.",
-        aliases=("mlx-community/Qwen3-4B-4bit",)),
+        aliases=("mlx-community/Qwen3-4B-4bit", "Qwen/Qwen3-4B-AWQ")),
     "qwen3-8b": BaseModel(
         "Qwen/Qwen3-8B", "8.2B", "scale-up", "24 GB+ in bf16 (L4, A6000), or 2x T4 split",
-        "Same family as the 4B baseline, so a change in results is scale, not architecture."),
+        "Same family as the 4B baseline, so a change in results is scale, not architecture.",
+        aliases=("Qwen/Qwen3-8B-AWQ",)),
     "qwen3-14b": BaseModel(
-        "Qwen/Qwen3-14B", "14.8B", "scale-up", "40 GB+ in bf16 (A6000, A100)", "Same family, one step up."),
+        "Qwen/Qwen3-14B", "14.8B", "scale-up", "40 GB+ in bf16 (A6000, A100); 4-bit AWQ on 2x T4",
+        "Same family, one step up.", aliases=("Qwen/Qwen3-14B-AWQ",)),
     "qwen3-32b": BaseModel(
         "Qwen/Qwen3-32B", "32.8B", "flagship (Qwen)", "80 GB+ in bf16 (A100 80GB, RTX PRO 6000)",
-        "Largest dense Qwen3; Apache 2.0 like the rest of the dense family."),
+        "Largest dense Qwen3; Apache 2.0 like the rest of the dense family.", aliases=("Qwen/Qwen3-32B-AWQ",)),
     "gemma4-12b": BaseModel(
         "google/gemma-4-12B", "12B (exact repo id to confirm)", "scale-up", "1-2 H100", "Next step once the mechanism holds at 4B."),
     "gemma4-31b": BaseModel(

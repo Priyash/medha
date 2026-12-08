@@ -111,18 +111,23 @@ class Estimator:
         for key in r.models():
             m = model(key)
             # benches train (train memory); the gate and CAC only generate with vLLM, which may take up to 92%
-            train = m.train_mem_gb() if any(s.kind == "bench" and s.model == key for s in r.steps) else 0.0
-            gen = m.vllm_mem_gb() if any(s.kind != "bench" and s.model == key for s in r.steps) else 0.0
+            benches = any(s.kind == "bench" and s.model == key for s in r.steps)
+            generates = any(s.kind != "bench" and s.model == key for s in r.steps)
+            tp = m.vllm_tp(g.mem_gb, g.gpus) if generates and not benches else 1
+            train = m.train_mem_gb() if benches else 0.0
+            gen = m.vllm_mem_gb(tp) if generates else 0.0
             need = max(train, gen)
-            if train > 0.95 * g.mem_gb or gen > 0.92 * g.mem_gb:   # one GPU per model; extra GPUs sit idle
+            if train > 0.95 * g.mem_gb or gen > 0.92 * g.mem_gb:   # benches train on one GPU
                 ok = False
                 notes.append(f"{key} needs ~{need:.0f} GB on one GPU; {g.gpu} has {g.mem_gb:.0f} GB")
             elif need > 0.85 * g.mem_gb:
                 notes.append(f"{key} is tight: ~{need:.0f} of {g.mem_gb:.0f} GB")
+            if tp > 1:
+                notes.append(f"{key} split over {tp} GPUs by vLLM (tensor parallel)")
         if g.id.startswith("mac") and any(s.kind != "bench" for s in r.steps):
             ok = False
             notes.append("CAC on a Mac runs through MLX one sample at a time (no vLLM batching); not modelled")
-        if g.gpus > 1:
+        if g.gpus > 1 and not any("tensor parallel" in n for n in notes):
             notes.append(f"{g.gpus - 1} of {g.gpus} GPUs would sit idle: the runs place the model on one GPU")
         if g.gpu == "T4":
             notes.append("T4 has no bf16: runs fall back to fp16")

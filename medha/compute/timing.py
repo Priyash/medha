@@ -76,16 +76,18 @@ class TimeModel:
     def generate_seconds(self, w: Workload, m: ModelSpec, g: Flavor) -> float:
         if w.gen_calls == 0:
             return 0.0
-        peak, cpt = g.tflops * 1e12, self.s.chars_per_token
+        tp = m.vllm_tp(g.mem_gb, g.gpus)
+        scale = tp * (0.8 if tp > 1 else 1.0)            # tensor parallel over PCIe: ~20% lost to all-reduce
+        peak, cpt = g.tflops * 1e12 * scale, self.s.chars_per_token
         prompts = w.gen_prompts or w.gen_calls          # profiles made before batching: one prompt per call
         prefill = 2 * m.compute_b * 1e9 * (w.prompt_chars / cpt) / (peak * self.s.mfu)
         steps = min(w.max_tokens or self.s.out_tokens, self.s.out_tokens * self.s.tail)
         per_seq_tokens = w.prompt_chars / cpt / prompts + steps
         seqs_per_call = w.gen_seqs / w.gen_calls
-        kv = m.kv_capacity_tokens(g.mem_gb, m.vllm_utilisation(g.mem_gb))
+        kv = m.kv_capacity_tokens(g.mem_gb, m.vllm_utilisation(g.mem_gb, tp=tp), tp)
         in_flight = max(1.0, min(seqs_per_call, kv / per_seq_tokens))
         waves = seqs_per_call / in_flight
-        step = (m.weights_gb * 1e9 / (g.tbps * 1e12 * self.s.bw_eff)
+        step = (m.weights_gb * 1e9 / (g.tbps * 1e12 * scale * self.s.bw_eff)
                 + 2 * m.compute_b * 1e9 * in_flight / (peak * self.s.mfu) + self.s.vllm_step_ms / 1e3)
         return prefill + w.gen_calls * waves * steps * step
 

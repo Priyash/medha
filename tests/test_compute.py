@@ -60,10 +60,26 @@ def test_generation_only_rungs_are_fitted_on_vllm_memory_not_training_memory():
 
     est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
     assert est.fits(rung("open-8b"), flavor("colab-l4"))[0]          # 16.4 GB of weights on a 24 GB L4
-    assert not est.fits(rung("open-8b"), flavor("kaggle-t4"))[0]
     assert not est.fits(rung("open-14b"), flavor("colab-l4"))[0]
     assert est.fits(rung("open-14b"), flavor("thunder-a6000"))[0]
     assert not est.fits(rung("rung2"), flavor("colab-l4"))[0]         # training Gemma 12B still needs more
+    # Kaggle's two T4s: vLLM splits what one cannot hold; training never splits
+    ok, note = est.fits(rung("open-8b"), flavor("kaggle-t4"))
+    assert ok and "tensor parallel" in note
+    assert est.fits(rung("open-14b-awq"), flavor("kaggle-t4"))[0]
+    assert not est.fits(rung("open-14b"), flavor("kaggle-t4"))[0]        # 30 GB of bf16 weights: no
+
+
+def test_awq_ladder_uses_qwens_own_builds_which_pass_the_licence_gate():
+    from medha.compute.models import MODELS
+    from medha.cortex.pretrained.registry import open_model
+
+    for size in ("4b", "8b", "14b"):
+        (gate, cac) = rung(f"open-{size}-awq").steps
+        hf = cac.argv()[cac.argv().index("--model") + 1]
+        assert hf == f"Qwen/Qwen3-{size.upper()}-AWQ" and open_model(hf).license == "apache-2.0"
+        assert MODELS[f"qwen3-{size}-awq"].weights_gb < 0.4 * MODELS[f"qwen3-{size}"].weights_gb
+        assert gate.argv()[gate.argv().index("--model") + 1] == hf
 
 
 def test_workload_arithmetic_keeps_token_cap():

@@ -122,19 +122,22 @@ still queued or running:
 - `launch` with `withdraw_queued` gives Kaggle `kaggle_wait` minutes to start the run; if it has not
   started, it is deleted and Colab takes the run (within `max_units`). It is never done twice.
 
-**The scale-up (`open-8b`, `open-14b`)** is the `open` rung with only the model changed, so a bigger horizon at
-a bigger size is a like-for-like comparison. Neither fits a T4. The cost model now fits generation-only rungs
-on vLLM's memory (weights, about 2 GB of runtime, KV for one 4k sequence), not on training memory, and the
-vLLM backend applies the same rule at run time: it fits the context (4k to 16k) and the memory share (0.85,
-or 0.92 for a big model on a small GPU) to the GPU it finds.
+**The scale-up, on free GPUs only (owner's call, 8 Dec: Colab or Kaggle, no other providers).** Every scale-up
+rung is the `open` rung with only the model changed. Kaggle gives two T4s per session: training uses one, but
+vLLM now splits a model that one T4 cannot hold (tensor parallel), and the cost model knows it. Qwen's own
+4-bit AWQ builds (Apache 2.0) make 14B fit; AWQ runs on Turing in vLLM.
 
-| Rung | Colab L4 (24 GB) | Colab A100 (rarely granted) | Thunder A6000 (48 GB, $0.35/h) | Thunder A100 ($1.09/h) |
-| --- | --- | --- | --- | --- |
-| `open-8b` | fits, but ~5.2 h (up to ~12.6), ~14.5 units: longer than a watched job | ~1.1 h, ~6.3 units | ~1.7 h, ~$0.60 (at most ~$1.17) | ~1.0 h, ~$1.05 |
-| `open-14b` | does not fit | ~1.8 h, ~10.6 units | ~2.9 h, ~$1.02 (at most ~$2.02) | ~1.5 h, ~$1.58 |
+| Rung | Model | Kaggle (2x T4, free) | Colab |
+| --- | --- | --- | --- |
+| `open` | Qwen3-4B | one T4, ~2.4 h | L4 ~1.7 h, ~4.9 units (running 8 Dec) |
+| `open-8b` | Qwen3-8B, fp16 | split over both T4s, ~2.5 h (up to ~5.1) | L4 ~5.2 h, too long for one watched job |
+| `open-4b-awq` | Qwen3-4B, 4-bit | one T4, ~1.7 h | L4 ~1.3 h, ~3.5 units |
+| `open-8b-awq` | Qwen3-8B, 4-bit | one T4, ~3.2 h (up to ~6.7) | L4 ~2.2 h, ~6.2 units |
+| `open-14b-awq` | Qwen3-14B, 4-bit | split over both T4s, ~3.5 h (up to ~7.2) | L4 ~3.8 h, ~10.6 units |
+| `open-14b` | Qwen3-14B, bf16 | does not fit | A100 only (rarely granted), ~1.8 h, ~10.6 units |
 
-The cheapest guaranteed way to run both is a Thunder A6000, about $1.60 expected and at most about $3.20 for
-the pair. That needs a Thunder account, an API token as a GitHub secret, and a launcher (not built yet).
+Read the ladder two ways: full precision (4B, 8B), and one 4-bit precision (4B, 8B, 14B). `open-4b-awq`
+against `open` shows what 4-bit alone changes.
 
 The weekly Kaggle quota (about 30 GPU hours) is shared with Mochizuki. All four new rungs together are
 about 14.5 GPU hours.

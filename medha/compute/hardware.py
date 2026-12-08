@@ -72,8 +72,9 @@ OTHER: dict[str, Flavor] = {f.id: f for f in [
            "1.71 units/h; not reserved"),
     Flavor("colab-a100", "A100 40GB", 1, 40, 0.54, 312, 1.555, "Colab (compute units)", False, 24,
            "5.4 units/h; not reserved, often unavailable"),
-    Flavor("kaggle-t4", "T4", 1, 16, 0.0, 65, 0.32, "Kaggle (free)", False, 12,
-           "2x T4 per session (code uses one), ~30 GPU-h/week quota, 12 h sessions"),
+    Flavor("kaggle-t4", "T4", 2, 16, 0.0, 65, 0.32, "Kaggle (free)", False, 12,
+           "2x T4 per session (training uses one; vLLM splits a model too big for one), ~30 GPU-h/week quota, "
+           "12 h sessions"),
     Flavor("mac-m2max", "M2 Max", 1, 32, 0.0, 27, 0.40, "your MacBook", True, 0,
            "unified memory; MPS bf16 for benches, MLX for CAC (no vLLM)"),
 ]}

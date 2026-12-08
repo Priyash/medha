@@ -409,17 +409,20 @@ def test_vllm_context_and_memory_share_are_fitted_to_the_gpu(monkeypatch):
 
     from medha.compounding.backends import VLLMBackend
 
-    def on(gb):
+    def on(gb, gpus=1):
         props = mock.Mock(total_memory=gb * 1e9)
         monkeypatch.setattr(torch.cuda, "get_device_properties", lambda i=0: props)
+        monkeypatch.setattr(torch.cuda, "device_count", lambda: gpus)
 
-    on(15.6)
-    assert VLLMBackend.fit_context("Qwen/Qwen3-4B") == (16384, 0.85)      # T4
+    on(15.6, 2)
+    assert VLLMBackend.fit_context("Qwen/Qwen3-4B") == (16384, 0.85, 1)       # Kaggle: one T4 is plenty
+    assert VLLMBackend.fit_context("Qwen/Qwen3-8B")[2] == 2                   # 16 GB of fp16 weights: split
+    assert VLLMBackend.fit_context("Qwen/Qwen3-8B-AWQ")[2] == 1               # 4-bit fits one
+    assert VLLMBackend.fit_context("Qwen/Qwen3-14B-AWQ")[2] == 2              # fits one, but no room to work
     on(23.6)
-    ctx, util = VLLMBackend.fit_context("Qwen/Qwen3-8B")                   # L4
-    assert util == 0.92 and 8192 <= ctx <= 16384
-    on(23.6)
-    assert VLLMBackend.fit_context("some/unknown-model") == (16384, 0.85)
+    ctx, util, tp = VLLMBackend.fit_context("Qwen/Qwen3-8B")                 # L4
+    assert util == 0.92 and 8192 <= ctx <= 16384 and tp == 1
+    assert VLLMBackend.fit_context("some/unknown-model") == (16384, 0.85, 1)
 
 
 def test_colab_fallback_for_a_vllm_rung_skips_the_t4(tmp_path):

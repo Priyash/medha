@@ -118,18 +118,18 @@ class VLLMBackend(LLMBackend):
         to the GPU (`fit_context`) between 4k and 16k unless given."""
         from vllm import LLM
 
-        if max_model_len is None:
-            max_model_len, gpu_memory_utilization = self.fit_context(model, gpu_memory_utilization)
-        self.llm = LLM(model=model, gpu_memory_utilization=gpu_memory_utilization, dtype=self.dtype(),
-                       max_model_len=max_model_len)
+        ctx, util, tp = self.fit_context(model, gpu_memory_utilization)
+        self.llm = LLM(model=model, gpu_memory_utilization=util, dtype=self.dtype(),
+                       max_model_len=max_model_len or ctx, tensor_parallel_size=tp)
         self.thinking = thinking
 
     @staticmethod
     def fit_context(model: str, utilisation: float = 0.85, cap: int = 16384,
-                    floor: int = 4096) -> tuple[int, float]:
-        """(max_model_len, gpu_memory_utilization) for this GPU: 80% of the KV room the cost model computes,
-        in steps of 1024, at most `cap`. A big model on a small GPU (Qwen3-8B on a 24 GB L4) gets the
-        roomier utilisation if the context would otherwise fall short of `cap`; CAC runs nothing else on the GPU."""
+                    floor: int = 4096) -> tuple[int, float, int]:
+        """(max_model_len, gpu_memory_utilization, tensor_parallel_size) for the GPUs present, by the cost
+        model's rules (compute.models): one GPU unless the model does not fit one or would leave room for
+        less than a full context there (then two, if there are two: Kaggle gives two T4s); the roomier
+        memory share for a big model on a small GPU; and 80% of the KV room, in steps of 1024, 4k to 16k."""
         from ..compute.models import MODELS
 
         spec = next((m for m in MODELS.values() if m.hf_id == model), None)
@@ -137,13 +137,15 @@ class VLLMBackend(LLMBackend):
             import torch
 
             total_gb = torch.cuda.get_device_properties(0).total_memory / 1e9
+            gpus = max(1, torch.cuda.device_count())
         except (ImportError, RuntimeError, AssertionError, AttributeError):
-            return cap, utilisation
+            return cap, utilisation, 1
         if spec is None:
-            return cap, utilisation
-        utilisation = max(utilisation, spec.vllm_utilisation(total_gb, cap))   # the cost model's rule
-        tokens = int(spec.kv_capacity_tokens(total_gb, utilisation) * 0.8) // 1024 * 1024
-        return max(floor, min(cap, tokens)), utilisation
+            return cap, utilisation, 1
+        tp = spec.vllm_tp(total_gb, gpus, cap)
+        utilisation = max(utilisation, spec.vllm_utilisation(total_gb, cap, tp))
+        tokens = int(spec.kv_capacity_tokens(total_gb, utilisation, tp) * 0.8) // 1024 * 1024
+        return max(floor, min(cap, tokens)), utilisation, tp
 
     @staticmethod
     def dtype() -> str:

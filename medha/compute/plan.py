@@ -128,6 +128,14 @@ RUNGS: dict[str, Rung] = {
              arms=("cac", "exemplars", "matched"))),
         f"the open rung on {m}: gate, then open-ended CAC vs exemplars and compute-matched sampling")
        for m in ("qwen3-8b", "qwen3-14b")},
+    # the same ladder in one precision that free GPUs can hold: Qwen's own 4-bit AWQ builds of 4B, 8B and 14B
+    # (14B is split over Kaggle's two T4s). Compare 4B AWQ with 4B bf16 to see what 4-bit changes.
+    **{f"open-{m.split('-')[1]}-awq": Rung(f"open-{m.split('-')[1]}-awq", (
+        Step("gate", f"{m}-awq", preset="kaggle"),
+        Step("cac", f"{m}-awq", (0,), preset="kaggle", grammar="growing", all_leads=True, open_ended=True,
+             arms=("cac", "exemplars", "matched"))),
+        f"the open rung on Qwen's 4-bit AWQ {m}: the precision-matched size ladder on free T4s")
+       for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b")},
     # self-directed consolidation (CSE) against consolidate-everything, on a messy natural-language stream
     "cse": Rung("cse", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60),),
                 "CSE vs consolidate-everything on Qwen3-4B, 2 seeds (one Kaggle session)"),
