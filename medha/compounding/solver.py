@@ -6,6 +6,7 @@ task's cost is the total spent up to (and including) the first attempt that pass
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 
 from .backends import LLMBackend
@@ -21,8 +22,23 @@ Examples:
 Helper functions you may call (already defined):
 {library}
 {exemplars}
-Rules: plain Python only, no imports. Reply with one ```python block defining solve(xs).
+Rules: plain Python 3, no imports, no names starting with an underscore. Built-ins you can use: len, range,
+sum, min, max, sorted, reversed, enumerate, zip, map, filter, any, all, abs, list, dict, set, tuple, int, bool,
+str, round. Reply with one ```python block defining solve(xs).
 {hint}"""
+
+
+def rejection_reason(found_solve: bool, reason: str) -> str:
+    """Why a completion failed, in a form that aggregates: 'no solve()', 'wrong output', 'crashed or timed out',
+    'syntax error', 'call to unknown function', or the forbidden construct / attribute / name it used."""
+    if not found_solve:
+        return "no solve()"
+    if not reason:
+        return "wrong output"
+    for prefix in ("syntax error", "call to unknown function"):
+        if reason.startswith(prefix):
+            return prefix
+    return reason
 
 
 @dataclass
@@ -41,6 +57,7 @@ class Solver:
         self.backend, self.executor = backend, executor
         self.samples, self.max_tokens, self.temperature = samples, max_tokens, temperature
         self.reveal = reveal_reference
+        self.rejections: Counter = Counter()   # why completions failed (rejection_reason), over the solver's life
 
     def prompt(self, task: Task, library: Library, exemplars=()) -> str:
         ex = "\n".join(f"  {xs} -> {ys}" for xs, ys in task.examples)
@@ -69,8 +86,10 @@ class Solver:
             cost += comp.prompt_tokens + comp.output_tokens
             fns = [src for name, src in parse_functions(comp.text) if name == "solve"]
             if not fns:
+                self.rejections[rejection_reason(False, "")] += 1
                 continue
             verdict = self.executor.verify(fns[0], task.examples + task.tests, library.source(), library.names)
             if verdict.ok:
                 return Attempt(True, cost, n, fns[0], tuple(library.count_uses(fns[0])))
+            self.rejections[rejection_reason(True, verdict.reason)] += 1
         return Attempt(False, cost, n)

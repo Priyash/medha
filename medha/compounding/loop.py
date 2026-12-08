@@ -219,6 +219,7 @@ class CACRun:
     def cycle(self, c: int) -> dict:
         t0, tokens = time.time(), 0
         solved = 0
+        rejected_before = dict(self.solver.rejections)
         if self.cfg.grammar == "growing" and c > 1:   # Stage 1b: the hidden grammar grows each cycle
             for gen in (self.train, self.valid, self.sealed, self.probe):
                 gen.grow()
@@ -296,6 +297,10 @@ class CACRun:
                "search_solved_total": self._search_hits,
                "verified_bits": round(bits, 3), "depth_cost_slope": slope, "reach": reach,
                "probe": probe, "probe_tokens": probe_tokens,
+               # why the LLM's completions failed this cycle (the 8 Dec run never recorded it)
+               "llm_rejections": dict(sorted(((k, v - rejected_before.get(k, 0))
+                                              for k, v in self.solver.rejections.items()
+                                              if v > rejected_before.get(k, 0)), key=lambda kv: -kv[1])[:10]),
                "seconds": round(time.time() - t0, 1)}
         self.cycles.append(rec)
         return rec
