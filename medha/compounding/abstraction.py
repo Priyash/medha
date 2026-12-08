@@ -15,7 +15,7 @@ import random
 from dataclasses import dataclass
 
 from .backends import LLMBackend
-from .library import Entry, Library, parse_functions
+from .library import Entry, Library, bundle_dependencies, parse_functions
 from .sandbox import Executor, static_check
 
 MINE_PROMPT = """Here are verified solutions to related list-transformation tasks:
@@ -45,7 +45,9 @@ class Miner:
         prompt = "Propose helper functions.\n" + prompt  # the scripted double keys on this phrase
         comp = self.backend.generate(prompt, 1, self.max_tokens, 0.3)[0]
         self.last_tokens = comp.prompt_tokens + comp.output_tokens
-        return parse_functions(comp.text)[: self.k]
+        # composites carry the sibling helpers they call; a proposed solve() is never a library entry
+        funcs = [f for f in bundle_dependencies(parse_functions(comp.text)) if f[0] != "solve"]
+        return funcs[: self.k]
 
 
 class AdmissionTest:

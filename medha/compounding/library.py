@@ -8,6 +8,7 @@ Removal is exact (an entry and everything admitted on top of it can be revoked f
 from __future__ import annotations
 
 import ast
+import copy
 from dataclasses import dataclass, field
 
 
@@ -63,6 +64,46 @@ class Library:
         for n in used:
             self.entries[n].uses += 1
         return used
+
+
+def bundle_dependencies(functions: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Make each proposed helper self-contained. A helper that calls a sibling from the same proposal gets that
+    sibling, and the siblings it calls in turn, nested at the top of its body. Without this every composite a
+    miner builds on its own small helpers is rejected as "call to unknown function": on Qwen3-4B (8 Dec) the
+    only multi-step candidates, square_cumulative_sum_list and square_prefix_sums, died that way while their
+    one-primitive parts were rightly rejected as aliases."""
+    trees = {}
+    for name, src in functions:
+        try:
+            node = ast.parse(src).body[0]
+        except (SyntaxError, IndexError):
+            continue
+        if isinstance(node, ast.FunctionDef):
+            trees[name] = node
+
+    def calls(name: str) -> set[str]:
+        return {c.func.id for c in ast.walk(trees[name]) if isinstance(c, ast.Call)
+                and isinstance(c.func, ast.Name) and c.func.id in trees and c.func.id != name}
+
+    out = []
+    for name, src in functions:
+        if name not in trees:
+            out.append((name, src))
+            continue
+        need, stack = [], sorted(calls(name))
+        while stack:
+            dep = stack.pop()
+            if dep == name or dep in need:
+                continue
+            need.append(dep)
+            stack.extend(sorted(calls(dep)))
+        if not need:
+            out.append((name, src))
+            continue
+        fn = copy.deepcopy(trees[name])
+        fn.body = [copy.deepcopy(trees[d]) for d in sorted(need)] + fn.body
+        out.append((name, ast.unparse(fn) + "\n"))
+    return out
 
 
 def parse_functions(text: str) -> list[tuple[str, str]]:

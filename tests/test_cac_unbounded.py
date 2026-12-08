@@ -92,3 +92,51 @@ def test_frontier_trend_reads_rising_flat_and_ceiling():
     capped = frontier_trend([2, 4, 6, 8, 8, 8, 8, 8], ceiling=8)
     assert capped["at_ceiling"] and not capped["still_rising"]
     assert frontier_trend([1, 2], ceiling=8)["late_slope"] is None
+
+
+def test_mined_composites_carry_the_sibling_helpers_they_call():
+    """Qwen3-4B, 8 Dec: the miner proposed square_cumulative_sum_list on top of its own cumulative_sum_list and
+    square_list. Decided one by one, the composite was rejected as "call to unknown function" and only the
+    aliases were left. Bundled, it is self-contained and computes square(cumsum(xs))."""
+    from medha.compounding.abstraction import AdmissionTest
+    from medha.compounding.library import bundle_dependencies, parse_functions
+    from medha.compounding.sandbox import Executor
+
+    text = '''```python
+def cumulative_sum_list(xs):
+    out, s = [], 0
+    for x in xs:
+        s += x
+        out.append(s)
+    return out
+
+def square_list(xs):
+    return [x * x for x in xs]
+
+def square_cumulative_sum_list(xs):
+    return square_list(cumulative_sum_list(xs))
+
+def solve(xs):
+    return square_cumulative_sum_list(xs)
+```'''
+    funcs = dict(bundle_dependencies(parse_functions(text)))
+    assert funcs["square_list"].count("def ") == 1                       # no dependencies: unchanged
+    composite = funcs["square_cumulative_sum_list"]
+    assert composite.count("def ") == 3                                   # itself plus both siblings, nested
+    admission = AdmissionTest(solver=None, executor=Executor())
+    assert admission.safe("square_cumulative_sum_list", composite) == ""
+    out = Executor().run(composite + "\ndef solve(xs):\n    return square_cumulative_sum_list(xs)\n", [[1, 2, 3]])
+    assert out == [[1, 9, 36]]
+
+
+def test_the_miner_never_proposes_solve():
+    from medha.compounding.abstraction import Miner
+
+    class Echo:
+        def generate(self, prompt, n, max_tokens, temperature):
+            from types import SimpleNamespace
+            return [SimpleNamespace(text="def solve(xs):\n    return h(xs)\n\ndef h(xs):\n    return xs[::-1]\n",
+                                    prompt_tokens=1, output_tokens=1)]
+
+    names = [n for n, _ in Miner(Echo(), k=8).propose(["x"])]
+    assert names == ["h"]

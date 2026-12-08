@@ -878,3 +878,22 @@ The world grows every cycle (grammar `growing`). Sealed and probe solutions no l
 **The claim the run can support:** cac unbounded-so-far (C1 ∧ C3 ∧ C4) with reach still rising late, where compute-matched sampling is not, in every seed. Nothing can show growth beyond the cycles run. The bar for a breakthrough is unchanged: a horizon ≥ 10 at 4B that grows with model size.
 
 **Also fixed:** vLLM refused to start on a 16 GB T4 with Qwen3-4B's full 40,960-token context. The KV cache for one sequence needs about 5.6 GiB, and about 3.5 GiB is free. The context is now capped at 16k; CAC prompts are about 3k.
+
+
+## First real-model CAC run: Qwen3-4B, open-ended, 8 Dec (1 seed, 20 cycles, Colab L4 bf16, 4.07 units)
+
+**Gate (pre-registered):** pass@64 = 0.0625 overall (depth 2: 0.20, 3: 0.00, 4: 0.05, 5: 0.00). That is below the 0.10 floor, so the verdict is "recalibrate the task suite": on its own, sampling 64 times, Qwen3-4B barely solves these tasks.
+
+**Open-ended run:**
+- Reach (deepest depth mastered without gaps) climbed 1 → 6 by cycle 12, then stayed at 6 to cycle 20. The late slope is +0.103 [+0.000, +0.186], so it is not still rising.
+- The sealed solve rate went from 0.25 to about 0.75.
+- cac and the compute-matched arm are identical in every cycle (reach and sealed series). The library stayed empty: 0 helpers admitted in 20 cycles.
+- The gain came from the symbolic search channel and its self-distilled policy, which every arm has. Exemplars ended lower (reach 5).
+- H1 is not supported; reuse is 0%.
+- The meter's "unbounded so far" passed for cac and matched alike, so at 20 cycles it does not discriminate. The informative signal is the reach plateau, and the cac-vs-matched gap, which was zero.
+
+**Why the library stayed empty:**
+- Most candidates were one-primitive wrappers (sort_list = sort, add_one = add(1)), rightly rejected as aliases.
+- The only multi-step candidates (square_cumulative_sum_list, square_prefix_sums) were rejected as "call to unknown function". Each was decided apart from the sibling helpers it called. That was our bug: proposals are now bundled with the siblings they call (library.bundle_dependencies), and a proposed solve() is never a candidate.
+
+**Reading:** no compounding on a real model yet. At 4B, growth came from search, not from learned abstractions, and it plateaued. The test was also handicapped by the bundling bug and by a model below the gate. Next: the 8B run (Kaggle, fp16 over two T4s, launched before the fix), then 14B-AWQ and 4B-AWQ with the fix.
