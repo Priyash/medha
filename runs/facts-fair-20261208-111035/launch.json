@@ -1,0 +1,7 @@
+{
+ "state": "running",
+ "backend": "kaggle",
+ "ref": "priyash11/medha-facts-fair",
+ "attempts": [],
+ "note": "healthy after 10 min; collect it when it ends"
+}
