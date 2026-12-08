@@ -137,6 +137,9 @@ def main():
                     help="Qwen3 thinking mode for every generation (4,096-token answers, temperature 0.6)")
     ap.add_argument("--open", action="store_true",
                     help="the unboundedness test: growing world, no depth ceiling, a sealed probe at the frontier")
+    ap.add_argument("--conditioned", action="store_true",
+                    help="learning from failures: a task-conditioned search policy trained on hindsight relabels "
+                         "of failed searches, certified programs and dreams (needs --all-leads)")
     ap.add_argument("--out", default=None)
     ap.add_argument("--report", default=None, help="only build the comparison for a finished results folder")
     ap.add_argument("--require-gate", default=None, metavar="GATE_JSON",
@@ -154,7 +157,7 @@ def main():
             sys.exit(EXIT_GATE_NOT_PASSED)
     cfg = configure(args.preset, model=args.model, cycles=args.cycles, grammar=args.grammar,
                     alias_check=not args.no_alias_check, cac_r=args.cac_r, all_leads=args.all_leads,
-                    open_ended=args.open, thinking=args.thinking)
+                    open_ended=args.open, thinking=args.thinking, conditioned=args.conditioned)
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
     arms = sorted(args.arms, key=lambda a: a in ("matched", "frozen"))  # cac first: the controls match its compute

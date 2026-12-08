@@ -9,6 +9,8 @@ it costs symbol evaluations, not tokens (both are logged so the arms stay compar
 
 from __future__ import annotations
 
+import random
+
 from .abduction import Symbol
 from .depth import run_fast
 from .dsl import PRIMITIVES, Step
@@ -25,7 +27,8 @@ def step_symbols() -> list[Symbol]:
 
 
 class SearchChannel:
-    def __init__(self, depth: int = 4, budget: int = 600, window: int = 30):
+    def __init__(self, depth: int = 4, budget: int = 600, window: int = 30, conditioned: bool = False,
+                 dreams_per_refit: int = 300, hindsight_cap: int = 3000, seed: int = 0):
         """window: the policy is refit on only the last `window` certified programs (tracking, CAC-R C3):
         a short window held the frontier ~7 generations longer and roughly halved the compute growth needed
         to keep it flat (research_notes/Unbounded.md). 0 = every certified program. With a symbolic library
@@ -39,6 +42,16 @@ class SearchChannel:
         self.certified: list[tuple] = []
         self.evals = 0
         self.macros: dict[str, Symbol] = {}
+        # learning from failures (conditioned.py): a task-conditioned policy trained on hindsight relabels of
+        # failed training searches, the certified programs against their real targets, and dreams
+        self.cond = None
+        if conditioned:
+            from .conditioned import ConditionedPolicy
+            self.cond = ConditionedPolicy([s.name for s in self.base])
+        self.examples: list = []            # the training task's examples of each certified program
+        self.hindsight: list = []           # (features, symbol) pairs from failed training searches
+        self.dreams_per_refit, self.hindsight_cap = dreams_per_refit, hindsight_cap
+        self._rng = random.Random(10_007 + seed)
 
     @staticmethod
     def make_symbol(name: str, chunk) -> Symbol:
@@ -55,14 +68,40 @@ class SearchChannel:
 
     def refit(self) -> None:
         self.policy.fit(self.certified[-self.window:] if self.window else self.certified)
+        if self.cond is None:
+            return
+        from .conditioned import dreams, trajectories
+        fns = {sym.name: sym.fn for sym in self.symbols()}
+        real = []
+        for prog, ex in zip(self.certified[-400:], self.examples[-400:]):
+            if ex is not None and all(n in fns for n in prog):
+                real += trajectories(prog, [x for x, _ in ex], fns, goal=[y for _, y in ex])
+        data = real + self.hindsight[-self.hindsight_cap:] + dreams(self.dreams_per_refit, self.symbols(),
+                                                                    self.policy, self._rng)
+        self._rng.shuffle(data)
+        self.cond.train(data[:4000], seed=self._rng.randrange(1 << 30))
 
     def symbols(self) -> list[Symbol]:
         return self.base + list(self.macros.values())
 
-    def solve(self, task, budget: int | None = None) -> tuple | None:
-        s = GuidedSearch(self.depth, budget or self.budget, self.policy)
+    def searcher(self, budget: int | None = None):
+        if self.cond is not None:
+            from .conditioned import ConditionedSearch
+            return ConditionedSearch(self.depth, budget or self.budget, self.policy, self.cond)
+        return GuidedSearch(self.depth, budget or self.budget, self.policy)
+
+    def solve(self, task, budget: int | None = None, learn: bool = False) -> tuple | None:
+        """learn: a training task, so a failed search leaves hindsight data (never for sealed or probe tasks)."""
+        s = self.searcher(budget)
         p = s.solve(task.examples, self.symbols())
         self.evals += s.evals
+        if p is None and learn and self.cond is not None:
+            from .conditioned import trajectories
+            fns = {sym.name: sym.fn for sym in self.symbols()}
+            inputs = [x for x, _ in task.examples]
+            for prog, _state in s.expanded:      # each expanded node solves the task "inputs -> its outputs"
+                self.hindsight += trajectories(prog, inputs, fns)
+            del self.hindsight[:-self.hindsight_cap]
         return p
 
     def steps_of(self, program: tuple, extra: dict | None = None) -> list[Step]:
@@ -93,8 +132,9 @@ class SearchChannel:
         lines.append("    return xs")
         return "\n".join(lines) + "\n"
 
-    def record(self, program: tuple) -> None:
+    def record(self, program: tuple, task=None) -> None:
         self.certified.append(tuple(program))
+        self.examples.append(task.examples if task is not None else None)
 
 
 def _step(step_name: str) -> Step:

@@ -54,7 +54,7 @@ def with_thinking(cfg: Config) -> Config:
 
 def configure(preset: str, *, model: str | None = None, cycles: int | None = None, grammar: str = "latent",
               alias_check: bool = True, cac_r: bool = False, all_leads: bool = False,
-              open_ended: bool = False, thinking: bool = False) -> Config:
+              open_ended: bool = False, thinking: bool = False, conditioned: bool = False) -> Config:
     """The run configuration scripts/run_cac.py builds from its flags (shared with the cost profiler).
 
     open_ended: the unboundedness test. The world keeps growing (grammar "growing": new routines built on the
@@ -74,6 +74,8 @@ def configure(preset: str, *, model: str | None = None, cycles: int | None = Non
         cfg = dataclasses.replace(cfg, grammar="growing", max_depth=max(cfg.max_depth, 32),
                                   frontier_probe=cfg.frontier_probe or max(6, cfg.sealed_per_cycle // 2),
                                   max_tokens=max(cfg.max_tokens, 512), irreducible=True, depth_cap=5)
+    if conditioned:   # learning from failures (conditioned.py); needs the search channel
+        cfg = dataclasses.replace(cfg, conditioned_policy=True)
     if thinking:
         cfg = with_thinking(cfg)
     return cfg

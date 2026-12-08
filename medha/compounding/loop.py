@@ -80,6 +80,9 @@ class Config:
     macro_max_len: int = 12             # longest chunk mined (macros of any length reach the search)
     symbolic_validation: int = 16       # validation tasks the search judges candidates on
     mdl_admission: bool = False         # also admit what compresses held-out programs (replay: crowded the search)
+    # Learning from failures (9 Dec, conditioned.py): a task-conditioned policy trained on hindsight relabels of
+    # failed training searches, certified programs and dreams
+    conditioned_policy: bool = False
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
     max_depth: int = 8                  # curriculum ceiling. Stage 1 keeps 8; open-ended runs raise it
     frontier_probe: int = 0             # fresh sealed tasks per cycle at the reach and just beyond (evaluation only)
@@ -120,7 +123,8 @@ class CACRun:
         self.channel = None
         if cfg.search_channel:
             from .search_channel import SearchChannel
-            self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window)
+            self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window,
+                                         conditioned=cfg.conditioned_policy, seed=seed)
             if fp is None:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)
@@ -174,14 +178,14 @@ class CACRun:
         if self.channel is None:
             return None
         from .solver import Attempt
-        prog = self.channel.solve(task, budget)
+        prog = self.channel.solve(task, budget, learn=learn)
         if prog is None:
             return None
         code = self.channel.code(prog)
         if not self.executor.verify(code, task.examples + task.tests).ok:
             return None   # fits the examples only: never certified without the full check
         if learn:
-            self.channel.record(prog)
+            self.channel.record(prog, task)
         self._search_hits += 1
         used = self.channel.used(prog)   # the reuse audit counts helpers the search used, not only the LLM's
         for n in used:

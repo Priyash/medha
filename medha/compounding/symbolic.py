@@ -24,7 +24,6 @@ from collections import Counter
 from dataclasses import dataclass
 
 from .dsl import Step
-from .policy_search import GuidedSearch
 
 
 def parse_step(name: str) -> Step:
@@ -121,7 +120,7 @@ class SearchAdmission:
         solved, evals, progs = 0, 0, []
         extra = {s.name: s for s in symbols if s.name not in self.channel.steps}
         for t in tasks:
-            s = GuidedSearch(self.channel.depth, self.channel.budget, self.channel.policy)
+            s = self.channel.searcher()          # the search the loop uses (conditioned, if it is on)
             p = s.solve(t.examples, symbols)
             evals += s.evals
             if p is not None and self.channel.verifies(p, t, extra):
