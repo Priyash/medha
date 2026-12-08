@@ -141,6 +141,7 @@ class CACRun:
             from .symbolic import SearchAdmission
             self.sym_admission = SearchAdmission(self.channel)
         self.rates: dict[int, list[int]] = {}
+        self._best_reach, self._best_rate = 0, {}   # for the meter's novel information (frontier progress only)
         self.corpus: list[str] = []
         self.corpus_meta: list[dict] = []   # per verified solution: cycle, samples needed, depth, hidden steps
         # verified TRAINING solves with their task's examples: the corpus expert iteration compiles into the
@@ -310,6 +311,9 @@ class CACRun:
         # was before this cycle (Laplace-smoothed). Solving what was already routine is worth ~0 bits.
         prior = {d: (sum(v[-20:]), len(v[-20:])) for d, v in self.rates.items()}
         bits, cost_at_depth = 0.0, []
+        # novel information (meter v2): bits from solves beyond the best reach so far, kept only for depths whose
+        # solve rate improved this cycle. A learner stuck at the same rate earns none: the old bits never ran out.
+        best_reach_before, best_rate_before, frontier_bits = self._best_reach, dict(self._best_rate), {}
         for task, at in self._attempts(self.train.batch(self.frontier_depths()), wake,
                                        sequential=self.arm == "exemplars", learn=self.arm != "frozen"):
             tokens += at.cost
@@ -317,6 +321,8 @@ class CACRun:
             if at.solved:
                 s, n = prior.get(task.depth, (0, 0))
                 bits += -math.log2((s + 1) / (n + 2))
+                if task.depth > best_reach_before:
+                    frontier_bits[task.depth] = frontier_bits.get(task.depth, 0.0) - math.log2((s + 1) / (n + 2))
                 if at.cost > 0:     # LLM solves only: the symbolic channel costs symbol evaluations, not tokens
                     cost_at_depth.append((task.depth, math.log(at.cost)))
                 solved += 1
@@ -326,6 +332,10 @@ class CACRun:
                                          "steps": tuple(str(s) for s in task.steps)})
                 self.verified.append({"cycle": c, "depth": task.depth, "samples": at.samples,
                                       "examples": task.examples, "code": at.code, "program": list(at.program)})
+        rates_now = self._rate()
+        novel = sum(b for d, b in frontier_bits.items() if rates_now.get(d, 0.0) > best_rate_before.get(d, 0.0) + 1e-9)
+        for d, r in rates_now.items():
+            self._best_rate[d] = max(self._best_rate.get(d, 0.0), r)
         admitted, decisions, admission_tokens, admission_evals = 0, [], 0, 0
         gate = self._structure_gate()
         validation = None
@@ -386,8 +396,13 @@ class CACRun:
         probe, probe_tokens = self._probe(reach)
         depths = {d for d, _ in cost_at_depth}
         slope = _ols([d for d, _ in cost_at_depth], [c for _, c in cost_at_depth]) if len(depths) >= 2 else None
-        self.meter.record(bits, tokens + admission_tokens + sealed_tokens, sealed_solved / self.cfg.sealed_per_cycle,
-                          slope)
+        self._best_reach = max(self._best_reach, reach)
+        # compute: tokens, plus symbol evaluations (search and admission) so a search-only run is not free
+        compute = (tokens + admission_tokens + sealed_tokens + admission_evals
+                   + (self.channel.evals if self.channel else 0) - getattr(self, "_evals_before", 0))
+        self._evals_before = self.channel.evals if self.channel else 0
+        self.meter.record(bits, compute, sealed_solved / self.cfg.sealed_per_cycle, slope, frontier=reach,
+                          novel_bits=novel)
         rec = {"cycle": c, "train_solved": solved, "library": len(self.library), "admitted": admitted,
                "tokens": tokens, "admission_tokens": admission_tokens, "sealed_tokens": sealed_tokens,
                "admission_evals": admission_evals, "sealed_search_budget": sealed_budget,
@@ -397,7 +412,8 @@ class CACRun:
                "decisions": decisions, "structure_gate": gate, "wake_samples": wake,
                "search_evals": self.channel.evals if self.channel else 0,
                "search_solved_total": self._search_hits,
-               "verified_bits": round(bits, 3), "depth_cost_slope": slope, "reach": reach,
+               "verified_bits": round(bits, 3), "novel_bits": round(novel, 3), "depth_cost_slope": slope,
+               "reach": reach,
                "probe": probe, "probe_tokens": probe_tokens,
                # why the LLM's completions failed this cycle (the 8 Dec run never recorded it)
                "llm_rejections": dict(sorted(((k, v - rejected_before.get(k, 0))
