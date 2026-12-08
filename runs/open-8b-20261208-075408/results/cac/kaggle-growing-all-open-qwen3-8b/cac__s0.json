@@ -1,0 +1,860 @@
+{
+ "arm": "cac",
+ "seed": 0,
+ "config": {
+  "backend": "vllm",
+  "model": "Qwen/Qwen3-8B",
+  "cycles": 20,
+  "train_per_cycle": 24,
+  "validation_per_cycle": 8,
+  "sealed_per_cycle": 12,
+  "sealed_depths": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "samples": 8,
+  "admission_samples": 4,
+  "max_tokens": 512,
+  "temperature": 0.8,
+  "library_max": 64,
+  "band": [
+   0.1,
+   0.6
+  ],
+  "max_match_factor": 8.0,
+  "backend_kwargs": {},
+  "grammar": "growing",
+  "alias_check": true,
+  "amp_margin": 4,
+  "mine_k": 8,
+  "mine_window": 12,
+  "mine_hard_won": true,
+  "structure_gate": true,
+  "search_channel": true,
+  "search_depth": 4,
+  "search_budget": 600,
+  "search_window": 30,
+  "max_depth": 32,
+  "frontier_probe": 6
+ },
+ "slope": {
+  "beta": -1.6465514679400661,
+  "ci": [
+   -2.2790215127798596,
+   -1.0734291968246612
+  ],
+  "n": 120
+ },
+ "elasticity": NaN,
+ "non_saturation": 0.0,
+ "total_tokens": 741343,
+ "reuse": 0.0,
+ "library": {},
+ "ledger": [],
+ "sealed_costs": [
+  1980,
+  2460,
+  1690,
+  2684,
+  0,
+  1784,
+  1768,
+  2650,
+  0,
+  2014,
+  1800,
+  2252,
+  0,
+  0,
+  1922,
+  1883,
+  0,
+  2116,
+  2003,
+  2141,
+  0,
+  1948,
+  2040,
+  2608,
+  0,
+  0,
+  2037,
+  2444,
+  2240,
+  0,
+  0,
+  2549,
+  0,
+  0,
+  1608,
+  2027,
+  2424,
+  2527,
+  1748,
+  0,
+  0,
+  2437,
+  0,
+  1697,
+  0,
+  0,
+  0,
+  1828,
+  0,
+  2000,
+  1762,
+  1806,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2152,
+  0,
+  0,
+  0,
+  0,
+  2000,
+  2042,
+  0,
+  0,
+  2069,
+  0,
+  0,
+  0,
+  2222,
+  0,
+  1708,
+  1897,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1824,
+  0,
+  0,
+  0,
+  2314,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2259,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2260,
+  0,
+  2102,
+  0,
+  0,
+  0,
+  2367
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "train_solved": 23,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 8214,
+   "admission_tokens": 6697,
+   "sealed_tokens": 21082,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.16666666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "filter_gt4",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(4)"
+    },
+    {
+     "name": "filter_even",
+     "admitted": false,
+     "reason": "alias of primitive keep_even"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "increment_all",
+     "admitted": false,
+     "reason": "alias of primitive add(1)"
+    },
+    {
+     "name": "cumulative_sum",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "reason": "warm-up (23 < 40 verified programs)"
+   },
+   "wake_samples": 32,
+   "search_evals": 7938,
+   "search_solved_total": 29,
+   "verified_bits": 23.0,
+   "depth_cost_slope": null,
+   "reach": 1,
+   "probe": {
+    "1": [
+     2,
+     2
+    ],
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 4456,
+   "seconds": 79.1
+  },
+  {
+   "cycle": 2,
+   "train_solved": 24,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 0,
+   "admission_tokens": 0,
+   "sealed_tokens": 16661,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.3333333333333333,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {
+    "mine": false,
+    "ratio": 1.0,
+    "null_ratio": 1.0,
+    "lower": 0.0
+   },
+   "wake_samples": 32,
+   "search_evals": 17927,
+   "search_solved_total": 59,
+   "verified_bits": 13.65,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     0,
+     2
+    ],
+    "4": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 8283,
+   "seconds": 48.2
+  },
+  {
+   "cycle": 3,
+   "train_solved": 17,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 56555,
+   "admission_tokens": 0,
+   "sealed_tokens": 12905,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {
+    "mine": false,
+    "ratio": 1.0,
+    "null_ratio": 1.0,
+    "lower": 0.0
+   },
+   "wake_samples": 32,
+   "search_evals": 28041,
+   "search_solved_total": 85,
+   "verified_bits": 7.176,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     1,
+     2
+    ],
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 5679,
+   "seconds": 74.9
+  },
+  {
+   "cycle": 4,
+   "train_solved": 19,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 41904,
+   "admission_tokens": 0,
+   "sealed_tokens": 12661,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {
+    "mine": false,
+    "ratio": 1.0,
+    "null_ratio": 1.0,
+    "lower": 0.0
+   },
+   "wake_samples": 32,
+   "search_evals": 36031,
+   "search_solved_total": 116,
+   "verified_bits": 11.238,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     2,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 0,
+   "seconds": 69.2
+  },
+  {
+   "cycle": 5,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 84610,
+   "admission_tokens": 0,
+   "sealed_tokens": 5568,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {
+    "mine": false,
+    "ratio": 1.0,
+    "null_ratio": 1.0,
+    "lower": 0.0
+   },
+   "wake_samples": 32,
+   "search_evals": 45766,
+   "search_solved_total": 143,
+   "verified_bits": 10.868,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 4118,
+   "seconds": 104.4
+  },
+  {
+   "cycle": 6,
+   "train_solved": 13,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 87931,
+   "admission_tokens": 8804,
+   "sealed_tokens": 4152,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "filter_gt4",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(4)"
+    },
+    {
+     "name": "filter_gt6",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(6)"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "filter_even",
+     "admitted": false,
+     "reason": "alias of primitive keep_even"
+    },
+    {
+     "name": "square_and_filter_gt4",
+     "admitted": false,
+     "reason": "call to unknown function: filter_gt4"
+    },
+    {
+     "name": "square_and_filter_gt6",
+     "admitted": false,
+     "reason": "call to unknown function: filter_gt6"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.055,
+    "null_ratio": 1.0,
+    "lower": 0.008
+   },
+   "wake_samples": 32,
+   "search_evals": 53948,
+   "search_solved_total": 171,
+   "verified_bits": 8.967,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 2125,
+   "seconds": 133.7
+  },
+  {
+   "cycle": 7,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 80165,
+   "admission_tokens": 17957,
+   "sealed_tokens": 9938,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5833333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_elements",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "filter_positive",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(0)"
+    },
+    {
+     "name": "filter_above_four",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(4)"
+    },
+    {
+     "name": "filter_above_six",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(6)"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "cumulative_sum",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "filter_and_sort",
+     "admitted": false,
+     "reason": "does not extend feasibility or cut cost",
+     "base_solved": 1,
+     "base_cost": 7554,
+     "solved": 0,
+     "cost": 9578,
+     "uses": 0
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.145,
+    "null_ratio": 1.0,
+    "lower": 0.1
+   },
+   "wake_samples": 32,
+   "search_evals": 62628,
+   "search_solved_total": 196,
+   "verified_bits": 8.766,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 4039,
+   "seconds": 149.4
+  },
+  {
+   "cycle": 8,
+   "train_solved": 20,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 28579,
+   "admission_tokens": 18992,
+   "sealed_tokens": 1824,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.9166666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "filter_and_sort",
+     "admitted": false,
+     "reason": "does not extend feasibility or cut cost",
+     "base_solved": 0,
+     "base_cost": 8570,
+     "solved": 0,
+     "cost": 9599,
+     "uses": 0
+    },
+    {
+     "name": "add_one_list",
+     "admitted": false,
+     "reason": "alias of primitive add(1)"
+    },
+    {
+     "name": "take_first_two",
+     "admitted": false,
+     "reason": "alias of primitive take(2)"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.033,
+    "null_ratio": 1.0,
+    "lower": 0.009
+   },
+   "wake_samples": 32,
+   "search_evals": 67811,
+   "search_solved_total": 229,
+   "verified_bits": 15.463,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     1,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 8716,
+   "seconds": 96.5
+  },
+  {
+   "cycle": 9,
+   "train_solved": 13,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 95818,
+   "admission_tokens": 19231,
+   "sealed_tokens": 4573,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "add_and_square",
+     "admitted": false,
+     "reason": "does not extend feasibility or cut cost",
+     "base_solved": 0,
+     "base_cost": 8758,
+     "solved": 0,
+     "cost": 9620,
+     "uses": 0
+    },
+    {
+     "name": "square_filter_sort",
+     "admitted": false,
+     "reason": "call to unknown function: sort_list"
+    },
+    {
+     "name": "square_filter_reverse",
+     "admitted": false,
+     "reason": "call to unknown function: reverse_list"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.201,
+    "null_ratio": 1.0,
+    "lower": 0.14
+   },
+   "wake_samples": 32,
+   "search_evals": 78889,
+   "search_solved_total": 255,
+   "verified_bits": 11.313,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     2,
+     2
+    ],
+    "5": [
+     1,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 6100,
+   "seconds": 178.6
+  },
+  {
+   "cycle": 10,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 80776,
+   "admission_tokens": 9017,
+   "sealed_tokens": 6729,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "filter_above_four",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(4)"
+    },
+    {
+     "name": "filter_even",
+     "admitted": false,
+     "reason": "alias of primitive keep_even"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "filter_above_six",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(6)"
+    },
+    {
+     "name": "square_and_filter",
+     "admitted": false,
+     "reason": "call to unknown function: filter_above_four"
+    },
+    {
+     "name": "square_filter_sort",
+     "admitted": false,
+     "reason": "call to unknown function: sort_list"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.134,
+    "null_ratio": 1.0,
+    "lower": 0.079
+   },
+   "wake_samples": 32,
+   "search_evals": 90645,
+   "search_solved_total": 280,
+   "verified_bits": 12.26,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     0,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 9290,
+   "seconds": 156.5
+  }
+ ],
+ "unboundedness": {
+  "cycles": 10,
+  "C1_information": {
+   "exponent": -0.008722280749777211,
+   "cumulative_exponent": 0.9912777192502228,
+   "ci": [
+    -0.07237763275603415,
+    0.11142509015502688
+   ],
+   "not_summable": true
+  },
+  "C2_reach": null,
+  "C3_capacity": {
+   "drops": 0,
+   "monotone": true,
+   "largest_drop": 0.0
+  },
+  "C4_returns": {
+   "r": 0.9052796196195617,
+   "ci": [
+    0.4181683695660972,
+    1.177406758347094
+   ],
+   "positive": true,
+   "compounding": false
+  },
+  "unbounded_so_far": true
+ },
+ "frontier": {
+  "reach": [
+   1,
+   2,
+   2,
+   3,
+   3,
+   2,
+   2,
+   4,
+   4,
+   3
+  ],
+  "final": 3,
+  "max": 4,
+  "at_ceiling": false,
+  "late_slope": 0.4,
+  "ci": [
+   -0.5624999999999999,
+   1.142857142857143
+  ],
+  "still_rising": false
+ }
+}

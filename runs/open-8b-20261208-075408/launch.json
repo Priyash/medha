@@ -1,7 +1,70 @@
 {
- "state": "running",
+ "state": "error",
  "backend": "kaggle",
  "ref": "priyash11/medha-open-8b",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "status": {
+  "run_name": "open-8b-20261208-075408",
+  "rung": "open-8b",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/cac_gate.py",
+     "--preset",
+     "kaggle",
+     "--model",
+     "Qwen/Qwen3-8B",
+     "--k",
+     "64",
+     "--tasks",
+     "20",
+     "--out",
+     "results/cac/gate_kaggle_qwen3-8b.json"
+    ],
+    "exit": 0,
+    "seconds": 1670
+   },
+   {
+    "argv": [
+     "scripts/run_cac.py",
+     "--preset",
+     "kaggle",
+     "--model",
+     "Qwen/Qwen3-8B",
+     "--grammar",
+     "growing",
+     "--seeds",
+     "0",
+     "--all-leads",
+     "--open",
+     "--arms",
+     "cac",
+     "exemplars",
+     "matched",
+     "--out",
+     "results/cac/kaggle-growing-all-open-qwen3-8b"
+    ],
+    "exit": 1,
+    "seconds": 1305
+   }
+  ],
+  "started": 1796716609.7532723,
+  "finished": true,
+  "stage": "step 2/2",
+  "updated": 1796719875.0067437,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": false,
+  "error": "a step failed; see logs/"
+ },
+ "note": "a step failed; see logs/"
 }
