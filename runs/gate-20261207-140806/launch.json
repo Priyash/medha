@@ -1,6 +1,45 @@
 {
- "state": "queued",
+ "state": "complete",
  "backend": "kaggle",
  "ref": "priyash11/medha-gate",
- "note": "still going; collect again later"
+ "status": {
+  "run_name": "gate-20261207-140806",
+  "rung": "gate",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "python",
+     "scripts/cac_gate.py",
+     "--preset",
+     "colab",
+     "--k",
+     "64",
+     "--tasks",
+     "20",
+     "--out",
+     "results/cac/gate_colab.json"
+    ],
+    "skipped": "only -365 min left before the deadline"
+   }
+  ],
+  "started": 1796679706.1761742,
+  "finished": true,
+  "stage": "installing",
+  "updated": 1796680112.325278,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": true,
+  "skipped": 1
+ },
+ "note": ""
 }
