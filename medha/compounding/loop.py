@@ -83,6 +83,8 @@ class Config:
     # Learning from failures (9 Dec, conditioned.py): a task-conditioned policy trained on hindsight relabels of
     # failed training searches, certified programs and dreams
     conditioned_policy: bool = False
+    # The LLM composes the DSL's primitives (defined helpers in its prompt) instead of writing raw Python
+    llm_primitives: bool = False
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
     max_depth: int = 8                  # curriculum ceiling. Stage 1 keeps 8; open-ended runs raise it
     frontier_probe: int = 0             # fresh sealed tasks per cycle at the reach and just beyond (evaluation only)
@@ -103,7 +105,8 @@ class CACRun:
         self.backend = backend or make_backend(cfg.backend, cfg.model, **cfg.backend_kwargs)
         self.executor = Executor()
         reveal = cfg.backend == "scripted"
-        self.solver = Solver(self.backend, self.executor, cfg.samples, cfg.max_tokens, cfg.temperature, reveal)
+        self.solver = Solver(self.backend, self.executor, cfg.samples, cfg.max_tokens, cfg.temperature, reveal,
+                             primitives=cfg.llm_primitives)
         self.miner = Miner(self.backend, k=cfg.mine_k)
         fp = None
         if cfg.alias_check:
@@ -140,6 +143,9 @@ class CACRun:
         self.rates: dict[int, list[int]] = {}
         self.corpus: list[str] = []
         self.corpus_meta: list[dict] = []   # per verified solution: cycle, samples needed, depth, hidden steps
+        # verified TRAINING solves with their task's examples: the corpus expert iteration compiles into the
+        # weights (expert.py, scripts/run_compile.py). Sealed and probe solves never enter it.
+        self.verified: list[dict] = []
         self.sealed_costs: list[float] = []
         self.cycles: list[dict] = []
         self.match_to = match_to
@@ -191,14 +197,15 @@ class CACRun:
         for n in used:
             if n in self.library.entries:
                 self.library.entries[n].uses += 1
-        return Attempt(True, 0, 0, code, used)
+        return Attempt(True, 0, 0, code, used, tuple(str(st) for st in self.channel.steps_of(prog)))
 
     def _chunk_of_helper(self, name: str, src: str):
         """The shortest step chunk an admitted helper computes, of any length up to the depth table's (it was
         at most 2 steps: equivalence.BehaviouralFingerprint's max_chunk), so the search can use it as a macro."""
         if self._table is None:
             return None
-        outs = self.executor.run(f"{src}\ndef solve(xs):\n    return {name}(xs)\n", [list(x) for x in self._table.inputs])
+        outs = self.executor.run(f"{self.admission.standalone(src)}\ndef solve(xs):\n    return {name}(xs)\n",
+                                 [list(x) for x in self._table.inputs])
         if outs is None or any(isinstance(o, dict) for o in outs):
             return None
         return self._table.chunk_for_outputs(outs)
@@ -317,6 +324,8 @@ class CACRun:
                 self.corpus.append(note + at.code)
                 self.corpus_meta.append({"cycle": c, "samples": at.samples, "depth": task.depth,
                                          "steps": tuple(str(s) for s in task.steps)})
+                self.verified.append({"cycle": c, "depth": task.depth, "samples": at.samples,
+                                      "examples": task.examples, "code": at.code, "program": list(at.program)})
         admitted, decisions, admission_tokens, admission_evals = 0, [], 0, 0
         gate = self._structure_gate()
         validation = None
@@ -433,6 +442,7 @@ class CACRun:
                       / max(sum(c["sealed_solve_rate"] for c in self.cycles), 1e-9)),
             "library": {e.name: {"code": e.code, "cycle": e.cycle, "uses": e.uses} for e in self.library.entries.values()},
             "ledger": self.library.ledger, "sealed_costs": self.sealed_costs, "cycles": self.cycles,
+            "verified": self.verified,
             # sealed noise: a drop must exceed about two standard errors of a 3-cycle average to count (C3)
             "unboundedness": self.meter.report(tolerance=1 / math.sqrt(3 * self.cfg.sealed_per_cycle), window=3),
             "frontier": frontier_trend([c["reach"] for c in self.cycles], self.cfg.max_depth, seed=self.seed),

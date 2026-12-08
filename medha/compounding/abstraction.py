@@ -57,8 +57,15 @@ class AdmissionTest:
         self.solver, self.executor, self.min_use, self.samples = solver, executor, min_use, samples
         self.fingerprint = fingerprint
 
+    def standalone(self, src: str) -> str:
+        """A helper with what it may call: with Config.llm_primitives a proposed helper may use the primitives."""
+        if getattr(self.solver, "primitives", False):
+            from .solver import PRIMITIVE_SOURCE
+            return PRIMITIVE_SOURCE + "\n" + src
+        return src
+
     def safe(self, name: str, src: str) -> str:
-        probe = f"{src}\ndef solve(xs):\n    return {name}(xs)\n"
+        probe = f"{self.standalone(src)}\ndef solve(xs):\n    return {name}(xs)\n"
         if static_check(probe):
             return static_check(probe)
         rng = random.Random(0)
@@ -79,7 +86,7 @@ class AdmissionTest:
             return Decision(name, False, "duplicate name", {})
         reason = self.safe(name, src)
         if not reason and self.fingerprint is not None:
-            reason = self.fingerprint.alias(name, src, library.entries)
+            reason = self.fingerprint.alias(name, self.standalone(src), library.entries)
         if reason:
             return Decision(name, False, reason, {})
         base_solved, base_cost = baseline or self.evaluate(library, validation)

@@ -61,7 +61,7 @@ class Step:
         # changes nothing but the model, and the cost model prices what actually runs
         model = ["--model", MODELS[self.model].hf_id, *(["--thinking"] if self.thinking else [])]
         if self.kind == "gate":
-            stream = ["--grammar", "growing", "--irreducible"] if self.open_ended else []
+            stream = ["--grammar", "growing", "--irreducible", "--primitives"] if self.open_ended else []
             return ["python", "scripts/cac_gate.py", "--preset", self.preset, *model, "--k", str(self.gate_k),
                     "--tasks", str(self.gate_tasks), *stream, "--out", self.out]
         return ["python", "scripts/run_cac.py", "--preset", self.preset, *model, "--grammar", self.grammar,

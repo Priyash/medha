@@ -114,3 +114,25 @@ def test_rejection_reasons_aggregate():
     assert rejection_reason(True, "syntax error: invalid syntax") == "syntax error"
     assert rejection_reason(True, "call to unknown function: square_list") == "call to unknown function"
     assert rejection_reason(True, "forbidden attribute: format") == "forbidden attribute: format"
+
+
+def test_primitives_are_helpers_the_llm_may_call_when_on():
+    from medha.compounding.backends import ScriptedBackend
+    from medha.compounding.library import Library
+    from medha.compounding.presets import configure
+    from medha.compounding.solver import Solver
+
+    t = task_of([Step("sort"), Step("dedupe"), Step("take", 3)])
+    sol = "```python\ndef solve(xs):\n    return take(dedupe(sort(xs)), 3)\n```"
+    on = Solver(ScriptedBackend(), EX, primitives=True)
+    off = Solver(ScriptedBackend(), EX, primitives=False)
+    assert "take(xs, k)" in on.prompt(t, Library()) and "take(xs, k)" not in off.prompt(t, Library())
+
+    class Fixed:
+        def __init__(self, text):
+            self.text, self.prompt_tokens, self.output_tokens = text, 10, 10
+    assert on._judge(t, Library(), [Fixed(sol)]).solved
+    assert not off._judge(t, Library(), [Fixed(sol)]).solved
+    assert off.rejections["call to unknown function"] == 1
+    assert configure("kaggle", all_leads=True, open_ended=True).llm_primitives        # open-ended runs compose
+    assert not configure("kaggle").llm_primitives                                      # Stage 1 as pre-registered

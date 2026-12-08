@@ -53,6 +53,8 @@ def main():
     ap.add_argument("--irreducible", action="store_true",
                     help="only tasks no shorter program solves (honest depth, as in open-ended runs)")
     ap.add_argument("--depth-cap", type=int, default=5, help="with --irreducible: steps checked exactly")
+    ap.add_argument("--primitives", action="store_true",
+                    help="the DSL's primitives are helpers the model may call (as in open-ended runs)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     cfg = PRESETS[args.preset]
@@ -61,7 +63,8 @@ def main():
     if args.thinking:
         cfg = with_thinking(cfg)
     backend = make_backend(cfg.backend, cfg.model, **cfg.backend_kwargs)
-    solver = Solver(backend, Executor(), args.k, cfg.max_tokens, cfg.temperature, reveal_reference=cfg.backend == "scripted")
+    solver = Solver(backend, Executor(), args.k, cfg.max_tokens, cfg.temperature,
+                    reveal_reference=cfg.backend == "scripted", primitives=args.primitives)
     gen = TaskGenerator(1000 * args.seed + 3, grammar=args.grammar, grammar_seed=args.seed,  # seed's sealed stream
                         irreducible=args.irreducible, depth_cap=args.depth_cap)
     empty = Library()
@@ -75,7 +78,8 @@ def main():
             correct = 0
             for comp in comps:
                 fns = [src for name, src in parse_functions(comp.text) if name == "solve"]
-                verdict = solver.executor.verify(fns[0], task.examples + task.tests) if fns else None
+                src, names = solver.library_source(empty)
+                verdict = solver.executor.verify(fns[0], task.examples + task.tests, src, names) if fns else None
                 if verdict is not None and verdict.ok:
                     correct += 1
                 else:
@@ -90,7 +94,7 @@ def main():
                "RECALIBRATE the task suite" if overall < RECALIBRATE else "BORDERLINE: use a larger base model")
     result = {"preset": args.preset, "model": cfg.model, "k": args.k, "tasks_per_depth": args.tasks,
               "thinking": args.thinking, "max_tokens": cfg.max_tokens, "temperature": cfg.temperature,
-              "grammar": args.grammar, "irreducible": args.irreducible,
+              "grammar": args.grammar, "irreducible": args.irreducible, "primitives": args.primitives,
               "pass_at_k": by_depth, "overall": overall, "verdict": verdict, "per_task": counts,
               # why the failing completions failed, per depth (no solve(), wrong output, a forbidden construct...)
               "rejections": {d: dict(c.most_common()) for d, c in rejections.items()},

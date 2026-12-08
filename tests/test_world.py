@@ -113,6 +113,7 @@ def test_open_rungs_run_cac_only_after_their_gate_passes():
     gate, cac = open_rung.steps
     assert gate.out.endswith("gate_kaggle_open.json")
     assert "--irreducible" in gate.argv() and gate.argv()[gate.argv().index("--grammar") + 1] == "growing"
+    assert "--primitives" in gate.argv()                    # the gate measures the solver the run uses
     argv = cac.argv()
     assert argv[argv.index("--require-gate") + 1] == gate.out
     for name, r in RUNGS.items():                           # every cac step after a gate on its model is gated
