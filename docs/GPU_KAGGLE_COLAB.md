@@ -110,7 +110,17 @@ CAC on a T4 (vLLM, fp16) has never been run, so the `gate` rung is the first rea
 KV cache for one sequence of the model's full context and refuses to start if it does not fit: Qwen3-4B's
 40,960 tokens need about 5.6 GiB, and a 16 GB T4 has about 3.5 GiB left after the fp16 weights. The
 backend now caps the context at 16k tokens (CAC prompts are about 3k). The `gate` run queued on 7 Dec was
-launched before that fix, so expect it to stop at start-up; `open` runs the gate again with the fix.
+launched before that fix. It sat in Kaggle's queue for over six hours, and its deadline had been fixed at
+the push, so when it finally started it was already past it: it skipped its only step and reported
+"complete" with no result. A Kaggle job's time budget now counts from its own start, and `open` runs the
+gate again with both fixes.
+
+**A run Kaggle never starts.** A queued run holds one of the account's 2 batch GPU sessions, and Kaggle
+refuses every other push meanwhile. Two ways out, both limited to Medha's own `medha-*` notebooks that are
+still queued or running:
+- `action=withdraw` deletes the rung's notebook.
+- `launch` with `withdraw_queued` gives Kaggle `kaggle_wait` minutes to start the run; if it has not
+  started, it is deleted and Colab takes the run (within `max_units`). It is never done twice.
 
 The weekly Kaggle quota (about 30 GPU hours) is shared with Mochizuki. All four new rungs together are
 about 14.5 GPU hours.
