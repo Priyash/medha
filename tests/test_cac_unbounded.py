@@ -219,3 +219,15 @@ def test_open_rungs_carry_the_learning_off_control():
         assert cac.arms == ("cac", "exemplars", "matched", "frozen")
         argv = cac.argv()
         assert argv[argv.index("--arms") + 1:][:4] == ["cac", "exemplars", "matched", "frozen"]
+
+
+def test_parse_functions_survives_malformed_completions():
+    """Qwen3-8B, 8 Dec: a completion whose last fence was just "```python" crashed run_cac after 10 cycles."""
+    from medha.compounding.library import parse_functions
+
+    good = "def solve(xs):\n    return xs[::-1]\n"
+    for text in ("here you go ```python", "```python```", "```py", "```python\n" + good + "```\n```python",
+                 "```\x00bad\n```", "```python3\n" + good + "```"):
+        out = parse_functions(text)
+        assert out in ([], [("solve", good)])
+    assert parse_functions("```python\n" + good + "```") == [("solve", good)]

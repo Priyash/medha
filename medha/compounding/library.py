@@ -116,16 +116,23 @@ def strip_reasoning(text: str) -> str:
     return text
 
 
+def _drop_language_tag(block: str) -> str:
+    """A fenced block without its language tag. Qwen3-8B (8 Dec) once ended a completion with an opening fence
+    and its tag and nothing else ("```python"): the old split assumed a newline and crashed a 4-hour run."""
+    head, _, rest = block.partition("\n")
+    return rest if head.strip().lower() in ("python", "py", "python3") else block
+
+
 def parse_functions(text: str) -> list[tuple[str, str]]:
     """(name, source) of every single-argument top-level function in fenced or plain code, in the answer part
     of the completion (strip_reasoning)."""
     text = strip_reasoning(text)
-    blocks = [b.split("\n", 1)[1] if b.startswith(("python", "py")) else b for b in text.split("```")[1::2]] or [text]
+    blocks = [_drop_language_tag(b) for b in text.split("```")[1::2]] or [text]
     out = []
     for b in blocks:
         try:
             tree = ast.parse(b)
-        except SyntaxError:
+        except (SyntaxError, ValueError, RecursionError, MemoryError):   # malformed output is just not code
             continue
         lines = b.splitlines()
         for node in tree.body:
