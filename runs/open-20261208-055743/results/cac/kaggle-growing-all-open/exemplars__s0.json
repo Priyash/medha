@@ -1,0 +1,1081 @@
+{
+ "arm": "exemplars",
+ "seed": 0,
+ "config": {
+  "backend": "vllm",
+  "model": "Qwen/Qwen3-4B",
+  "cycles": 20,
+  "train_per_cycle": 24,
+  "validation_per_cycle": 8,
+  "sealed_per_cycle": 12,
+  "sealed_depths": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "samples": 8,
+  "admission_samples": 4,
+  "max_tokens": 512,
+  "temperature": 0.8,
+  "library_max": 64,
+  "band": [
+   0.1,
+   0.6
+  ],
+  "max_match_factor": 8.0,
+  "backend_kwargs": {},
+  "grammar": "growing",
+  "alias_check": true,
+  "amp_margin": 4,
+  "mine_k": 8,
+  "mine_window": 12,
+  "mine_hard_won": true,
+  "structure_gate": true,
+  "search_channel": true,
+  "search_depth": 4,
+  "search_budget": 600,
+  "search_window": 30,
+  "max_depth": 32,
+  "frontier_probe": 6
+ },
+ "slope": {
+  "beta": -1.070490411738294,
+  "ci": [
+   -1.500688133802231,
+   -0.5894430722451574
+  ],
+  "n": 240
+ },
+ "elasticity": NaN,
+ "non_saturation": 0.0,
+ "total_tokens": 2259159,
+ "reuse": 0.0,
+ "library": {},
+ "ledger": [],
+ "sealed_costs": [
+  2288,
+  2896,
+  2242,
+  3166,
+  0,
+  2280,
+  2120,
+  3354,
+  0,
+  2246,
+  2367,
+  2296,
+  0,
+  0,
+  2392,
+  2604,
+  0,
+  2344,
+  2760,
+  2568,
+  0,
+  2700,
+  2830,
+  3360,
+  0,
+  0,
+  2640,
+  2886,
+  3072,
+  0,
+  0,
+  3360,
+  0,
+  0,
+  2329,
+  2869,
+  3264,
+  2887,
+  2528,
+  0,
+  0,
+  2977,
+  0,
+  2347,
+  0,
+  0,
+  0,
+  2660,
+  0,
+  370,
+  2568,
+  2496,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  3036,
+  0,
+  0,
+  0,
+  0,
+  2924,
+  2992,
+  0,
+  0,
+  2923,
+  0,
+  0,
+  0,
+  3244,
+  0,
+  2498,
+  2688,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2536,
+  0,
+  0,
+  0,
+  3120,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2888,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  3596,
+  0,
+  2872,
+  0,
+  0,
+  0,
+  3472,
+  0,
+  3013,
+  0,
+  0,
+  0,
+  0,
+  0,
+  3076,
+  0,
+  0,
+  0,
+  2792,
+  0,
+  0,
+  2856,
+  2752,
+  0,
+  2528,
+  0,
+  0,
+  0,
+  3368,
+  0,
+  0,
+  0,
+  0,
+  2344,
+  3184,
+  0,
+  3190,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2881,
+  0,
+  0,
+  3352,
+  3512,
+  0,
+  0,
+  3128,
+  3384,
+  0,
+  0,
+  3224,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  3383,
+  2694,
+  0,
+  2607,
+  0,
+  0,
+  0,
+  3160,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2967,
+  0,
+  3356,
+  0,
+  2976,
+  0,
+  0,
+  0,
+  0,
+  0,
+  3176,
+  327,
+  0,
+  0,
+  0,
+  0,
+  3084,
+  0,
+  0,
+  0,
+  0,
+  3723,
+  3560,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2789,
+  0,
+  0,
+  0,
+  2916,
+  2893,
+  0,
+  0,
+  2846,
+  0,
+  0,
+  3405,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2888,
+  2848,
+  0,
+  0,
+  0,
+  0
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "train_solved": 23,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 10871,
+   "admission_tokens": 0,
+   "sealed_tokens": 25255,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.16666666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 7938,
+   "search_solved_total": 29,
+   "verified_bits": 23.0,
+   "depth_cost_slope": null,
+   "reach": 1,
+   "probe": {
+    "1": [
+     2,
+     2
+    ],
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 5038,
+   "seconds": 28.5
+  },
+  {
+   "cycle": 2,
+   "train_solved": 24,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 0,
+   "admission_tokens": 0,
+   "sealed_tokens": 21558,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.3333333333333333,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 17927,
+   "search_solved_total": 59,
+   "verified_bits": 13.65,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     0,
+     2
+    ],
+    "4": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 10768,
+   "seconds": 19.7
+  },
+  {
+   "cycle": 3,
+   "train_solved": 17,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 76826,
+   "admission_tokens": 0,
+   "sealed_tokens": 17156,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 28041,
+   "search_solved_total": 85,
+   "verified_bits": 7.176,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     1,
+     2
+    ],
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 7932,
+   "seconds": 47.8
+  },
+  {
+   "cycle": 4,
+   "train_solved": 19,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 55018,
+   "admission_tokens": 0,
+   "sealed_tokens": 16663,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 36031,
+   "search_solved_total": 116,
+   "verified_bits": 11.238,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     2,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 0,
+   "seconds": 39.0
+  },
+  {
+   "cycle": 5,
+   "train_solved": 15,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 107475,
+   "admission_tokens": 0,
+   "sealed_tokens": 5434,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 45766,
+   "search_solved_total": 143,
+   "verified_bits": 11.42,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 5791,
+   "seconds": 67.6
+  },
+  {
+   "cycle": 6,
+   "train_solved": 13,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 122447,
+   "admission_tokens": 0,
+   "sealed_tokens": 5960,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 54573,
+   "search_solved_total": 169,
+   "verified_bits": 8.408,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     2,
+     2
+    ],
+    "5": [
+     1,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 9966,
+   "seconds": 74.4
+  },
+  {
+   "cycle": 7,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 120713,
+   "admission_tokens": 0,
+   "sealed_tokens": 14345,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5833333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 63361,
+   "search_solved_total": 195,
+   "verified_bits": 11.831,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 3041,
+   "seconds": 86.5
+  },
+  {
+   "cycle": 8,
+   "train_solved": 18,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 66127,
+   "admission_tokens": 0,
+   "sealed_tokens": 2536,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.9166666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 71355,
+   "search_solved_total": 227,
+   "verified_bits": 11.72,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 6440,
+   "seconds": 44.1
+  },
+  {
+   "cycle": 9,
+   "train_solved": 19,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 61728,
+   "admission_tokens": 0,
+   "sealed_tokens": 6008,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 79499,
+   "search_solved_total": 260,
+   "verified_bits": 11.473,
+   "depth_cost_slope": null,
+   "reach": 5,
+   "probe": {
+    "5": [
+     1,
+     2
+    ],
+    "6": [
+     2,
+     2
+    ],
+    "7": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 6044,
+   "seconds": 44.7
+  },
+  {
+   "cycle": 10,
+   "train_solved": 10,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 183378,
+   "admission_tokens": 0,
+   "sealed_tokens": 9940,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 93134,
+   "search_solved_total": 283,
+   "verified_bits": 8.422,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     2,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 5796,
+   "seconds": 105.0
+  },
+  {
+   "cycle": 11,
+   "train_solved": 12,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 153783,
+   "admission_tokens": 0,
+   "sealed_tokens": 8881,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 104712,
+   "search_solved_total": 308,
+   "verified_bits": 10.604,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ],
+    "6": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 6548,
+   "seconds": 86.2
+  },
+  {
+   "cycle": 12,
+   "train_solved": 10,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 166771,
+   "admission_tokens": 0,
+   "sealed_tokens": 11504,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.6666666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 118202,
+   "search_solved_total": 329,
+   "verified_bits": 10.616,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 9605,
+   "seconds": 103.2
+  },
+  {
+   "cycle": 13,
+   "train_solved": 11,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 155700,
+   "admission_tokens": 0,
+   "sealed_tokens": 11599,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.6666666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 128273,
+   "search_solved_total": 350,
+   "verified_bits": 11.033,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     0,
+     2
+    ],
+    "5": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 10966,
+   "seconds": 94.1
+  },
+  {
+   "cycle": 14,
+   "train_solved": 13,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 130155,
+   "admission_tokens": 0,
+   "sealed_tokens": 16600,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5833333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 140213,
+   "search_solved_total": 373,
+   "verified_bits": 13.45,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     0,
+     2
+    ],
+    "4": [
+     2,
+     2
+    ],
+    "5": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 9948,
+   "seconds": 83.3
+  },
+  {
+   "cycle": 15,
+   "train_solved": 13,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 130435,
+   "admission_tokens": 0,
+   "sealed_tokens": 8684,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 149286,
+   "search_solved_total": 398,
+   "verified_bits": 11.987,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 9902,
+   "seconds": 89.8
+  },
+  {
+   "cycle": 16,
+   "train_solved": 12,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 149780,
+   "admission_tokens": 0,
+   "sealed_tokens": 12459,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.6666666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 159724,
+   "search_solved_total": 423,
+   "verified_bits": 11.379,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 1980,
+   "seconds": 88.2
+  },
+  {
+   "cycle": 17,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 119585,
+   "admission_tokens": 0,
+   "sealed_tokens": 6587,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 168714,
+   "search_solved_total": 450,
+   "verified_bits": 8.576,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     1,
+     2
+    ],
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 5632,
+   "seconds": 84.2
+  },
+  {
+   "cycle": 18,
+   "train_solved": 19,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 52397,
+   "admission_tokens": 0,
+   "sealed_tokens": 7283,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 177215,
+   "search_solved_total": 484,
+   "verified_bits": 15.509,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 3077,
+   "seconds": 41.1
+  },
+  {
+   "cycle": 19,
+   "train_solved": 20,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 46803,
+   "admission_tokens": 0,
+   "sealed_tokens": 11444,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.6666666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 185710,
+   "search_solved_total": 515,
+   "verified_bits": 14.08,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 8693,
+   "seconds": 41.3
+  },
+  {
+   "cycle": 20,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 120130,
+   "admission_tokens": 0,
+   "sealed_tokens": 9141,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {},
+   "wake_samples": 32,
+   "search_evals": 193785,
+   "search_solved_total": 543,
+   "verified_bits": 10.286,
+   "depth_cost_slope": null,
+   "reach": 5,
+   "probe": {
+    "5": [
+     2,
+     2
+    ],
+    "6": [
+     2,
+     2
+    ],
+    "7": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 3152,
+   "seconds": 71.7
+  }
+ ],
+ "unboundedness": {
+  "cycles": 20,
+  "C1_information": {
+   "exponent": 0.018727208217178992,
+   "cumulative_exponent": 1.018727208217179,
+   "ci": [
+    -0.010559124692313238,
+    0.04410900414252894
+   ],
+   "not_summable": true
+  },
+  "C2_reach": null,
+  "C3_capacity": {
+   "drops": 1,
+   "monotone": false,
+   "largest_drop": 0.19444444444444453
+  },
+  "C4_returns": {
+   "r": 0.4366815096083827,
+   "ci": [
+    0.03468121325930027,
+    0.6474598021399536
+   ],
+   "positive": true,
+   "compounding": false
+  },
+  "unbounded_so_far": false
+ },
+ "frontier": {
+  "reach": [
+   1,
+   2,
+   2,
+   3,
+   3,
+   4,
+   2,
+   2,
+   5,
+   4,
+   4,
+   3,
+   3,
+   3,
+   4,
+   2,
+   2,
+   2,
+   4,
+   5
+  ],
+  "final": 5,
+  "max": 5,
+  "at_ceiling": false,
+  "late_slope": 0.03636363636363637,
+  "ci": [
+   -0.28927680798004984,
+   0.2668621700879765
+  ],
+  "still_rising": false
+ }
+}

@@ -1,0 +1,1625 @@
+{
+ "arm": "cac",
+ "seed": 0,
+ "config": {
+  "backend": "vllm",
+  "model": "Qwen/Qwen3-4B",
+  "cycles": 20,
+  "train_per_cycle": 24,
+  "validation_per_cycle": 8,
+  "sealed_per_cycle": 12,
+  "sealed_depths": [
+   2,
+   3,
+   4,
+   5
+  ],
+  "samples": 8,
+  "admission_samples": 4,
+  "max_tokens": 512,
+  "temperature": 0.8,
+  "library_max": 64,
+  "band": [
+   0.1,
+   0.6
+  ],
+  "max_match_factor": 8.0,
+  "backend_kwargs": {},
+  "grammar": "growing",
+  "alias_check": true,
+  "amp_margin": 4,
+  "mine_k": 8,
+  "mine_window": 12,
+  "mine_hard_won": true,
+  "structure_gate": true,
+  "search_channel": true,
+  "search_depth": 4,
+  "search_budget": 600,
+  "search_window": 30,
+  "max_depth": 32,
+  "frontier_probe": 6
+ },
+ "slope": {
+  "beta": -1.0617353535035423,
+  "ci": [
+   -1.4778657418024,
+   -0.6013548056711969
+  ],
+  "n": 240
+ },
+ "elasticity": NaN,
+ "non_saturation": 0.0,
+ "total_tokens": 1798413,
+ "reuse": 0.0,
+ "library": {},
+ "ledger": [],
+ "sealed_costs": [
+  2205,
+  2432,
+  2253,
+  2683,
+  0,
+  1746,
+  1559,
+  2634,
+  0,
+  1737,
+  1831,
+  2123,
+  0,
+  0,
+  2114,
+  1895,
+  0,
+  1633,
+  2009,
+  1816,
+  0,
+  1920,
+  2019,
+  2611,
+  0,
+  0,
+  2331,
+  2051,
+  2240,
+  0,
+  0,
+  2528,
+  0,
+  0,
+  1596,
+  2168,
+  2424,
+  2328,
+  1580,
+  0,
+  0,
+  2280,
+  0,
+  1726,
+  0,
+  0,
+  0,
+  2000,
+  0,
+  2001,
+  1989,
+  1602,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1996,
+  0,
+  0,
+  0,
+  0,
+  1744,
+  2038,
+  0,
+  0,
+  1912,
+  0,
+  0,
+  0,
+  2249,
+  0,
+  1514,
+  1740,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1973,
+  0,
+  0,
+  0,
+  2232,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2163,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2952,
+  0,
+  2019,
+  0,
+  0,
+  0,
+  2296,
+  0,
+  2269,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2335,
+  0,
+  0,
+  0,
+  1769,
+  0,
+  0,
+  0,
+  2134,
+  0,
+  1611,
+  0,
+  0,
+  0,
+  2328,
+  0,
+  0,
+  0,
+  0,
+  1639,
+  2293,
+  0,
+  2403,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2082,
+  0,
+  0,
+  2335,
+  2084,
+  0,
+  0,
+  1703,
+  2219,
+  0,
+  0,
+  1796,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2181,
+  1516,
+  0,
+  1665,
+  0,
+  0,
+  0,
+  1962,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2184,
+  0,
+  2288,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2179,
+  1801,
+  0,
+  0,
+  0,
+  0,
+  2167,
+  0,
+  0,
+  0,
+  0,
+  2416,
+  2320,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  2264,
+  0,
+  2397,
+  0,
+  1961,
+  1886,
+  0,
+  0,
+  1785,
+  0,
+  0,
+  2805,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1832,
+  2341,
+  0,
+  0,
+  0,
+  0
+ ],
+ "cycles": [
+  {
+   "cycle": 1,
+   "train_solved": 23,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 8180,
+   "admission_tokens": 13323,
+   "sealed_tokens": 21203,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.25,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "filter_even",
+     "admitted": false,
+     "reason": "alias of primitive keep_even"
+    },
+    {
+     "name": "increment_all",
+     "admitted": false,
+     "reason": "alias of primitive add(1)"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "cumulative_sum",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "remove_duplicates",
+     "admitted": false,
+     "reason": "does not extend feasibility or cut cost",
+     "base_solved": 3,
+     "base_cost": 6196,
+     "solved": 3,
+     "cost": 6557,
+     "uses": 0
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "reason": "warm-up (23 < 40 verified programs)"
+   },
+   "wake_samples": 32,
+   "search_evals": 7938,
+   "search_solved_total": 29,
+   "verified_bits": 23.0,
+   "depth_cost_slope": null,
+   "reach": 1,
+   "probe": {
+    "1": [
+     2,
+     2
+    ],
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 4104,
+   "seconds": 52.0
+  },
+  {
+   "cycle": 2,
+   "train_solved": 24,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 0,
+   "admission_tokens": 0,
+   "sealed_tokens": 16017,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.3333333333333333,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {
+    "mine": false,
+    "ratio": 1.0,
+    "null_ratio": 1.0,
+    "lower": 0.0
+   },
+   "wake_samples": 32,
+   "search_evals": 17927,
+   "search_solved_total": 59,
+   "verified_bits": 13.65,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     0,
+     2
+    ],
+    "4": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 8066,
+   "seconds": 25.4
+  },
+  {
+   "cycle": 3,
+   "train_solved": 17,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 58232,
+   "admission_tokens": 0,
+   "sealed_tokens": 12914,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {
+    "mine": false,
+    "ratio": 1.0,
+    "null_ratio": 1.0,
+    "lower": 0.0
+   },
+   "wake_samples": 32,
+   "search_evals": 28041,
+   "search_solved_total": 85,
+   "verified_bits": 7.176,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     1,
+     2
+    ],
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 5838,
+   "seconds": 54.1
+  },
+  {
+   "cycle": 4,
+   "train_solved": 19,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 42970,
+   "admission_tokens": 0,
+   "sealed_tokens": 12338,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {
+    "mine": false,
+    "ratio": 1.0,
+    "null_ratio": 1.0,
+    "lower": 0.0
+   },
+   "wake_samples": 32,
+   "search_evals": 36031,
+   "search_solved_total": 116,
+   "verified_bits": 11.238,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     2,
+     2
+    ],
+    "4": [
+     2,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 0,
+   "seconds": 38.1
+  },
+  {
+   "cycle": 5,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 82406,
+   "admission_tokens": 0,
+   "sealed_tokens": 5592,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [],
+   "structure_gate": {
+    "mine": false,
+    "ratio": 1.0,
+    "null_ratio": 1.0,
+    "lower": 0.0
+   },
+   "wake_samples": 32,
+   "search_evals": 45766,
+   "search_solved_total": 143,
+   "verified_bits": 10.868,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 4337,
+   "seconds": 62.9
+  },
+  {
+   "cycle": 6,
+   "train_solved": 13,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 85199,
+   "admission_tokens": 8033,
+   "sealed_tokens": 3740,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "filter_even",
+     "admitted": false,
+     "reason": "alias of primitive keep_even"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.055,
+    "null_ratio": 1.0,
+    "lower": 0.008
+   },
+   "wake_samples": 32,
+   "search_evals": 53948,
+   "search_solved_total": 171,
+   "verified_bits": 8.967,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     2,
+     2
+    ]
+   },
+   "probe_tokens": 2171,
+   "seconds": 78.9
+  },
+  {
+   "cycle": 7,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 80469,
+   "admission_tokens": 8925,
+   "sealed_tokens": 9453,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5833333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.145,
+    "null_ratio": 1.0,
+    "lower": 0.1
+   },
+   "wake_samples": 32,
+   "search_evals": 62628,
+   "search_solved_total": 196,
+   "verified_bits": 8.766,
+   "depth_cost_slope": null,
+   "reach": 2,
+   "probe": {
+    "2": [
+     2,
+     2
+    ],
+    "3": [
+     1,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 4058,
+   "seconds": 75.8
+  },
+  {
+   "cycle": 8,
+   "train_solved": 20,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 28783,
+   "admission_tokens": 8616,
+   "sealed_tokens": 1973,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.9166666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "take_first_two",
+     "admitted": false,
+     "reason": "alias of primitive take(2)"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "filter_positive",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(0)"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.033,
+    "null_ratio": 1.0,
+    "lower": 0.009
+   },
+   "wake_samples": 32,
+   "search_evals": 67811,
+   "search_solved_total": 229,
+   "verified_bits": 15.463,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     1,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 8176,
+   "seconds": 48.6
+  },
+  {
+   "cycle": 9,
+   "train_solved": 13,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 91777,
+   "admission_tokens": 8529,
+   "sealed_tokens": 4395,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "filter_greater_than_6",
+     "admitted": false,
+     "reason": "call to unknown function: filter_greater_than"
+    },
+    {
+     "name": "solve",
+     "admitted": false,
+     "reason": "call to unknown function: filter_and_sort_reverse"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.201,
+    "null_ratio": 1.0,
+    "lower": 0.14
+   },
+   "wake_samples": 32,
+   "search_evals": 78889,
+   "search_solved_total": 255,
+   "verified_bits": 11.313,
+   "depth_cost_slope": null,
+   "reach": 4,
+   "probe": {
+    "4": [
+     2,
+     2
+    ],
+    "5": [
+     1,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 5347,
+   "seconds": 82.6
+  },
+  {
+   "cycle": 10,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 81354,
+   "admission_tokens": 8362,
+   "sealed_tokens": 7267,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "filter_even",
+     "admitted": false,
+     "reason": "alias of primitive keep_even"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.134,
+    "null_ratio": 1.0,
+    "lower": 0.079
+   },
+   "wake_samples": 32,
+   "search_evals": 90645,
+   "search_solved_total": 280,
+   "verified_bits": 12.26,
+   "depth_cost_slope": null,
+   "reach": 3,
+   "probe": {
+    "3": [
+     0,
+     2
+    ],
+    "4": [
+     1,
+     2
+    ],
+    "5": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 7692,
+   "seconds": 88.7
+  },
+  {
+   "cycle": 11,
+   "train_solved": 16,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 68733,
+   "admission_tokens": 8415,
+   "sealed_tokens": 6373,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "filter_positive",
+     "admitted": false,
+     "reason": "alias of primitive keep_gt(0)"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "sort_and_reverse",
+     "admitted": false,
+     "reason": "call to unknown function: reverse_list"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.221,
+    "null_ratio": 1.0,
+    "lower": 0.162
+   },
+   "wake_samples": 32,
+   "search_evals": 102112,
+   "search_solved_total": 307,
+   "verified_bits": 13.403,
+   "depth_cost_slope": null,
+   "reach": 5,
+   "probe": {
+    "5": [
+     1,
+     2
+    ],
+    "6": [
+     1,
+     2
+    ],
+    "7": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 8685,
+   "seconds": 77.3
+  },
+  {
+   "cycle": 12,
+   "train_solved": 14,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 76658,
+   "admission_tokens": 8635,
+   "sealed_tokens": 6073,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "cumulative_sum_list",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.212,
+    "null_ratio": 1.0,
+    "lower": 0.143
+   },
+   "wake_samples": 32,
+   "search_evals": 113625,
+   "search_solved_total": 332,
+   "verified_bits": 11.005,
+   "depth_cost_slope": null,
+   "reach": 6,
+   "probe": {
+    "6": [
+     1,
+     2
+    ],
+    "7": [
+     1,
+     2
+    ],
+    "8": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 8757,
+   "seconds": 87.5
+  },
+  {
+   "cycle": 13,
+   "train_solved": 12,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 105824,
+   "admission_tokens": 8928,
+   "sealed_tokens": 8417,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.6666666666666666,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "cumulative_sum_list",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "filter_odd_numbers",
+     "admitted": false,
+     "reason": "alias of primitive keep_odd"
+    },
+    {
+     "name": "add_one_to_list",
+     "admitted": false,
+     "reason": "alias of primitive add(1)"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.207,
+    "null_ratio": 1.0,
+    "lower": 0.135
+   },
+   "wake_samples": 32,
+   "search_evals": 126343,
+   "search_solved_total": 353,
+   "verified_bits": 10.006,
+   "depth_cost_slope": null,
+   "reach": 5,
+   "probe": {
+    "5": [
+     0,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ],
+    "7": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 9550,
+   "seconds": 126.4
+  },
+  {
+   "cycle": 14,
+   "train_solved": 13,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 93539,
+   "admission_tokens": 8583,
+   "sealed_tokens": 10137,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5833333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "square_elements",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "cumulative_sum_list",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "solve",
+     "admitted": false,
+     "reason": "call to unknown function: process_list"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.242,
+    "null_ratio": 1.0,
+    "lower": 0.165
+   },
+   "wake_samples": 32,
+   "search_evals": 138517,
+   "search_solved_total": 375,
+   "verified_bits": 11.554,
+   "depth_cost_slope": null,
+   "reach": 5,
+   "probe": {
+    "5": [
+     1,
+     2
+    ],
+    "6": [
+     0,
+     2
+    ],
+    "7": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 8229,
+   "seconds": 100.0
+  },
+  {
+   "cycle": 15,
+   "train_solved": 16,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 74591,
+   "admission_tokens": 9328,
+   "sealed_tokens": 5362,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "cumulative_sum_list",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "custom_transform",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "solve",
+     "admitted": false,
+     "reason": "call to unknown function: square_list"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.161,
+    "null_ratio": 1.0,
+    "lower": 0.113
+   },
+   "wake_samples": 32,
+   "search_evals": 147562,
+   "search_solved_total": 402,
+   "verified_bits": 13.202,
+   "depth_cost_slope": null,
+   "reach": 6,
+   "probe": {
+    "6": [
+     2,
+     2
+    ],
+    "7": [
+     0,
+     2
+    ],
+    "8": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 9229,
+   "seconds": 94.3
+  },
+  {
+   "cycle": 16,
+   "train_solved": 10,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 117386,
+   "admission_tokens": 9149,
+   "sealed_tokens": 6434,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "cumulative_sum_list",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "square_cumulative_sum_list",
+     "admitted": false,
+     "reason": "call to unknown function: cumulative_sum_list"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "add_one_list",
+     "admitted": false,
+     "reason": "alias of primitive add(1)"
+    },
+    {
+     "name": "solve",
+     "admitted": false,
+     "reason": "call to unknown function: square_list"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.221,
+    "null_ratio": 1.0,
+    "lower": 0.148
+   },
+   "wake_samples": 32,
+   "search_evals": 160536,
+   "search_solved_total": 423,
+   "verified_bits": 10.392,
+   "depth_cost_slope": null,
+   "reach": 6,
+   "probe": {
+    "6": [
+     1,
+     2
+    ],
+    "7": [
+     0,
+     2
+    ],
+    "8": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 7443,
+   "seconds": 107.7
+  },
+  {
+   "cycle": 17,
+   "train_solved": 15,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 81397,
+   "admission_tokens": 10530,
+   "sealed_tokens": 6147,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "square_again",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "cumulative_sum_list",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "multiply_by_three",
+     "admitted": false,
+     "reason": "alias of primitive mul(3)"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "filter_odd",
+     "admitted": false,
+     "reason": "alias of primitive keep_odd"
+    },
+    {
+     "name": "solve",
+     "admitted": false,
+     "reason": "call to unknown function: square_list"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.307,
+    "null_ratio": 1.0,
+    "lower": 0.215
+   },
+   "wake_samples": 32,
+   "search_evals": 171646,
+   "search_solved_total": 449,
+   "verified_bits": 15.588,
+   "depth_cost_slope": null,
+   "reach": 6,
+   "probe": {
+    "6": [
+     2,
+     2
+    ],
+    "7": [
+     0,
+     2
+    ],
+    "8": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 9906,
+   "seconds": 75.8
+  },
+  {
+   "cycle": 18,
+   "train_solved": 11,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 117590,
+   "admission_tokens": 9974,
+   "sealed_tokens": 4736,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.8333333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "cumulative_sum_list",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "square_elements",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "process_list_with_steps",
+     "admitted": false,
+     "reason": "call to unknown function: filter_above_threshold"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.447,
+    "null_ratio": 1.0,
+    "lower": 0.381
+   },
+   "wake_samples": 32,
+   "search_evals": 184637,
+   "search_solved_total": 472,
+   "verified_bits": 9.706,
+   "depth_cost_slope": null,
+   "reach": 6,
+   "probe": {
+    "6": [
+     1,
+     2
+    ],
+    "7": [
+     1,
+     2
+    ],
+    "8": [
+     0,
+     2
+    ]
+   },
+   "probe_tokens": 8085,
+   "seconds": 93.0
+  },
+  {
+   "cycle": 19,
+   "train_solved": 16,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 72212,
+   "admission_tokens": 9396,
+   "sealed_tokens": 10293,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.5833333333333334,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "square_list",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "prefix_sums",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    },
+    {
+     "name": "square_prefix_sums",
+     "admitted": false,
+     "reason": "call to unknown function: prefix_sums"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "multiply_by_three",
+     "admitted": false,
+     "reason": "alias of primitive mul(3)"
+    },
+    {
+     "name": "solve",
+     "admitted": false,
+     "reason": "call to unknown function: square_list"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.268,
+    "null_ratio": 1.0,
+    "lower": 0.199
+   },
+   "wake_samples": 32,
+   "search_evals": 197169,
+   "search_solved_total": 497,
+   "verified_bits": 15.277,
+   "depth_cost_slope": null,
+   "reach": 6,
+   "probe": {
+    "6": [
+     1,
+     2
+    ],
+    "7": [
+     0,
+     2
+    ],
+    "8": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 8725,
+   "seconds": 113.1
+  },
+  {
+   "cycle": 20,
+   "train_solved": 11,
+   "library": 0,
+   "admitted": 0,
+   "tokens": 117869,
+   "admission_tokens": 8676,
+   "sealed_tokens": 6978,
+   "sealed_samples": 8,
+   "sealed_solve_rate": 0.75,
+   "sealed_reuse": 0.0,
+   "decisions": [
+    {
+     "name": "sort_list",
+     "admitted": false,
+     "reason": "alias of primitive sort"
+    },
+    {
+     "name": "square_elements",
+     "admitted": false,
+     "reason": "alias of primitive square"
+    },
+    {
+     "name": "reverse_list",
+     "admitted": false,
+     "reason": "alias of primitive reverse"
+    },
+    {
+     "name": "filter_even_numbers",
+     "admitted": false,
+     "reason": "alias of primitive keep_even"
+    },
+    {
+     "name": "cumulative_sum_list",
+     "admitted": false,
+     "reason": "alias of primitive cumsum"
+    }
+   ],
+   "structure_gate": {
+    "mine": true,
+    "ratio": 1.479,
+    "null_ratio": 1.0,
+    "lower": 0.413
+   },
+   "wake_samples": 32,
+   "search_evals": 210131,
+   "search_solved_total": 518,
+   "verified_bits": 6.675,
+   "depth_cost_slope": null,
+   "reach": 6,
+   "probe": {
+    "6": [
+     0,
+     2
+    ],
+    "7": [
+     0,
+     2
+    ],
+    "8": [
+     1,
+     2
+    ]
+   },
+   "probe_tokens": 10329,
+   "seconds": 85.5
+  }
+ ],
+ "unboundedness": {
+  "cycles": 20,
+  "C1_information": {
+   "exponent": -0.0256472876935242,
+   "cumulative_exponent": 0.9743527123064758,
+   "ci": [
+    -0.052166188537045466,
+    0.020342887982066182
+   ],
+   "not_summable": true
+  },
+  "C2_reach": null,
+  "C3_capacity": {
+   "drops": 0,
+   "monotone": true,
+   "largest_drop": 0.16666666666666674
+  },
+  "C4_returns": {
+   "r": 0.34808066519884273,
+   "ci": [
+    0.0437333421553984,
+    0.48622630633863434
+   ],
+   "positive": true,
+   "compounding": false
+  },
+  "unbounded_so_far": true
+ },
+ "frontier": {
+  "reach": [
+   1,
+   2,
+   2,
+   3,
+   3,
+   2,
+   2,
+   4,
+   4,
+   3,
+   5,
+   6,
+   5,
+   5,
+   6,
+   6,
+   6,
+   6,
+   6,
+   6
+  ],
+  "final": 6,
+  "max": 6,
+  "at_ceiling": false,
+  "late_slope": 0.10303030303030303,
+  "ci": [
+   0.0,
+   0.18595041322314051
+  ],
+  "still_rising": false
+ }
+}

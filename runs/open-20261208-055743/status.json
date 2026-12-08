@@ -1,0 +1,60 @@
+{
+ "run_name": "open-20261208-055743",
+ "rung": "open",
+ "platform": "colab",
+ "steps": [
+  {
+   "argv": [
+    "scripts/cac_gate.py",
+    "--preset",
+    "kaggle",
+    "--k",
+    "64",
+    "--tasks",
+    "20",
+    "--out",
+    "results/cac/gate_kaggle.json"
+   ],
+   "exit": 0,
+   "seconds": 964
+  },
+  {
+   "argv": [
+    "scripts/run_cac.py",
+    "--preset",
+    "kaggle",
+    "--grammar",
+    "growing",
+    "--seeds",
+    "0",
+    "--all-leads",
+    "--open",
+    "--arms",
+    "cac",
+    "exemplars",
+    "matched",
+    "--out",
+    "results/cac/kaggle-growing-all-open"
+   ],
+   "exit": 0,
+   "seconds": 4388
+  }
+ ],
+ "started": 1796710926.07458,
+ "finished": true,
+ "stage": "step 2/2",
+ "updated": 1796716431.6624014,
+ "gpu": {
+  "cuda": true,
+  "torch": "2.14.1+cu130",
+  "name": "NVIDIA L4",
+  "mem_gb": 23.7,
+  "count": 1,
+  "capability": [
+   8,
+   9
+  ]
+ },
+ "ok": true,
+ "skipped": 0
+}
