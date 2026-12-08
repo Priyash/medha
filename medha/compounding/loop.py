@@ -36,7 +36,12 @@ from .metrics import _ols, cost_slope, elasticity, non_saturation
 from .sandbox import Executor
 from .solver import Solver
 
-ARMS = ("cac", "exemplars", "everything", "matched")
+ARMS = ("cac", "exemplars", "everything", "matched", "frozen")
+# frozen: the learning-off control (8 Dec). Compute-matched to cac like `matched`, no library, and the search
+# policy never learns from the system's own verified programs (no record, no refit): what the same compute
+# buys with no self-improvement at all. cac - matched is the library's value; matched - frozen is what the
+# self-distilled search policy learns; cac - frozen is all of it. The curriculum still adapts (task choice).
+MATCHED = ("matched", "frozen")
 
 
 @dataclass
@@ -114,8 +119,8 @@ class CACRun:
         self.sealed_costs: list[float] = []
         self.cycles: list[dict] = []
         self.match_to = match_to
-        if arm == "matched" and match_to is None:
-            raise ValueError("the matched arm needs the finished cac run of the same seed (run cac first)")
+        if arm in MATCHED and match_to is None:
+            raise ValueError(f"the {arm} arm needs the finished cac run of the same seed (run cac first)")
 
     # ------------------------------------------------------------------ curriculum
     def _rate(self) -> dict[int, float]:
@@ -218,14 +223,14 @@ class CACRun:
             for gen in (self.train, self.valid, self.sealed, self.probe):
                 gen.grow()
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
-        if self.channel is not None:
+        if self.channel is not None and self.arm != "frozen":
             self.channel.refit()
         # verified information: a solve the executor certified, worth -log2 of how likely a solve at that depth
         # was before this cycle (Laplace-smoothed). Solving what was already routine is worth ~0 bits.
         prior = {d: (sum(v[-20:]), len(v[-20:])) for d, v in self.rates.items()}
         bits, cost_at_depth = 0.0, []
         for task, at in self._attempts(self.train.batch(self.frontier_depths()), wake,
-                                       sequential=self.arm == "exemplars"):
+                                       sequential=self.arm == "exemplars", learn=self.arm != "frozen"):
             tokens += at.cost
             self.rates.setdefault(task.depth, []).append(int(at.solved))
             if at.solved:
@@ -262,7 +267,7 @@ class CACRun:
                     if self.channel is not None:
                         self.channel.add_macro(name, self._fp.chunk_of(name, src))
         samples = self.cfg.samples
-        if self.arm == "matched":  # spend what cac spent on sleep as extra sealed samples
+        if self.arm in MATCHED:  # spend what cac spent on sleep as extra sealed samples
             ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
             if ref and ref.get("sealed_tokens"):
                 extra = ref.get("admission_tokens", 0) + ref["tokens"] - tokens

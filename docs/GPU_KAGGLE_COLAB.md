@@ -129,14 +129,21 @@ vLLM now splits a model that one T4 cannot hold (tensor parallel), and the cost 
 
 | Rung | Model | Kaggle (2x T4, free) | Colab |
 | --- | --- | --- | --- |
-| `open` | Qwen3-4B | one T4, ~2.4 h | L4 ~1.7 h, ~4.9 units (running 8 Dec) |
-| `open-8b` | Qwen3-8B, fp16 | split over both T4s, ~2.5 h (up to ~5.1) | L4 ~5.2 h, too long for one watched job |
-| `open-4b-awq` | Qwen3-4B, 4-bit | one T4, ~1.7 h | L4 ~1.3 h, ~3.5 units |
-| `open-8b-awq` | Qwen3-8B, 4-bit | one T4, ~3.2 h (up to ~6.7) | L4 ~2.2 h, ~6.2 units |
-| `open-14b-awq` | Qwen3-14B, 4-bit | split over both T4s, ~3.5 h (up to ~7.2) | L4 ~3.8 h, ~10.6 units |
+| `open` | Qwen3-4B | one T4, ~3.1 h | L4 ~1.7 h without the frozen arm, ~4.1 units (ran 8 Dec) |
+| `open-8b` | Qwen3-8B, fp16 | split over both T4s, ~3.2 h (up to ~6.7) | L4 too long for one watched job |
+| `open-4b-awq` | Qwen3-4B, 4-bit | one T4, ~2.2 h (up to ~4.6) | L4 ~1.7 h |
+| `open-8b-awq` | Qwen3-8B, 4-bit | one T4, ~4.3 h (up to ~9.2) | L4 ~2.9 h |
+| `open-14b-awq` | Qwen3-14B, 4-bit | split over both T4s, ~4.6 h (up to ~9.6) | L4 ~5 h |
 | `open-14b` | Qwen3-14B, bf16 | does not fit | A100 only (rarely granted), ~1.8 h, ~10.6 units |
 
-Read the ladder two ways: full precision (4B, 8B), and one 4-bit precision (4B, 8B, 14B). `open-4b-awq`
+Every open-ended rung now carries four arms: cac (every surviving lead), exemplars (memory without
+abstraction), matched (cac's compute, no library) and frozen (cac's compute, and the search policy never
+learns from the system's own solutions). Read the ladder two ways: full precision (4B, 8B), and one 4-bit
+precision (4B, 8B, 14B).
+
+**Thinking-mode bake-off (`think`):** the gate alone with Qwen3 thinking at 4B, 8B and 14B-AWQ, pass@8 on 10
+tasks a depth, ~3.6 h in one free Kaggle session (4B ~1.5 h, 8B ~1.1 h, 14B ~0.7 h). Thinking answers run
+about 2,000 tokens and a T4 holds only a few at once, hence the smaller size. `open-4b-awq`
 against `open` shows what 4-bit alone changes.
 
 The weekly Kaggle quota (about 30 GPU hours) is shared with Mochizuki. All four new rungs together are

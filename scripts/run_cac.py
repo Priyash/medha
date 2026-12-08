@@ -45,8 +45,12 @@ def report(folder: Path) -> str:
         verdicts.append(f"H1 (beta_cac < 0 with CI below 0 in every seed, and beta_cac < beta_exemplars): "
                         f"beta_cac = {b_cac:.3f}, beta_exemplars = {b_ex:.3f} -> "
                         f"{'SUPPORTED' if excl and b_cac < b_ex else 'NOT supported'}")
+    rate = lambda rs: st.mean(st.mean(c["sealed_solve_rate"] for c in r["cycles"]) for r in rs)  # noqa: E731
+    if "matched" in by_arm and "frozen" in by_arm:
+        verdicts.append(f"Learning-off control: mean sealed solve rate matched {rate(by_arm['matched']):.3f} vs frozen "
+                        f"{rate(by_arm['frozen']):.3f} -> the search policy's self-learning "
+                        f"{'helps' if rate(by_arm['matched']) > rate(by_arm['frozen']) else 'does NOT help'} at equal compute")
     if "cac" in by_arm and "matched" in by_arm:
-        rate = lambda rs: st.mean(st.mean(c["sealed_solve_rate"] for c in r["cycles"]) for r in rs)  # noqa: E731
         verdicts.append(f"Compute-matched control: mean sealed solve rate cac {rate(by_arm['cac']):.3f} vs "
                         f"matched {rate(by_arm['matched']):.3f} -> library "
                         f"{'beats' if rate(by_arm['cac']) > rate(by_arm['matched']) else 'does NOT beat'} equal compute")
@@ -131,14 +135,14 @@ def main():
                     open_ended=args.open, thinking=args.thinking)
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
-    arms = sorted(args.arms, key=lambda a: a == "matched")  # cac must finish before its compute-matched control
+    arms = sorted(args.arms, key=lambda a: a in ("matched", "frozen"))  # cac first: the controls match its compute
     for seed in args.seeds:
         for arm in arms:
             match_to = None
-            if arm == "matched":
+            if arm in ("matched", "frozen"):
                 ref = out / f"cac__s{seed}.json"
                 if not ref.exists():
-                    sys.exit(f"the matched arm needs {ref}: run the cac arm for seed {seed} first")
+                    sys.exit(f"the {arm} arm needs {ref}: run the cac arm for seed {seed} first")
                 match_to = json.loads(ref.read_text())
             run = CACRun(cfg, arm, seed, out, backend=backend, match_to=match_to)
             backend = run.backend  # load the model once, reuse it across arms and seeds

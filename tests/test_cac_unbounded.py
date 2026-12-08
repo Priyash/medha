@@ -190,3 +190,32 @@ def test_thinking_bake_off_rung():
         argv = s.argv()
         assert s.kind == "gate" and "--thinking" in argv and argv[argv.index("--k") + 1] == "8"
         assert s.out.endswith("_think.json") and s.profile_key("gate").endswith("|think")
+
+
+def test_frozen_arm_spends_cacs_compute_but_never_learns(tmp_path):
+    """The learning-off control: compute-matched to cac, no library, and the search policy never sees the
+    system's own verified programs, so it is never refit."""
+    cfg = dataclasses.replace(configure("smoke", cycles=3, all_leads=True, open_ended=True),
+                              search_depth=3, search_budget=300)
+    ref = CACRun(cfg, "cac", 0, tmp_path).run(log=lambda *_: None)
+    run = CACRun(cfg, "frozen", 0, tmp_path, match_to=ref)
+    recorded, refits = [], []
+    run.channel.record = lambda prog: recorded.append(prog)
+    real_refit = run.channel.refit
+    run.channel.refit = lambda: (refits.append(1), real_refit())
+    out = run.run(log=lambda *_: None)
+    assert not recorded and not refits and not out["library"]
+    assert run._search_hits > 0                       # it still searches, with its initial policy
+    import pytest
+    with pytest.raises(ValueError):
+        CACRun(cfg, "frozen", 0, tmp_path / "x")       # without cac's run it has no compute to match
+
+
+def test_open_rungs_carry_the_learning_off_control():
+    from medha.compute import rung
+
+    for name in ("open", "open-8b", "open-14b-awq"):
+        cac = rung(name).steps[-1]
+        assert cac.arms == ("cac", "exemplars", "matched", "frozen")
+        argv = cac.argv()
+        assert argv[argv.index("--arms") + 1:][:4] == ["cac", "exemplars", "matched", "frozen"]

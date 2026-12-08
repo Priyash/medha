@@ -13,6 +13,9 @@ from .models import MODELS
 BENCH_ARMS = {"facts": ("cps", "cps-sft", "lora-replay"), "evolve": ("evolve", "stream"),
               "autonomy": ("wacs", "doc-vote", "cse")}
 CAC_ARMS = ("cac", "exemplars", "everything", "matched")
+# the open-ended runs: every surviving lead (cac) against memory without abstraction (exemplars), the same
+# compute without a library (matched), and the same compute with no self-learning at all (frozen)
+OPEN_ARMS = ("cac", "exemplars", "matched", "frozen")
 
 
 @dataclass(frozen=True)
@@ -118,25 +121,25 @@ RUNGS: dict[str, Rung] = {
                        "qwen3-4b facts, 30 writes x 2 seeds, fair LoRA baseline, per-write diagnostics"),
     # the unboundedness test on a real model, after the pre-registered capability gate on the same preset:
     # growing world, no depth ceiling, frontier probe, UnboundednessMeter; every surviving lead (cac) against
-    # memory without abstraction (exemplars) and compute-matched sampling (matched)
+    # memory without abstraction (exemplars), compute-matched sampling (matched) and no self-learning (frozen)
     "open": Rung("open", (Step("gate", "qwen3-4b", preset="kaggle"),
                           Step("cac", "qwen3-4b", (0,), preset="kaggle", grammar="growing", all_leads=True,
-                               open_ended=True, arms=("cac", "exemplars", "matched"))),
+                               open_ended=True, arms=OPEN_ARMS)),
                  "CAC gate, then open-ended CAC on Qwen3-4B (T4-sized): does reach keep rising vs matched compute?"),
     # the scale-up: the same open-ended test with only the model changed (same sizes, seeds and arms), so
     # "the horizon grows with model size" is a like-for-like comparison. 8B fits a 24 GB L4; 14B needs 40 GB+.
     **{f"open-{m.split('-')[1]}": Rung(f"open-{m.split('-')[1]}", (
         Step("gate", m, preset="kaggle"),
         Step("cac", m, (0,), preset="kaggle", grammar="growing", all_leads=True, open_ended=True,
-             arms=("cac", "exemplars", "matched"))),
-        f"the open rung on {m}: gate, then open-ended CAC vs exemplars and compute-matched sampling")
+             arms=OPEN_ARMS)),
+        f"the open rung on {m}: gate, then open-ended CAC vs exemplars, matched and frozen controls")
        for m in ("qwen3-8b", "qwen3-14b")},
     # the same ladder in one precision that free GPUs can hold: Qwen's own 4-bit AWQ builds of 4B, 8B and 14B
     # (14B is split over Kaggle's two T4s). Compare 4B AWQ with 4B bf16 to see what 4-bit changes.
     **{f"open-{m.split('-')[1]}-awq": Rung(f"open-{m.split('-')[1]}-awq", (
         Step("gate", f"{m}-awq", preset="kaggle"),
         Step("cac", f"{m}-awq", (0,), preset="kaggle", grammar="growing", all_leads=True, open_ended=True,
-             arms=("cac", "exemplars", "matched"))),
+             arms=OPEN_ARMS)),
         f"the open rung on Qwen's 4-bit AWQ {m}: the precision-matched size ladder on free T4s")
        for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b")},
     # thinking-mode bake-off (8 Dec): the gate alone, with Qwen3 reasoning before it answers, at 4B, 8B and

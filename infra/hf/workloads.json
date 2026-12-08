@@ -1231,7 +1231,7 @@
   "prompt_chars": 17751,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 5.3
+  "wall_seconds": 5.7
  },
  "cac|kaggle|growing|all|open|c2|exemplars": {
   "backward_calls": 0,
@@ -1245,7 +1245,21 @@
   "prompt_chars": 21240,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 5.3
+  "wall_seconds": 5.0
+ },
+ "cac|kaggle|growing|all|open|c2|frozen": {
+  "backward_calls": 0,
+  "fwd_calls": 0,
+  "fwd_tokens": 0,
+  "gen_calls": 5,
+  "gen_prompts": 25,
+  "gen_seqs": 254,
+  "loads": 0,
+  "max_tokens": 512,
+  "prompt_chars": 12515,
+  "train_calls": 0,
+  "train_tokens": 0,
+  "wall_seconds": 5.5
  },
  "cac|kaggle|growing|all|open|c2|matched": {
   "backward_calls": 0,
@@ -1259,7 +1273,7 @@
   "prompt_chars": 12515,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 5.0
+  "wall_seconds": 5.8
  },
  "cac|kaggle|growing|all|open|c4|cac": {
   "backward_calls": 0,
@@ -1273,7 +1287,7 @@
   "prompt_chars": 32724,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 11.0
+  "wall_seconds": 12.5
  },
  "cac|kaggle|growing|all|open|c4|exemplars": {
   "backward_calls": 0,
@@ -1287,7 +1301,21 @@
   "prompt_chars": 52603,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 23.7
+  "wall_seconds": 11.6
+ },
+ "cac|kaggle|growing|all|open|c4|frozen": {
+  "backward_calls": 0,
+  "fwd_calls": 0,
+  "fwd_tokens": 0,
+  "gen_calls": 11,
+  "gen_prompts": 74,
+  "gen_seqs": 1238,
+  "loads": 0,
+  "max_tokens": 512,
+  "prompt_chars": 37034,
+  "train_calls": 0,
+  "train_tokens": 0,
+  "wall_seconds": 13.2
  },
  "cac|kaggle|growing|all|open|c4|matched": {
   "backward_calls": 0,
@@ -1301,7 +1329,7 @@
   "prompt_chars": 27488,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 12.7
+  "wall_seconds": 11.8
  },
  "cac|kaggle|growing|all|open|cac": {
   "backward_calls": 0,
@@ -1315,7 +1343,7 @@
   "prompt_chars": 152508,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 56.6
+  "wall_seconds": 66.9
  },
  "cac|kaggle|growing|all|open|exemplars": {
   "backward_calls": 0,
@@ -1329,7 +1357,21 @@
   "prompt_chars": 303507,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 170.9
+  "wall_seconds": 64.4
+ },
+ "cac|kaggle|growing|all|open|frozen": {
+  "backward_calls": 0,
+  "fwd_calls": 0,
+  "fwd_tokens": 0,
+  "gen_calls": 59,
+  "gen_prompts": 466,
+  "gen_seqs": 9110,
+  "loads": 0,
+  "max_tokens": 512,
+  "prompt_chars": 233186,
+  "train_calls": 0,
+  "train_tokens": 0,
+  "wall_seconds": 74.8
  },
  "cac|kaggle|growing|all|open|matched": {
   "backward_calls": 0,
@@ -1343,7 +1385,7 @@
   "prompt_chars": 147272,
   "train_calls": 0,
   "train_tokens": 0,
-  "wall_seconds": 74.3
+  "wall_seconds": 59.8
  },
  "gate|colab|k64|t20": {
   "backward_calls": 0,

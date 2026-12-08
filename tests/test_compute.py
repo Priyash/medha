@@ -29,8 +29,9 @@ def test_open_rung_runs_the_unboundedness_test_with_its_controls():
     gate, step = rung("open").steps
     assert gate.kind == "gate" and gate.preset == step.preset == "kaggle"   # the pre-registered gate comes first
     argv = step.argv()
-    assert {"--open", "--all-leads"} <= set(argv) and argv[argv.index("--arms") + 1:][:3] == ["cac", "exemplars", "matched"]
-    assert [a for a, _ in step.units()] == ["cac", "exemplars", "matched"]
+    arms = ["cac", "exemplars", "matched", "frozen"]
+    assert {"--open", "--all-leads"} <= set(argv) and argv[argv.index("--arms") + 1:][:4] == arms
+    assert [a for a, _ in step.units()] == arms
     assert step.profile_key("cac").endswith("|open|cac") and step.out.endswith("-open")
     # the runner accepts exactly these flags
     out = subprocess.run([sys.executable, *argv[1:argv.index("--out")], "--help"], capture_output=True, text=True)

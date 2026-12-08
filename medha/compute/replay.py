@@ -180,11 +180,11 @@ class Replayer:
         cfg = dataclasses.replace(cfg, backend="scripted")   # same sizes; scripted completions
         out = {}
         with tempfile.TemporaryDirectory() as tmp:
-            for arm in sorted((a for a, _ in step.units()), key=lambda a: a == "matched"):
+            for arm in sorted((a for a, _ in step.units()), key=lambda a: a in ("matched", "frozen")):
                 w = Workload()   # the estimator adds one model load per CAC/gate invocation
                 backend = CountingBackend(ScriptedBackend(0), w)
                 ref = Path(tmp) / "cac__s0.json"
-                match_to = json.loads(ref.read_text()) if arm == "matched" else None
+                match_to = json.loads(ref.read_text()) if arm in ("matched", "frozen") else None
                 random.seed(0)
                 t0 = time.time()
                 CACRun(cfg, arm, 0, tmp, backend=backend, match_to=match_to).run(log=lambda *a, **k: None)
