@@ -153,3 +153,16 @@ about 14.5 GPU hours.
 
 T4s have no native bf16. Medha now uses fp16 there instead of the bf16 that PyTorch emulates slowly
 (`medha/utils/device.py`), and bf16 on L4, A100 and newer GPUs.
+
+## 9 Dec: what changed for GPU runs (branch fix-ceilings)
+
+- **A failed gate now stops the rung.** A CAC step that follows a gate on its model runs only if that gate says
+  PROCEED (pass@64 >= 0.20). Otherwise it exits with code 75 and the job records it and every later step as
+  skipped (`gate_stopped` in status.json). The 8 Dec open run went ahead at 0.0625.
+- **An open-ended rung's gate measures the stream the run faces**: the growing world, irreducible tasks and the
+  primitives the LLM may call, written to `gate_<preset>_open.json`.
+- **New rungs:** `facts-ctx1` (facts-fair with a one-position CPS address, about 1.1 h) and `cse-fair` (CSE against
+  consolidate-everything, both taught the same two forms, held-out form reported, about 2.5 h).
+- **Expert iteration** (`scripts/run_compile.py`) runs one generation on an open run's verified solves (LoRA, so a
+  4B model fits a T4) and saves a promoted student as an adapter for `run_cac.py --adapter`. It is not a rung
+  yet: the cost model needs a profiled workload for the compile step first.
