@@ -57,7 +57,7 @@ def _code_tarball(tmp: Path, fail_second: bool = False) -> str:
     return tgz.as_uri()
 
 
-def _run_job(tmp: Path, platform: str, gpu: bool, fail_second=False, deadline_in=3600, steps=None):
+def _run_job(tmp: Path, platform: str, gpu: bool, fail_second=False, deadline_in=3600, steps=None, budget_s=0.0):
     fake = tmp / "fakepkgs"
     (fake / "torch").mkdir(parents=True, exist_ok=True)
     (fake / "torch/__init__.py").write_text(FAKE_TORCH)
@@ -65,7 +65,7 @@ def _run_job(tmp: Path, platform: str, gpu: bool, fail_second=False, deadline_in
     steps = steps or [["python", "scripts/one.py"], ["python", "scripts/two.py"]]
     script = render(run_name="run-1", rung="calibrate", platform=platform, src=_code_tarball(tmp, fail_second),
                     steps=steps, out=str(out), deadline=time.time() + deadline_in,
-                    install=[sys.executable, "-c", "print('installed')"])
+                    install=[sys.executable, "-c", "print('installed')"], budget_s=budget_s)
     job = tmp / "job.py"
     job.write_text(script)
     env = {**os.environ, "PYTHONPATH": str(fake), "FAKE_GPU": "1" if gpu else "0"}
@@ -107,6 +107,27 @@ def test_job_on_colab_never_exits_with_an_error_and_ends_promptly(tmp_path):
 def test_job_skips_steps_too_close_to_the_deadline(tmp_path):
     _, status, _ = _run_job(tmp_path, "kaggle", gpu=True, deadline_in=300)   # inside the 600 s margin
     assert all("skipped" in s for s in status["steps"]) and status["ok"] is True and status["skipped"] == 2
+
+
+def test_job_counts_a_kaggle_budget_from_its_own_start_not_from_the_push(tmp_path):
+    """The 7 Dec gate sat in Kaggle's queue for over six hours; its deadline was fixed at the push, so it
+    started already past it and skipped its only step. A budget counts from when the job actually starts."""
+    _, status, _ = _run_job(tmp_path, "kaggle", gpu=True, deadline_in=-6 * 3600, budget_s=3600)
+    assert [s["exit"] for s in status["steps"]] == [0, 0] and status["ok"]
+
+
+def test_kaggle_launch_gives_the_job_a_budget(tmp_path, monkeypatch):
+    import importlib
+
+    L = importlib.import_module("medha.compute.runners.launch")   # the package re-exports a function of that name
+
+    seen = {}
+    real = L.render
+    monkeypatch.setattr(L, "render", lambda **kw: (seen.setdefault(kw["platform"], kw), real(**kw))[1])
+    launch(_plan(tmp_path, order=("kaggle",)), _est(),
+           _kaggle(FakeKaggle(output_status={"run_name": "run-1", "finished": True, "ok": True})), None,
+           log=lambda *a: None)
+    assert seen["kaggle"]["budget_s"] > 0
 
 
 # ---------------------------------------------------------------- Kaggle

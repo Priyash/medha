@@ -79,7 +79,8 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
                 continue
             timeout_s = int(min(SESSION_LIMIT_H - 0.25, max(1.0, need * 1.3)) * 3600)
             script = render(run_name=plan.run_name, rung=plan.rung.name, platform="kaggle", src=plan.src,
-                            steps=steps, out=KAGGLE_OUT, deadline=clock() + timeout_s - 600, packages=packages)
+                            steps=steps, out=KAGGLE_OUT, deadline=clock() + timeout_s - 600, packages=packages,
+                            budget_s=timeout_s - 600)    # counted from the start: the queue can take hours
             o = kaggle.submit(plan.rung.name, script, timeout_s, plan.workdir)
             if o.state == "refused":
                 tried("kaggle", o.message)
