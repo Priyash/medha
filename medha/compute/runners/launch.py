@@ -5,8 +5,9 @@ Order of events for one launch:
             week's GPU hours are short. A refused push (the account's 2 GPU sessions are busy, or no quota) or a
             run that fails early (no GPU, install error, a step error) falls through to Colab. A run that is
             still queued when patience runs out is left alone (no fallback: it would start later and do the
-            same work twice). A run that is healthy past the watch window is left running; `collect` fetches
-            it later and, if it failed after all, can fall back to Colab then.
+            same work twice), unless `withdraw_queued`: then it is deleted first and Colab takes the run. A
+            run that is healthy past the watch window is left running; `collect` fetches it later and, if it
+            failed after all, can fall back to Colab then.
   Colab   - spends prepaid units, so it starts only if the run is expected to finish within `max_units`
             on the cheapest GPU that fits (otherwise it would stop partway and waste what it spent).
 Every step is decided before anything bills; see kaggle.py and colab.py for the guards on each platform.
@@ -39,6 +40,7 @@ class LaunchPlan:
     job_deadline: float = 0.0                  # epoch seconds the watching GitHub job must be done by
     kaggle_start_minutes: float = 30           # patience for a queued Kaggle run to start
     kaggle_watch_minutes: float = 10           # how long a started Kaggle run is watched for an early failure
+    withdraw_queued: bool = False              # never started within patience: delete it and go on to Colab
     workdir: Path = field(default_factory=lambda: Path("gpu-run"))
 
 
@@ -89,6 +91,13 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
                     return {"state": "running", "backend": "kaggle", "ref": o.ref, "attempts": attempts,
                             "note": f"healthy after {plan.kaggle_watch_minutes:.0f} min; collect it when it ends"}
             if o.state not in TERMINAL:
+                if plan.withdraw_queued and o.state == "queued" and "colab" in plan.order:
+                    w = kaggle.withdraw(o.ref)
+                    if w.state == "cancelled":
+                        tried("kaggle", f"no GPU within {plan.kaggle_start_minutes:.0f} min: withdrawn so the run "
+                                        "is not done twice")
+                        continue
+                    tried("kaggle", f"could not withdraw the queued run ({w.message}); not starting Colab as well")
                 return {"state": o.state, "backend": "kaggle", "ref": o.ref, "attempts": attempts,
                         "note": "not started yet; left queued rather than doing the same work twice on Colab"}
             c = kaggle.collect(o.ref, plan.workdir / "kaggle-out", plan.run_name)

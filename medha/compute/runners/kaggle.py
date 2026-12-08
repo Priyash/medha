@@ -139,6 +139,21 @@ class KaggleRunner:
                 return KaggleOutcome(state, ref, "still waiting when patience ran out", seen=seen)
             self.sleep(self.poll_s)
 
+    def withdraw(self, ref: str) -> KaggleOutcome:
+        """Delete one of Medha's own notebooks while it is queued or running, freeing the account's GPU session
+        (Kaggle allows 2 batch sessions, and a queued run holds one). Refuses anything else: another project's
+        notebook, or a run that already finished (its output may not have been collected)."""
+        if not ref.startswith(f"{self.username}/{self.prefix}-"):
+            return KaggleOutcome("refused", ref, f"not one of Medha's notebooks ({self.prefix}-*): left alone")
+        state = parse_status(*self.cli.run(["kernels", "status", ref], timeout=120))
+        if state not in ("queued", "running"):
+            return KaggleOutcome("refused", ref, f"status {state}: only a queued or running notebook is withdrawn")
+        code, out = self.cli.run(["kernels", "delete", ref, "-y"], timeout=120)
+        if code != 0 or "error" in out.lower():
+            return KaggleOutcome("error", ref, f"delete failed: {out.strip()[-300:]}")
+        self.log(f"kaggle: withdrew {ref} (was {state})")
+        return KaggleOutcome("cancelled", ref, f"deleted while {state}")
+
     def collect(self, ref: str, dest: Path, run_name: str) -> KaggleOutcome:
         """Download the notebook's output; the outcome reads the job's own status.json, and only if it
         belongs to this run (a stale version's output is not taken for this one)."""

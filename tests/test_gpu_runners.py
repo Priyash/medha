@@ -138,6 +138,9 @@ class FakeKaggle:
                     info.size = len(data)
                     t.addfile(info, io.BytesIO(data))
             return 0, "Output file downloaded"
+        if args[:2] == ["kernels", "delete"]:
+            self.deleted = args[2]
+            return 0, "Kernel deleted successfully."
         return 1, "unexpected"
 
 
@@ -405,6 +408,33 @@ def test_launch_kaggle_queued_too_long_does_not_double_run(tmp_path):
     assert res["state"] == "queued" and fc.calls == []
 
 
+def test_launch_withdraws_a_never_started_kaggle_run_then_uses_colab(tmp_path):
+    """The owner's policy (8 Dec): see if Kaggle takes the GPU, otherwise Colab. A run Kaggle never starts is
+    deleted first, so it cannot start later and do the same work twice."""
+    fk = FakeKaggle(statuses=["queued"])
+    fc = FakeColab()
+    res = launch(_plan(tmp_path, withdraw_queued=True), _est(), _kaggle(fk), _colab(fc), log=lambda *a: None)
+    assert fk.deleted == "priyash11/medha-calibrate"
+    assert res["state"] == "complete" and res["backend"] == "colab" and "withdrawn" in res["attempts"][0]["result"]
+
+
+def test_launch_without_colab_never_withdraws(tmp_path):
+    fk = FakeKaggle(statuses=["queued"])
+    res = launch(_plan(tmp_path, order=("kaggle",), withdraw_queued=True), _est(), _kaggle(fk), None,
+                 log=lambda *a: None)
+    assert res["state"] == "queued" and not hasattr(fk, "deleted")
+
+
+def test_withdraw_only_touches_medhas_own_unfinished_notebooks():
+    k = _kaggle(FakeKaggle(statuses=["queued"]))
+    assert k.withdraw("priyash11/medha-gate").state == "cancelled" and k.cli.deleted == "priyash11/medha-gate"
+    film = _kaggle(FakeKaggle(statuses=["queued"]))
+    assert film.withdraw("priyash11/mochizuki-render").state == "refused" and not hasattr(film.cli, "deleted")
+    done = _kaggle(FakeKaggle(statuses=["complete"]))
+    out = done.withdraw("priyash11/medha-gate")
+    assert out.state == "refused" and "complete" in out.message and not hasattr(done.cli, "deleted")
+
+
 def test_launch_kaggle_early_failure_falls_back(tmp_path):
     fk = FakeKaggle(statuses=["queued", "running", "error"],
                     output_status={"run_name": "run-1", "finished": True, "ok": False, "error": "no GPU visible"})
@@ -431,6 +461,22 @@ def test_launch_without_credentials_says_what_is_missing(tmp_path):
 
 
 # ---------------------------------------------------------------- the workflow and the bf16 fix
+def test_workflow_withdraw_and_the_kaggle_then_colab_policy_reach_the_script():
+    import yaml
+
+    wf = yaml.safe_load((ROOT / ".github/workflows/gpu-run.yml").read_text())
+    inputs = wf[True]["workflow_dispatch"]["inputs"] if True in wf else wf["on"]["workflow_dispatch"]["inputs"]
+    assert "withdraw" in inputs["action"]["options"] and inputs["withdraw_queued"]["default"] is False
+    run = next(s["run"] for s in wf["jobs"]["run"]["steps"] if s.get("name") == "Run")
+    assert "--withdraw-queued" in run and "--kaggle-wait" in run and "gpu_run.py withdraw" in run
+    import subprocess
+    import sys
+    for cmd in (["launch", "--withdraw-queued", "--kaggle-wait", "20"], ["withdraw"]):
+        out = subprocess.run([sys.executable, str(ROOT / "scripts/gpu_run.py"), cmd[0], "--help"],
+                             capture_output=True, text=True)
+        assert out.returncode == 0 and all(f in out.stdout for f in cmd[1::2] if f.startswith("--"))
+
+
 def test_workflow_uses_mochizukis_secret_names_and_always_stops_the_vm():
     import yaml
 

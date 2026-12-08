@@ -6,6 +6,10 @@
 #                   is expected to finish within max_units. Results go to the gpu-results branch.
 #   action=collect  fetch a Kaggle run that was still running at launch (run_name from the launch summary);
 #                   with fallback_colab, redo it on Colab if it failed.
+#   action=withdraw delete the rung's Kaggle notebook, only if it is Medha's (medha-*) and still queued or
+#                   running: a queued run holds one of the account's 2 GPU sessions.
+#   withdraw_queued (launch) if Kaggle has not started the run within kaggle_wait minutes, delete it and go on
+#                   to Colab (the run is never done twice).
 #
 # Secrets (the same names and values as in Priyash/mochizuki; secrets do not carry across repositories):
 #   KAGGLE_USERNAME, KAGGLE_API_TOKEN (or a legacy KAGGLE_KEY), COLAB_ADC_JSON (docs/GPU_KAGGLE_COLAB.md).
@@ -15,7 +19,7 @@ on:
     inputs:
       action:
         type: choice
-        options: [check, launch, collect]
+        options: [check, launch, collect, withdraw]
         default: check
       rung:
         description: "rungs that fit one Kaggle/Colab session (the full rungs need 21+ GB or days: see docs)"
@@ -40,6 +44,13 @@ on:
         description: "collect: redo the run on Colab if the Kaggle run failed"
         type: boolean
         default: false
+      withdraw_queued:
+        description: "launch: if Kaggle has not started the run within kaggle_wait minutes, delete it and use Colab"
+        type: boolean
+        default: false
+      kaggle_wait:
+        description: "launch: minutes to wait for Kaggle to start a queued run"
+        default: "30"
 permissions:
   contents: read
 concurrency:
@@ -60,6 +71,8 @@ jobs:
       GPUS: ${{ inputs.gpus }}
       RUN_NAME_IN: ${{ inputs.run_name }}
       FALLBACK: ${{ inputs.fallback_colab }}
+      WITHDRAW: ${{ inputs.withdraw_queued }}
+      KAGGLE_WAIT: ${{ inputs.kaggle_wait }}
     steps:
       - name: Deadline for anything this job watches (the job itself ends at 350 min)
         run: echo "GPU_JOB_DEADLINE=$(( $(date +%s) + 320 * 60 ))" >> "$GITHUB_ENV"
@@ -75,6 +88,8 @@ jobs:
               sys.exit("max_units must be between 0 and 20")
           if not re.fullmatch(r"[A-Za-z0-9,]+", os.environ["GPUS"]):
               sys.exit("gpus must look like T4,L4")
+          if not 1 <= float(os.environ["KAGGLE_WAIT"]) <= 120:
+              sys.exit("kaggle_wait must be between 1 and 120 minutes")
           name = os.environ["RUN_NAME_IN"]
           if name and not re.fullmatch(r"[A-Za-z0-9._-]{1,50}", name):
               sys.exit("run_name may hold letters, digits, . _ - only")
@@ -111,9 +126,11 @@ jobs:
           set +e
           case "$ACTION" in
             check)   python scripts/gpu_run.py check "${common[@]}" ;;
-            launch)  python scripts/gpu_run.py launch "${common[@]}" --order "$ORDER" --run-name "$RUN_NAME" ;;
+            launch)  extra=(--kaggle-wait "$KAGGLE_WAIT"); [ "$WITHDRAW" = "true" ] && extra+=(--withdraw-queued)
+                     python scripts/gpu_run.py launch "${common[@]}" --order "$ORDER" --run-name "$RUN_NAME" "${extra[@]}" ;;
             collect) extra=(); [ "$FALLBACK" = "true" ] && extra=(--fallback-colab)
                      python scripts/gpu_run.py collect "${common[@]}" --run-name "$RUN_NAME" "${extra[@]}" ;;
+            withdraw) python scripts/gpu_run.py withdraw "${common[@]}" ;;
           esac
           code=$?
           [ -f summary.md ] && cat summary.md >> "$GITHUB_STEP_SUMMARY"

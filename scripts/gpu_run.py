@@ -122,7 +122,8 @@ def cmd_launch(args):
     src = args.source or f"https://codeload.github.com/{args.github_repo}/tar.gz/{args.ref}"
     deadline = float(os.environ.get("GPU_JOB_DEADLINE") or 0)
     plan = LaunchPlan(r, name, src, order=tuple(b.strip() for b in args.order.split(",") if b.strip()),
-                      max_units=args.max_units, job_deadline=deadline, workdir=Path(args.workdir))
+                      max_units=args.max_units, job_deadline=deadline, workdir=Path(args.workdir),
+                      kaggle_start_minutes=args.kaggle_wait, withdraw_queued=args.withdraw_queued)
     result = launch(plan, estimator(), kaggle_runner(), colab_runner(args.gpus, args.min_balance))
     unpack(result, Path(args.workdir) / "out" / name)
     text = summary(result, r.name, name)
@@ -162,10 +163,23 @@ def cmd_collect(args):
     sys.exit(0 if result["state"] in ("complete", "running", "queued") else 1)
 
 
+def cmd_withdraw(args):
+    """Delete the rung's Kaggle notebook if (and only if) it is Medha's and still queued or running."""
+    k = kaggle_runner()
+    if k is None:
+        sys.exit("Kaggle is not set up (secrets KAGGLE_API_TOKEN and KAGGLE_USERNAME)")
+    o = k.withdraw(k.ref(rung(args.rung).name))
+    text = f"## Withdraw `{o.ref}`: **{o.state}**\n\n- {o.message}\n"
+    print(text)
+    if args.summary:
+        Path(args.summary).write_text(text)
+    sys.exit(0 if o.state in ("cancelled", "refused") else 1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("check", "launch", "collect"):
+    for name in ("check", "launch", "collect", "withdraw"):
         p = sub.add_parser(name)
         p.add_argument("--rung", default="calibrate", choices=sorted(RUNGS))
         p.add_argument("--max-units", type=float, default=3.0, help="Colab cap for this run, in compute units")
@@ -173,7 +187,7 @@ def main():
         p.add_argument("--min-balance", type=float, default=20.0,
                        help="Colab units always left for other work (Mochizuki shares the account)")
         p.add_argument("--summary", default=None, help="also write the markdown report here")
-        if name != "check":
+        if name not in ("check", "withdraw"):
             p.add_argument("--workdir", default="gpu-run")
             p.add_argument("--github-repo", default=os.environ.get("GITHUB_REPOSITORY", "Priyash/medha"))
             p.add_argument("--ref", default=os.environ.get("GITHUB_SHA", "main"))
@@ -181,11 +195,15 @@ def main():
     sub.choices["launch"].add_argument("--order", default="kaggle,colab")
     sub.choices["launch"].add_argument("--run-name", default=None)
     sub.choices["launch"].add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT"))
+    sub.choices["launch"].add_argument("--kaggle-wait", type=float, default=30,
+                                       help="minutes to wait for Kaggle to start a queued run")
+    sub.choices["launch"].add_argument("--withdraw-queued", action="store_true",
+                                       help="if Kaggle has not started it by then, delete it and go on to Colab")
     sub.choices["collect"].add_argument("--run-name", required=True)
     sub.choices["collect"].add_argument("--wait-minutes", type=float, default=5)
     sub.choices["collect"].add_argument("--fallback-colab", action="store_true")
     args = ap.parse_args()
-    {"check": cmd_check, "launch": cmd_launch, "collect": cmd_collect}[args.cmd](args)
+    {"check": cmd_check, "launch": cmd_launch, "collect": cmd_collect, "withdraw": cmd_withdraw}[args.cmd](args)
 
 
 if __name__ == "__main__":
