@@ -61,7 +61,7 @@ class SelfEvolver:
         side_before = len(self.model.memory.side) if self.model.memory.side is not None else 0
         forms = list(c.item.queries)
         held = forms.pop(self.check_form) if len(forms) > 1 else forms[0]
-        self.writer.write(self.model, [Item(c.item.context, forms)], rng=self.rng)
+        self.writer.write(self.model, [Item(c.item.context, forms, getattr(c.item, "subject", None))], rng=self.rng)
         side = self.model.memory.side
         owner = int(side.owner.max()) if side is not None and len(side) > side_before else None
         ok = owner is not None and self.reader.answer(held[0])[0] == c.answer

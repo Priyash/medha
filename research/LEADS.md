@@ -1086,3 +1086,34 @@ fix it (fresh depth 7+ tasks: 0/12 without the library at 16x budget, 50-90% wit
 macro body, so expanding old programs never reads a macro name as a primitive.
 
 **Scorecard (real loop):** 4 survivors re-tested, 3 transfer; of 3 absorption mechanisms, 1 survives.
+
+
+## Subject-keyed CPS memories (2026-12-09, branch subject-keys)
+
+**Why.** On Qwen3-4B, CPS answered 0% of facts under a phrasing it was not taught (facts-fair), so CSE, whose
+self-test asks the held-out phrasing, committed 0 of 60 writes. Every CPS memory was keyed at the answer start (the
+last prompt token), an address tied to the phrasing.
+
+**What.** `cps_key="subject"` (WriteConfig; `Item.subject`; `validate_at_scale.py --cps-key subject`):
+- The gate (stage 1) is keyed at the last token of the subject in each taught phrasing, where a pretrained model
+  retrieves facts about it (ROME / MEMIT), and certified against the bank like any key. It is a PURE gate: its value
+  is never trained (stays 0), so it cannot change the next token after the subject.
+- Every answer offset, the first included, gets a conditional slot that opens only after the gate. Its radius is
+  set by this memory's own positions from the subject on (earlier ones can never see it open), at least
+  `cps_subject_floor` (0.3). The gate confines these slots to sentences about this subject.
+- Rows whose subject is missing or cannot be aligned with its tokens fall back to the answer key.
+
+**Lab (untrained 2-layer cortex, two phrasings taught, the third held out, 6 writes x 2 seeds):**
+
+| | gate opens on the held-out phrasing | held-out recall | taught recall | preserved outputs |
+| --- | --- | --- | --- | --- |
+| answer key | 0% | 0% | 100% / 67% | bit-identical |
+| subject key | **100%** | 0% / 33% | 100% / 67% | bit-identical |
+
+The gate generalises; the answer slots mostly do not yet. At the held-out answer start the best cosine to the
+conditional keys is 0.06-0.41, against radii of about 0.26-0.44. In an untrained model, answer positions look
+different across phrasings. Whether a pretrained model's answer positions line up across phrasings (each one is
+about to name a city) is what the GPU rungs `facts-subject` and `cse-subject` (one-position address) measure.
+
+**If they do not:** teach each fact with several self-generated paraphrases, so the conditional keys are centroids
+over more phrasings.

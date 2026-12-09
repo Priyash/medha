@@ -99,7 +99,7 @@ class NaturalFacts:
         return Item(f"{x}'s capital city is {y}.",
                     [(f"The capital of {x} is", f" {y}"),
                      (f"Q: What is the capital of {x}?\nA:", f" {y}"),
-                     (f"{x} is a country whose capital is", f" {y}")])
+                     (f"{x} is a country whose capital is", f" {y}")], subject=x)
 
 
 @dataclass
@@ -243,7 +243,7 @@ class PretrainedScaleBench:
         # Each fact is taught with two phrasings and tested on a third it never saw, as CSE's self-test does
         # (check_form=-1). On Qwen3-4B (8 Dec) CSE kept 0 of 60 writes: CPS facts recalled under the taught
         # phrasings did not carry over to a new one. This bench now measures exactly that, for every arm.
-        taught = [Item(it.context, list(it.queries[:-1])) for it in items]
+        taught = [Item(it.context, list(it.queries[:-1]), it.subject) for it in items]
         unseen = [it.queries[-1] for it in items]
         reader = Decoder(model)
         # The base, scored exactly as every checkpoint scores it (same lists, same batches). split_known scores
@@ -342,7 +342,8 @@ class PretrainedScaleBench:
             written = 0
             for ep in episodes:
                 if ep.trusted and written < budget:
-                    writer.write(model, [Item(ep.item.context, ep.item.queries[:-1])], rng=random.Random(ep.t))
+                    writer.write(model, [Item(ep.item.context, ep.item.queries[:-1], ep.item.subject)],
+                                 rng=random.Random(ep.t))
                     written += 1
             notes = {"written": written}
         reader = Decoder(model)
@@ -382,7 +383,7 @@ class PretrainedScaleBench:
         def doc(x, y, outlet, **meta):
             text = self.OUTLETS[outlet].format(x=x, y=y)
             item = NaturalFacts.item(x, y)
-            eps.append(Episode(Item(text, item.queries), source="tool", meta=meta))
+            eps.append(Episode(Item(text, item.queries, item.subject), source="tool", meta=meta))
 
         for _ in range(n_true):
             x, y = gen.fact()

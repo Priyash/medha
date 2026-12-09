@@ -16,6 +16,7 @@ def in_context(context: str, prompt: str) -> str:
 class Item:
     context: str
     queries: list = field(default_factory=list)  # [(prompt, answer)]
+    subject: str | None = None  # what the fact is about (e.g. a country): CPS can key its gate there (cps_key)
 
 
 @dataclass
@@ -26,3 +27,4 @@ class QueryRow:
     prompt: str
     answer: str
     teacher_tokens: list | None = None
+    subject: str | None = None

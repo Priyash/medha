@@ -56,7 +56,7 @@ class Medha:
         if shareable and source != "self":
             context, found = self.redactor.redact(item.context)
             if found:
-                item, meta = Item(context, item.queries), {"redacted": found}
+                item, meta = Item(context, item.queries, getattr(item, "subject", None)), {"redacted": found}
         ep = self.store.add(Episode(item, owner, shareable, source, t=self.t, meta=meta))
         self.t += 1
         return ep

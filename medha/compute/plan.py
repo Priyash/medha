@@ -127,6 +127,15 @@ RUNGS: dict[str, Rung] = {
     "facts-ctx1": Rung("facts-ctx1", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30,
                                            extra=("--cps-context", "1")),),
                        "facts-fair with cps_context=1: does CPS recall a fact under a phrasing it was not taught?"),
+    # subject-keyed CPS memories: the gate at the subject's last token (where a pretrained model retrieves facts
+    # about it), answer slots conditional on it; the lab shows the gate opening under an untaught phrasing (0% ->
+    # 100%), whether the answer slots follow is what this measures (one-position address, as in facts-ctx1)
+    "facts-subject": Rung("facts-subject", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30,
+                                                 extra=("--cps-context", "1", "--cps-key", "subject")),),
+                          "facts-fair with subject-keyed CPS memories: recall under an untaught phrasing?"),
+    "cse-subject": Rung("cse-subject", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60,
+                                             extra=("--cps-context", "1", "--cps-key", "subject")),),
+                        "cse-fair with subject-keyed CPS memories: can CSE's held-out self-test now pass?"),
     # CSE against consolidate-everything, both taught the same two forms and both judged on the third
     "cse-fair": Rung("cse-fair", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60,
                                        extra=("--cps-context", "1")),),

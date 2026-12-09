@@ -101,6 +101,7 @@ class GroundedPolicy(ConsolidationPolicy):
                 status = "gap"  # verified, and not yet in the model: a candidate to learn
             backing = [e for e, (s, _) in zip(eps, claims) if s.uid in set(ev.provenance)] or eps
             item = backing[-1].item
-            item = Item(item.context, [(p, ev.answer) for p, _ in item.queries]) if ev.answer else item
+            item = (Item(item.context, [(p, ev.answer) for p, _ in item.queries], getattr(item, "subject", None))
+                    if ev.answer else item)
             out.append(Candidate(subject, item, ev.answer, ev.clusters, status, eps, ev))
         return sorted(out, key=lambda c: -c.priority)

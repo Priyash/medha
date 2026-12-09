@@ -98,13 +98,16 @@ def main():
     ap.add_argument("--max-len", type=int, default=256)
     ap.add_argument("--cps-context", type=int, default=None,
                     help="positions joined into one CPS address (default 2: this + previous token; 1: this only)")
+    ap.add_argument("--cps-key", default=None, choices=["answer", "subject"],
+                    help="where CPS keys a memory's gate: the answer start (default) or the subject's last token")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     device = pick_device(args.device)
     out = Path(args.out or f"results/scale/{args.model.replace('/', '_')}")
     bench = PretrainedScaleBench(loader(args.model, device, args.dtype, args.max_len), args.model,
                                  n_writes=args.writes, eval_every=max(1, args.writes // 10), out=out,
-                                 cps={"cps_context": args.cps_context} if args.cps_context else None)
+                                 cps={k: v for k, v in {"cps_context": args.cps_context,
+                                                        "cps_key": args.cps_key}.items() if v} or None)
     default_arms = {"facts": list(PretrainedScaleBench.ARMS), "evolve": ["evolve", "stream"],
                     "autonomy": list(PretrainedScaleBench.AUTONOMY_ARMS)}
     run = {"facts": bench.facts,

@@ -32,13 +32,27 @@ class CertifiedSlotTarget(ParameterTarget):
     default_lr = 1.0
 
     def __init__(self, background=(), delta: float = 0.02, siblings: int = 1, cover: str = "all",
-                 conjunctive: bool = True, floor: float = 0.8, context: int = 1):
+                 conjunctive: bool = True, floor: float = 0.8, context: int = 1, key: str = "answer",
+                 subject_floor: float = 0.3):
         """cover: "all" answer offsets (a write at one offset can change later offsets through attention)
         or only the offsets the model gets "wrong" before the write.
         conjunctive: later offsets open only after this memory's subject gate (stage 2 slots), with a
-        radius of at least `floor`. Fewer accidental openings, better recall under new phrasings."""
+        radius of at least `floor`. Fewer accidental openings, better recall under new phrasings.
+        key: where the subject gate is keyed.
+          "answer"   the answer start (the last prompt token). Its address is tied to the phrasing: on Qwen3-4B
+                     CPS answered 0% of facts under a phrasing it was not taught (facts-fair, 8 Dec).
+          "subject"  the last token of the row's subject (QueryRow.subject), where a pretrained model retrieves
+                     facts about it (mid-layer MLPs at the subject's last token: ROME / MEMIT). The gate is a
+                     PURE gate (its value stays zero, so it never changes the next token after the subject);
+                     every answer offset, the first included, gets a conditional slot that opens only after the
+                     gate, with a radius of at least `subject_floor`: the gate already confines them to
+                     sentences about this subject, so they can be wide enough for a new phrasing. Rows whose
+                     subject cannot be located fall back to the answer key."""
+        if key not in ("answer", "subject"):
+            raise ValueError("key must be 'answer' or 'subject'")
         self.background, self.delta, self.siblings, self.cover = list(background), delta, siblings, cover
         self.conjunctive, self.floor, self.context = conjunctive, floor, context
+        self.key, self.subject_floor = key, subject_floor
         self._pending: list = []  # memories consolidated before this target existed (e.g. after a reload)
         self.bank: torch.Tensor | None = None  # whitened addresses of everything preserved
         self.owner = 0
@@ -98,6 +112,26 @@ class CertifiedSlotTarget(ParameterTarget):
             out += [(v, o) for v, o in zip(vs, outs) if o]
         return out
 
+    @staticmethod
+    def _subject_positions(tok, rows, inp) -> list:
+        """Index in the batch input of each row's subject's last token (inp = [BOS] + prompt + answer), or None if
+        the subject is missing from the prompt or cannot be aligned with its tokens."""
+        out = []
+        for i, r in enumerate(rows):
+            subj = getattr(r, "subject", None)
+            if not subj or subj not in r.prompt:
+                out.append(None)
+                continue
+            end = r.prompt.rfind(subj) + len(subj)
+            full, pre = list(tok.encode(r.prompt)), list(tok.encode(r.prompt[:end]))
+            n = len(pre)
+            if full[:n] != pre:   # the subject ends inside a subword: the first n tokens that cover it
+                dec = getattr(tok, "decode", None)
+                n = next((k for k in range(1, len(full) + 1) if dec and len(dec(full[:k])) >= end), None)
+            ok = n is not None and 0 < n < inp.shape[1] and int(inp[i, n]) == int(full[n - 1])
+            out.append(n if ok else None)
+        return out
+
     # ----------------------------------------------------------------- one write
     def prepare(self, ctx, rows):
         model = ctx.model
@@ -138,7 +172,13 @@ class CertifiedSlotTarget(ParameterTarget):
 
         offsets = sorted(set(offset[cover].tolist()))
         # subject gate: the answer-start key, certified against the bank
-        conjunctive = self.conjunctive and 0 in offsets and certified(a[(offset == 0) & answer], 1) > 0
+        subj_pos = self._subject_positions(tok, rows, b.inp) if self.key == "subject" and self.conjunctive else []
+        subject_mode = bool(subj_pos) and all(p is not None for p in subj_pos)
+        if subject_mode:   # the gate at the subject's last token of every phrasing, certified against the bank
+            at_subject = a[torch.arange(a.shape[0], device=a.device), torch.tensor(subj_pos, device=a.device)]
+            conjunctive = certified(at_subject, 1) > 0
+        else:
+            conjunctive = self.conjunctive and 0 in offsets and certified(a[(offset == 0) & answer], 1) > 0
         # Which phrasings did a gate key actually certify? Until 9 Dec one certified key was taken to gate them
         # all: a phrasing whose own key was rejected never opened its slots, its first answer token was skipped,
         # and the writer spent its steps on a target it could not reach (22 of 23 failed writes on Qwen3-4B,
@@ -148,7 +188,7 @@ class CertifiedSlotTarget(ParameterTarget):
             gates = [(k, t) for k, t, st in zip(keys, thetas, stages) if st == 1]
             first = (offset == 0) & answer
             for r in range(a.shape[0]):
-                addr = a[r][first[r]]
+                addr = a[r][subj_pos[r]][None] if subject_mode else a[r][first[r]]
                 rows_gated[r] = bool(len(addr)) and any(bool(((addr @ k) > t).all()) for k, t in gates)
         gate_missing = [] if not conjunctive else [r for r in range(a.shape[0]) if not rows_gated[r]]
         ungated = ~rows_gated[:, None]
@@ -157,15 +197,20 @@ class CertifiedSlotTarget(ParameterTarget):
                 sel = a[(offset == j) & answer & ungated]
                 if len(sel) and certified(sel, 0) == 0:
                     uncovered.append(j)
-            if j == 0 and conjunctive:
+            if j == 0 and conjunctive and not subject_mode:   # the answer-start gate emits the first token itself
                 continue
             sel = a[(offset == j) & answer & (rows_gated[:, None] if conjunctive else answer)]
             if not len(sel):
                 continue
             if conjunctive:  # opens only after this memory's subject gate: certify against its own other positions
                 key = F.normalize(sel.mean(0), dim=-1)
-                others = a[(b.inp != tok.pad) & ~((offset == j) & answer)]
-                theta = torch.clamp((others @ key).max() + self.delta, min=self.floor)
+                live = b.inp != tok.pad
+                if subject_mode:   # a conditional slot can only open after its gate: earlier positions cannot
+                    pos = torch.arange(b.inp.shape[1], device=a.device)[None, :]   # see it, so they set no radius
+                    live = live & (pos >= torch.tensor(subj_pos, device=a.device)[:, None])
+                others = a[live & ~((offset == j) & answer)]
+                theta = torch.clamp((others @ key).max() + self.delta,
+                                    min=self.subject_floor if subject_mode else self.floor)
                 if bool(((sel @ key) > theta).all()):
                     keys.append(key), thetas.append(theta), stages.append(2)
                     continue
@@ -178,6 +223,8 @@ class CertifiedSlotTarget(ParameterTarget):
             new = torch.zeros(0, dtype=torch.long, device=ctx.device)
         self._mask = torch.zeros(len(side), 1, device=ctx.device)
         self._mask[new] = 1.0
+        if subject_mode and len(new):   # subject gates are pure gates: their values are never trained (stay 0)
+            self._mask[new[torch.tensor(stages, device=new.device) == 1]] = 0.0
         self.touched.update(new.tolist())
         start = int(self.bank.shape[0])
         self.bank = torch.cat([self.bank, a[b.inp != tok.pad]])  # this memory is preserved from now on
@@ -185,7 +232,7 @@ class CertifiedSlotTarget(ParameterTarget):
         self.stats = {"offsets_wrong": len(set(offset[wrong].tolist())), "slots_added": len(keys),
                       "conditional": stages.count(2), "subject_gate": bool(conjunctive),
                       "keys_rejected": rejected[0], "offsets_uncovered": len(set(uncovered)),
-                      "gate_missing": len(gate_missing),
+                      "gate_missing": len(gate_missing), "gate_at": "subject" if subject_mode else "answer",
                       "first_uncovered": uncovered[0] if uncovered else -1,
                       "side_slots": len(side), "bank": int(self.bank.shape[0])}
 

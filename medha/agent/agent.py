@@ -77,7 +77,7 @@ class Agent:
     # ------------------------------------------------------------------ commands
     def _cmd_teach(self, arg):
         key, _, value = (s.strip() for s in arg.partition("="))
-        item = Item(f"{key}>{value};", [(t(key), value) for t in self.templates])
+        item = Item(f"{key}>{value};", [(t(key), value) for t in self.templates], subject=key)
         self.brain.remember(item, owner=self.owner, shareable=False)
         return self._done(f"remembered privately: {key}")
 

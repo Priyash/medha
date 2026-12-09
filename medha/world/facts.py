@@ -43,7 +43,7 @@ class FactWorld:
         return [(t(key), value) for t in TEMPLATES]
 
     def item(self, key: str, value: str) -> Item:
-        return Item(context=f"{key}>{value};", queries=self.queries(key, value))
+        return Item(context=f"{key}>{value};", queries=self.queries(key, value), subject=key)
 
     # ------------------------------------------------------------------ data
     def reading_pair(self, rng: random.Random, max_facts: int = 3):

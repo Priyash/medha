@@ -53,6 +53,9 @@ class WriteConfig:
     cps_conjunctive: bool = True  # certified target: later answer offsets open only after the subject gate
     cps_floor: float = 0.8        # certified target: minimum radius of those conditional slots
     cps_context: int = 2          # certified target: positions joined into one address (2 = this + previous)
+    cps_key: str = "answer"       # certified target: where the subject gate is keyed: "answer" (the answer start,
+                                  # tied to the phrasing) or "subject" (the subject's last token; Item.subject)
+    cps_subject_floor: float = 0.3  # cps_key="subject": minimum radius of the conditional answer slots
     cps_siblings: int = 48        # certified target: re-spelled copies of background prompts added to the bank
     lora_rank: int = 8
     anchor_weight: float = 4.0    # drift budget: KL to the pre-write model on background prompts

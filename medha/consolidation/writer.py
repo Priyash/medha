@@ -43,7 +43,8 @@ class Writer:
             target = SparseSlotTarget(cfg.topt)
         elif cfg.target == "certified":
             target = CertifiedSlotTarget(background, cfg.cps_delta, cfg.cps_siblings, cfg.cps_cover,
-                                         cfg.cps_conjunctive, cfg.cps_floor, cfg.cps_context)
+                                         cfg.cps_conjunctive, cfg.cps_floor, cfg.cps_context,
+                                         key=cfg.cps_key, subject_floor=cfg.cps_subject_floor)
         elif cfg.target == "overlay":
             if overlay is None:
                 raise ValueError("target='overlay' needs a SlotOverlay")
@@ -77,7 +78,7 @@ class Writer:
             teacher, teacher_extras = model.frozen_copy(), [copy.deepcopy(e) for e in student_extras]
         ctx = WriteContext(model=model, teacher=teacher, student_extras=student_extras,
                            teacher_extras=teacher_extras, cfg=cfg, rng=rng)
-        rows = [QueryRow(it.context, p, a) for it in items for p, a in it.queries]
+        rows = [QueryRow(it.context, p, a, subject=getattr(it, "subject", None)) for it in items for p, a in it.queries]
         if isinstance(self.objective, DreamDistillation):
             for r, toks in zip(rows, self.objective.teacher_tokens(ctx, rows)):
                 r.teacher_tokens = toks
@@ -98,7 +99,7 @@ class Writer:
                 for step in range(max(cfg.steps, cfg.max_steps)):
                     if step >= cfg.steps and step % 5 == 0 and self._learned(ctx, items):
                         break
-                    batch = [QueryRow(r.context, r.prompt, r.answer, r.teacher_tokens)
+                    batch = [QueryRow(r.context, r.prompt, r.answer, r.teacher_tokens, r.subject)
                              for r in rows for _ in range(cfg.samples_per_query)]
                     for item in rng.sample(candidates, min(cfg.replay_items, len(candidates))) if candidates else []:
                         p, a = rng.choice(item.queries)
