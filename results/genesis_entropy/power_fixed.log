@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/priyash/Documents/Apple_Documents/medha/research/genesis_entropy_run.py", line 219, in <module>
+    certified += solved
+    ^^
+  File "/Users/priyash/Documents/Apple_Documents/medha/research/genesis_entropy_run.py", line 201, in main
+    ex.append((xs, c.fn(list(xs))))
+    ^^^^^^^^^^^^^^^^^^
+ValueError: expected a positive input

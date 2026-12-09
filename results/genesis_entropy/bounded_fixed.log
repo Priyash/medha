@@ -1,0 +1,19 @@
+Traceback (most recent call last):
+  File "/Users/priyash/Documents/Apple_Documents/medha/research/genesis_entropy_run.py", line 219, in <module>
+    main()
+    ~~~~^^
+  File "/Users/priyash/Documents/Apple_Documents/medha/research/genesis_entropy_run.py", line 188, in main
+    reps = [run(s, a.generations, a.regime, a.schedule, a.budget, a.recent, probe_cap=a.probe_cap, K=a.K, z=a.z)
+            ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/priyash/Documents/Apple_Documents/medha/research/genesis_entropy_run.py", line 163, in run
+    rep = meter.report(tolerance=0.05, window=3)
+  File "/Users/priyash/Documents/Apple_Documents/medha/medha/autonomy/meter.py", line 98, in report
+    "C3_capacity": self.capacity(tolerance, window), "C4_returns": self.returns()}
+                                                                   ~~~~~~~~~~~~^^
+  File "/Users/priyash/Documents/Apple_Documents/medha/medha/autonomy/meter.py", line 93, in returns
+    r, lo, hi = _boot(*zip(*pts))
+                ~~~~~^^^^^^^^^^^^
+  File "/Users/priyash/Documents/Apple_Documents/medha/medha/autonomy/meter.py", line 36, in _boot
+    return _ols(xs, ys), vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals)) - 1]
+                         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+IndexError: list index out of range

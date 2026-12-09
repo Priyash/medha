@@ -1,0 +1,26 @@
+25 jobs, 0 sweeps, 3 procs
+deep     fp-c16-tcself-mdls-cap24 s0  sealed 0.38  lib 41  forb     0     261s
+deep     fp-c16-tcself-mdls s0  sealed 0.35  lib 49  forb     0     287s
+deep     fp-c16-tcself-ps-cap24 s0  sealed 0.38  lib 28  forb     0     399s
+deep     oracle-tcself s0  sealed 0.60  lib  0  forb     0     181s
+deep     base         s0  sealed 0.17  lib  0  forb     0     356s
+deep     fp-c16-tcself-mdls-cap24 s1  sealed 0.42  lib 39  forb     0     262s
+deep     oracle-tcself s1  sealed 0.72  lib  0  forb     0     148s
+deep     fp-c16-tcself-ps-cap24 s1  sealed 0.33  lib 23  forb     0     434s
+deep     fp-c16-tcself-mdls s1  sealed 0.47  lib 47  forb     0     279s
+deep     fp-c16-tcself-mdls-cap24 s2  sealed 0.20  lib 40  forb     0     470s
+deep     base         s1  sealed 0.07  lib  0  forb     0     547s
+deep     oracle-tcself s2  sealed 0.62  lib  0  forb     0     234s
+deep     fp-c16-tcself-ps-cap24 s2  sealed 0.15  lib 28  forb     0     744s
+deep     fp-c16-tcself-mdls s2  sealed 0.20  lib 49  forb     0     536s
+deep     fp-c16-tcself-mdls-cap24 s3  sealed 0.33  lib 50  forb     0     508s
+deep     base         s2  sealed 0.10  lib  0  forb     0     673s
+deep     oracle-tcself s3  sealed 0.80  lib  0  forb     0     234s
+deep     fp-c16-tcself-ps-cap24 s3  sealed 0.28  lib 25  forb     0     685s
+deep     fp-c16-tcself-mdls s3  sealed 0.38  lib 51  forb     0     450s
+deep     fp-c16-tcself-mdls-cap24 s4  sealed 0.47  lib 40  forb     0     457s
+deep     base         s3  sealed 0.12  lib  0  forb     0     575s
+deep     oracle-tcself s4  sealed 0.72  lib  0  forb     0     236s
+deep     fp-c16-tcself-ps-cap24 s4  sealed 0.45  lib 28  forb     0     847s
+deep     fp-c16-tcself-mdls s4  sealed 0.53  lib 44  forb     0     498s
+deep     base         s4  sealed 0.15  lib  0  forb     0     477s

@@ -48,10 +48,11 @@ The leads above were tested in an executable simulator of the whole loop: `resea
    - **Decisive control (10 generations): with the true library, the three mechanisms keep the share of the oracle flat at 0.87–0.93 for all 10 generations**, while the world grows from 3 to 33 concepts. Without them, even the true library collapses (0.79 → 0.24). So the compile-side mechanisms are *sufficient* for a bounded lag, and **absorption is the one remaining binding constraint**.
    - **Absorption fixes so far help only modestly.** Recency-windowed mining stops coverage decaying (≈0.35–0.40 instead of 0.19). Behavioural, fingerprint-merged mining lifts newest-concept capture from 29% to 32%. The learned system still ends at a share of ≈0.54 (g8–9: +0.222 [+0.190, +0.253] vs base).
    - **The funnel shows candidate selection is capacity-limited relative to the arrival rate.** Most missed new concepts *appear* in solutions but never reach a candidate slot.
-   - **Absorption capacity has a dose–response:** 8 → 16 → 32 candidates per cycle gives +0.222 → +0.263 → +0.279 at g8–9.
-   - With 32 candidates, coverage reaches the oracle library's (0.95–1.0) at g2–g3, then decays. The grammar is hierarchical, so missed parents make children harder to reach, and the lag compounds.
+   - **Candidate capacity is not the lever.** With 5 seeds, 16 and 32 candidates per cycle give +0.225 and +0.228. An earlier 3-seed dose–response was noise.
+   - **Amplification compute is the lever.** Wake compute 1.3k → 2.6k → 3.6k task-budgets gives +0.225 → +0.287 → +0.309 at g8–9, and the late share of the oracle rises 0.55 → 0.67. Spending it on failed tasks only is no better per unit of compute than spreading it uniformly.
+   - The share still declines at every compute level tested. The grammar is hierarchical, so a missed parent makes its children harder to reach, and the reach needed grows with the world's depth. **A bounded lag needs amplification compute that grows with the world, not a fixed multiple.** This is the report's §6 condition, now measured.
    - Growth is not the cause: removing it lowers the gain to +0.173.
-   - **A learned absorber that keeps pace is the open problem.** Candidate mechanisms: anticipatory composition of admitted entries, frontier-targeted amplification, and absorption compute scaled to the measured arrival rate.
+   - **A learned absorber that keeps pace at fixed compute is the open problem.** Remaining candidates: anticipatory composition of admitted entries, and amplification compute scaled to the measured depth and arrival rate of new structure.
 5. **Intrinsic self-discovery is the channel that does not decay.**
    - Gated discovery alone has the only *rising* share in the growing world (0.20 → 0.40).
    - It is the best arm in the structureless iid world: +0.126 [+0.107, +0.145] at g8–9, where library methods give ≈0 or negative.
@@ -83,6 +84,49 @@ CAC-G (section 2) with five changes. Each is backed by a measured failure above.
 - **Unstructured domains:** bounded by the rate of *external* evidence, and most sensitive to plausible, truth-correlated errors. The route to widening is **verifier construction**: the system builds tests, simulators and grounded checks, each certified against anchored labels before its domain joins the portfolio. Verifier construction is itself a code-and-test task, so CAC-R can compound on it. That is the defensible sense of *self-evolving*: the set of domains the loop can certify grows. It does not mean self-certification.
 - **Narrow vs wide:** a single finite-structure domain saturates by No Free Lunch. Open-endedness comes from the portfolio admitting new certified domains.
 - **What still cannot be claimed:** unconditional unboundedness, correctness beyond the verifiers, self-certified successors (Löb), facts without observation.
+
+---
+
+## Update (1 December 2026, night): recognition compounding
+
+The open problem after v14 was absorption that keeps pace with a growing, hierarchical world. `main`'s measured
+form of it was C2: reach cost grows with the depth of the world's structure. v15–v17 tested the candidates in
+`research/cac_scale_sim.py` with compute-matched controls and paired CIs. Details are in
+`research_notes/CAC at scale/recognition_compounding.md`.
+
+**Why amplification and anticipation cannot close it.**
+- A search prior that ignores the task pays about exp(H) per new concept, where H is the entropy of the world's
+  choice of that concept's parts. In a world that reuses all of history, H grows like log(pool).
+- Anticipatory composition (v15) is falsified. All its gain was re-solving failed tasks, and even an optimal
+  ranking catches the next concept in a 48-wide screen only 22% of the time.
+
+**What does: a co-evolving, dream-trained, task-conditioned search policy.**
+- **What it is.** p(token | current outputs, goal outputs). It is trained only on dreams: programs sampled from
+  the learner's own library and prior and executed, so the supervision is exact and no world data is used. It is
+  retrained each generation, and each library token gets its own class.
+- **In the loop.** It beats compute-matched amplification by +0.068 [+0.046, +0.089] (10 seeds). It beats the same
+  volume of uniform dreams by +0.086 [+0.068, +0.105], so the mechanism is the learner's own verified knowledge
+  feeding its own inference.
+- **Over 40 generations** (123 new concepts, 5 seeds), its share of the strongest upper bound (true library +
+  the same policy) is **stationary**: −0.0007 [−0.0021, +0.0009] per generation. Its share of the plain oracle
+  rises (+0.0021 [+0.0007, +0.0036]). The learner without co-evolution, and the true library under plain search,
+  keep falling behind.
+- **In the structureless iid world**, task-conditioned reach beats the previous best (discovery) by +0.098
+  [+0.077, +0.120] at less compute. Co-evolution adds nothing there (−0.013 [−0.032, +0.005]), as the structure
+  argument predicts.
+
+**Limits.**
+- Two world families, a finite horizon and 5 seeds.
+- Compute per generation is capped. Actual use rose 1.65× over 40 generations and then plateaued; constant compute
+  is untested.
+- **Recognition, not vocabulary, carries it.** Library coverage falls (0.49 → 0.23) while the share holds.
+  GrammarWorld's tasks are at most 8 steps, so a strong searcher can keep pace without absorbing everything. In a
+  world whose tasks lengthen without bound, absorption must keep up too.
+- A constant gap of about 25% from incomplete absorption. Diagnosed: it is mostly segmentation and candidate
+  capacity, not reach. A pre-screen that tries 48 candidates gains +0.024 [+0.002, +0.046] at the same compute.
+- A fixed-capacity policy must eventually saturate as the library grows, so unbounded recognition compounding
+  needs policy capacity that grows with the library.
+- The provable limits in section 5 are unchanged.
 
 ---
 
@@ -394,7 +438,7 @@ Shared skill libraries exist (Voyager-style libraries, Agent Skills). The candid
 | Simulator: intrinsic gated self-discovery is the only non-decaying channel | **Measured here** (v3, v7) |
 | Simulator: self-agreement does not remove systematic verifier errors | **Measured here** (v6) |
 | With adequate absorption, reach-preserving compile keeps a bounded lag behind a growing world (10 generations) | **Measured here** (true-library control) |
-| A learned absorber keeps pace with the world's arrival rate | **Open.** The binding constraint. Capacity helps (+0.222 → +0.279) but the share still declines after g5 |
+| A learned absorber keeps pace with the world's arrival rate | **Open.** The binding constraint. Amplification compute helps (+0.225 → +0.309); candidate capacity does not; the share still declines after g5 |
 | Extrinsic and intrinsic channels combine additively | **No** (measured). They must be selected per domain |
 | Reach-preserving distillation helps real LLM compounding loops | **Speculative**, consistent with RL coverage-loss reports [U] |
 | Any form of "superintelligence" | **Not claimed, and not testable here** |

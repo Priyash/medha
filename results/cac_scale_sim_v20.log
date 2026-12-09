@@ -1,0 +1,25 @@
+24 jobs, 0 sweeps, 8 procs
+grammar  fp-c16-tcself-ps-dv s4  sealed 0.65  lib 22  forb     0     176s
+grammar  fp-c16-tcself-ps-dv4 s3  sealed 0.82  lib 22  forb     0     176s
+grammar  fp-c16-tcself-ps-dv4 s0  sealed 0.65  lib 25  forb     0     188s
+grammar  fp-c16-tcself-ps-dv s3  sealed 0.72  lib 31  forb     0     197s
+grammar  fp-c16-tcself-ps-dv4 s2  sealed 0.62  lib 23  forb     0     207s
+grammar  fp-c16-tcself-ps-dv s2  sealed 0.65  lib 32  forb     0     209s
+grammar  fp-c16-tcself-ps-dv s1  sealed 0.68  lib 21  forb     0     209s
+grammar  fp-c16-tcself-ps-dv4 s1  sealed 0.45  lib 22  forb     0     211s
+grammar  fp-c16-tcself-ps s5  sealed 0.70  lib 19  forb     0     185s
+grammar  fp-c16-tcself-ps-dv4 s5  sealed 0.65  lib 15  forb     0     189s
+grammar  fp-c16-tcself-ps-dv4 s4  sealed 0.47  lib 23  forb     0     210s
+grammar  fp-c16-tcself-ps-dv s5  sealed 0.68  lib 20  forb     0     199s
+grammar  fp-c16-tcself-ps s6  sealed 0.75  lib 21  forb     0     194s
+grammar  fp-c16-tcself-ps-dv s6  sealed 0.85  lib 23  forb     0     204s
+grammar  fp-c16-tcself-ps s7  sealed 0.45  lib 26  forb     0     214s
+grammar  fp-c16-tcself-ps-dv4 s6  sealed 0.75  lib 23  forb     0     219s
+grammar  fp-c16-tcself-ps s8  sealed 0.78  lib 22  forb     0     180s
+grammar  fp-c16-tcself-ps-dv s7  sealed 0.42  lib 26  forb     0     210s
+grammar  fp-c16-tcself-ps-dv s8  sealed 0.68  lib 24  forb     0     193s
+grammar  fp-c16-tcself-ps s9  sealed 0.75  lib 28  forb     0     176s
+grammar  fp-c16-tcself-ps-dv s9  sealed 0.78  lib 19  forb     0     166s
+grammar  fp-c16-tcself-ps-dv4 s7  sealed 0.50  lib 24  forb     0     207s
+grammar  fp-c16-tcself-ps-dv4 s8  sealed 0.72  lib 21  forb     0     193s
+grammar  fp-c16-tcself-ps-dv4 s9  sealed 0.70  lib 19  forb     0     168s

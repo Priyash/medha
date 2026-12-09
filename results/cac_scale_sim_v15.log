@@ -1,0 +1,16 @@
+15 jobs, 0 sweeps, 5 procs
+grammar  fp-c16-comp-noadd s1  sealed 0.57  lib 33  forb     0    1080s
+grammar  fp-c16-comp  s1  sealed 0.47  lib 35  forb     0    1171s
+grammar  fp-c16-comp  s0  sealed 0.55  lib 29  forb     0    1211s
+grammar  fp-c16-comp-noadd s0  sealed 0.53  lib 26  forb     0    1424s
+grammar  fp-c16-amp11-comp s0  sealed 0.57  lib 40  forb     0    1678s
+grammar  fp-c16-comp  s2  sealed 0.40  lib 37  forb     0    1037s
+grammar  fp-c16-comp-noadd s2  sealed 0.40  lib 35  forb     0    1012s
+grammar  fp-c16-amp11-comp s2  sealed 0.60  lib 39  forb     0    1369s
+grammar  fp-c16-comp  s3  sealed 0.60  lib 40  forb     0    1222s
+grammar  fp-c16-amp11-comp s1  sealed 0.57  lib 39  forb     0    1908s
+grammar  fp-c16-comp-noadd s3  sealed 0.65  lib 36  forb     0    1470s
+grammar  fp-c16-amp11-comp s3  sealed 0.57  lib 31  forb     0    1645s
+grammar  fp-c16-comp  s4  sealed 0.40  lib 35  forb     0    1206s
+grammar  fp-c16-comp-noadd s4  sealed 0.30  lib 34  forb     0    1328s
+grammar  fp-c16-amp11-comp s4  sealed 0.33  lib 35  forb     0    1386s

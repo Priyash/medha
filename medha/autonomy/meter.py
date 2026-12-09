@@ -33,6 +33,8 @@ def _boot(xs, ys, n=2000, seed=0):
         if len(set(bx)) > 1:
             vals.append(_ols(bx, by))
     vals.sort()
+    if not vals:          # every resample degenerate (e.g. a constant regressor): no CI
+        return _ols(xs, ys), float("nan"), float("nan")
     return _ols(xs, ys), vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals)) - 1]
 
 

@@ -1,0 +1,3 @@
+2 jobs, 0 sweeps, 2 procs
+deep     trace-mdls   s1  sealed 0.47  lib 47  forb     0     467s
+deep     trace-mdls   s0  sealed 0.35  lib 49  forb     0     487s

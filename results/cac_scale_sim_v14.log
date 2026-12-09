@@ -1,0 +1,15 @@
+14 jobs, 0 sweeps, 5 procs
+grammar  fp-c16-front s2  sealed 0.45  lib 43  forb     0    1091s
+grammar  fp-c16-front s0  sealed 0.57  lib 30  forb     0    1274s
+grammar  fp-c16-front s1  sealed 0.47  lib 35  forb     0    8684s
+grammar  fp-c32-front s1  sealed 0.45  lib 39  forb     0    9253s
+grammar  fp-c32-front s0  sealed 0.55  lib 40  forb     0    9317s
+grammar  fp-c16-front s3  sealed 0.65  lib 37  forb     0    8883s
+grammar  fp-c32-front s2  sealed 0.47  lib 45  forb     0    9115s
+grammar  fp-c16       s3  sealed 0.57  lib 36  forb     0    1001s
+grammar  fp-c32-front s3  sealed 0.62  lib 42  forb     0    2301s
+grammar  fp-c32       s3  sealed 0.62  lib 43  forb     0    1738s
+grammar  fp-c16       s4  sealed 0.30  lib 34  forb     0     866s
+grammar  fp-c16-front s4  sealed 0.47  lib 41  forb     0    1165s
+grammar  fp-c32-front s4  sealed 0.45  lib 37  forb     0    1553s
+grammar  fp-c32       s4  sealed 0.35  lib 36  forb     0    1044s

@@ -1,0 +1,26 @@
+25 jobs, 0 sweeps, 5 procs
+grammar  oracle       s0  sealed 0.72  lib  0  forb     0     125s
+grammar  oracle-tcself s0  sealed 0.88  lib  0  forb     0     135s
+grammar  oracle       s1  sealed 0.60  lib  0  forb     0     127s
+grammar  fp-c16-tc    s0  sealed 0.47  lib 29  forb     0     286s
+grammar  base         s0  sealed 0.20  lib  0  forb     0     335s
+grammar  fp-c16-tcself s0  sealed 0.68  lib 36  forb     0     380s
+grammar  oracle-tcself s1  sealed 0.80  lib  0  forb     0     145s
+grammar  base         s1  sealed 0.10  lib  0  forb     0     388s
+grammar  oracle       s2  sealed 0.55  lib  0  forb     0     193s
+grammar  fp-c16-tc    s1  sealed 0.40  lib 26  forb     0     381s
+grammar  oracle-tcself s2  sealed 0.72  lib  0  forb     0     184s
+grammar  base         s2  sealed 0.28  lib  0  forb     0     500s
+grammar  fp-c16-tcself s1  sealed 0.62  lib 37  forb     0     563s
+grammar  fp-c16-tc    s2  sealed 0.45  lib 37  forb     0     423s
+grammar  oracle       s3  sealed 0.72  lib  0  forb     0     147s
+grammar  oracle-tcself s3  sealed 0.82  lib  0  forb     0     179s
+grammar  base         s3  sealed 0.25  lib  0  forb     0     440s
+grammar  fp-c16-tcself s2  sealed 0.60  lib 33  forb     0     494s
+grammar  oracle       s4  sealed 0.72  lib  0  forb     0     168s
+grammar  oracle-tcself s4  sealed 0.80  lib  0  forb     0     166s
+grammar  fp-c16-tc    s3  sealed 0.42  lib 34  forb     0     373s
+grammar  fp-c16-tcself s3  sealed 0.50  lib 27  forb     0     415s
+grammar  base         s4  sealed 0.15  lib  0  forb     0     461s
+grammar  fp-c16-tc    s4  sealed 0.25  lib 31  forb     0     363s
+grammar  fp-c16-tcself s4  sealed 0.60  lib 36  forb     0     421s

@@ -848,6 +848,80 @@ These are now measured by `autonomy/meter.py` (UnboundednessMeter).
 **Scorecard:** 23 tested, 4 survive (verified knowledge, amplification margin, self-distilled policy, recency tracking), 1 partial.
 
 
+## Recognition compounding (2026-12-01, cac-at-scale v15–v19)
+
+**Survives: a co-evolving, dream-trained, task-conditioned search policy** (`fp-c16-tcself` in `research/cac_scale_sim.py`).
+- **What it is.** p(token | current outputs, goal outputs). It is trained only on dreams, meaning programs drawn from the learner's own library and prior and executed: exact, with no world data. It is retrained each generation, and every library token gets its own class.
+- **10 seeds, compute-matched.**
+  - +0.068 [+0.046, +0.089] over amplification;
+  - +0.086 [+0.068, +0.105] over the same dream volume of uniform dreams, so the mechanism is the learner's own knowledge in its dreams.
+- **20 generations.**
+  - The share of the strongest oracle (true library + the same policy) shows no measurable decay: −0.0009 [−0.0068, +0.0050] per generation. Every earlier learner decayed.
+  - Against the plain oracle it rises.
+- **Compute.** Capped per generation; actual use grew about 2% per generation as the library grew.
+- **40 generations** (123 concepts). Stationary against the strongest oracle: −0.0007 [−0.0021, +0.0009] per generation. Rising against the plain oracle.
+- **iid world.** Task conditioning beats discovery by +0.098 [+0.077, +0.120]. Co-evolution ties there, so it is a structure-gated channel.
+- **Caveat.** Recognition, not vocabulary, carries it (coverage 0.49 → 0.23), and tasks are bounded at 8 steps.
+- **Absorption-gap diagnosis.** Segmentation (67% of the tasks containing an unmined concept are solved, but only 24% of those solutions contain it as a chunk) plus candidate capacity (ranks 25–45 for 16 slots).
+- **Survives:** a 48-candidate pre-screen, +0.024 [+0.002, +0.046] at the same compute.
+
+**Falsified:**
+- **Anticipatory composition (v15).** All its gain came from re-solving failed tasks; promoted compositions added −0.003 [−0.018, +0.013]. A diagnostic shows even optimal ranking finds the next concept in a 48-wide screen only 22% of the time under uniform genesis.
+- **Admission fixes under recognition.** A plain-search gate tied at more compute (+0.011 [−0.013, +0.034]). Dreaming candidates in: three calibration variants, none better. A persistence gate: −0.018 to −0.041.
+- **A power-law recency activation prior in `main`'s world.** C1 improves; share does not.
+
+**Finding about `main`'s world.** Its share metric can stay flat while learning stops: compositions of the 8 list primitives collapse behaviourally, and the length cap slows growth. Judge that world by C1 and C2.
+
+**Scorecard:** 36 tested, 6 survive (+ recognition compounding, + the pre-screened wide admission), 1 partial. Notes: `research_notes/CAC at scale/recognition_compounding.md`.
+
+
+## The absorption threshold (2026-12-02, cac-at-scale v20–v30)
+
+**Theory.** If a concept is made of k parts, each an existing concept with probability r, and the learner absorbs
+each concept with probability p, its length in the learner's own tokens grows like (k r (1 − p))^depth. **Token depth
+stays bounded as the world deepens iff p > 1 − 1/(k r).** That is 1/3 for the new deep world (r = 0.75) and 1/6
+for the grammar world (r = 0.6).
+- Validated in both worlds (`research/diag_token_depth.py`): every arm above threshold keeps the token depth τ of
+  new concepts flat while their base length doubles or triples, and every arm below shows τ climbing.
+- v19's stationarity held only because the grammar world's concepts stop lengthening.
+
+**Survives: MDL lexicon selection + a stratified (importance-sampled) gate** (`fp-c16-tcself-mdls`).
+- **Selection.** Joint compression of the recent solution corpus (`mdl_select`); each pattern matches every surface
+  form with its fingerprint.
+- **Gate.** The candidate's evidence tasks are re-solved with and without it and weighted by its relevance rate,
+  plus dilution measured on validation.
+- **Grammar world, 10 seeds:**
+  - +0.024 [+0.008, +0.041] over `tcself`, at −18% compute;
+  - p 0.40 → 0.71, and admitted concepts 32% → 60%;
+  - robust to the noisy verifier (−0.006 vs clean).
+- **Deep world, 10 generations:** ties `-ps` at −21% compute with 3.4× the coverage. p 0.21 → 0.56 (above 1/3), and
+  τ flat (1.9 → 2.0 vs 1.7 → 2.7).
+- **Deep world, plain learner (`fp-c16-mdl`):** +0.068 [+0.043, +0.092] at −59% compute.
+- **Deep world, 20 generations:** see the notes (§6a).
+
+**Falsified:**
+- **Diverse wake solutions** (−0.007, −0.011; the reinforce-only variant −0.018). The extras are commutations and
+  re-splits, and they lower coverage.
+- **Hierarchical mining alone** (−0.043 in the deep world).
+- **MDL + a no-harm gate** (−0.064 in the deep world; the library bloats at 40% precision).
+- **MDL over the commutation closure** (−0.032; p unchanged; mining compute ×10).
+
+**Correction.** Over 20 generations the 48-candidate pre-screen (`-ps`) turns harmful (−0.042 vs `tcself`) through
+unbounded policy classes. `tc_cap 24` (`StepPolicy.reclass`) repairs it, but compute per generation still rises
+1.15×, driven by admission.
+
+**Diagnosis of the remaining gap** (`diag_absorption_funnel.py`, `diag_segmentation_trace.py`):
+- Late, long concepts (length 9.6) are lost before mining.
+- Only 16% of solutions to their tasks contain an equivalent span (segmentation by arithmetic and filter
+  re-expression, not commutation).
+- Their tasks are solved 26% of the time because their parts are missing (the branching chain).
+
+**Next:** library learning modulo a learned equational theory (rewrite rules from `Discovery`, e-graph style).
+
+**Scorecard:** 44 tested, 7 survive (+ MDL with the stratified gate), 1 partial. Notes:
+`research_notes/CAC at scale/absorption_threshold.md`.
+
+
 ## Real models: the first run read honestly, and the unboundedness test wired into the real loop (2026-12-07)
 
 **Calibrate (Qwen3-4B, Kaggle T4, 10 writes, 1 seed) is a smoke test, and it flattered CPS.**
