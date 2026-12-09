@@ -60,12 +60,12 @@ def test_evaluation_tasks_never_train_the_search_policy(tmp_path):
     run = CACRun(cfg, "cac", 0, tmp_path)
     learned = []
     real = run.channel.record
-    run.channel.record = lambda prog: (learned.append(prog), real(prog))
+    run.channel.record = lambda prog, task=None: (learned.append(prog), real(prog, task))
     train_hits = []
     orig = run._search
 
-    def spy(task, learn=True):
-        hit = orig(task, learn)
+    def spy(task, learn=True, budget=None):
+        hit = orig(task, learn, budget)
         if hit is not None and learn:
             train_hits.append(task)
         return hit

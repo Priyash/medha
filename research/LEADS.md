@@ -996,3 +996,93 @@ The world grows every cycle (grammar `growing`). Sealed and probe solutions no l
 **Next:**
 - `facts-fair` now teaches two phrasings and tests the third, for CPS and the fair LoRA. That measures phrasing generalisation directly.
 - The fix to try is keying memories on the subject rather than on the sentence pattern; facts are retrieved at the subject's last token in mid-layer MLPs. A cheaper fix is teaching each fact with more varied phrasings.
+
+
+## Codebase audit and the ceilings removed (2026-12-09, branch fix-ceilings)
+
+**The 8 Dec real-model CAC run did not test the model.** Qwen3-4B solved 1 of 519 tasks; the symbolic search
+solved 518. A CPU replay with an LLM that never answers reproduces the run cycle for cycle (reach series
+identical, 518 search solves) in 37 seconds. Causes, all verified:
+- The verifier rejected correct code: lambda, xs.sort(), xs.reverse(), seen.add(x), print, dict.fromkeys. Even
+  the task generator's reference solution of every task with `dedupe` failed (1, 4, 9 and 8 of the 20 gate
+  tasks at depths 2-5). One replayed seed collapsed to reach 0 from this alone.
+- The "growing" world stopped growing after cycle 5 (seed 0): a child cut to 6 steps copied its parent.
+- Reach was nominal depth: 23 of 30 depth-6 tasks had a program of at most 4 steps, so the plateau at 6 was
+  search_depth=4.
+- The library's only source was the LLM (73 of 86 proposals were aliases), admission measured only the LLM,
+  and helpers longer than 2 steps could never reach the search.
+- The meter could not fail: C1 passed for a frozen learner in 100% of simulated runs.
+- The open rung ran CAC although its gate (0.0625) was below the pre-registered floor.
+
+**Fixed, each with tests (260 pass):** verifier (and the prompt states its rules); world growth; honest depth
+(depth.FunctionTable, irreducible tasks in open-ended runs); a failed gate stops the rung; a symbolic library
+(mined from the search, admitted by the search, macros of any length, policy refit on all history); learning
+from failures (hindsight relabels train a task-conditioned policy, optional); primitives the LLM can call;
+expert iteration (scripts/run_compile.py, LoRA); UnboundednessMeter v2; a fair CSE comparison, a
+one-position CPS address to test (rungs facts-ctx1, cse-fair) and failed CPS writes made visible.
+
+**CPU replay of the open-ended config, null LLM, honest depth, 20 cycles:**
+
+| | final reach | sealed (last 5 cycles) |
+| --- | --- | --- |
+| symbolic search alone, 3 seeds | 4 / 4 / 4 | 0.55-0.67 |
+| + symbolic library, 5 seeds | 8 / 5 / 9 / 6 / 3 (peak mean 7.6) | 0.82 |
+| + learning from failures, 5 seeds | 7 / 9 / 7 / 7 / 3 (peak mean 7.8) | 0.81 (within noise) |
+
+A 30-program policy window plus macros collapsed onto the library (fresh depth 2-5 tasks: 0/24 solved; 15-16/24
+when refit on all history). The next ceiling is ABSORPTION, not the per-task budget (corrected the same day: the
+budget is the simulator's ceiling, not the real loop's). After a library run, fresh irreducible tasks at depth 7+
+are solved 0/12 without the library even at 16x budget, but 50-90% with it at 1x budget, and 16x budget adds
+little. What fails are concepts the library never absorbed.
+
+**Meter v2 (simulated with the loop's rules, 100 runs each, share "unbounded so far"):** frozen 0%, plateau by
+cycle 6 0%, saturating 0% (v1: 99%), steady +0.45 depth/cycle 99%, slow +0.25/cycle 58%.
+
+**Simulator review (branch cac-at-scale, not merged into main):** the "absorption threshold is unstable"
+explanation is not supported (k*r*(1-q) stays below 1 for mdls); the decline is set by the fixed per-task
+budget (about 230 expansions, a 3-4 token horizon) and by a generator that hides about 22% of late concepts;
+confidence intervals pooled tasks across seeds (with seed-level intervals mdls-cap24 vs -ps-cap24 is
+[-0.004, +0.125]).
+
+**Next:** the gate of the open rung on the new stream (`gpu-run`, rung `open`: its CAC step runs only on
+PROCEED); facts-ctx1 and cse-fair; one expert-iteration generation on an open run (run_compile.py, needs a cost
+profile before it can be a rung); a search budget that grows with depth; subject-keyed CPS memories.
+
+
+## Attacking absorption (2026-12-09, branch fix-ceilings)
+
+**The four surviving leads in the real loop** (CPU replay, null LLM, honest depth, 5 seeds x 20 cycles; late reach =
+mean of the last 5 cycles; reference: symbolic library + every lead, 6.52, sealed 0.82):
+- verified knowledge **transfers**: no library 3.80, size-matched random macros 3.80;
+- self-distilled policy **transfers, essential**: without it 3.88, sealed 0.52;
+- amplification margin **transfers**: a 4x wake search 9.36 at 2.1x evaluations, against 7.16 for 2x budget everywhere;
+- recency tracking **fails**: window 30 gives 6.24 with sealed 0.60, and no gain without a library. The toy world's
+  sealed solver is an unguided depth-2 search, so it cannot see a policy that forgets shallow tasks.
+
+**Diagnosis.** After 20 cycles the library has absorbed 11 of 230 world routines (5 seeds), but routines only reach
+tasks as prefixes: what fails at the frontier is structure the library never saw solved. More per-task budget does not
+fix it (fresh depth 7+ tasks: 0/12 without the library at 16x budget, 50-90% with it at 1x, little gain at 16x).
+
+**Tested (5 seeds each):**
+
+| | late reach | minus reference [95% CI] | evaluations |
+| --- | --- | --- | --- |
+| hierarchical mining (macros of macros, up to 32 steps) | 6.36 | -0.16 [-0.48, 0.00] | +3% |
+| re-solve failed frontier tasks after sleep, 1x budget | 6.40 | -0.12 [-0.36, 0.00] | +4% |
+| re-solve failed frontier tasks after sleep, 4x budget | 6.88 | +0.36 [-1.52, +2.04] | +22% |
+| **wake search at 2x budget** (`search_wake_mult=2`) | **8.60** | **+2.08 [+1.08, +3.00]** | **+9%** |
+| wake search at 4x budget | 9.36 | +2.84 [+1.16, +4.40] | +30% |
+
+- Hierarchical mining is inert at this reach. The token miner finds compositions of macros, but flat mining already
+  proposes the same chunks while they are 12 steps or fewer, and frontier programs are 8-12 steps. It will matter once
+  reach passes the flat cap. Kept as `hier_mining`, off.
+- Re-solving only the failures helps far less than amplifying all wake search, at similar cost. Absorption needs
+  certified programs across the whole frontier band, not just at its failures. Kept as `resolve_failed`, off.
+- **Survives: search wake amplification.** It is now part of `--all-leads` (`search_wake_mult=2`) and applies to every
+  arm, so the controls stay compute-matched. It costs little because a better library makes sealed and probe search
+  cheaper.
+
+**Also fixed:** certified programs keep the names of macros that may later be pruned; the channel now remembers every
+macro body, so expanding old programs never reads a macro name as a primitive.
+
+**Scorecard (real loop):** 4 survivors re-tested, 3 transfer; of 3 absorption mechanisms, 1 survives.

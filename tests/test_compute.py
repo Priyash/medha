@@ -53,7 +53,9 @@ def test_scale_up_changes_only_the_model_and_the_model_is_what_runs():
             argv = s.argv()
             assert argv[argv.index("--model") + 1] == hf
             assert s.out != b.out and s.profile_key("cac") == b.profile_key("cac")   # same workload, own results
-    assert rung("open").steps[0].out == "results/cac/gate_kaggle.json"       # 4B keeps its paths
+    # 4B keeps its CAC paths; the open rung's gate measures the open-ended stream, so it has its own file
+    assert rung("open").steps[0].out == "results/cac/gate_kaggle_open.json"
+    assert rung("open").steps[1].out == "results/cac/kaggle-growing-all-open"
 
 
 def test_generation_only_rungs_are_fitted_on_vllm_memory_not_training_memory():

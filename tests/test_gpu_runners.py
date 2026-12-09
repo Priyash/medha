@@ -551,3 +551,14 @@ def test_t4_gets_fp16_not_emulated_bf16(monkeypatch):
 def test_small_rungs_fit_one_kaggle_session(name, tmp_path):
     e = _est().estimate(rung(name), __import__("medha.compute", fromlist=["flavor"]).flavor("kaggle-t4"))
     assert e.fits and e.hours("pessimistic") < 11.5
+
+
+def test_job_stops_cleanly_when_a_capability_gate_was_not_passed(tmp_path):
+    """run_cac --require-gate exits 75 when its gate did not say PROCEED: the step and everything after it are
+    recorded as skipped, earlier results are kept, and the run is not reported as a failure."""
+    steps = [["python", "scripts/one.py"], ["python", "-c", "import sys; sys.exit(75)"], ["python", "scripts/two.py"]]
+    r, status, names = _run_job(tmp_path, "kaggle", gpu=True, steps=steps)
+    assert r.returncode == 0 and "MEDHA-DONE" in r.stdout, r.stdout + r.stderr
+    assert status["ok"] and status["gate_stopped"] and status["skipped"] == 2
+    assert status["steps"][0]["exit"] == 0 and "skipped" in status["steps"][1] and "skipped" in status["steps"][2]
+    assert "results/x/one.json" in names

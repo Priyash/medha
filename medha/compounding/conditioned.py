@@ -1,0 +1,206 @@
+"""Learning from failures: a task-conditioned search policy trained on hindsight relabels and dreams.
+
+The search's bigram policy p(next symbol | previous symbol) never looks at the task, and it learns only from
+solved tasks. But every node the search expands is a verified program for SOME task: the examples' inputs
+mapped to that node's outputs. A failed search therefore still yields dozens of correct (task, program) pairs,
+and until 9 Dec all of them were thrown away. This module turns them into training data (hindsight relabeling),
+together with real certified programs and dreams (programs sampled from the learner's own vocabulary and
+executed on random inputs: DreamCoder's fantasies; the simulator's best surviving arm, `fp-c16-tcself`).
+
+    features(state, goal)  binary relations between the current lists and the target lists that hold on every
+                           example (sorted? a prefix? doubled? shorter? same multiset? ...), from the simulator's
+                           tc_features, plus a bias
+    ConditionedPolicy      multinomial logistic regression p(symbol | features), classes added as the library grows
+    trajectories(...)      (features, next symbol) training pairs from a program run on example inputs
+    ConditionedSearch      GuidedSearch whose cost adds beta * (log marginal(sym) - log p(sym | state, goal)): a symbol
+                           the task makes likelier than its base rate gets cheaper. It keeps a sample of expanded
+                           nodes for hindsight relabeling when the search fails.
+"""
+
+from __future__ import annotations
+
+import heapq
+import math
+import random
+from itertools import pairwise
+
+from .abduction import _key
+from .policy_search import GuidedSearch
+
+
+def _subseq(y, x) -> bool:
+    it = iter(x)
+    return all(v in it for v in y)
+
+
+def features(state, goal) -> tuple[int, ...]:
+    """Indices of the binary state-goal relations that hold on every example, plus a bias (the last index)."""
+    rel = None
+    for x, y in zip(state, goal):
+        x, y = list(x), list(y)
+        lx, ly = len(x), len(y)
+        r = [y == x, ly == lx, ly < lx, ly == 0,
+             y == sorted(y), x == sorted(x), y == x[::-1], y == sorted(x),
+             sorted(y) == sorted(x), set(y) <= set(x), _subseq(y, x), y == x[:ly], y == x[lx - ly:] if ly else True,
+             all(v % 2 == 0 for v in y), all(v % 2 == 1 for v in y), all(v % 2 == 0 for v in x),
+             all(v % 2 == 1 for v in x),
+             bool(y) and min(y) > 0, bool(y) and min(y) > 2, bool(y) and min(y) > 4, bool(y) and min(y) > 6,
+             len(set(y)) < ly, len(set(x)) < lx,
+             bool(y) and bool(x) and max(y) > max(x), bool(y) and bool(x) and max(y) >= 2 * max(x),
+             bool(y) and bool(x) and max(y) >= max(x) ** 2 and max(x) > 1, sum(y) > sum(x),
+             all(v % 3 == 0 for v in y),
+             bool(y) and all(b >= a for a, b in pairwise(y)),
+             ly == 2, ly == 3, ly == 4, lx - ly == 1, lx - ly == 2,
+             ly == lx and lx > 0 and len({b - a for a, b in zip(x, y)}) == 1,
+             y == [v + 1 for v in x], y == [v + 2 for v in x], y == [v + 3 for v in x], y == [v + 4 for v in x],
+             y == [v + 5 for v in x], y == [2 * v for v in x], y == [3 * v for v in x], y == [v * v for v in x],
+             y == [sum(x[:i + 1]) for i in range(lx)], y == list(dict.fromkeys(x)),
+             y == [v for v in x if v % 2 == 0], y == [v for v in x if v % 2 == 1],
+             y == [v for v in x if v > 0], y == [v for v in x if v > 2], y == [v for v in x if v > 4],
+             y == [v for v in x if v > 6], y == x[:2], y == x[:3], y == x[:4], y == x[1:], y == x[2:]]
+        rel = r if rel is None else [a and b for a, b in zip(rel, r)]
+    n = len(rel)
+    return tuple(i for i in range(n) if rel[i]) + (n,)
+
+
+N_FEATURES = features(((1, 2),), ((1, 2),))[-1] + 1
+
+
+class ConditionedPolicy:
+    """p(symbol | features(state, goal)), multinomial logistic regression trained by SGD; classes grow."""
+
+    def __init__(self, names=()):
+        self.cls: dict[str, int] = {}
+        self.W: list[list[float]] = [[] for _ in range(N_FEATURES)]
+        self.log_marg: list[float] = []
+        self.count: list[int] = []
+        self.trained = False
+        self.extend(names)
+
+    def extend(self, names) -> None:
+        for n in names:
+            if n not in self.cls:
+                self.cls[n] = len(self.cls)
+                for w in self.W:
+                    w.append(0.0)
+                self.log_marg.append(0.0)
+                self.count.append(0)
+
+    def probs(self, fs) -> list[float]:
+        k = len(self.cls)
+        z = [0.0] * k
+        for f in fs:
+            w = self.W[f]
+            for j in range(k):
+                z[j] += w[j]
+        m = max(z) if z else 0.0
+        e = [math.exp(v - m) for v in z]
+        t = sum(e) or 1.0
+        return [v / t for v in e]
+
+    def train(self, data, epochs: int = 3, lr: float = 0.1, l2: float = 1e-4, seed: int = 0) -> None:
+        """data: (features, symbol name) pairs; unknown names are added as classes."""
+        self.extend(n for _, n in data)
+        pairs = [(fs, self.cls[n]) for fs, n in data]
+        self.count = [0] * len(self.cls)
+        for _, y in pairs:
+            self.count[y] += 1
+        tot = sum(self.count) + 1e-9 * len(self.count)
+        self.log_marg = [math.log((c + 1e-9) / tot) for c in self.count]
+        rng = random.Random(seed)
+        for _ in range(epochs):
+            rng.shuffle(pairs)
+            for fs, y in pairs:
+                pr = self.probs(fs)
+                pr[y] -= 1.0
+                for f in fs:
+                    w = self.W[f]
+                    for j in range(len(w)):
+                        w[j] -= lr * (pr[j] + l2 * w[j])
+            lr *= 0.5
+        self.trained = bool(pairs)
+
+    def adjustment(self, fs, names, min_count: int = 20) -> dict[str, float]:
+        """log marginal - log p(name | fs) for every name with enough training examples (others: 0, no opinion).
+        Negative = the task makes this symbol likelier than its base rate."""
+        if not self.trained:
+            return {}
+        pr = self.probs(fs)
+        out = {}
+        for n in names:
+            j = self.cls.get(n)
+            if j is not None and self.count[j] >= min_count:
+                out[n] = self.log_marg[j] - math.log(max(pr[j], 1e-12))
+        return out
+
+
+def trajectories(program, inputs, fns, goal=None) -> list[tuple]:
+    """(features(state_i, goal), symbol_{i+1}) for every step of `program` run on `inputs`; `fns`: name -> function.
+    goal: the target outputs (default: the program's own final outputs, i.e. the hindsight task)."""
+    states = [tuple(tuple(x) for x in inputs)]
+    for name in program:
+        try:
+            states.append(tuple(tuple(fns[name](list(x))) for x in states[-1]))
+        except Exception:  # noqa: BLE001 - a program that fails on an input teaches nothing
+            return []
+    goal = states[-1] if goal is None else tuple(tuple(y) for y in goal)
+    if goal == states[0]:
+        return []
+    return [(features(states[i], goal), name) for i, name in enumerate(program)]
+
+
+def dreams(n: int, symbols, prior, rng: random.Random, max_len: int = 4, n_inputs: int = 4) -> list[tuple]:
+    """Programs of 1..max_len symbols sampled from the learner's own vocabulary and prior (bigram), run on random
+    inputs, relabelled as solutions of the tasks they compute."""
+    names = [s.name for s in symbols]
+    fns = {s.name: s.fn for s in symbols}
+    data = []
+    for _ in range(n):
+        prev, prog = "<s>", []
+        for _ in range(rng.randint(1, max_len)):
+            weights = [math.exp(-prior.cost(prev, nm, len(names))) for nm in names]
+            prev = rng.choices(names, weights)[0]
+            prog.append(prev)
+        inputs = [[rng.randint(0, 9) for _ in range(rng.randint(5, 8))] for _ in range(n_inputs)]
+        data += trajectories(prog, inputs, fns)
+    return data
+
+
+class ConditionedSearch(GuidedSearch):
+    """Best-first search costed by the bigram prior plus the conditioned policy's adjustment for the task."""
+
+    def __init__(self, depth: int, budget: int, policy, conditioned: ConditionedPolicy, beta: float = 1.0,
+                 keep: int = 24):
+        super().__init__(depth, budget, policy)
+        self.conditioned, self.beta, self.keep = conditioned, beta, keep
+        self.expanded: list[tuple] = []     # (program, state) of expanded nodes: hindsight data if the search fails
+
+    def solve(self, examples, symbols):
+        start, goal = _key([x for x, _ in examples]), _key([y for _, y in examples])
+        if start == goal:
+            return ()
+        names = [s.name for s in symbols]
+        n, spent, tick = len(symbols), 0, 0
+        heap, seen = [(0.0, 0, start, ())], {start}
+        while heap and spent < self.budget:
+            cost, _, state, prog = heapq.heappop(heap)
+            if prog and len(self.expanded) < self.keep:
+                self.expanded.append((prog, state))
+            if len(prog) >= self.depth:
+                continue
+            prev = prog[-1] if prog else "<s>"
+            adj = self.conditioned.adjustment(features(state, goal), names)
+            for s in symbols:
+                if spent >= self.budget:
+                    break
+                spent += 1
+                out = self._apply(s, state)
+                if out is None or out in seen:
+                    continue
+                if out == goal:
+                    return prog + (s.name,)
+                seen.add(out)
+                tick += 1
+                step = self.policy.cost(prev, s.name, n) + self.beta * adj.get(s.name, 0.0)
+                heapq.heappush(heap, (cost + max(step, 0.0), tick, out, prog + (s.name,)))
+        return None

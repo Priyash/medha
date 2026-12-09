@@ -11,6 +11,7 @@ if pass@64 < 0.10 even for a 4B-class model, recalibrate the task suite, not the
 
 import argparse
 import dataclasses
+from collections import Counter
 import json
 import sys
 from math import comb
@@ -24,7 +25,7 @@ from medha.compounding.dsl import TaskGenerator  # noqa: E402
 from medha.compounding.library import Library, parse_functions  # noqa: E402
 from medha.compounding.presets import with_thinking  # noqa: E402
 from medha.compounding.sandbox import Executor  # noqa: E402
-from medha.compounding.solver import Solver  # noqa: E402
+from medha.compounding.solver import Solver, rejection_reason  # noqa: E402
 
 PROCEED, RECALIBRATE = 0.20, 0.10
 
@@ -46,6 +47,14 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--thinking", action="store_true",
                     help="Qwen3 thinking mode: reason before answering (4,096-token answers, temperature 0.6)")
+    ap.add_argument("--grammar", default="iid", choices=["iid", "latent", "growing"],
+                    help="the sealed stream's grammar (default iid, as pre-registered); an open-ended run's gate "
+                         "should measure the stream that run faces (growing)")
+    ap.add_argument("--irreducible", action="store_true",
+                    help="only tasks no shorter program solves (honest depth, as in open-ended runs)")
+    ap.add_argument("--depth-cap", type=int, default=5, help="with --irreducible: steps checked exactly")
+    ap.add_argument("--primitives", action="store_true",
+                    help="the DSL's primitives are helpers the model may call (as in open-ended runs)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     cfg = PRESETS[args.preset]
@@ -54,28 +63,41 @@ def main():
     if args.thinking:
         cfg = with_thinking(cfg)
     backend = make_backend(cfg.backend, cfg.model, **cfg.backend_kwargs)
-    solver = Solver(backend, Executor(), args.k, cfg.max_tokens, cfg.temperature, reveal_reference=cfg.backend == "scripted")
-    gen, empty = TaskGenerator(1000 * args.seed + 3), Library()  # the sealed stream of seed `seed`
-    by_depth, counts = {}, {}
+    solver = Solver(backend, Executor(), args.k, cfg.max_tokens, cfg.temperature,
+                    reveal_reference=cfg.backend == "scripted", primitives=args.primitives)
+    gen = TaskGenerator(1000 * args.seed + 3, grammar=args.grammar, grammar_seed=args.seed,  # seed's sealed stream
+                        irreducible=args.irreducible, depth_cap=args.depth_cap)
+    empty = Library()
+    by_depth, counts, rejections = {}, {}, {}
     for d in args.depths or list(cfg.sealed_depths):
         scores, counts[d] = [], []
         tasks = gen.batch([d] * args.tasks)
         batches = backend.generate_batch([solver.prompt(t, empty) for t in tasks], args.k, cfg.max_tokens, cfg.temperature)
+        why = rejections[d] = Counter()
         for task, comps in zip(tasks, batches):
             correct = 0
             for comp in comps:
                 fns = [src for name, src in parse_functions(comp.text) if name == "solve"]
-                correct += bool(fns) and solver.executor.verify(fns[0], task.examples + task.tests).ok
+                src, names = solver.library_source(empty)
+                verdict = solver.executor.verify(fns[0], task.examples + task.tests, src, names) if fns else None
+                if verdict is not None and verdict.ok:
+                    correct += 1
+                else:
+                    why[rejection_reason(bool(fns), verdict.reason if verdict else "")] += 1
             scores.append(pass_at_k(len(comps), correct, min(args.k, len(comps))))
             counts[d].append([len(comps), int(correct)])   # [samples, correct] per task: any pass@j, j <= k
         by_depth[d] = sum(scores) / len(scores)
-        print(f"depth {d}: pass@{args.k} = {by_depth[d]:.3f}  ({args.tasks} tasks)", flush=True)
+        print(f"depth {d}: pass@{args.k} = {by_depth[d]:.3f}  ({args.tasks} tasks)  failures: "
+              f"{dict(why.most_common(5))}", flush=True)
     overall = sum(by_depth.values()) / len(by_depth)
     verdict = ("PROCEED" if overall >= PROCEED else
                "RECALIBRATE the task suite" if overall < RECALIBRATE else "BORDERLINE: use a larger base model")
     result = {"preset": args.preset, "model": cfg.model, "k": args.k, "tasks_per_depth": args.tasks,
               "thinking": args.thinking, "max_tokens": cfg.max_tokens, "temperature": cfg.temperature,
+              "grammar": args.grammar, "irreducible": args.irreducible, "primitives": args.primitives,
               "pass_at_k": by_depth, "overall": overall, "verdict": verdict, "per_task": counts,
+              # why the failing completions failed, per depth (no solve(), wrong output, a forbidden construct...)
+              "rejections": {d: dict(c.most_common()) for d, c in rejections.items()},
               "rule": f"proceed if pass@k >= {PROCEED}; recalibrate if < {RECALIBRATE}"}
     out = Path(args.out or f"results/cac/gate_{args.preset}.json")
     out.parent.mkdir(parents=True, exist_ok=True)

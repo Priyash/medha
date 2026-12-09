@@ -54,7 +54,9 @@ def make_backend(kind: str, model: str | None = None, **kw) -> LLMBackend:
 class HFBackend(LLMBackend):
     name = "hf"
 
-    def __init__(self, model: str, device: str | None = None, dtype: str | None = None, thinking: bool = False):
+    def __init__(self, model: str, device: str | None = None, dtype: str | None = None, thinking: bool = False,
+                 adapter: str | None = None):
+        """adapter: a LoRA adapter directory (an expert-iteration student, scripts/run_compile.py)."""
         import torch
 
         self.thinking = thinking
@@ -66,6 +68,17 @@ class HFBackend(LLMBackend):
         self.tok = AutoTokenizer.from_pretrained(model)
         self.model = AutoModelForCausalLM.from_pretrained(
             model, dtype=getattr(torch, dtype or pick_dtype(self.device))).to(self.device).eval()
+        if adapter:
+            from peft import PeftModel
+            self.model = PeftModel.from_pretrained(self.model, adapter).eval()
+
+    @classmethod
+    def from_model(cls, model, tok, thinking: bool = False) -> "HFBackend":
+        """A backend over a model already in memory (e.g. a student being judged before it is saved)."""
+        self = cls.__new__(cls)
+        self.model, self.tok, self.thinking = model, tok, thinking
+        self.device = next(model.parameters()).device
+        return self
 
     def generate(self, prompt, n, max_tokens, temperature):
         import torch
@@ -111,7 +124,7 @@ class VLLMBackend(LLMBackend):
     name = "vllm"
 
     def __init__(self, model: str, gpu_memory_utilization: float = 0.85, thinking: bool = False,
-                 max_model_len: int | None = None):
+                 max_model_len: int | None = None, adapter: str | None = None):
         """max_model_len: vLLM reserves KV cache for one sequence of the model's full context (Qwen3-4B: 40,960
         tokens, about 5.6 GiB) and refuses to start if it does not fit. On a 16 GB T4 about 3.5 GiB is left after
         the fp16 weights. CAC prompts with a full 64-entry library are about 3k tokens, so the context is fitted
@@ -119,9 +132,14 @@ class VLLMBackend(LLMBackend):
         from vllm import LLM
 
         ctx, util, tp = self.fit_context(model, gpu_memory_utilization)
+        lora = {"enable_lora": True, "max_lora_rank": 64} if adapter else {}
         self.llm = LLM(model=model, gpu_memory_utilization=util, dtype=self.dtype(),
-                       max_model_len=max_model_len or ctx, tensor_parallel_size=tp)
+                       max_model_len=max_model_len or ctx, tensor_parallel_size=tp, **lora)
         self.thinking = thinking
+        self.lora_request = None
+        if adapter:   # an expert-iteration student: the base with its LoRA adapter (scripts/run_compile.py)
+            from vllm.lora.request import LoRARequest
+            self.lora_request = LoRARequest("student", 1, adapter)
 
     @staticmethod
     def fit_context(model: str, utilisation: float = 0.85, cap: int = 16384,
@@ -155,12 +173,17 @@ class VLLMBackend(LLMBackend):
 
         return "auto" if cuda_native_bf16() else "half"
 
+    def _lora(self) -> dict:
+        """The adapter request, only when an adapter is loaded (so engines and doubles without LoRA still work)."""
+        req = getattr(self, "lora_request", None)
+        return {"lora_request": req} if req is not None else {}
+
     def generate(self, prompt, n, max_tokens, temperature):
         from vllm import SamplingParams
 
         out = self.llm.chat([{"role": "user", "content": prompt}],
                             SamplingParams(n=n, max_tokens=max_tokens, temperature=temperature, top_p=0.95),
-                            chat_template_kwargs={"enable_thinking": self.thinking})[0]
+                            chat_template_kwargs={"enable_thinking": self.thinking}, **self._lora())[0]
         return [Completion(o.text, len(out.prompt_token_ids), len(o.token_ids)) for o in out.outputs]
 
     def generate_batch(self, prompts, n, max_tokens, temperature):
@@ -172,7 +195,7 @@ class VLLMBackend(LLMBackend):
             return []
         outs = self.llm.chat([[{"role": "user", "content": p}] for p in prompts],
                              SamplingParams(n=n, max_tokens=max_tokens, temperature=temperature, top_p=0.95),
-                             chat_template_kwargs={"enable_thinking": self.thinking})
+                             chat_template_kwargs={"enable_thinking": self.thinking}, **self._lora())
         return [[Completion(o.text, len(out.prompt_token_ids), len(o.token_ids)) for o in out.outputs] for out in outs]
 
 

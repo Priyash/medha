@@ -93,7 +93,8 @@ class ReachPreservingDistiller:
     trains a fresh copy, so a failed generation costs nothing to undo)."""
 
     def __init__(self, base, encode, kl: float = 0.1, entropy_floor: float = 0.0, lr: float = 1e-4,
-                 steps: int = 100, batch: int = 8, seed: int = 0, reference=None, kl_top: float | None = None):
+                 steps: int = 100, batch: int = 8, seed: int = 0, reference=None, kl_top: float | None = None,
+                 lora: dict | None = None):
         """reference: the KL anchor (default: the base). It is moved forward only by `ReferenceReset`.
         kl_top: if set, apply the KL only on that fraction of target tokens where the student has moved
         most above the anchor (log p_student - log p_ref on the target token): the covariance-targeted
@@ -102,6 +103,10 @@ class ReachPreservingDistiller:
         self.reference = (reference or base).eval()
         self.kl_top = kl_top
         self.kl, self.floor, self.lr, self.steps, self.batch, self.seed = kl, entropy_floor, lr, steps, batch, seed
+        # lora: peft LoraConfig arguments. The student is the frozen base plus adapters (no second copy of the
+        # weights: a 4B model's full fine-tune does not fit a free 16 GB T4), and the KL anchor is the same
+        # model with its adapters disabled. The base's weights are never changed; the adapters hold the update.
+        self.lora = lora
 
     def _batch(self, rows, device):
         seqs, masks = [], []
@@ -117,9 +122,16 @@ class ReachPreservingDistiller:
 
     def distil(self, corpus) -> tuple[torch.nn.Module, DistillReport]:
         g = torch.Generator().manual_seed(self.seed)
-        student = copy.deepcopy(self.base).train()
-        for p in self.base.parameters():
-            p.requires_grad_(False)
+        if self.lora is not None:
+            from peft import LoraConfig, get_peft_model
+            for p in self.base.parameters():
+                p.requires_grad_(False)
+            torch.manual_seed(self.seed)
+            student = get_peft_model(self.base, LoraConfig(**self.lora)).train()
+        else:   # a full copy keeps the base's trainable flags; then the base itself is frozen
+            student = copy.deepcopy(self.base).train()
+            for p in self.base.parameters():
+                p.requires_grad_(False)
         opt = torch.optim.AdamW([p for p in student.parameters() if p.requires_grad], lr=self.lr)
         weights = torch.tensor([w for *_, w in corpus], dtype=torch.float)
         device = next(student.parameters()).device
@@ -132,7 +144,11 @@ class ReachPreservingDistiller:
             ce = (F.cross_entropy(logits.transpose(1, 2), tgt, reduction="none") * m).sum() / m.sum().clamp(min=1)
             logp = logits.log_softmax(-1)
             with torch.no_grad():
-                base_logp = self.reference(input_ids=ids).logits[:, :-1].float().log_softmax(-1)
+                if self.lora is not None and self.reference is self.base:
+                    with student.disable_adapter():     # the base itself: adapters off
+                        base_logp = student(input_ids=ids).logits[:, :-1].float().log_softmax(-1)
+                else:
+                    base_logp = self.reference(input_ids=ids).logits[:, :-1].float().log_softmax(-1)
             # KL(ref || student): mass-covering, keeps what the anchor could reach (CAC-R C2)
             per_tok = (base_logp.exp() * (base_logp - logp)).sum(-1)
             where = real

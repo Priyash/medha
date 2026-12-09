@@ -67,6 +67,17 @@ def run_steps(steps, xs: list[int]) -> list[int]:
     return xs
 
 
+_VIABILITY_INPUTS = [[random.Random(1_000 + i).randint(0, 9) for _ in range(5 + i % 4)] for i in range(12)]
+
+
+def viable(steps) -> bool:
+    """Can a routine appear in tasks? The task filter needs non-empty, varied outputs; a routine that empties most
+    inputs would be added to the world but never shown (the simulator review found ~22% of late concepts hidden
+    that way). Fixed inputs, so every stream of a grammar seed decides identically."""
+    outs = [tuple(run_steps(steps, xs)) for xs in _VIABILITY_INPUTS]
+    return sum(1 for o in outs if o) >= 10 and len(set(outs)) > 2
+
+
 class TaskGenerator:
     """Deterministic streams of tasks. Separate seeds give disjoint training, validation and sealed streams.
 
@@ -79,22 +90,59 @@ class TaskGenerator:
     """
 
     def __init__(self, seed: int, n_examples: int = 4, n_tests: int = 8, grammar: str = "iid",
-                 grammar_seed: int = 0, n_routines: int = 8, p_primitive: float = 0.2):
+                 grammar_seed: int = 0, n_routines: int = 8, p_primitive: float = 0.2,
+                 irreducible: bool = False, depth_cap: int = 4, growth: str = "compose"):
+        """irreducible: accept a task of depth d only if no program of fewer steps computes the same function
+            (checked exactly up to `depth_cap` steps with depth.FunctionTable; deeper tasks are guaranteed only to
+            need more than `depth_cap`). Every task then records meta["min_depth"]. Off by default, so the Stage 1
+            streams stay exactly as pre-registered.
+        growth: "compose" (default) or "truncate", the pre-9-Dec rule kept only to reproduce old runs."""
         if grammar not in ("iid", "latent", "growing"):
             raise ValueError("grammar must be 'iid', 'latent' or 'growing'")
+        if growth not in ("compose", "truncate"):
+            raise ValueError("growth must be 'compose' or 'truncate'")
         self.rng = random.Random(seed)
         self.seed, self.n_examples, self.n_tests, self.grammar = seed, n_examples, n_tests, grammar
         self.count, self.p_primitive = 0, p_primitive
+        self.irreducible, self.depth_cap, self.growth = irreducible, depth_cap, growth
+        self._table = None
         g = random.Random(10_000 + grammar_seed)
         self._grammar_rng = g
         self.routines = [tuple(self._step(g) for _ in range(g.choice([2, 3]))) for _ in range(n_routines)]
         self.weights = [1 / (i + 1) for i in range(n_routines)]   # Zipf: a few routines dominate
 
-    def grow(self, n: int = 2, max_len: int = 6) -> list:
-        """Stage 1b (grammar="growing"): add n routines, each a composition of two existing ones, biased to
+    def grow(self, n: int = 2, max_len: int = 24, tries: int = 64) -> list:
+        """Stage 1b (grammar="growing"): add n routines, each a composition a + b of two existing ones, biased to
         the newest (hierarchical: parents must be known to reach the children). Deterministic per
         grammar_seed, so the train, validation and sealed streams grow identically. New routines get the
-        highest weight: the world keeps moving to its newest structure."""
+        highest weight: the world keeps moving to its newest structure.
+
+        Until 9 Dec a child was cut to 6 steps, (a + b)[:6]. Once the newest routines had 6 steps that cut was a
+        copy of its parent, so nothing was added: with seed 0 the world stopped growing after cycle 5, and the
+        8 Dec "open-ended" run spent cycles 6-20 in a fixed world. Now a child is never truncated. Each try
+        draws a new pair (a from the 4 newest routines for the first half of the tries, then from all), and a
+        child is kept only if it is new, at most `max_len` steps, and viable: on fixed probe inputs it gives
+        non-empty, varied outputs, so it can actually appear in tasks. With max_len 24 the world adds about 2
+        routines a cycle for 50+ cycles in every seed checked (12 slowed to ~1 a cycle after 40); routines still
+        fit an open-ended run's curriculum (max_depth 32). A child's new structure sits at the junction of its
+        parents, so the world deepens: keeping up means reaching deeper."""
+        if self.growth == "truncate":
+            return self._grow_truncate(n)
+        g, new = self._grammar_rng, []
+        for _ in range(n):
+            for attempt in range(tries):
+                pool = self.routines[-4:] if attempt < tries // 2 else self.routines
+                a, b = g.choice(pool), g.choice(self.routines)
+                r = a + b
+                if len(r) <= max_len and r not in self.routines and viable(r):
+                    self.routines.append(r)
+                    new.append(r)
+                    break
+        top = max(self.weights)
+        self.weights += [top * 1.5] * len(new)
+        return new
+
+    def _grow_truncate(self, n: int = 2, max_len: int = 6) -> list:
         g, new = self._grammar_rng, []
         for _ in range(n):
             recent = self.routines[-4:]
@@ -127,15 +175,39 @@ class TaskGenerator:
     def _input(self) -> list[int]:
         return [self.rng.randint(0, 9) for _ in range(self.rng.randint(5, 8))]
 
+    MAX_TRIES = 20_000          # draws per task before the world is declared degenerate at that depth
+    IRREDUCIBLE_TRIES = 400     # informative draws before an irreducible task is given up for the deepest found
+
     def task(self, depth: int) -> Task:
-        while True:
+        best, informative = None, 0
+        for _ in range(self.MAX_TRIES):
             steps = self._steps(depth)
             pairs = [(xs, run_steps(steps, xs)) for xs in (self._input() for _ in range(self.n_examples + self.n_tests))]
             outs = {tuple(o) for _, o in pairs}
-            if len(outs) > 2 and all(len(o) > 0 for _, o in pairs):  # informative, non-degenerate
-                self.count += 1
-                return Task(f"s{self.seed}-{self.count}", steps, pairs[: self.n_examples], pairs[self.n_examples:],
-                            {"depth": depth})
+            if not (len(outs) > 2 and all(len(o) > 0 for _, o in pairs)):  # informative, non-degenerate
+                continue
+            if not self.irreducible:
+                return self._accept(steps, pairs, depth, {})
+            informative += 1
+            lb = self.depth_table().lower_bound(steps)
+            if best is None or lb > best[0]:
+                best = (lb, steps, pairs)
+            if lb >= min(depth, self.depth_cap + 1) or informative >= self.IRREDUCIBLE_TRIES:
+                lb, steps, pairs = best
+                return self._accept(steps, pairs, depth, {"min_depth": lb if lb <= self.depth_cap else None,
+                                                          "min_depth_lb": lb})
+        raise RuntimeError(f"no informative task of depth {depth} in {self.MAX_TRIES} draws: the world is degenerate")
+
+    def _accept(self, steps, pairs, depth: int, extra: dict) -> Task:
+        self.count += 1
+        return Task(f"s{self.seed}-{self.count}", steps, pairs[: self.n_examples], pairs[self.n_examples:],
+                    {"depth": depth, **extra})
+
+    def depth_table(self):
+        if self._table is None:
+            from .depth import table
+            self._table = table(self.depth_cap)
+        return self._table
 
     def batch(self, depths) -> list[Task]:
         return [self.task(d) for d in depths]

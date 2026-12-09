@@ -145,3 +145,33 @@ def test_facts_bench_records_a_same_way_base_and_every_write(tmp_path):
     assert isinstance(w["new_phrasing"], bool)                                   # and one it never saw
     assert {"slots_added", "offsets_uncovered", "subject_gate", "steps"} <= set(w)
     assert {"held_out_damage", "bank_damage", "forgotten", "generalisation", "generalisation_of_learned"} <= set(res.final)
+
+
+def test_cse_comparison_teaches_both_arms_the_same_forms(tmp_path, monkeypatch):
+    """Until 9 Dec consolidate-everything was taught all three question forms and scored on them, while CSE was
+    taught two and needed the third: "41% vs 0%" mostly measured teaching the test phrasing."""
+    from medha.experiments import pretrained_stream as ps
+
+    seen, configs = [], []
+
+    class Stub:
+        original = None
+
+        def write(self, model, items, rng=None):
+            seen.extend(items)
+
+    monkeypatch.setattr(ps.Writer, "build", staticmethod(lambda cfg, model, background=(): configs.append(cfg) or Stub()))
+    bench = ps.PretrainedScaleBench(_tiny_cortex, "tiny-random", out=tmp_path, cps={"cps_context": 1})
+    res = bench.evolve("stream", 0, budget=5)
+    assert len(seen) == 5 and all(len(it.queries) == 2 for it in seen)       # the third form is held out
+    assert {"true_learned_taught", "true_learned_heldout", "true_learned"} <= set(res.final)
+    assert configs and configs[0].cps_context == 1                          # --cps-context reaches the writer
+
+
+def test_every_cps_write_reports_phrasings_left_without_a_gate(tmp_path):
+    """A phrasing whose own gate key was rejected used to be gated by another phrasing's key that never fired
+    for it: its slots could not open and nothing said why. Now it takes the unconditional path and is counted."""
+    from medha.experiments.pretrained_stream import PretrainedScaleBench
+
+    res = PretrainedScaleBench(_tiny_cortex, "tiny-random", n_writes=2, eval_every=2, out=tmp_path).facts("cps", 0)
+    assert all("gate_missing" in w and w["gate_missing"] >= 0 for w in res.writes)

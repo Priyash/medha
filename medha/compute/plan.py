@@ -6,7 +6,7 @@ invocation; `units()` splits it into the (arm, seed) runs whose workload is prof
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .models import MODELS
 
@@ -37,6 +37,7 @@ class Step:
     thinking: bool = False          # gate/cac steps: Qwen3 thinking mode (presets.with_thinking)
     arms: tuple[str, ...] = ()      # cac steps: a subset of CAC_ARMS (default: all)
     extra: tuple[str, ...] = field(default_factory=tuple)
+    require_gate: str = ""          # cac steps: run only if this gate result says PROCEED (set by `gated`)
 
     @property
     def out(self) -> str:
@@ -44,8 +45,8 @@ class Step:
             return f"results/scale/{self.model}"
         size = "" if self.model == "qwen3-4b" else f"_{self.model}"     # 4B keeps the paths it always had
         think = "_think" if self.thinking else ""
-        if self.kind == "gate":
-            return f"results/cac/gate_{self.preset}{size}{think}.json"
+        if self.kind == "gate":   # an open-ended rung's gate measures the open-ended stream, in its own file
+            return f"results/cac/gate_{self.preset}{size}{think}{'_open' if self.open_ended else ''}.json"
         return (f"results/cac/{self.preset}-{self.grammar}" + ("-all" if self.all_leads else "")
                 + ("-open" if self.open_ended else "") + size.replace("_", "-") + think.replace("_", "-"))
 
@@ -60,11 +61,13 @@ class Step:
         # changes nothing but the model, and the cost model prices what actually runs
         model = ["--model", MODELS[self.model].hf_id, *(["--thinking"] if self.thinking else [])]
         if self.kind == "gate":
+            stream = ["--grammar", "growing", "--irreducible", "--primitives"] if self.open_ended else []
             return ["python", "scripts/cac_gate.py", "--preset", self.preset, *model, "--k", str(self.gate_k),
-                    "--tasks", str(self.gate_tasks), "--out", self.out]
+                    "--tasks", str(self.gate_tasks), *stream, "--out", self.out]
         return ["python", "scripts/run_cac.py", "--preset", self.preset, *model, "--grammar", self.grammar,
                 "--seeds", *seeds, *(["--all-leads"] if self.all_leads else []),
                 *(["--open"] if self.open_ended else []), *(["--arms", *self.arms] if self.arms else []),
+                *(["--require-gate", self.require_gate] if self.require_gate else []),
                 "--out", self.out, *self.extra]
 
     def profile_key(self, arm: str) -> str:
@@ -119,17 +122,26 @@ RUNGS: dict[str, Rung] = {
     # per-write diagnostics); the first 10 facts of seed 0 are the calibrate run's, so failures can be compared
     "facts-fair": Rung("facts-fair", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30),),
                        "qwen3-4b facts, 30 writes x 2 seeds, fair LoRA baseline, per-write diagnostics"),
+    # the same, with a one-position CPS address: the default joins the previous token, which caps the match
+    # under a new phrasing near 0.5 (CPS answered 0% of held-out phrasings in facts-fair, 8 Dec)
+    "facts-ctx1": Rung("facts-ctx1", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30,
+                                           extra=("--cps-context", "1")),),
+                       "facts-fair with cps_context=1: does CPS recall a fact under a phrasing it was not taught?"),
+    # CSE against consolidate-everything, both taught the same two forms and both judged on the third
+    "cse-fair": Rung("cse-fair", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60,
+                                       extra=("--cps-context", "1")),),
+                     "CSE vs consolidate-everything, same taught forms, held-out form reported (cps_context=1)"),
     # the unboundedness test on a real model, after the pre-registered capability gate on the same preset:
     # growing world, no depth ceiling, frontier probe, UnboundednessMeter; every surviving lead (cac) against
     # memory without abstraction (exemplars), compute-matched sampling (matched) and no self-learning (frozen)
-    "open": Rung("open", (Step("gate", "qwen3-4b", preset="kaggle"),
+    "open": Rung("open", (Step("gate", "qwen3-4b", preset="kaggle", open_ended=True),
                           Step("cac", "qwen3-4b", (0,), preset="kaggle", grammar="growing", all_leads=True,
                                open_ended=True, arms=OPEN_ARMS)),
                  "CAC gate, then open-ended CAC on Qwen3-4B (T4-sized): does reach keep rising vs matched compute?"),
     # the scale-up: the same open-ended test with only the model changed (same sizes, seeds and arms), so
     # "the horizon grows with model size" is a like-for-like comparison. 8B fits a 24 GB L4; 14B needs 40 GB+.
     **{f"open-{m.split('-')[1]}": Rung(f"open-{m.split('-')[1]}", (
-        Step("gate", m, preset="kaggle"),
+        Step("gate", m, preset="kaggle", open_ended=True),
         Step("cac", m, (0,), preset="kaggle", grammar="growing", all_leads=True, open_ended=True,
              arms=OPEN_ARMS)),
         f"the open rung on {m}: gate, then open-ended CAC vs exemplars, matched and frozen controls")
@@ -137,7 +149,7 @@ RUNGS: dict[str, Rung] = {
     # the same ladder in one precision that free GPUs can hold: Qwen's own 4-bit AWQ builds of 4B, 8B and 14B
     # (14B is split over Kaggle's two T4s). Compare 4B AWQ with 4B bf16 to see what 4-bit changes.
     **{f"open-{m.split('-')[1]}-awq": Rung(f"open-{m.split('-')[1]}-awq", (
-        Step("gate", f"{m}-awq", preset="kaggle"),
+        Step("gate", f"{m}-awq", preset="kaggle", open_ended=True),
         Step("cac", f"{m}-awq", (0,), preset="kaggle", grammar="growing", all_leads=True, open_ended=True,
              arms=OPEN_ARMS)),
         f"the open rung on Qwen's 4-bit AWQ {m}: the precision-matched size ladder on free T4s")
@@ -164,6 +176,23 @@ RUNGS: dict[str, Rung] = {
     "rung2": Rung("rung2", tuple(_benches("gemma4-12b", S3, 300, 120, 30, 30)), "Gemma 4 12B"),
     "rung3": Rung("rung3", tuple(_benches("gemma4-31b", S3, 300, 120, 30, 30, evolve=False)), "Gemma 4 31B"),
 }
+
+
+def gated(steps) -> tuple[Step, ...]:
+    """Every cac step that follows a gate step on the same model (and thinking mode) runs only if that gate says
+    PROCEED. The 8 Dec open run went ahead at pass@64 = 0.0625, below the pre-registered 0.10, and its LLM then
+    solved 1 of 519 tasks: the run measured the symbolic search channel, not the model."""
+    out, last_gate = [], {}
+    for s in steps:
+        if s.kind == "gate":
+            last_gate[(s.model, s.thinking)] = s.out
+        elif s.kind == "cac" and (s.model, s.thinking) in last_gate and not s.require_gate:
+            s = replace(s, require_gate=last_gate[(s.model, s.thinking)])
+        out.append(s)
+    return tuple(out)
+
+
+RUNGS = {name: Rung(r.name, gated(r.steps), r.note) for name, r in RUNGS.items()}
 
 
 def rung(name: str) -> Rung:

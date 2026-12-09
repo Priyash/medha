@@ -73,10 +73,35 @@ class Config:
     search_channel: bool = False        # symbolic search with the self-distilled policy before the LLM
     search_depth: int = 4               # amplification margin: beyond the deployed solver's reach
     search_budget: int = 600            # symbol evaluations per task
-    search_window: int = 30             # tracking: the policy is refit on the last N certified programs
+    search_window: int = 30             # tracking: the policy is refit on the last N certified programs (0 = all)
+    # The symbolic library (9 Dec, symbolic.py): mine the search's certified programs, admit by the search
+    symbolic_mining: bool = False
+    symbolic_window: int = 60           # the most recent certified programs mined each cycle
+    macro_max_len: int = 12             # longest chunk mined (macros of any length reach the search)
+    symbolic_validation: int = 16       # validation tasks the search judges candidates on
+    # Attacking absorption (9 Dec): the library absorbed 11 of 230 world routines in replay; 144 were longer than
+    # macro_max_len and could never be one macro, and no macro was ever built from other macros
+    hier_mining: bool = False           # also mine in token space: macros composed of macros (up to hier_max_steps)
+    hier_max_steps: int = 32
+    # amplification margin for the search channel: wake search at this multiple of the budget (sealed and probe
+    # stay at 1x). amp_margin only multiplies LLM samples; in replay a 4x wake search took late reach 6.5 -> 9.4.
+    search_wake_mult: int = 1
+    resolve_failed: bool = False        # after sleep, retry the cycle's failed training tasks with the new library
+    resolve_budget_mult: int = 4        # ... at this multiple of the search budget (frontier-targeted amplification:
+                                        # at 1x no retry in 28 succeeded; replay, 9 Dec)
+    mdl_admission: bool = False         # also admit what compresses held-out programs (replay: crowded the search)
+    # Learning from failures (9 Dec, conditioned.py): a task-conditioned policy trained on hindsight relabels of
+    # failed training searches, certified programs and dreams
+    conditioned_policy: bool = False
+    # The LLM composes the DSL's primitives (defined helpers in its prompt) instead of writing raw Python
+    llm_primitives: bool = False
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
     max_depth: int = 8                  # curriculum ceiling. Stage 1 keeps 8; open-ended runs raise it
     frontier_probe: int = 0             # fresh sealed tasks per cycle at the reach and just beyond (evaluation only)
+    # Honest depth (9 Dec): a task of depth d is accepted only if no shorter program computes the same function,
+    # checked exactly up to `depth_cap` steps (dsl.TaskGenerator, depth.FunctionTable). Off in Stage 1.
+    irreducible: bool = False
+    depth_cap: int = 4
 
 
 class CACRun:
@@ -90,7 +115,8 @@ class CACRun:
         self.backend = backend or make_backend(cfg.backend, cfg.model, **cfg.backend_kwargs)
         self.executor = Executor()
         reveal = cfg.backend == "scripted"
-        self.solver = Solver(self.backend, self.executor, cfg.samples, cfg.max_tokens, cfg.temperature, reveal)
+        self.solver = Solver(self.backend, self.executor, cfg.samples, cfg.max_tokens, cfg.temperature, reveal,
+                             primitives=cfg.llm_primitives)
         self.miner = Miner(self.backend, k=cfg.mine_k)
         fp = None
         if cfg.alias_check:
@@ -99,23 +125,38 @@ class CACRun:
         self.admission = AdmissionTest(self.solver, self.executor, samples=cfg.admission_samples, fingerprint=fp)
         self.library = Library(cfg.library_max)
         # one hidden grammar per seed, shared by the train, validation and sealed streams
-        self.train = TaskGenerator(1000 * seed + 1, grammar=cfg.grammar, grammar_seed=seed)
-        self.valid = TaskGenerator(1000 * seed + 2, grammar=cfg.grammar, grammar_seed=seed)
-        self.sealed = TaskGenerator(1000 * seed + 3, grammar=cfg.grammar, grammar_seed=seed)
+        world = {"grammar": cfg.grammar, "grammar_seed": seed, "irreducible": cfg.irreducible,
+                 "depth_cap": cfg.depth_cap}
+        self.train = TaskGenerator(1000 * seed + 1, **world)
+        self.valid = TaskGenerator(1000 * seed + 2, **world)
+        self.sealed = TaskGenerator(1000 * seed + 3, **world)
         # its own stream, so adding the probe never changes which sealed tasks Stage 1 sees
-        self.probe = TaskGenerator(1000 * seed + 4, grammar=cfg.grammar, grammar_seed=seed)
+        self.probe = TaskGenerator(1000 * seed + 4, **world)
         self.meter = UnboundednessMeter()
         self.channel = None
         if cfg.search_channel:
             from .search_channel import SearchChannel
-            self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window)
+            self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window,
+                                         conditioned=cfg.conditioned_policy, seed=seed)
             if fp is None:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)
             self._fp = fp
+        self._table = None
+        if self.channel is not None:   # behaviour -> shortest chunk, for helpers of any length (max_chunk was 2)
+            from .depth import table
+            self._table = table(cfg.depth_cap if cfg.irreducible else 4)
+        self.sym_admission = None
+        if cfg.symbolic_mining and self.channel is not None:
+            from .symbolic import SearchAdmission
+            self.sym_admission = SearchAdmission(self.channel)
         self.rates: dict[int, list[int]] = {}
+        self._best_reach, self._best_rate = 0, {}   # for the meter's novel information (frontier progress only)
         self.corpus: list[str] = []
         self.corpus_meta: list[dict] = []   # per verified solution: cycle, samples needed, depth, hidden steps
+        # verified TRAINING solves with their task's examples: the corpus expert iteration compiles into the
+        # weights (expert.py, scripts/run_compile.py). Sealed and probe solves never enter it.
+        self.verified: list[dict] = []
         self.sealed_costs: list[float] = []
         self.cycles: list[dict] = []
         self.match_to = match_to
@@ -148,24 +189,103 @@ class CACRun:
 
     _search_hits = 0
 
-    def _search(self, task, learn: bool = True):
+    def _search(self, task, learn: bool = True, budget: int | None = None):
         """The symbolic search channel: a verified hit costs symbol evaluations, not LLM tokens. Only training
         hits (`learn`) join the programs the policy is refit on: sealed and probe tasks are evaluation only."""
         if self.channel is None:
             return None
         from .solver import Attempt
-        prog = self.channel.solve(task)
+        prog = self.channel.solve(task, budget, learn=learn)
         if prog is None:
             return None
         code = self.channel.code(prog)
         if not self.executor.verify(code, task.examples + task.tests).ok:
             return None   # fits the examples only: never certified without the full check
         if learn:
-            self.channel.record(prog)
+            self.channel.record(prog, task)
         self._search_hits += 1
-        return Attempt(True, 0, 0, code, ())
+        used = self.channel.used(prog)   # the reuse audit counts helpers the search used, not only the LLM's
+        for n in used:
+            if n in self.library.entries:
+                self.library.entries[n].uses += 1
+        return Attempt(True, 0, 0, code, used, tuple(str(st) for st in self.channel.steps_of(prog)))
 
-    def _attempts(self, tasks, samples: int, sequential: bool = False, learn: bool = True):
+    def _resolve(self, c: int, failed) -> int:
+        """Frontier re-solve (Config.resolve_failed): retry this cycle's failed TRAINING tasks with the search, after
+        sleep, at `resolve_budget_mult` times the budget: amplification spent only where the frontier failed. A solve
+        is certified like any other and joins the corpus the next sleep mines, so the structure of a failed frontier
+        task can be absorbed without waiting for luck. Solve rates (and so reach) still count only the first
+        attempt; the evaluations are charged to the run's compute."""
+        if not (self.cfg.resolve_failed and self.channel is not None and self.arm != "frozen"):
+            return 0
+        n = 0
+        budget = self.cfg.search_budget * max(1, self.cfg.resolve_budget_mult)
+        for task in failed:
+            at = self._search(task, learn=True, budget=budget)
+            if at is None:
+                continue
+            n += 1
+            self.corpus.append(at.code)
+            self.corpus_meta.append({"cycle": c, "samples": 1, "depth": task.depth,
+                                     "steps": tuple(str(s) for s in task.steps)})
+            self.verified.append({"cycle": c, "depth": task.depth, "samples": 1, "examples": task.examples,
+                                  "code": at.code, "program": list(at.program)})
+        return n
+
+    def _chunk_of_helper(self, name: str, src: str):
+        """The shortest step chunk an admitted helper computes, of any length up to the depth table's (it was
+        at most 2 steps: equivalence.BehaviouralFingerprint's max_chunk), so the search can use it as a macro."""
+        if self._table is None:
+            return None
+        outs = self.executor.run(f"{self.admission.standalone(src)}\ndef solve(xs):\n    return {name}(xs)\n",
+                                 [list(x) for x in self._table.inputs])
+        if outs is None or any(isinstance(o, dict) for o in outs):
+            return None
+        return self._table.chunk_for_outputs(outs)
+
+    def _symbolic_sleep(self, c: int, validation) -> tuple[int, list, int]:
+        """Mine the search's certified programs (symbolic.mine_chunks) and admit by the search (cac) or admit
+        all (everything). Returns (admitted, decisions, symbol evaluations spent on admission)."""
+        from .symbolic import expand, heldout_gain, macro_code, macro_name, mine_chunks, mine_token_chunks
+        ch = self.channel
+        recent = ch.certified[-self.cfg.symbolic_window:]
+        progs = [expand(p, ch.bodies) for p in recent]
+        mined, heldout = progs[-2::-2], progs[::-1][::2]   # interleaved halves: mine one, judge on the other
+        known = [m.body for m in ch.macros.values()]
+        chunks = mine_chunks(mined, k=self.cfg.mine_k, max_len=self.cfg.macro_max_len, known=known,
+                             table=self._table)
+        if self.cfg.hier_mining:   # compositions of macros: absorption of concepts of any depth
+            token_progs = list(recent)[-2::-2]
+            for c in mine_token_chunks(token_progs, ch.bodies, k=self.cfg.mine_k, max_steps=self.cfg.hier_max_steps,
+                                       known=known + chunks, table=self._table):
+                if c not in chunks:
+                    chunks.append(c)
+        evals0, admitted, decisions = self.sym_admission.evals, 0, []
+        baseline = self.sym_admission.baseline(validation) if self.arm == "cac" and chunks else None
+        for chunk in chunks:
+            name = macro_name(chunk)
+            if name in self.library.entries:
+                continue
+            if self.arm == "cac":
+                d = self.sym_admission.decide(name, ch.make_symbol(name, chunk), validation, baseline,
+                                              heldout_gain(chunk, heldout) if self.cfg.mdl_admission else 0.0)
+                ok, reason, ev = d.admitted, d.reason, d.evidence
+            else:
+                ok, reason, ev = True, "admitted", {"source": "symbolic"}
+            decisions.append({"name": name, "admitted": ok, "reason": reason, "chunk": list(chunk), **ev})
+            if ok:
+                self.library.add(Entry(name, macro_code(name, chunk), c, {**ev, "chunk": list(chunk)}))
+                ch.add_macro(name, chunk)
+                admitted += 1
+                if self.arm == "cac":   # the next candidate must improve on the library including this one
+                    baseline = self.sym_admission.baseline(validation)
+        for n in list(ch.macros):      # pruned library entries leave the search too
+            if n not in self.library.entries:
+                ch.remove_macro(n)
+        return admitted, decisions, self.sym_admission.evals - evals0
+
+    def _attempts(self, tasks, samples: int, sequential: bool = False, learn: bool = True,
+                  budget: int | None = None):
         """Yield (task, attempt) in task order. The symbolic channel goes first (it depends only on the policy
         refitted at cycle start); the remaining tasks go to the LLM as one batch, because their prompts share
         the same library and exemplars. `sequential` keeps the one-by-one path for the wake phase of the
@@ -173,10 +293,10 @@ class CACRun:
         tasks = list(tasks)
         if sequential:
             for task in tasks:
-                yield task, (self._search(task, learn) or
+                yield task, (self._search(task, learn, budget) or
                              self.solver.attempt(task, self.library, self._exemplars(), samples=samples))
             return
-        found = [self._search(t, learn) for t in tasks]
+        found = [self._search(t, learn, budget) for t in tasks]
         todo = [t for t, f in zip(tasks, found) if f is None]
         llm = iter(self.solver.attempt_many(todo, self.library, self._exemplars(), samples=samples))
         for task, f in zip(tasks, found):
@@ -219,6 +339,7 @@ class CACRun:
     def cycle(self, c: int) -> dict:
         t0, tokens = time.time(), 0
         solved = 0
+        rejected_before = dict(self.solver.rejections)
         if self.cfg.grammar == "growing" and c > 1:   # Stage 1b: the hidden grammar grows each cycle
             for gen in (self.train, self.valid, self.sealed, self.probe):
                 gen.grow()
@@ -229,13 +350,23 @@ class CACRun:
         # was before this cycle (Laplace-smoothed). Solving what was already routine is worth ~0 bits.
         prior = {d: (sum(v[-20:]), len(v[-20:])) for d, v in self.rates.items()}
         bits, cost_at_depth = 0.0, []
+        # novel information (meter v2): bits from solves beyond the best reach so far, kept only for depths whose
+        # solve rate improved this cycle. A learner stuck at the same rate earns none: the old bits never ran out.
+        best_reach_before, best_rate_before, frontier_bits = self._best_reach, dict(self._best_rate), {}
+        failed = []
+        wake_budget = self.cfg.search_budget * self.cfg.search_wake_mult if self.cfg.search_wake_mult > 1 else None
         for task, at in self._attempts(self.train.batch(self.frontier_depths()), wake,
-                                       sequential=self.arm == "exemplars", learn=self.arm != "frozen"):
+                                       sequential=self.arm == "exemplars", learn=self.arm != "frozen",
+                                       budget=wake_budget):
             tokens += at.cost
             self.rates.setdefault(task.depth, []).append(int(at.solved))
+            if not at.solved:
+                failed.append(task)
             if at.solved:
                 s, n = prior.get(task.depth, (0, 0))
                 bits += -math.log2((s + 1) / (n + 2))
+                if task.depth > best_reach_before:
+                    frontier_bits[task.depth] = frontier_bits.get(task.depth, 0.0) - math.log2((s + 1) / (n + 2))
                 if at.cost > 0:     # LLM solves only: the symbolic channel costs symbol evaluations, not tokens
                     cost_at_depth.append((task.depth, math.log(at.cost)))
                 solved += 1
@@ -243,10 +374,27 @@ class CACRun:
                 self.corpus.append(note + at.code)
                 self.corpus_meta.append({"cycle": c, "samples": at.samples, "depth": task.depth,
                                          "steps": tuple(str(s) for s in task.steps)})
-        admitted, decisions, admission_tokens = 0, [], 0
+                self.verified.append({"cycle": c, "depth": task.depth, "samples": at.samples,
+                                      "examples": task.examples, "code": at.code, "program": list(at.program)})
+        rates_now = self._rate()
+        novel = sum(b for d, b in frontier_bits.items() if rates_now.get(d, 0.0) > best_rate_before.get(d, 0.0) + 1e-9)
+        for d, r in rates_now.items():
+            self._best_rate[d] = max(self._best_rate.get(d, 0.0), r)
+        admitted, decisions, admission_tokens, admission_evals = 0, [], 0, 0
         gate = self._structure_gate()
-        if self.arm in ("cac", "everything") and self.corpus and gate.get("mine", True):
+        validation = None
+        if (self.arm in ("cac", "everything") and self.sym_admission is not None and self.channel.certified
+                and gate.get("mine", True)):
             validation = self.valid.batch(self.frontier_depths()[: self.cfg.validation_per_cycle])
+            # the search judges candidates on more tasks than the LLM can afford: they cost evaluations, not tokens
+            extra = self.valid.batch(self.frontier_depths()[: max(0, self.cfg.symbolic_validation
+                                                                  - len(validation))])
+            n, sym_decisions, admission_evals = self._symbolic_sleep(c, validation + extra)
+            admitted += n
+            decisions += sym_decisions
+        if self.arm in ("cac", "everything") and self.corpus and gate.get("mine", True):
+            if validation is None:
+                validation = self.valid.batch(self.frontier_depths()[: self.cfg.validation_per_cycle])
             if self.arm == "cac":
                 baseline = self.admission.evaluate(self.library, validation)
                 admission_tokens += baseline[1]
@@ -265,7 +413,8 @@ class CACRun:
                     self.library.add(Entry(name, src, c, d.evidence))
                     admitted += 1
                     if self.channel is not None:
-                        self.channel.add_macro(name, self._fp.chunk_of(name, src))
+                        self.channel.add_macro(name, self._chunk_of_helper(name, src))
+        resolved = self._resolve(c, failed)
         samples = self.cfg.samples
         if self.arm in MATCHED:  # spend what cac spent on sleep as extra sealed samples
             ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
@@ -273,10 +422,17 @@ class CACRun:
                 extra = ref.get("admission_tokens", 0) + ref["tokens"] - tokens
                 factor = 1 + max(0.0, extra) / ref["sealed_tokens"]
                 samples = max(1, round(self.cfg.samples * min(factor, self.cfg.max_match_factor)))
+        sealed_budget = None   # matched/frozen: the symbol evaluations cac spent on admission, as sealed search
+        if self.arm in MATCHED and self.channel is not None:
+            ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
+            if ref and ref.get("admission_evals"):
+                extra = ref["admission_evals"] / self.cfg.sealed_per_cycle
+                sealed_budget = int(min(self.cfg.search_budget + extra,
+                                        self.cfg.search_budget * self.cfg.max_match_factor))
         sealed_solved, sealed_tokens, reused = 0, 0, 0
         sealed = self.sealed.batch([self.cfg.sealed_depths[i % len(self.cfg.sealed_depths)]
                                     for i in range(self.cfg.sealed_per_cycle)])
-        for _task, at in self._attempts(sealed, samples, learn=False):
+        for _task, at in self._attempts(sealed, samples, learn=False, budget=sealed_budget):
             self.sealed_costs.append(at.cost)
             sealed_tokens += at.cost
             sealed_solved += at.solved
@@ -285,17 +441,29 @@ class CACRun:
         probe, probe_tokens = self._probe(reach)
         depths = {d for d, _ in cost_at_depth}
         slope = _ols([d for d, _ in cost_at_depth], [c for _, c in cost_at_depth]) if len(depths) >= 2 else None
-        self.meter.record(bits, tokens + admission_tokens + sealed_tokens, sealed_solved / self.cfg.sealed_per_cycle,
-                          slope)
+        self._best_reach = max(self._best_reach, reach)
+        # compute: tokens, plus symbol evaluations (search and admission) so a search-only run is not free
+        compute = (tokens + admission_tokens + sealed_tokens + admission_evals
+                   + (self.channel.evals if self.channel else 0) - getattr(self, "_evals_before", 0))
+        self._evals_before = self.channel.evals if self.channel else 0
+        self.meter.record(bits, compute, sealed_solved / self.cfg.sealed_per_cycle, slope, frontier=reach,
+                          novel_bits=novel)
         rec = {"cycle": c, "train_solved": solved, "library": len(self.library), "admitted": admitted,
                "tokens": tokens, "admission_tokens": admission_tokens, "sealed_tokens": sealed_tokens,
+               "admission_evals": admission_evals, "sealed_search_budget": sealed_budget, "resolved": resolved,
+               "macros": len(self.channel.macros) if self.channel else 0,
                "sealed_samples": samples, "sealed_solve_rate": sealed_solved / self.cfg.sealed_per_cycle,
                "sealed_reuse": reused / sealed_solved if sealed_solved else 0.0,
                "decisions": decisions, "structure_gate": gate, "wake_samples": wake,
                "search_evals": self.channel.evals if self.channel else 0,
                "search_solved_total": self._search_hits,
-               "verified_bits": round(bits, 3), "depth_cost_slope": slope, "reach": reach,
+               "verified_bits": round(bits, 3), "novel_bits": round(novel, 3), "depth_cost_slope": slope,
+               "reach": reach,
                "probe": probe, "probe_tokens": probe_tokens,
+               # why the LLM's completions failed this cycle (the 8 Dec run never recorded it)
+               "llm_rejections": dict(sorted(((k, v - rejected_before.get(k, 0))
+                                              for k, v in self.solver.rejections.items()
+                                              if v > rejected_before.get(k, 0)), key=lambda kv: -kv[1])[:10]),
                "seconds": round(time.time() - t0, 1)}
         self.cycles.append(rec)
         return rec
@@ -335,6 +503,7 @@ class CACRun:
                       / max(sum(c["sealed_solve_rate"] for c in self.cycles), 1e-9)),
             "library": {e.name: {"code": e.code, "cycle": e.cycle, "uses": e.uses} for e in self.library.entries.values()},
             "ledger": self.library.ledger, "sealed_costs": self.sealed_costs, "cycles": self.cycles,
+            "verified": self.verified,
             # sealed noise: a drop must exceed about two standard errors of a 3-cycle average to count (C3)
             "unboundedness": self.meter.report(tolerance=1 / math.sqrt(3 * self.cfg.sealed_per_cycle), window=3),
             "frontier": frontier_trend([c["reach"] for c in self.cycles], self.cfg.max_depth, seed=self.seed),
