@@ -171,6 +171,14 @@ RUNGS: dict[str, Rung] = {
     "think": Rung("think", tuple(Step("gate", m, preset="kaggle", gate_k=8, gate_tasks=10, thinking=True)
                                  for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b-awq")),
                   "thinking-mode gate at 4B, 8B and 14B-AWQ (pass@8, 10 tasks a depth)"),
+    # the open gate with Qwen3 thinking on (9 Dec). Without thinking Qwen3-4B failed the open gate (pass@64 = 0.0625;
+    # 91% of failing answers were valid code computing the wrong program). Reasoning answers run ~2,000 tokens, so
+    # the gate samples 16 per task (clearing 0.20 at pass@16 clears it at pass@64): ~6 h of one free Kaggle session.
+    # The open-ended CAC run with thinking does not fit any free session (cost model: ~75 h on Kaggle T4s, ~32 h on a
+    # Colab L4), so this rung is the gate alone; a run sized to fit is designed only if it passes.
+    "open-think": Rung("open-think", (
+        Step("gate", "qwen3-4b", preset="kaggle", gate_k=16, gate_tasks=20, thinking=True, open_ended=True),),
+        "thinking-mode gate on the open-ended stream (Qwen3-4B, pass@16, 20 tasks a depth)"),
     # self-directed consolidation (CSE) against consolidate-everything, on a messy natural-language stream
     "cse": Rung("cse", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60),),
                 "CSE vs consolidate-everything on Qwen3-4B, 2 seeds (one Kaggle session)"),
