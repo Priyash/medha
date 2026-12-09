@@ -60,7 +60,7 @@ jobs:
           git add -f research_notes/crawl
           git commit -m "Literature crawl: $(wc -l < /tmp/crawl/papers.jsonl) papers (run ${{ github.run_id }})"
           git push -f origin crawl-results
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: crawl-${{ github.run_id }}
           path: research_notes/crawl

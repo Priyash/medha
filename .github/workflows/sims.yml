@@ -46,7 +46,7 @@ jobs:
           NAME=$(echo "$EXP" | cut -d. -f1)
           python research/$EXP --seeds $(seq -s ' ' 0 $((N - 1))) --out results/sims/$NAME
           echo "NAME=$NAME" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sim-${{ env.NAME }}
           path: results/sims
