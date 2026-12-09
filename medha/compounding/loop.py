@@ -79,6 +79,16 @@ class Config:
     symbolic_window: int = 60           # the most recent certified programs mined each cycle
     macro_max_len: int = 12             # longest chunk mined (macros of any length reach the search)
     symbolic_validation: int = 16       # validation tasks the search judges candidates on
+    # Attacking absorption (9 Dec): the library absorbed 11 of 230 world routines in replay; 144 were longer than
+    # macro_max_len and could never be one macro, and no macro was ever built from other macros
+    hier_mining: bool = False           # also mine in token space: macros composed of macros (up to hier_max_steps)
+    hier_max_steps: int = 32
+    # amplification margin for the search channel: wake search at this multiple of the budget (sealed and probe
+    # stay at 1x). amp_margin only multiplies LLM samples; in replay a 4x wake search took late reach 6.5 -> 9.4.
+    search_wake_mult: int = 1
+    resolve_failed: bool = False        # after sleep, retry the cycle's failed training tasks with the new library
+    resolve_budget_mult: int = 4        # ... at this multiple of the search budget (frontier-targeted amplification:
+                                        # at 1x no retry in 28 succeeded; replay, 9 Dec)
     mdl_admission: bool = False         # also admit what compresses held-out programs (replay: crowded the search)
     # Learning from failures (9 Dec, conditioned.py): a task-conditioned policy trained on hindsight relabels of
     # failed training searches, certified programs and dreams
@@ -200,6 +210,28 @@ class CACRun:
                 self.library.entries[n].uses += 1
         return Attempt(True, 0, 0, code, used, tuple(str(st) for st in self.channel.steps_of(prog)))
 
+    def _resolve(self, c: int, failed) -> int:
+        """Frontier re-solve (Config.resolve_failed): retry this cycle's failed TRAINING tasks with the search, after
+        sleep, at `resolve_budget_mult` times the budget: amplification spent only where the frontier failed. A solve
+        is certified like any other and joins the corpus the next sleep mines, so the structure of a failed frontier
+        task can be absorbed without waiting for luck. Solve rates (and so reach) still count only the first
+        attempt; the evaluations are charged to the run's compute."""
+        if not (self.cfg.resolve_failed and self.channel is not None and self.arm != "frozen"):
+            return 0
+        n = 0
+        budget = self.cfg.search_budget * max(1, self.cfg.resolve_budget_mult)
+        for task in failed:
+            at = self._search(task, learn=True, budget=budget)
+            if at is None:
+                continue
+            n += 1
+            self.corpus.append(at.code)
+            self.corpus_meta.append({"cycle": c, "samples": 1, "depth": task.depth,
+                                     "steps": tuple(str(s) for s in task.steps)})
+            self.verified.append({"cycle": c, "depth": task.depth, "samples": 1, "examples": task.examples,
+                                  "code": at.code, "program": list(at.program)})
+        return n
+
     def _chunk_of_helper(self, name: str, src: str):
         """The shortest step chunk an admitted helper computes, of any length up to the depth table's (it was
         at most 2 steps: equivalence.BehaviouralFingerprint's max_chunk), so the search can use it as a macro."""
@@ -214,13 +246,20 @@ class CACRun:
     def _symbolic_sleep(self, c: int, validation) -> tuple[int, list, int]:
         """Mine the search's certified programs (symbolic.mine_chunks) and admit by the search (cac) or admit
         all (everything). Returns (admitted, decisions, symbol evaluations spent on admission)."""
-        from .symbolic import expand, heldout_gain, macro_code, macro_name, mine_chunks
+        from .symbolic import expand, heldout_gain, macro_code, macro_name, mine_chunks, mine_token_chunks
         ch = self.channel
-        progs = [expand(p, ch.macros) for p in ch.certified[-self.cfg.symbolic_window:]]
+        recent = ch.certified[-self.cfg.symbolic_window:]
+        progs = [expand(p, ch.bodies) for p in recent]
         mined, heldout = progs[-2::-2], progs[::-1][::2]   # interleaved halves: mine one, judge on the other
         known = [m.body for m in ch.macros.values()]
         chunks = mine_chunks(mined, k=self.cfg.mine_k, max_len=self.cfg.macro_max_len, known=known,
                              table=self._table)
+        if self.cfg.hier_mining:   # compositions of macros: absorption of concepts of any depth
+            token_progs = list(recent)[-2::-2]
+            for c in mine_token_chunks(token_progs, ch.bodies, k=self.cfg.mine_k, max_steps=self.cfg.hier_max_steps,
+                                       known=known + chunks, table=self._table):
+                if c not in chunks:
+                    chunks.append(c)
         evals0, admitted, decisions = self.sym_admission.evals, 0, []
         baseline = self.sym_admission.baseline(validation) if self.arm == "cac" and chunks else None
         for chunk in chunks:
@@ -314,10 +353,15 @@ class CACRun:
         # novel information (meter v2): bits from solves beyond the best reach so far, kept only for depths whose
         # solve rate improved this cycle. A learner stuck at the same rate earns none: the old bits never ran out.
         best_reach_before, best_rate_before, frontier_bits = self._best_reach, dict(self._best_rate), {}
+        failed = []
+        wake_budget = self.cfg.search_budget * self.cfg.search_wake_mult if self.cfg.search_wake_mult > 1 else None
         for task, at in self._attempts(self.train.batch(self.frontier_depths()), wake,
-                                       sequential=self.arm == "exemplars", learn=self.arm != "frozen"):
+                                       sequential=self.arm == "exemplars", learn=self.arm != "frozen",
+                                       budget=wake_budget):
             tokens += at.cost
             self.rates.setdefault(task.depth, []).append(int(at.solved))
+            if not at.solved:
+                failed.append(task)
             if at.solved:
                 s, n = prior.get(task.depth, (0, 0))
                 bits += -math.log2((s + 1) / (n + 2))
@@ -370,6 +414,7 @@ class CACRun:
                     admitted += 1
                     if self.channel is not None:
                         self.channel.add_macro(name, self._chunk_of_helper(name, src))
+        resolved = self._resolve(c, failed)
         samples = self.cfg.samples
         if self.arm in MATCHED:  # spend what cac spent on sleep as extra sealed samples
             ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
@@ -405,7 +450,7 @@ class CACRun:
                           novel_bits=novel)
         rec = {"cycle": c, "train_solved": solved, "library": len(self.library), "admitted": admitted,
                "tokens": tokens, "admission_tokens": admission_tokens, "sealed_tokens": sealed_tokens,
-               "admission_evals": admission_evals, "sealed_search_budget": sealed_budget,
+               "admission_evals": admission_evals, "sealed_search_budget": sealed_budget, "resolved": resolved,
                "macros": len(self.channel.macros) if self.channel else 0,
                "sealed_samples": samples, "sealed_solve_rate": sealed_solved / self.cfg.sealed_per_cycle,
                "sealed_reuse": reused / sealed_solved if sealed_solved else 0.0,

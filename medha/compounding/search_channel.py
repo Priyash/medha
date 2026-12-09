@@ -42,6 +42,9 @@ class SearchChannel:
         self.certified: list[tuple] = []
         self.evals = 0
         self.macros: dict[str, Symbol] = {}
+        # every macro body this channel ever had, by name: certified programs keep the names of macros that may
+        # later be pruned, and expanding them must still give primitive steps
+        self.bodies: dict[str, tuple] = {}
         # learning from failures (conditioned.py): a task-conditioned policy trained on hindsight relabels of
         # failed training searches, the certified programs against their real targets, and dreams
         self.cond = None
@@ -62,6 +65,7 @@ class SearchChannel:
         """A library helper whose behaviour equals a step chunk (Steps or step names, any length)."""
         if chunk and name not in self.macros:
             self.macros[name] = self.make_symbol(name, chunk)
+            self.bodies[name] = self.macros[name].body
 
     def remove_macro(self, name: str) -> None:
         self.macros.pop(name, None)
@@ -106,10 +110,11 @@ class SearchChannel:
 
     def steps_of(self, program: tuple, extra: dict | None = None) -> list[Step]:
         """Primitive steps of a program; `extra`: symbols not (yet) in the library, e.g. a candidate on trial."""
-        macros = {**self.macros, **(extra or {})}
+        bodies = {**self.bodies, **{n: m.body for n, m in self.macros.items()},
+                  **{n: m.body for n, m in (extra or {}).items()}}
         out = []
         for name in program:
-            out.extend(_step(st) for st in (macros[name].body if name in macros else (name,)))
+            out.extend(_step(st) for st in bodies.get(name, (name,)))
         return out
 
     def verifies(self, program: tuple, task, extra: dict | None = None) -> bool:

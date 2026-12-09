@@ -123,3 +123,53 @@ def test_an_llm_helper_of_any_length_reaches_the_search(tmp_path):
     assert all(isinstance(s, Step) for s in chunk)
     expected = [parse_step(s) for s in ("sort", "square", "cumsum")]        # a shortest witness of the same function
     assert all(run_fast(chunk, xs) == run_fast(expected, xs) for xs in INPUTS)
+
+
+def test_hierarchical_mining_composes_macros_beyond_the_flat_length_cap():
+    from medha.compounding.symbolic import mine_token_chunks
+    a = ("sort", "square", "cumsum", "add(1)", "mul(2)", "reverse", "add(3)")          # 7 steps
+    b = ("dedupe", "keep_odd", "cumsum", "mul(3)", "take(4)", "add(2)", "reverse")    # 7 steps
+    bodies = {"ma": a, "mb": b}
+    progs = [("ma", "mb"), ("ma", "mb", "sort"), ("add(1)", "ma", "mb"), ("ma", "add(5)")]
+    out = mine_token_chunks(progs, bodies, k=4, table=FunctionTable(3))
+    assert a + b in out and len(a + b) == 14 > 12                    # flat mining could never propose it
+    assert mine_token_chunks(progs, bodies, k=4, known=[a + b]).count(a + b) == 0
+    assert mine_token_chunks(progs, bodies, max_steps=10) == []      # length cap respected
+    assert expand(("ma", "sort"), bodies) == a + ("sort",)          # bodies may be plain tuples
+
+
+def test_pruned_macros_still_expand():
+    ch = SearchChannel()
+    ch.add_macro("m", ("sort", "square"))
+    ch.remove_macro("m")
+    t = task_of(("sort", "square", "add(1)"))
+    assert [str(s) for s in ch.steps_of(("m", "add(1)"))] == ["sort", "square", "add(1)"]
+    assert ch.verifies(("m", "add(1)"), t)
+
+
+def test_frontier_resolve_learns_without_changing_how_reach_is_measured(tmp_path):
+    cfg = _small(6)
+    cfg.resolve_failed, cfg.hier_mining = True, True
+    run = CACRun(cfg, "cac", 0, tmp_path, backend=NullBackend())
+    rec = run.run(log=lambda *_: None)
+    assert "resolved" in rec["cycles"][0]
+    attempts = sum(len(v) for v in run.rates.values())
+    assert attempts == cfg.train_per_cycle * cfg.cycles               # re-solves never enter the solve rates
+    trained = sum(c["train_solved"] for c in rec["cycles"])
+    assert len(rec["verified"]) == trained + sum(c["resolved"] for c in rec["cycles"])
+
+
+def test_search_wake_amplification_leaves_sealed_and_probe_at_the_normal_budget(tmp_path):
+    cfg = _small(2)
+    cfg.search_wake_mult = 4
+    run = CACRun(cfg, "cac", 0, tmp_path, backend=NullBackend())
+    seen = []
+    orig = run.channel.solve
+
+    def spy(task, budget=None, learn=False):
+        seen.append((learn, budget))
+        return orig(task, budget, learn)
+    run.channel.solve = spy
+    run.run(log=lambda *_: None)
+    assert {b for learn, b in seen if learn} == {4 * cfg.search_budget}       # wake: amplified
+    assert {b for learn, b in seen if not learn} <= {None}                     # sealed and probe: the deployed budget

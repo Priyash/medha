@@ -32,11 +32,54 @@ def parse_step(name: str) -> Step:
 
 
 def expand(program, macros: dict) -> tuple[str, ...]:
-    """A program of symbol names with every macro replaced by its primitive steps."""
+    """A program of symbol names with every macro replaced by its primitive steps. `macros`: name -> Symbol, or
+    name -> body (a tuple of step names)."""
     out: list[str] = []
     for s in program:
-        out.extend(macros[s].body if s in macros else (s,))
+        m = macros.get(s)
+        out.extend((m if isinstance(m, tuple) else m.body) if m is not None else (s,))
     return tuple(out)
+
+
+def mine_token_chunks(programs, bodies: dict, k: int = 8, max_tokens: int = 4, max_steps: int = 32,
+                      known=(), table=None) -> list[tuple]:
+    """Hierarchical mining: repeated chunks of certified programs in TOKEN space (macro names kept), so a new macro
+    can be a composition of existing macros of any primitive length up to `max_steps`. Flat mining (mine_chunks
+    over primitive steps, at most 12) could never absorb a concept longer than 12 steps, and token depth grows
+    with concept depth unless macros compose (the simulator's absorption threshold). Returns primitive-step chunks
+    (expanded, normal form where the depth table knows a shorter one) of candidates that contain a macro."""
+    counts: Counter = Counter()
+    for p in programs:
+        seen = set()
+        for n in range(2, min(max_tokens, len(p)) + 1):
+            for i in range(len(p) - n + 1):
+                c = tuple(p[i:i + n])
+                if c not in seen and any(t in bodies for t in c):
+                    seen.add(c)
+                    counts[c] += 1
+    known = {tuple(c) for c in known}
+    scored = []
+    for c, n in counts.items():
+        if n < 2:
+            continue
+        steps = expand(c, bodies)
+        if len(steps) > max_steps or steps in known:
+            continue
+        if table is not None and len(steps) <= table.max_len:
+            short = table.min_depth([parse_step(s) for s in steps])
+            if short is not None and short < len(steps):
+                continue
+        gain = n * (len(c) - 1) - len(c)          # in tokens: what the search saves
+        if gain > 0:
+            scored.append((gain, len(steps), steps))
+    scored.sort(key=lambda t: (-t[0], -t[1], t[2]))
+    out: list[tuple] = []
+    for _, _, steps in scored:
+        if steps not in out:
+            out.append(steps)
+        if len(out) >= k:
+            break
+    return out
 
 
 def mine_chunks(programs, k: int = 8, min_len: int = 2, max_len: int = 12, known=(), table=None) -> list[tuple]:

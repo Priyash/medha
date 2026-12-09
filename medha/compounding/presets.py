@@ -69,7 +69,11 @@ def configure(preset: str, *, model: str | None = None, cycles: int | None = Non
         # history, because a 30-program window collapses onto the library's macros: CPU replay, 9 Dec)
         cfg = dataclasses.replace(cfg, amp_margin=4, mine_k=8, mine_hard_won=True, structure_gate=True,
                                   search_channel=True, search_depth=4, search_budget=600,
-                                  symbolic_mining=True, search_window=0)
+                                  symbolic_mining=True, search_window=0,
+                                  # the amplification margin for the search: in replay (null LLM, honest depth,
+                                  # 5 seeds) a 2x wake search gave late reach +2.08 [+1.08, +3.0] at about +9%
+                                  # total evaluations (a better library makes sealed and probe search cheaper)
+                                  search_wake_mult=2)
     if open_ended:   # depth is measured honestly: no task collapses to a shorter program (exact up to 5 steps)
         cfg = dataclasses.replace(cfg, grammar="growing", max_depth=max(cfg.max_depth, 32),
                                   frontier_probe=cfg.frontier_probe or max(6, cfg.sealed_per_cycle // 2),
