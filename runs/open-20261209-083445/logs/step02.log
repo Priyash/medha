@@ -1,0 +1,1 @@
+[run_cac] not running: the capability gate results/cac/gate_kaggle_open.json says 'RECALIBRATE', and the pre-registered rule is to proceed only on PROCEED (pass@k >= 0.20)

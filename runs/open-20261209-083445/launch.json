@@ -1,7 +1,79 @@
 {
- "state": "running",
+ "state": "complete",
  "backend": "kaggle",
  "ref": "priyash11/medha-open",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "status": {
+  "run_name": "open-20261209-083445",
+  "rung": "open",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/cac_gate.py",
+     "--preset",
+     "kaggle",
+     "--model",
+     "Qwen/Qwen3-4B",
+     "--k",
+     "64",
+     "--tasks",
+     "20",
+     "--grammar",
+     "growing",
+     "--irreducible",
+     "--primitives",
+     "--out",
+     "results/cac/gate_kaggle_open.json"
+    ],
+    "exit": 0,
+    "seconds": 4338
+   },
+   {
+    "argv": [
+     "scripts/run_cac.py",
+     "--preset",
+     "kaggle",
+     "--model",
+     "Qwen/Qwen3-4B",
+     "--grammar",
+     "growing",
+     "--seeds",
+     "0",
+     "--all-leads",
+     "--open",
+     "--arms",
+     "cac",
+     "exemplars",
+     "matched",
+     "frozen",
+     "--require-gate",
+     "results/cac/gate_kaggle_open.json",
+     "--out",
+     "results/cac/kaggle-growing-all-open"
+    ],
+    "exit": 75,
+    "seconds": 0,
+    "skipped": "the capability gate before this step was not passed"
+   }
+  ],
+  "started": 1796805617.9396465,
+  "finished": true,
+  "stage": "step 2/2",
+  "updated": 1796810244.255101,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "gate_stopped": true,
+  "ok": true,
+  "skipped": 1
+ },
+ "note": ""
 }
