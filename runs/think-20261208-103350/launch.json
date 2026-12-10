@@ -1,7 +1,7 @@
 {
- "state": "running",
+ "state": "unknown",
  "backend": "kaggle",
- "ref": "priyash11/medha-think",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "ref": "priyash11/medha-open-think",
+ "status": {},
+ "note": "the output belongs to run 'open-think-20261209-171722', not 'think-20261208-103350'"
 }
