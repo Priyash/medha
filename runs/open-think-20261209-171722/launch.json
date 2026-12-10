@@ -1,7 +1,27 @@
 {
- "state": "queued",
+ "state": "unknown",
  "backend": "kaggle",
  "ref": "priyash11/medha-open-think",
- "attempts": [],
- "note": "not started yet; left queued rather than doing the same work twice on Colab"
+ "status": {
+  "run_name": "open-think-20261209-171722",
+  "rung": "open-think",
+  "platform": "kaggle",
+  "steps": [],
+  "started": 1796844343.4680984,
+  "finished": false,
+  "stage": "step 1/1",
+  "updated": 1796844611.2209432,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  }
+ },
+ "note": ""
 }
