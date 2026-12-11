@@ -94,7 +94,7 @@ class ReachPreservingDistiller:
 
     def __init__(self, base, encode, kl: float = 0.1, entropy_floor: float = 0.0, lr: float = 1e-4,
                  steps: int = 100, batch: int = 8, seed: int = 0, reference=None, kl_top: float | None = None,
-                 lora: dict | None = None):
+                 lora: dict | None = None, kl_on: str = "all", checkpointing: bool = False):
         """reference: the KL anchor (default: the base). It is moved forward only by `ReferenceReset`.
         kl_top: if set, apply the KL only on that fraction of target tokens where the student has moved
         most above the anchor (log p_student - log p_ref on the target token): the covariance-targeted
@@ -107,6 +107,35 @@ class ReachPreservingDistiller:
         # weights: a 4B model's full fine-tune does not fit a free 16 GB T4), and the KL anchor is the same
         # model with its adapters disabled. The base's weights are never changed; the adapters hold the update.
         self.lora = lora
+        # kl_on: where the KL anchor and the entropy floor apply. "all": every real token, prompt included (the
+        # original rule). "target": only the answer tokens, the positions the model generates at test time. On a
+        # 4B model the KL and entropy over the prompt cost full-vocabulary logits at every prompt position.
+        # checkpointing: recompute activations in the backward pass (a 4B model's activations for a batch of
+        # 4 x 700 tokens are ~9 GB without it, next to 8 GB of fp16 weights on a 16 GB T4).
+        if kl_on not in ("all", "target"):
+            raise ValueError("kl_on must be 'all' or 'target'")
+        self.kl_on, self.checkpointing = kl_on, checkpointing
+
+    @staticmethod
+    def _logits_at(model, ids, sel):
+        """Next-token logits [N, V] only at the positions `sel` [B, T-1] selects. Full-vocabulary fp32 logits at
+        every position cost 151,936 x 4 bytes a token on Qwen3 (1.7 GB a tensor for 4 x 700 tokens, and the
+        loss makes several); the hidden states are selected first and only those go through the output layer.
+        Models without the usual (body, output layer) split, or that transform logits after the output layer
+        (final soft-capping), take the plain path."""
+        inner = model.get_base_model() if hasattr(model, "get_base_model") else model
+        try:
+            from transformers import PreTrainedModel
+            hf = isinstance(inner, PreTrainedModel)
+        except ImportError:
+            hf = False
+        body = getattr(inner, "model", None) if hf else None
+        head = inner.get_output_embeddings() if hf else None
+        capped = getattr(getattr(inner, "config", None), "final_logit_softcapping", None)
+        if body is None or head is None or capped:
+            return model(input_ids=ids).logits[:, :-1][sel].float()
+        h = body(input_ids=ids, use_cache=False).last_hidden_state[:, :-1]
+        return head(h[sel]).float()
 
     def _batch(self, rows, device):
         seqs, masks = [], []
@@ -132,6 +161,12 @@ class ReachPreservingDistiller:
             student = copy.deepcopy(self.base).train()
             for p in self.base.parameters():
                 p.requires_grad_(False)
+        if self.checkpointing:
+            inner = student.get_base_model() if hasattr(student, "get_base_model") else student
+            if hasattr(inner, "activation_checkpointing_enable"):      # transformers 5.x (the old name warns)
+                inner.activation_checkpointing_enable(activation_checkpointing_kwargs={"use_reentrant": False})
+            elif hasattr(inner, "gradient_checkpointing_enable"):
+                inner.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         opt = torch.optim.AdamW([p for p in student.parameters() if p.requires_grad], lr=self.lr)
         weights = torch.tensor([w for *_, w in corpus], dtype=torch.float)
         device = next(student.parameters()).device
@@ -139,30 +174,30 @@ class ReachPreservingDistiller:
         for step in range(self.steps):
             pick = torch.multinomial(weights, self.batch, replacement=True, generator=g).tolist()
             ids, m, real = self._batch([corpus[i] for i in pick], device)
-            logits = student(input_ids=ids).logits[:, :-1].float()
             tgt, m, real = ids[:, 1:], m[:, 1:], real[:, 1:]
-            ce = (F.cross_entropy(logits.transpose(1, 2), tgt, reduction="none") * m).sum() / m.sum().clamp(min=1)
+            sel = (m if self.kl_on == "target" else real) > 0     # the scored positions (targets lie inside)
+            t, mm = tgt[sel], m[sel]
+            logits = self._logits_at(student, ids, sel)
+            ce = (F.cross_entropy(logits, t, reduction="none") * mm).sum() / mm.sum().clamp(min=1)
             logp = logits.log_softmax(-1)
             with torch.no_grad():
                 if self.lora is not None and self.reference is self.base:
                     with student.disable_adapter():     # the base itself: adapters off
-                        base_logp = student(input_ids=ids).logits[:, :-1].float().log_softmax(-1)
+                        base_logp = self._logits_at(student, ids, sel).log_softmax(-1)
                 else:
-                    base_logp = self.reference(input_ids=ids).logits[:, :-1].float().log_softmax(-1)
+                    base_logp = self._logits_at(self.reference, ids, sel).log_softmax(-1)
             # KL(ref || student): mass-covering, keeps what the anchor could reach (CAC-R C2)
             per_tok = (base_logp.exp() * (base_logp - logp)).sum(-1)
-            where = real
+            where = torch.ones_like(per_tok)
             if self.kl_top is not None:
                 with torch.no_grad():
-                    lift = (logp - base_logp).gather(-1, tgt.unsqueeze(-1)).squeeze(-1)
-                    lift = lift.masked_fill(m == 0, float("-inf"))
-                    n = max(1, int(self.kl_top * int(m.sum())))
-                    idx = lift.flatten().topk(n).indices
-                    where = torch.zeros_like(real).flatten()
-                    where[idx] = 1.0
-                    where = where.view_as(real)
+                    lift = (logp - base_logp).gather(-1, t.unsqueeze(-1)).squeeze(-1)
+                    lift = lift.masked_fill(mm == 0, float("-inf"))
+                    n = max(1, int(self.kl_top * int(mm.sum())))
+                    where = torch.zeros_like(per_tok)
+                    where[lift.topk(n).indices] = 1.0
             kl = (per_tok * where).sum() / where.sum().clamp(min=1)
-            ent = (-(logp.exp() * logp).sum(-1) * real).sum() / real.sum().clamp(min=1)
+            ent = (-(logp.exp() * logp).sum(-1)).sum() / max(1, logp.shape[0])
             loss = ce + self.kl * kl + (F.relu(self.floor - ent) if self.floor > 0 else 0.0)
             opt.zero_grad()
             loss.backward()

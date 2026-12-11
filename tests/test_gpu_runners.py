@@ -367,6 +367,8 @@ def test_vllm_is_installed_only_for_rungs_that_generate(tmp_path):
 
     assert "vllm" not in pushed_packages(rung("calibrate"))
     assert "vllm" in pushed_packages(rung("gate"))
+    pilot = pushed_packages(rung("compile-pilot"))       # LoRA training and HF sampling: peft, no vLLM
+    assert "vllm" not in pilot and "peft" in pilot
 
 
 def test_vllm_gets_half_precision_on_a_t4(monkeypatch):

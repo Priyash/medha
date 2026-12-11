@@ -102,6 +102,13 @@ class Calibration:
         return k
 
 
+# steps that train on one GPU through HF (train memory, model loads), not vLLM generation
+TRAINS = ("bench", "compile")
+# HF generate against the vLLM time model: no paged attention or fused sampling, Python per decode step. Not yet
+# measured (the first compile-pilot run's timings in report.json will set it); 2x is meant to be pessimistic.
+HF_GENERATE = 2.0
+
+
 class Estimator:
     def __init__(self, store: ProfileStore, calibration: Calibration | None = None):
         self.store, self.cal = store, calibration or Calibration()
@@ -111,8 +118,8 @@ class Estimator:
         for key in r.models():
             m = model(key)
             # benches train (train memory); the gate and CAC only generate with vLLM, which may take up to 92%
-            benches = any(s.kind == "bench" and s.model == key for s in r.steps)
-            generates = any(s.kind != "bench" and s.model == key for s in r.steps)
+            benches = any(s.kind in TRAINS and s.model == key for s in r.steps)
+            generates = any(s.kind not in TRAINS and s.model == key for s in r.steps)
             tp = m.vllm_tp(g.mem_gb, g.gpus) if generates and not benches else 1
             train = m.train_mem_gb() if benches else 0.0
             gen = m.vllm_mem_gb(tp) if generates else 0.0
@@ -124,7 +131,7 @@ class Estimator:
                 notes.append(f"{key} is tight: ~{need:.0f} of {g.mem_gb:.0f} GB")
             if tp > 1:
                 notes.append(f"{key} split over {tp} GPUs by vLLM (tensor parallel)")
-        if g.id.startswith("mac") and any(s.kind != "bench" for s in r.steps):
+        if g.id.startswith("mac") and any(s.kind not in TRAINS for s in r.steps):
             ok = False
             notes.append("CAC on a Mac runs through MLX one sample at a time (no vLLM batching); not modelled")
         if g.gpus > 1 and not any("tensor parallel" in n for n in notes):
@@ -149,7 +156,7 @@ class Estimator:
             over = sc.startup_min * 60 + sum(tm.download_seconds(model(k)) for k in r.models())
             for step in r.steps:
                 m = model(step.model)
-                if step.kind == "bench":
+                if step.kind in TRAINS:
                     over += tm.load_seconds(m, sum(self.workload(step, a, n).loads for a, n in step.units()))
                 else:
                     over += sc.vllm_init_s
@@ -163,6 +170,9 @@ class Estimator:
                     w = self.workload(step, arm, n)
                     if step.kind == "bench":
                         total += tm.bench_seconds(w, m, g) * (k or 1.0)
+                    elif step.kind == "compile":   # LoRA training + HF sampling + the CPU replay and corpus
+                        total += (tm.bench_seconds(w, m, g) + HF_GENERATE * tm.generate_seconds(w, m, g)
+                                  + w.wall_seconds * sc.host_factor)
                     else:   # LLM time plus host-side execution/search, measured on the profiling CPU
                         total += tm.generate_seconds(w, m, g, step.thinking) + w.wall_seconds * sc.host_factor
                 secs[name] = total
@@ -170,6 +180,7 @@ class Estimator:
             label = (f"{step.model} {step.bench}" + {"facts": f" ({step.writes} writes)", "evolve": f" (budget {step.budget})",
                                                     "autonomy": f" ({step.cycles} cycles x {step.budget})"}[step.bench]
                      if step.kind == "bench" else f"{step.model} CAC gate (pass@{step.gate_k})" if step.kind == "gate"
+                     else f"{step.model} expert iteration ({step.corpus} corpus)" if step.kind == "compile"
                      else f"{step.model} CAC {step.grammar}{' all-leads' if step.all_leads else ''}")
             est.steps.append(StepCost(f"{label}, {len(step.seeds)} seed(s)" if step.kind != "gate" else label, secs))
         return est

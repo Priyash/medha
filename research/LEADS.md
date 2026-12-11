@@ -1117,3 +1117,41 @@ about to name a city) is what the GPU rungs `facts-subject` and `cse-subject` (o
 
 **If they do not:** teach each fact with several self-generated paraphrases, so the conditional keys are centroids
 over more phrasings.
+
+
+## Where the real-model results stand, and the next lead (2026-12-12)
+
+**Verdict: no self-improvement on a real model yet.**
+- **CSE.** facts-fair (8 Dec, Qwen3-4B, 30 facts x 2 seeds, two phrasings taught, a third held out):
+  - CPS: 80% taught, 0% held-out phrasing, 0 damage.
+  - CPS-SFT: 82% / 0% / 0.
+  - Fair LoRA (lr 5e-5): 100% / 23% / 22% of held-out known facts broken (39% on seed 0).
+  - So CSE's held-out self-test can pass nothing. 22 of the 23 CPS misses were the gate-key bug, fixed on 9 Dec.
+- **CAC.**
+  - The 9 Dec open gate scored 0.0625 at pass@64, below the 0.20 bar.
+  - The 4B thinking gate (8 Dec, Stage-1 stream) scored 0.10 at pass@8: depth 2 0.20, depth 3 0.10, depth 4 0.10, depth 5 0.
+  - Every task was 8/8 or 0/8, so more samples will not help.
+  - The open-ended thinking gate was killed at 11.75 h without results.
+  - The model's weights have not changed in any real run.
+
+**Diagnosis (matches the literature).**
+- **Memory.** CPS is retrieval-style working memory. WISE (NeurIPS 2024) finds such memories reliable and local, but
+  they hardly generalise. Generalising edits write into the subject's representation (ROME/MEMIT). AlphaEdit (ICLR 2025)
+  keeps them off preserved knowledge with a null-space projection.
+- **Skills.** Self-training on the model's own outputs can only sharpen what pass@k already covers (Huang et al.,
+  ICLR 2025). At about 6% coverage there is almost nothing to sharpen. The outside information is there (the search
+  and an exact verifier found 518 programs the model could not), but it never reached the weights.
+
+**Lead: close the loop through the weights (expert iteration with a symbolic expert).**
+- The search verifies programs beyond the model's reach, LoRA distils them, and the better model pushes the search
+  further.
+- Easy-to-hard self-training extended small transformers from 10- to 100-digit addition, with gains compounding over
+  rounds, given controlled difficulty and filtered self-labels (Lee et al., ICML 2025). Medha has both, with an exact
+  verifier.
+- **Step 1 is `compile-pilot`** (docs/GPU_KAGGLE_COLAB.md). Pre-registered pass: experience beats the base by at least
+  0.10 overall and the dream control by at least 0.05.
+- If it passes, the full loop runs for 4-6 generations against compute-matched controls (a frozen model with the same
+  sampling compute, one-shot distillation of the same data, no library), with meter v2 on the model's own reach.
+- **CSE in parallel.** `facts-subject` first. If held-out recall stays near 0: certified subject edits, i.e. an
+  AlphaEdit-style edit at the subject's last token, projected against the bank, with exact rollback by its stored
+  delta.

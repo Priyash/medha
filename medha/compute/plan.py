@@ -20,7 +20,7 @@ OPEN_ARMS = ("cac", "exemplars", "matched", "frozen")
 
 @dataclass(frozen=True)
 class Step:
-    kind: str                       # "bench" | "gate" | "cac"
+    kind: str                       # "bench" | "gate" | "cac" | "compile"
     model: str                      # a key of medha.compute.models.MODELS
     seeds: tuple[int, ...] = (0,)
     bench: str = ""                 # bench steps
@@ -38,11 +38,20 @@ class Step:
     arms: tuple[str, ...] = ()      # cac steps: a subset of CAC_ARMS (default: all)
     extra: tuple[str, ...] = field(default_factory=tuple)
     require_gate: str = ""          # cac steps: run only if this gate result says PROCEED (set by `gated`)
+    # compile steps (scripts/run_compile.py, one generation of expert iteration): the corpus ("experience": what
+    # a CPU replay of the open-ended loop verified; "dreams": as many random programs of the same lengths), the
+    # distillation steps, the depths judged, and the experience step whose replay and base scores a control reuses
+    corpus: str = ""
+    distil_steps: int = 200
+    depths: tuple[int, ...] = ()
+    base_from: str = ""
 
     @property
     def out(self) -> str:
         if self.kind == "bench":
             return f"results/scale/{self.model}"
+        if self.kind == "compile":
+            return f"results/compile/{self.model}-{self.corpus}"
         size = "" if self.model == "qwen3-4b" else f"_{self.model}"     # 4B keeps the paths it always had
         think = "_think" if self.thinking else ""
         if self.kind == "gate":   # an open-ended rung's gate measures the open-ended stream, in its own file
@@ -57,6 +66,14 @@ class Step:
                     "autonomy": ["--cycles", str(self.cycles), "--budget", str(self.budget)]}[self.bench]
             return ["python", "scripts/validate_at_scale.py", "--model", self.model, "--bench", self.bench, *size,
                     "--seeds", *seeds, "--out", self.out, *self.extra]
+        if self.kind == "compile":   # cycles: the replay's; the control reuses the experience step's replay and base
+            src = (["--run", f"{self.base_from}/replay/cac__s{self.seeds[0]}.json",
+                    "--base-report", f"{self.base_from}/report.json"] if self.base_from
+                   else ["--replay-cycles", str(self.cycles), "--seed", str(self.seeds[0])])
+            return ["python", "scripts/run_compile.py", *src, "--model", MODELS[self.model].hf_id, "--corpus",
+                    self.corpus, "--steps", str(self.distil_steps), "--tasks", str(self.gate_tasks), "--k",
+                    str(self.gate_k), *(["--depths", *map(str, self.depths)] if self.depths else []),
+                    "--out", self.out, *self.extra]
         # the step's model is the one that runs (the preset fixes only the experiment's sizes), so a scale-up
         # changes nothing but the model, and the cost model prices what actually runs
         model = ["--model", MODELS[self.model].hf_id, *(["--thinking"] if self.thinking else [])]
@@ -74,6 +91,9 @@ class Step:
         """Workloads depend on the step's sizes and arm, not on the model or the seed."""
         if self.kind == "bench":
             return f"bench|{self.bench}|{arm}|w{self.writes}|b{self.budget}|c{self.cycles}"
+        if self.kind == "compile":
+            return (f"compile|{self.corpus}|c{self.cycles}|k{self.gate_k}|t{self.gate_tasks}|d{len(self.depths)}"
+                    f"|s{self.distil_steps}|{'reuse' if self.base_from else 'base'}")
         think = "|think" if self.thinking else ""
         if self.kind == "gate":
             return f"gate|{self.preset}|k{self.gate_k}|t{self.gate_tasks}{think}"
@@ -85,6 +105,8 @@ class Step:
         """(arm, how many seeds) pairs this step runs."""
         if self.kind == "gate":
             return [("gate", 1)]
+        if self.kind == "compile":
+            return [(self.corpus, 1)]
         arms = BENCH_ARMS[self.bench] if self.kind == "bench" else (self.arms or CAC_ARMS)
         return [(a, len(self.seeds)) for a in arms]
 
@@ -147,6 +169,17 @@ RUNGS: dict[str, Rung] = {
                           Step("cac", "qwen3-4b", (0,), preset="kaggle", grammar="growing", all_leads=True,
                                open_ended=True, arms=OPEN_ARMS)),
                  "CAC gate, then open-ended CAC on Qwen3-4B (T4-sized): does reach keep rising vs matched compute?"),
+    # can the system's experience flow into the weights? One generation of expert iteration on Qwen3-4B (LoRA):
+    # the corpus is what the symbolic search and library verified in a CPU replay of the open-ended loop (on 8 Dec
+    # the model itself solved 1 of 519); the control distils as many random programs of the same lengths. Both are
+    # judged on the same fresh tasks of the run's final world, no library, no search, depths 1-8 (base measured
+    # once). Pre-registered pass: experience beats the base by >= 0.10 and the control by >= 0.05 overall.
+    "compile-pilot": Rung("compile-pilot", (
+        Step("compile", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, corpus="experience",
+             depths=tuple(range(1, 9))),
+        Step("compile", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, corpus="dreams",
+             depths=tuple(range(1, 9)), base_from="results/compile/qwen3-4b-experience")),
+        "expert iteration pilot: distil what the search verified into Qwen3-4B (LoRA) vs random programs"),
     # the scale-up: the same open-ended test with only the model changed (same sizes, seeds and arms), so
     # "the horizon grows with model size" is a like-for-like comparison. 8B fits a 24 GB L4; 14B needs 40 GB+.
     **{f"open-{m.split('-')[1]}": Rung(f"open-{m.split('-')[1]}", (

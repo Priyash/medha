@@ -225,3 +225,27 @@ def test_8b_thinking_gates_fit_where_they_are_meant_to_run():
     for name, hf in (("open-think-8b", "Qwen/Qwen3-8B"), ("open-think-8b-awq-small", "Qwen/Qwen3-8B-AWQ")):
         argv = rung(name).steps[0].argv()
         assert "--thinking" in argv and "--primitives" in argv and argv[argv.index("--model") + 1] == hf
+
+
+def test_the_expert_iteration_pilot_fits_a_free_session_and_its_control_reuses_the_base():
+    """compile-pilot (12 Dec): LoRA training on one GPU fits a T4 and a Colab L4 run under 8 units; the dreams
+    control distils from the experience step's own replay and reuses its base scores, so both students are judged
+    on the same tasks and the base is measured once."""
+    from pathlib import Path
+
+    from medha.compute.runners.launch import RATES
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    r = rung("compile-pilot")
+    t4 = est.estimate(r, flavor("kaggle-t4"))
+    assert t4.fits and t4.hours("pessimistic") < 11.75 - 2
+    l4 = est.estimate(r, flavor("colab-l4")).hours("pessimistic")
+    assert l4 < 5.3 and l4 * RATES["L4"] <= 9
+    exp, ctl = r.steps
+    assert (exp.corpus, ctl.corpus) == ("experience", "dreams") and ctl.base_from == exp.out
+    a, b = exp.argv(), ctl.argv()
+    assert "--replay-cycles" in a and "--run" not in a and a[a.index("--model") + 1] == "Qwen/Qwen3-4B"
+    assert b[b.index("--run") + 1] == f"{exp.out}/replay/cac__s0.json"
+    assert b[b.index("--base-report") + 1] == f"{exp.out}/report.json"
+    assert a[a.index("--depths") + 1:a.index("--out")] == [str(d) for d in range(1, 9)]
+    assert exp.profile_key("experience") != ctl.profile_key("dreams")

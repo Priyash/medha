@@ -208,3 +208,26 @@ with `max_units` 8; on Kaggle it takes about 1-1.4 h. Clearing 0.20 at pass@8 is
 - `open-think-8b-awq-small`: Qwen's 4-bit AWQ build of Qwen3-8B (Apache 2.0, 5.7 GB): about 1.1-1.5 h on Kaggle,
   1.7-2.3 h and at most about 6 units on a Colab L4 (launch with `max_units` 8). 4-bit is a little weaker than
   full precision, so the two are not quite the same model.
+
+## 12 Dec: `compile-pilot`, can the search teach the model?
+
+In every real run so far the model's weights never changed, and the model solved 1 of 519 tasks; the symbolic search
+and library solved the rest. `compile-pilot` tests whether that experience can flow into the weights (one generation
+of expert iteration, `scripts/run_compile.py`):
+
+1. **experience** (step 1): a CPU replay of the open-ended loop with no LLM (20 cycles, about 50 s; 345 verified
+   programs of 1-11 steps) is the corpus. Qwen3-4B is measured once without it (no library, no search, pass@8 on 12
+   fresh tasks a depth at depths 1-8 of the run's final world), a LoRA student is distilled from the corpus, and the
+   student is measured on the same tasks.
+2. **dreams** (step 2, the control): as many random programs of the same lengths from the DSL's prior (no world
+   routines), the same corpus weights, the same distillation, judged on the same tasks; it reuses step 1's replay and
+   base scores (the task fingerprint must match).
+
+The report also splits each score into tasks some corpus program already computes (recall) and the rest
+(generalisation). Pre-registered pass: experience beats the base by at least 0.10 overall and the control by at least
+0.05. About 1.7 h on a Kaggle T4 (3.3 h pessimistic), or 1.5 h on a Colab L4 (at most about 8.3 units).
+
+What made it fit a 16 GB T4: the distiller now builds logits only at the scored positions (full-vocabulary fp32
+logits at every position were 1.7 GB a tensor), applies the KL anchor to the answer tokens (`kl_on="target"`), and
+checkpoints activations. HF sampling shares one generate call between two prompts. HF generation is priced at twice
+the vLLM time model (`HF_GENERATE`, not yet measured: the first run's `timing` in report.json will set it).

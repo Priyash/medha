@@ -1,6 +1,7 @@
 """Where completions come from. One interface, four providers:
 
     ScriptedBackend   deterministic stand-in for tests and smoke runs (no model; NOT evidence)
+    NullBackend       never answers: a CAC run on it is the symbolic search alone (CPU replays, expert iteration)
     HFBackend         Hugging Face transformers on CUDA, Apple MPS or CPU (Mac or Colab)
     MLXBackend        mlx-lm on Apple Silicon: the fast path on a Mac
     VLLMBackend       vLLM on an NVIDIA GPU: the fast path on Colab / H100
@@ -35,9 +36,22 @@ class LLMBackend:
         return [self.generate(p, n, max_tokens, temperature) for p in prompts]
 
 
+class NullBackend(LLMBackend):
+    """An LLM that never writes a usable solve(). A CAC run on it is the symbolic search and library alone:
+    the 8 Dec Qwen3-4B run solved 1 of 519 tasks, and a run on this double reproduces it cycle for cycle on a
+    CPU. scripts/run_compile.py uses such a replay as the source of verified programs (expert iteration)."""
+
+    name = "null"
+
+    def generate(self, prompt, n, max_tokens, temperature):
+        return [Completion("", len(prompt) // 4, 50) for _ in range(n)]
+
+
 def make_backend(kind: str, model: str | None = None, **kw) -> LLMBackend:
     if kind == "scripted":
         return ScriptedBackend(**kw)
+    if kind == "null":
+        return NullBackend()
     if kind in ("hf", "mlx", "vllm"):
         from ..cortex.pretrained.registry import open_model
 
@@ -80,12 +94,47 @@ class HFBackend(LLMBackend):
         self.device = next(model.parameters()).device
         return self
 
+    # >1: that many prompts share one generate call, left-padded (decoding is memory-bound, so 2 prompts x n
+    # samples cost about what 1 does). 1 keeps the one-prompt-at-a-time path. scripts/run_compile.py sets 2.
+    prompts_per_call = 1
+
+    def _text(self, prompt: str) -> str:
+        return self.tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
+                                            add_generation_prompt=True, enable_thinking=self.thinking) \
+            if self.tok.chat_template else prompt
+
+    def generate_batch(self, prompts, n, max_tokens, temperature):
+        k = max(1, int(getattr(self, "prompts_per_call", 1)))
+        if k == 1:
+            return super().generate_batch(prompts, n, max_tokens, temperature)
+        out = []
+        for i in range(0, len(prompts), k):
+            out.extend(self._generate_many(prompts[i:i + k], n, max_tokens, temperature))
+        return out
+
+    def _generate_many(self, prompts, n, max_tokens, temperature):
+        import torch
+
+        if self.tok.pad_token_id is None:
+            self.tok.pad_token = self.tok.eos_token
+        side, self.tok.padding_side = self.tok.padding_side, "left"
+        try:
+            enc = self.tok([self._text(p) for p in prompts], return_tensors="pt", padding=True).to(self.device)
+        finally:
+            self.tok.padding_side = side
+        with torch.no_grad():
+            out = self.model.generate(**enc, do_sample=temperature > 0, temperature=max(temperature, 1e-5),
+                                      top_p=0.95, max_new_tokens=max_tokens, num_return_sequences=n,
+                                      pad_token_id=self.tok.pad_token_id)
+        plen, lens = enc["input_ids"].shape[1], enc["attention_mask"].sum(1).tolist()
+        return [[Completion(self.tok.decode(o[plen:], skip_special_tokens=True), int(lens[j]),
+                            int((o[plen:] != self.tok.pad_token_id).sum())) for o in out[j * n:(j + 1) * n]]
+                for j in range(len(prompts))]
+
     def generate(self, prompt, n, max_tokens, temperature):
         import torch
 
-        text = self.tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
-                                            add_generation_prompt=True, enable_thinking=self.thinking) \
-            if self.tok.chat_template else prompt
+        text = self._text(prompt)
         enc = self.tok(text, return_tensors="pt").to(self.device)
         with torch.no_grad():
             out = self.model.generate(**enc, do_sample=temperature > 0, temperature=max(temperature, 1e-5),

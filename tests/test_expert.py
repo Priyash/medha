@@ -110,3 +110,125 @@ def test_full_copy_distillation_still_works_without_peft():
     rows = [("solve [3, 1] ->", " sort(xs)", 1.0)]
     student, rep = ReachPreservingDistiller(base, _encode, kl=0.1, lr=5e-3, steps=30, batch=2).distil(rows)
     assert rep.loss_last < rep.loss_first and student is not base
+
+
+# ---------------------------------------------------------------- the pilot (rung compile-pilot), 12 Dec
+
+def test_dream_controls_match_the_experience_corpus_in_size_length_and_weight(record):
+    from medha.compounding.expert import _length, dream_tasks, dream_traces
+
+    solver = Solver(NullBackend(), EX, primitives=True)
+    exp, dreams, tasks = traces_from_record(record, solver), dream_traces(record, solver), dream_tasks(record)
+    assert len(exp) == len(dreams) == len(tasks) == len(record["verified"])
+    for e, d, t, v in zip(exp, dreams, tasks, record["verified"]):
+        assert (e.cycle, e.samples) == (d.cycle, d.samples)           # the same corpus weights
+        assert t.depth == _length(v)                                    # the same program length
+        code = d.target.removeprefix("```python\n").removesuffix("```")
+        assert EX.verify(code, list(t.examples) + list(t.tests), PRIMITIVE_SOURCE, PRIMITIVE_NAMES).ok
+        assert str(t.examples[0][0]) in d.prompt and "take(xs, k)" in d.prompt
+    assert [t.target for t in exp] != [t.target for t in dreams]
+
+
+def test_covered_tells_recall_from_generalisation(record):
+    from medha.compounding.dsl import Task
+    from medha.compounding.expert import covered, split_by
+
+    v = next(x for x in record["verified"] if x.get("program"))
+    known = Task("k", (), [tuple(map(list, e)) for e in v["examples"]], [])
+    novel = Task("n", (), [([1, 2], [99, 98, 97, 96, 95])], [])          # no list program computes this
+    assert covered([known, novel], record) == [True, False]
+    s = split_by({"solved": [1, 0, 1]}, [True, False, False])
+    assert (s["covered"], s["n_covered"], s["uncovered"], s["n_uncovered"]) == (1.0, 1, 0.5, 2)
+
+
+def test_pass_at_k_reports_every_task_in_order():
+    from medha.compounding.expert import pass_at_k, task_fingerprint
+    from medha.compounding.dsl import TaskGenerator
+
+    tasks = TaskGenerator(3).batch([1, 1, 2])
+    r = pass_at_k(Solver(NullBackend(), EX, primitives=True), tasks, 2)
+    assert r["solved"] == [0, 0, 0] and r["overall"] == 0.0 and set(r["by_depth"]) == {1, 2}
+    assert task_fingerprint(tasks) == task_fingerprint(list(tasks))
+    assert task_fingerprint(tasks) != task_fingerprint(tasks[:2])
+
+
+def test_replay_record_is_the_search_alone(tmp_path):
+    from medha.compounding.expert import corpus_lengths, replay_record
+
+    rec = replay_record(tmp_path, cycles=2, seed=0)
+    assert (tmp_path / "cac__s0.json").exists() and len(rec["cycles"]) == 2
+    assert rec["config"]["llm_primitives"] and rec["config"]["irreducible"] and rec["config"]["grammar"] == "growing"
+    assert rec["verified"] and sum(corpus_lengths(rec).values()) == len(rec["verified"])
+
+
+def test_logits_are_computed_only_where_they_are_scored():
+    base = _tiny_model()
+    a = _encode("solve [3, 1] -> sort(xs)")
+    ids = torch.tensor([a, _encode("solve [2, 2] -> dedupe(x")[:len(a) - 1] + [0]])
+    sel = torch.zeros(ids.shape[0], ids.shape[1] - 1, dtype=torch.bool)
+    sel[0, 5:12], sel[1, 3:9] = True, True
+    fast = ReachPreservingDistiller._logits_at(base, ids, sel)
+    full = base(input_ids=ids).logits[:, :-1][sel].float()
+    assert fast.shape == (int(sel.sum()), 260) and torch.allclose(fast, full, atol=1e-5)
+
+
+def test_target_only_kl_with_checkpointing_learns_and_leaves_the_base_untouched():
+    pytest.importorskip("peft")
+    base = _tiny_model()
+    w0 = base.model.layers[0].self_attn.q_proj.weight.detach().clone()
+    rows = [("solve [3, 1] ->", " sort(xs)", 0.5), ("solve [2, 2] ->", " dedupe(xs)", 0.5)]
+    lora = {"r": 4, "lora_alpha": 8, "lora_dropout": 0.0, "target_modules": ["q_proj", "v_proj"],
+            "task_type": "CAUSAL_LM"}
+    student, rep = ReachPreservingDistiller(base, _encode, kl=0.1, lr=5e-3, steps=60, batch=4, lora=lora,
+                                            kl_on="target", checkpointing=True).distil(rows)
+    assert rep.loss_last < rep.loss_first and rep.history[0][1] == pytest.approx(0.0, abs=1e-5)
+    assert torch.equal(student.base_model.model.model.layers[0].self_attn.q_proj.base_layer.weight, w0)
+    with pytest.raises(ValueError):
+        ReachPreservingDistiller(base, _encode, kl_on="prompt")
+
+
+def test_both_loss_paths_agree_on_every_token():
+    """kl_on="all" (the original rule) gives the same first step whichever way the logits are computed."""
+    rows = [("solve [3, 1] ->", " sort(xs)", 1.0)]
+    reps = []
+    for fast in (True, False):
+        base = _tiny_model()
+        d = ReachPreservingDistiller(base, _encode, kl=0.1, lr=5e-3, steps=1, batch=1)
+        if not fast:
+            d._logits_at = lambda model, ids, sel: model(input_ids=ids).logits[:, :-1][sel].float()
+        reps.append(d.distil(rows)[1])
+    assert reps[0].loss_first == pytest.approx(reps[1].loss_first, abs=1e-5)
+
+
+class _ByteTok:
+    """The tokenizer surface HFBackend uses, over bytes (ids 1-256; 0 pads)."""
+    chat_template, eos_token, pad_token, pad_token_id, eos_token_id = None, "\x00", "\x00", 0, 0
+
+    def __init__(self):
+        self.padding_side = "right"
+
+    def __call__(self, texts, return_tensors="pt", padding=False):
+        from transformers import BatchEncoding
+        seqs = [[b + 1 for b in t.encode()] for t in ([texts] if isinstance(texts, str) else texts)]
+        n, ids, mask = max(map(len, seqs)), [], []
+        for s in seqs:
+            pad = [0] * (n - len(s))
+            left = self.padding_side == "left"
+            ids.append(pad + s if left else s + pad)
+            mask.append([0] * len(pad) + [1] * len(s) if left else [1] * len(s) + [0] * len(pad))
+        return BatchEncoding({"input_ids": torch.tensor(ids), "attention_mask": torch.tensor(mask)})
+
+    def decode(self, ids, skip_special_tokens=True):
+        return bytes(int(i) - 1 for i in ids if 0 < int(i) <= 256).decode("utf-8", "replace")
+
+
+def test_hf_backend_batches_prompts_without_changing_greedy_answers():
+    from medha.compounding.backends import HFBackend
+
+    b = HFBackend.from_model(_tiny_model(), _ByteTok())
+    prompts = ["solve [3, 1] ->", "x", "a longer prompt than the others"]
+    one = b.generate_batch(prompts, 1, 6, 0.0)
+    b.prompts_per_call = 2
+    many = b.generate_batch(prompts, 1, 6, 0.0)
+    assert [[c.text for c in r] for r in one] == [[c.text for c in r] for r in many]
+    assert [len(r) for r in many] == [1, 1, 1] and many[1][0].prompt_tokens == 1
