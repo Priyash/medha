@@ -48,13 +48,18 @@ class ModelSpec:
             return 0.92
         return 0.85
 
-    def vllm_tp(self, gpu_mem_gb: float, gpus: int, cap: int = 16384) -> int:
+    def vllm_tp(self, gpu_mem_gb: float, gpus: int, cap: int = 16384, long_answers: bool = False) -> int:
         """GPUs vLLM splits the model over (tensor parallel); VLLMBackend applies the same rule. One, unless
         the model does not fit one GPU or would leave room for less than one full context there, and a
-        second GPU is present (Kaggle gives two T4s): then two."""
+        second GPU is present (Kaggle gives two T4s): then two.
+
+        long_answers (thinking mode, 4,096-token answers): two whenever a second GPU is present. Then the KV
+        pool, not the weights, bounds throughput: on one T4 Qwen3-4B keeps ~22,600 tokens in flight, about 5
+        reasoning answers at once, and the 9 Dec thinking gate was killed at Kaggle's limit (exit 137) after
+        11.75 h with the second T4 idle. Split over both, ~100,800 tokens: about 24 answers at once."""
         one_fits = self.vllm_mem_gb(1) <= 0.92 * gpu_mem_gb
         roomy = self.kv_capacity_tokens(gpu_mem_gb, 0.92) * 0.8 >= cap
-        if (one_fits and roomy) or gpus < 2:
+        if gpus < 2 or (one_fits and roomy and not long_answers):
             return 1
         return 2 if self.vllm_mem_gb(2) <= 0.92 * gpu_mem_gb else 1
 

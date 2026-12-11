@@ -57,7 +57,8 @@ def _code_tarball(tmp: Path, fail_second: bool = False) -> str:
     return tgz.as_uri()
 
 
-def _run_job(tmp: Path, platform: str, gpu: bool, fail_second=False, deadline_in=3600, steps=None, budget_s=0.0):
+def _run_job(tmp: Path, platform: str, gpu: bool, fail_second=False, deadline_in=3600, steps=None, budget_s=0.0,
+             **render_kw):
     fake = tmp / "fakepkgs"
     (fake / "torch").mkdir(parents=True, exist_ok=True)
     (fake / "torch/__init__.py").write_text(FAKE_TORCH)
@@ -65,7 +66,7 @@ def _run_job(tmp: Path, platform: str, gpu: bool, fail_second=False, deadline_in
     steps = steps or [["python", "scripts/one.py"], ["python", "scripts/two.py"]]
     script = render(run_name="run-1", rung="calibrate", platform=platform, src=_code_tarball(tmp, fail_second),
                     steps=steps, out=str(out), deadline=time.time() + deadline_in,
-                    install=[sys.executable, "-c", "print('installed')"], budget_s=budget_s)
+                    install=[sys.executable, "-c", "print('installed')"], budget_s=budget_s, **render_kw)
     job = tmp / "job.py"
     job.write_text(script)
     env = {**os.environ, "PYTHONPATH": str(fake), "FAKE_GPU": "1" if gpu else "0"}
@@ -562,3 +563,72 @@ def test_job_stops_cleanly_when_a_capability_gate_was_not_passed(tmp_path):
     assert status["ok"] and status["gate_stopped"] and status["skipped"] == 2
     assert status["steps"][0]["exit"] == 0 and "skipped" in status["steps"][1] and "skipped" in status["steps"][2]
     assert "results/x/one.json" in names
+
+
+
+def test_thinking_runs_split_over_both_t4s(monkeypatch):
+    """9 Dec: the thinking-mode open gate ran on one T4 (the second idle) and Kaggle killed it at the session
+    limit (exit 137). One T4 keeps ~22,600 tokens in flight for Qwen3-4B: about 5 reasoning answers at once."""
+    from unittest import mock
+
+    import torch
+
+    from medha.compounding.backends import VLLMBackend
+    from medha.compute.models import MODELS
+
+    m = MODELS["qwen3-4b"]
+    assert m.vllm_tp(15.6, 2) == 1 and m.vllm_tp(15.6, 2, long_answers=True) == 2
+    assert m.vllm_tp(15.6, 1, long_answers=True) == 1                     # nothing to split over
+    assert MODELS["qwen3-8b"].vllm_tp(15.6, 2) == 2                       # unchanged where it already split
+    assert m.kv_capacity_tokens(15.6, 0.85, 2) > 4 * m.kv_capacity_tokens(15.6, 0.85, 1)
+    props = mock.Mock(total_memory=15.6e9)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda i=0: props)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
+    assert VLLMBackend.fit_context("Qwen/Qwen3-4B")[2] == 1
+    assert VLLMBackend.fit_context("Qwen/Qwen3-4B", long_answers=True)[2] == 2
+
+
+def test_the_cost_model_reproduces_the_killed_thinking_gate():
+    """The 9 Dec open thinking gate (1,280 answers of up to 4,096 tokens) had not finished after ~11.3 h of
+    generation on one T4, and was priced at 6.2 h. With KV-cache reads per decode step and answers calibrated to
+    that run, one T4 is priced past the limit and both T4s well inside it."""
+    import dataclasses
+
+    from medha.compute.hardware import flavor
+    from medha.compute.models import MODELS
+    from medha.compute.profile import Workload
+    from medha.compute.timing import SCENARIOS, TimeModel
+
+    root = Path(__file__).resolve().parents[1]
+    w = Workload(**json.loads((root / "infra/hf/workloads.json").read_text())["gate|kaggle|k16|t20|think"])
+    m, two = MODELS["qwen3-4b"], flavor("kaggle-t4")
+    one = dataclasses.replace(two, gpus=1)
+    tm = TimeModel(SCENARIOS["expected"])
+    assert tm.generate_seconds(w, m, one, thinking=True) / 3600 > 11.3
+    assert tm.generate_seconds(w, m, two, thinking=True) / 3600 < 6.0
+    assert TimeModel(SCENARIOS["pessimistic"]).generate_seconds(w, m, two, thinking=True) / 3600 < 8.0
+
+
+def test_a_step_past_the_deadline_is_stopped_and_its_partial_results_are_kept(tmp_path):
+    """A step still running at the run's own deadline (set before the platform's hard limit) is stopped; what it
+    wrote is packed. On 9 Dec Kaggle killed the notebook mid-step instead, and nothing survived."""
+    slow = ("import os, json, time\nos.makedirs('results/x', exist_ok=True)\n"
+            "json.dump({'depth': 2}, open('results/x/partial.json', 'w'))\nprint('depth 2 done', flush=True)\n"
+            "time.sleep(120)\n")
+    steps = [["python", "-c", slow], ["python", "scripts/one.py"]]
+    t0 = time.time()
+    _, status, names = _run_job(tmp_path, "kaggle", gpu=True, steps=steps, budget_s=8, step_margin=1, sync_every=1)
+    assert time.time() - t0 < 90                                          # stopped, not waited out
+    assert status["finished"] and status["ok"] is False and "deadline" in status["error"]
+    assert "stopped" in status["steps"][0] and "skipped" in status["steps"][1]
+    assert "results/x/partial.json" in names and "logs/step01.log" in names
+
+
+def test_results_are_saved_while_a_step_is_still_running(tmp_path):
+    out = tmp_path / "out"
+    check = ("import os, json, time, sys\nos.makedirs('results/x', exist_ok=True)\n"
+             "json.dump({'early': 1}, open('results/x/early.json', 'w'))\ntime.sleep(4)\n"
+             f"sys.exit(0 if os.path.exists({str(out)!r} + '/results/x/early.json') else 7)\n")
+    _, status, names = _run_job(tmp_path, "kaggle", gpu=True, steps=[["python", "-c", check]], sync_every=1)
+    assert [s["exit"] for s in status["steps"]] == [0], status            # it saw its own file in the output
+    assert status["ok"] and "results/x/early.json" in names

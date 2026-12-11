@@ -179,6 +179,12 @@ RUNGS: dict[str, Rung] = {
     "open-think": Rung("open-think", (
         Step("gate", "qwen3-4b", preset="kaggle", gate_k=16, gate_tasks=20, thinking=True, open_ended=True),),
         "thinking-mode gate on the open-ended stream (Qwen3-4B, pass@16, 20 tasks a depth)"),
+    # the same gate sized for Colab, for when Kaggle's weekly GPU hours run out: a Colab run must finish while the
+    # GitHub job that drives it lives (~5.3 h) and within max_units. On one L4 the gate above needs ~7-10 h and ~27
+    # units; this one ~1.9 h expected, at most ~7.4 units (launch with max_units 8). On Kaggle, ~1-1.4 h.
+    "open-think-small": Rung("open-think-small", (
+        Step("gate", "qwen3-4b", preset="kaggle", gate_k=8, gate_tasks=10, thinking=True, open_ended=True),),
+        "thinking-mode gate on the open-ended stream, sized for Colab (Qwen3-4B, pass@8, 10 tasks a depth)"),
     # self-directed consolidation (CSE) against consolidate-everything, on a messy natural-language stream
     "cse": Rung("cse", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60),),
                 "CSE vs consolidate-everything on Qwen3-4B, 2 seeds (one Kaggle session)"),

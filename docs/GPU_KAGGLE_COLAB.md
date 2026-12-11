@@ -166,3 +166,37 @@ T4s have no native bf16. Medha now uses fp16 there instead of the bf16 that PyTo
 - **Expert iteration** (`scripts/run_compile.py`) runs one generation on an open run's verified solves (LoRA, so a
   4B model fits a T4) and saves a promoted student as an adapter for `run_cac.py --adapter`. It is not a rung
   yet: the cost model needs a profiled workload for the compile step first.
+
+## 10 Dec: the thinking gate hit Kaggle's limit, and what changed
+
+`open-think-20261209-171722` (the open-ended gate with Qwen3 thinking, 1,280 answers of up to 4,096 tokens) was
+stopped by Kaggle after its 11.75 h run limit: "exceeded the max allowed execution duration, exit code 137". It
+had been priced at 6.2 h, and it left no results: the gate wrote its file only at the end, and the runner copied
+results only after a step ended.
+
+- **Both T4s for long answers.** Qwen3-4B fits one T4, so vLLM ran on one: about 22,600 tokens of KV cache, about 5
+  reasoning answers at once, the second T4 idle. Thinking runs now split over both GPUs when there are two
+  (`ModelSpec.vllm_tp(long_answers=True)`, the same rule in the backend and the cost model): about 100,800 tokens.
+- **The cost model prices what it missed.** Every decode step reads the KV cache of the answers in flight, not just
+  the weights; and reasoning answers average about 3,000 tokens (expected) up to the 4,096 cap (pessimistic), the
+  only lengths consistent with the killed run. On one T4 that gate now prices at 13 h; on two, 3.5 h (4.8 h
+  pessimistic).
+- **Nothing measured is lost again.** The gate writes its result after every depth (verdict `PARTIAL` until all are
+  done, which never lets an open-ended run proceed). The job runner saves results every 5 minutes during a step,
+  and stops a step still running at the run's own deadline, 10 minutes before the platform's hard limit, so its
+  partial results are packed and collected.
+
+## When Kaggle's weekly GPU hours run out
+
+`launch` with order `kaggle,colab` already handles it. The Kaggle step checks the sign-in and `kaggle quota`, and if
+the week's GPU hours left are fewer than the run's pessimistic estimate it moves on to Colab ("only X GPU hours left
+this week"); a refused push moves on too. Colab then starts only if all of these hold:
+
+- a Colab GPU fits the rung (for vLLM rungs the T4 is skipped, so in practice an L4);
+- the pessimistic hours times the GPU's units per hour (L4: 2.81) fit `max_units`;
+- the run ends while the GitHub job driving it lives (about 5.3 h);
+- the balance stays above the 20-unit floor kept for Mochizuki plus this run's cap.
+
+`open-think` does not pass the third (7-10 h on one L4) nor `max_units` 3 (about 27 units). Use
+**`open-think-small`** (8 samples on 10 tasks a depth): about 1.9 h on an L4, at most about 7.4 units, so launch it
+with `max_units` 8; on Kaggle it takes about 1-1.4 h. Clearing 0.20 at pass@8 is a stricter bar than at pass@64.

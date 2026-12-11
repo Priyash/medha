@@ -121,10 +121,30 @@ else:
                 for root, _, names in os.walk(res_dir):
                     for n in names:
                         f = os.path.join(root, n)
-                        found[f] = os.path.getmtime(f)
+                        try:
+                            found[f] = os.path.getmtime(f)
+                        except OSError:          # written and replaced while we looked
+                            pass
                 return found
 
             committed = files_now()   # results already in the repository are not this run's output
+            LOCK = threading.Lock()
+
+            def sync(**kw):
+                """Copy what this run wrote into the output and pack it: after every step, and every `sync_every`
+                seconds during one. On 9 Dec a thinking-mode gate ran past the session limit and Kaggle killed
+                the notebook (exit 137) before the step ended: nothing had been copied, so nothing survived."""
+                with LOCK:
+                    for f, mtime in files_now().items():   # only what this run wrote or changed
+                        if committed.get(f) != mtime:
+                            dest = os.path.join(OUT, "results", os.path.relpath(f, res_dir))
+                            os.makedirs(os.path.dirname(dest), exist_ok=True)
+                            try:
+                                shutil.copy2(f, dest)
+                            except OSError:
+                                pass
+                    save(**kw)
+                    pack()
             for i, argv in enumerate(CFG["steps"], 1):
                 left = CFG["deadline"] - time.time()
                 if left < float(CFG.get("step_margin", 600)):
@@ -134,21 +154,42 @@ else:
                 save(stage=f"step {i}/{len(CFG['steps'])}")
                 print(f"[medha] step {i}/{len(CFG['steps'])}: {' '.join(argv)}", flush=True)
                 t0 = time.time()
-                with open(os.path.join(OUT, "logs", f"step{i:02d}.log"), "w") as log:
+                stop, stopped = threading.Event(), {}
+                with open(os.path.join(OUT, "logs", f"step{i:02d}.log"), "w", buffering=1) as log:
                     proc = subprocess.Popen(argv, cwd=SRC, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                             env={**os.environ, "PYTHONUNBUFFERED": "1"})
+
+                    def keeper(i=i, t0=t0, proc=proc):
+                        """Saves partial results while the step runs, and stops it at the run's own deadline
+                        (set before the platform's hard limit), so its partial results are packed, not lost."""
+                        every = float(CFG.get("sync_every", 300))
+                        while not stop.wait(max(1.0, min(every, CFG["deadline"] - time.time()))):
+                            if time.time() >= CFG["deadline"]:
+                                stopped["why"] = (f"stopped at the run's deadline after {(time.time() - t0) / 60:.0f} "
+                                                  "min, before the platform's limit; partial results kept")
+                                print(f"[medha] {stopped['why']}", flush=True)
+                                proc.terminate()
+                                try:
+                                    proc.wait(timeout=60)
+                                except subprocess.TimeoutExpired:
+                                    proc.kill()
+                                return
+                            sync(stage=f"step {i}/{len(CFG['steps'])}, {(time.time() - t0) / 60:.0f} min in")
+
+                    threading.Thread(target=keeper, daemon=True).start()
                     for line in proc.stdout:
                         print(line, end="", flush=True)
                         log.write(line)
                     code = proc.wait()
-                STATUS["steps"].append({"argv": argv[1:], "exit": code, "seconds": round(time.time() - t0)})
-                for f, mtime in files_now().items():   # only what this run wrote or changed
-                    if committed.get(f) != mtime:
-                        dest = os.path.join(OUT, "results", os.path.relpath(f, res_dir))
-                        os.makedirs(os.path.dirname(dest), exist_ok=True)
-                        shutil.copy2(f, dest)
-                save()
-                pack()
+                    stop.set()
+                STATUS["steps"].append({"argv": argv[1:], "exit": code, "seconds": round(time.time() - t0),
+                                        **({"stopped": stopped["why"]} if stopped else {})})
+                sync()
+                if stopped:
+                    STATUS["steps"] += [{"argv": a, "skipped": "an earlier step was stopped at the deadline"}
+                                        for a in CFG["steps"][i:]]
+                    failed = "step %d %s" % (i, stopped["why"])
+                    break
                 if code == 75:   # run_cac --require-gate: the capability gate before it was not passed
                     STATUS["steps"][-1]["skipped"] = "the capability gate before this step was not passed"
                     STATUS["steps"] += [{"argv": a, "skipped": "an earlier capability gate was not passed"}
@@ -160,7 +201,7 @@ else:
                     break
             skipped = sum(1 for s in STATUS["steps"] if "skipped" in s)
             if failed:
-                finish(False, "MEDHA-FAILED", error="a step failed; see logs/")
+                finish(False, "MEDHA-FAILED", error=failed if isinstance(failed, str) else "a step failed; see logs/")
             else:
                 finish(True, "MEDHA-DONE", skipped=skipped)
     except SystemExit:
@@ -174,17 +215,20 @@ PACKAGES = ["-U", "transformers>=4.51", "peft", "accelerate"]   # Qwen3 needs tr
 
 def render(*, run_name: str, rung: str, platform: str, src: str, steps: list[list[str]], out: str,
            deadline: float, packages: list[str] | None = None, step_margin: float = 600,
-           release_after: float = 900, install: list[str] | None = None, budget_s: float = 0.0) -> str:
+           release_after: float = 900, install: list[str] | None = None, budget_s: float = 0.0,
+           sync_every: float = 300) -> str:
     """The job script for one run. `deadline` is epoch seconds: no step starts within `step_margin` of it.
     `budget_s`, if set, replaces it with "this many seconds after the job starts": a Kaggle run can sit in
     the queue for hours, and a deadline fixed at the push then skips every step (the 7 Dec gate did).
-    `install` replaces the default `pip install <packages>` (run in the code's folder)."""
+    `install` replaces the default `pip install <packages>` (run in the code's folder).
+    `sync_every`: seconds between saves of a running step's partial results; a step still running at the deadline
+    is stopped (the deadline sits before the platform's hard limit) and its partial results are kept."""
     if platform not in ("kaggle", "colab"):
         raise ValueError(f"unknown platform {platform!r}")
     cfg = {"run_name": run_name, "rung": rung, "platform": platform, "src": src, "steps": steps, "out": out,
            "deadline": float(deadline), "packages": PACKAGES if packages is None else packages,
            "step_margin": step_margin, "release_after": release_after, "install": install,
-           "budget_s": float(budget_s)}
+           "budget_s": float(budget_s), "sync_every": float(sync_every)}
     return TEMPLATE.replace("__CFG__", base64.b64encode(json.dumps(cfg).encode()).decode())
 
 

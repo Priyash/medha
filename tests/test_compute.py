@@ -193,3 +193,17 @@ def test_job_boot_command_is_valid_shell_and_runs_the_rung():
     assert subprocess.run(["bash", "-n", "-c", cmd]).returncode == 0
     assert "execute --rung rung1 --run-name rung1-l40sx1-x --results-repo u/res" in cmd
     assert "urlretrieve('https://codeload.github.com/o/r/tar.gz/abc'" in shlex.split(cmd.split("python -c ")[1])[0]
+
+
+def test_thinking_gates_fit_where_they_are_meant_to_run():
+    """open-think fits one Kaggle session with room (two T4s, after the 9 Dec kill at 11.75 h on one);
+    open-think-small fits a Colab L4 run: inside the ~5.3 h a GitHub job can watch it and under 8 units."""
+    from pathlib import Path
+
+    from medha.compute.runners.launch import RATES
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    assert est.estimate(rung("open-think"), flavor("kaggle-t4")).hours("pessimistic") < 11.75 - 2
+    small = est.estimate(rung("open-think-small"), flavor("colab-l4")).hours("pessimistic")
+    assert small < 5.3 and small * RATES["L4"] <= 8
+    assert "--thinking" in rung("open-think-small").steps[0].argv()

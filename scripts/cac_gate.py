@@ -69,7 +69,34 @@ def main():
                         irreducible=args.irreducible, depth_cap=args.depth_cap)
     empty = Library()
     by_depth, counts, rejections = {}, {}, {}
-    for d in args.depths or list(cfg.sealed_depths):
+    depths = args.depths or list(cfg.sealed_depths)
+    out = Path(args.out or f"results/cac/gate_{args.preset}.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    def write(final: bool) -> tuple[float, str]:
+        """The result so far, replaced atomically after every depth: on 9 Dec a thinking-mode gate was killed at
+        the session limit before its only write, and three of its depths were lost with the fourth. A partial
+        result's verdict is PARTIAL, which never lets an open-ended run proceed (run_cac --require-gate)."""
+        overall = sum(by_depth.values()) / len(by_depth) if by_depth else 0.0
+        if not final:
+            verdict = f"PARTIAL: {len(by_depth)} of {len(depths)} depths done"
+        else:
+            verdict = ("PROCEED" if overall >= PROCEED else
+                       "RECALIBRATE the task suite" if overall < RECALIBRATE else "BORDERLINE: use a larger base model")
+        result = {"preset": args.preset, "model": cfg.model, "k": args.k, "tasks_per_depth": args.tasks,
+                  "thinking": args.thinking, "max_tokens": cfg.max_tokens, "temperature": cfg.temperature,
+                  "grammar": args.grammar, "irreducible": args.irreducible, "primitives": args.primitives,
+                  "pass_at_k": by_depth, "overall": overall, "verdict": verdict, "per_task": counts,
+                  # why the failing completions failed, per depth (no solve(), wrong output, a forbidden construct...)
+                  "rejections": {d: dict(c.most_common()) for d, c in rejections.items()},
+                  "partial": not final, "depths_done": list(by_depth), "depths": depths,
+                  "rule": f"proceed if pass@k >= {PROCEED}; recalibrate if < {RECALIBRATE}"}
+        part = out.with_name(out.name + ".part")
+        part.write_text(json.dumps(result, indent=1))
+        part.replace(out)
+        return overall, verdict
+
+    for d in depths:
         scores, counts[d] = [], []
         tasks = gen.batch([d] * args.tasks)
         batches = backend.generate_batch([solver.prompt(t, empty) for t in tasks], args.k, cfg.max_tokens, cfg.temperature)
@@ -89,21 +116,9 @@ def main():
         by_depth[d] = sum(scores) / len(scores)
         print(f"depth {d}: pass@{args.k} = {by_depth[d]:.3f}  ({args.tasks} tasks)  failures: "
               f"{dict(why.most_common(5))}", flush=True)
-    overall = sum(by_depth.values()) / len(by_depth)
-    verdict = ("PROCEED" if overall >= PROCEED else
-               "RECALIBRATE the task suite" if overall < RECALIBRATE else "BORDERLINE: use a larger base model")
-    result = {"preset": args.preset, "model": cfg.model, "k": args.k, "tasks_per_depth": args.tasks,
-              "thinking": args.thinking, "max_tokens": cfg.max_tokens, "temperature": cfg.temperature,
-              "grammar": args.grammar, "irreducible": args.irreducible, "primitives": args.primitives,
-              "pass_at_k": by_depth, "overall": overall, "verdict": verdict, "per_task": counts,
-              # why the failing completions failed, per depth (no solve(), wrong output, a forbidden construct...)
-              "rejections": {d: dict(c.most_common()) for d, c in rejections.items()},
-              "rule": f"proceed if pass@k >= {PROCEED}; recalibrate if < {RECALIBRATE}"}
-    out = Path(args.out or f"results/cac/gate_{args.preset}.json")
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(result, indent=1))
+        write(final=False)
+    overall, verdict = write(final=True)
     print(f"overall pass@{args.k} = {overall:.3f} -> {verdict}")
-
 
 if __name__ == "__main__":
     main()

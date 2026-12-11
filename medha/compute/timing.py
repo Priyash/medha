@@ -33,7 +33,10 @@ class Scenario:
     launch_ms_per_layer: float = 0.5 # eager kernel-launch + Python overhead per decoder layer per forward
     step_cpu_ms: float = 10.0        # per training step, outside the model
     out_tokens: float = 180.0        # CAC: mean generated tokens per sample (capped by max_tokens)
-    think_tokens: float = 2000.0     # CAC in thinking mode: reasoning + answer per sample (capped by max_tokens)
+    # CAC in thinking mode: reasoning + answer per sample (capped by max_tokens). Calibrated on 9 Dec: the open
+    # thinking gate (1,280 answers, one T4) had not finished after ~11.3 h of generation, which this model matches
+    # only with answers averaging >= ~2,600 tokens (hard puzzles run the reasoning to the cap)
+    think_tokens: float = 3000.0
     tail: float = 1.5                # CAC: decode steps per call = longest sample / mean sample
     vllm_step_ms: float = 3.0        # vLLM scheduler overhead per decode step
     vllm_init_s: float = 120.0       # engine start: weights + CUDA graphs + KV-cache profiling
@@ -45,11 +48,11 @@ class Scenario:
 
 SCENARIOS = {
     "optimistic": Scenario("optimistic", chars_per_token=4.0, mfu=0.45, bw_eff=0.80, launch_ms_per_layer=0.35,
-                           step_cpu_ms=5, out_tokens=110, think_tokens=1200, tail=1.3, vllm_step_ms=2,
+                           step_cpu_ms=5, out_tokens=110, think_tokens=2000, tail=1.3, vllm_step_ms=2,
                            vllm_init_s=60, startup_min=6,
                            download_gbps=0.5, load_gbps=2.0, host_factor=0.6),
     "expected": Scenario("expected"),
-    "pessimistic": Scenario("pessimistic", chars_per_token=2.5, think_tokens=3200, mfu=0.20, bw_eff=0.50, launch_ms_per_layer=0.7,
+    "pessimistic": Scenario("pessimistic", chars_per_token=2.5, think_tokens=4096, mfu=0.20, bw_eff=0.50, launch_ms_per_layer=0.7,
                             step_cpu_ms=20, out_tokens=384, tail=1.0, vllm_step_ms=5, vllm_init_s=240,
                             startup_min=14, download_gbps=0.15, load_gbps=0.5, host_factor=1.5),
 }
@@ -78,7 +81,7 @@ class TimeModel:
     def generate_seconds(self, w: Workload, m: ModelSpec, g: Flavor, thinking: bool = False) -> float:
         if w.gen_calls == 0:
             return 0.0
-        tp = m.vllm_tp(g.mem_gb, g.gpus)
+        tp = m.vllm_tp(g.mem_gb, g.gpus, long_answers=thinking)
         scale = tp * (0.8 if tp > 1 else 1.0)            # tensor parallel over PCIe: ~20% lost to all-reduce
         peak, cpt = g.tflops * 1e12 * scale, self.s.chars_per_token
         prompts = w.gen_prompts or w.gen_calls          # profiles made before batching: one prompt per call
@@ -90,7 +93,11 @@ class TimeModel:
         kv = m.kv_capacity_tokens(g.mem_gb, m.vllm_utilisation(g.mem_gb, tp=tp), tp)
         in_flight = max(1.0, min(seqs_per_call, kv / per_seq_tokens))
         waves = seqs_per_call / in_flight
-        step = (m.weights_gb * 1e9 / (g.tbps * 1e12 * scale * self.s.bw_eff)
+        # every decode step reads the weights AND the KV cache of every sequence in flight (on average half its
+        # length so far). With 4k-token reasoning answers the cache read is ~40% of the weights' on a T4: left out,
+        # the 9 Dec thinking gate was priced at 6.2 h and ran past 11.75 h
+        kv_read = in_flight * (per_seq_tokens - steps / 2) * m.kv_kb_per_token * 1e3
+        step = ((m.weights_gb * 1e9 + kv_read) / (g.tbps * 1e12 * scale * self.s.bw_eff)
                 + 2 * m.compute_b * 1e9 * in_flight / (peak * self.s.mfu) + self.s.vllm_step_ms / 1e3)
         return prefill + w.gen_calls * waves * steps * step
 
