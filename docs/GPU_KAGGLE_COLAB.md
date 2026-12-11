@@ -200,3 +200,11 @@ this week"); a refused push moves on too. Colab then starts only if all of these
 `open-think` does not pass the third (7-10 h on one L4) nor `max_units` 3 (about 27 units). Use
 **`open-think-small`** (8 samples on 10 tasks a depth): about 1.9 h on an L4, at most about 7.4 units, so launch it
 with `max_units` 8; on Kaggle it takes about 1-1.4 h. Clearing 0.20 at pass@8 is a stricter bar than at pass@64.
+
+**8B thinking gates** (both 8 samples on 10 tasks a depth, on the open-ended stream):
+- `open-think-8b`: Qwen3-8B in full precision. 16.4 GB of weights split over Kaggle's two T4s leave room for about
+  10 reasoning answers at once: about 2.4-3.3 h on Kaggle. On one Colab L4 about one answer fits at a time
+  (9-12 h), so launch it with order `kaggle`.
+- `open-think-8b-awq-small`: Qwen's 4-bit AWQ build of Qwen3-8B (Apache 2.0, 5.7 GB): about 1.1-1.5 h on Kaggle,
+  1.7-2.3 h and at most about 6 units on a Colab L4 (launch with `max_units` 8). 4-bit is a little weaker than
+  full precision, so the two are not quite the same model.

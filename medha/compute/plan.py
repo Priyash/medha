@@ -185,6 +185,16 @@ RUNGS: dict[str, Rung] = {
     "open-think-small": Rung("open-think-small", (
         Step("gate", "qwen3-4b", preset="kaggle", gate_k=8, gate_tasks=10, thinking=True, open_ended=True),),
         "thinking-mode gate on the open-ended stream, sized for Colab (Qwen3-4B, pass@8, 10 tasks a depth)"),
+    # the same small thinking gate at 8B. Full precision (16.4 GB of weights) splits over Kaggle's two T4s and leaves
+    # ~42,500 tokens of KV cache (~10 reasoning answers at once): ~2.4-3.3 h on Kaggle, but on one Colab L4 only
+    # ~5,000 tokens (about one answer at a time), so it is Kaggle only. Qwen's own 4-bit AWQ build (5.7 GB,
+    # Apache 2.0) leaves ~79,000 tokens on an L4: ~1.7-2.3 h and at most ~6 units on Colab (max_units 8).
+    "open-think-8b": Rung("open-think-8b", (
+        Step("gate", "qwen3-8b", preset="kaggle", gate_k=8, gate_tasks=10, thinking=True, open_ended=True),),
+        "thinking-mode gate on the open-ended stream, Qwen3-8B full precision (pass@8, 10 tasks a depth; Kaggle)"),
+    "open-think-8b-awq-small": Rung("open-think-8b-awq-small", (
+        Step("gate", "qwen3-8b-awq", preset="kaggle", gate_k=8, gate_tasks=10, thinking=True, open_ended=True),),
+        "thinking-mode gate on the open-ended stream, Qwen3-8B 4-bit AWQ (pass@8, 10 tasks a depth; fits Colab)"),
     # self-directed consolidation (CSE) against consolidate-everything, on a messy natural-language stream
     "cse": Rung("cse", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60),),
                 "CSE vs consolidate-everything on Qwen3-4B, 2 seeds (one Kaggle session)"),

@@ -207,3 +207,21 @@ def test_thinking_gates_fit_where_they_are_meant_to_run():
     small = est.estimate(rung("open-think-small"), flavor("colab-l4")).hours("pessimistic")
     assert small < 5.3 and small * RATES["L4"] <= 8
     assert "--thinking" in rung("open-think-small").steps[0].argv()
+
+
+def test_8b_thinking_gates_fit_where_they_are_meant_to_run():
+    """Full-precision 8B fits a Kaggle session (two T4s) but not a watched Colab L4 run (about one reasoning answer
+    fits its KV cache at a time); the 4-bit AWQ build fits a Colab L4 run under 8 units."""
+    from pathlib import Path
+
+    from medha.compute.runners.launch import RATES
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    full = rung("open-think-8b")
+    assert est.estimate(full, flavor("kaggle-t4")).hours("pessimistic") < 11.75 - 2
+    assert est.estimate(full, flavor("colab-l4")).hours("pessimistic") > 5.3        # Colab would refuse it
+    awq = est.estimate(rung("open-think-8b-awq-small"), flavor("colab-l4")).hours("pessimistic")
+    assert awq < 5.3 and awq * RATES["L4"] <= 8
+    for name, hf in (("open-think-8b", "Qwen/Qwen3-8B"), ("open-think-8b-awq-small", "Qwen/Qwen3-8B-AWQ")):
+        argv = rung(name).steps[0].argv()
+        assert "--thinking" in argv and "--primitives" in argv and argv[argv.index("--model") + 1] == hf
