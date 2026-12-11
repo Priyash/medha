@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from .backends import LLMBackend
 from .dsl import Task
-from .library import Library, parse_functions
+from .library import Library, reasoning_state, solution_source
 from .sandbox import Executor
 
 PROMPT = """Write a Python function `solve(xs)` that maps each input list to its output list.
@@ -54,11 +54,12 @@ def primitive_listing() -> str:
     return "\n".join(out)
 
 
-def rejection_reason(found_solve: bool, reason: str) -> str:
-    """Why a completion failed, in a form that aggregates: 'no solve()', 'wrong output', 'crashed or timed out',
-    'syntax error', 'call to unknown function', or the forbidden construct / attribute / name it used."""
+def rejection_reason(found_solve: bool, reason: str, cut_off: bool = False) -> str:
+    """Why a completion failed, in a form that aggregates: 'no solve()', 'reasoning cut off' (thinking mode: the
+    budget ran out before </think>), 'wrong output', 'crashed or timed out', 'syntax error', 'call to unknown
+    function', or the forbidden construct / attribute / name it used."""
     if not found_solve:
-        return "no solve()"
+        return "reasoning cut off" if cut_off else "no solve()"
     if not reason:
         return "wrong output"
     for prefix in ("syntax error", "call to unknown function"):
@@ -123,13 +124,13 @@ class Solver:
         for comp in completions:
             n += 1
             cost += comp.prompt_tokens + comp.output_tokens
-            fns = [src for name, src in parse_functions(comp.text) if name == "solve"]
-            if not fns:
-                self.rejections[rejection_reason(False, "")] += 1
+            program = solution_source(comp.text)   # the whole answer: solve() with its helpers (library.py)
+            if program is None:
+                self.rejections[rejection_reason(False, "", reasoning_state(comp.text) == "cut_off")] += 1
                 continue
             src, names = self.library_source(library)
-            verdict = self.executor.verify(fns[0], task.examples + task.tests, src, names)
+            verdict = self.executor.verify(program, task.examples + task.tests, src, names)
             if verdict.ok:
-                return Attempt(True, cost, n, fns[0], tuple(library.count_uses(fns[0])))
+                return Attempt(True, cost, n, program, tuple(library.count_uses(program)))
             self.rejections[rejection_reason(True, verdict.reason)] += 1
         return Attempt(False, cost, n)

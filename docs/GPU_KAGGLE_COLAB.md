@@ -208,3 +208,34 @@ with `max_units` 8; on Kaggle it takes about 1-1.4 h. Clearing 0.20 at pass@8 is
 - `open-think-8b-awq-small`: Qwen's 4-bit AWQ build of Qwen3-8B (Apache 2.0, 5.7 GB): about 1.1-1.5 h on Kaggle,
   1.7-2.3 h and at most about 6 units on a Colab L4 (launch with `max_units` 8). 4-bit is a little weaker than
   full precision, so the two are not quite the same model.
+
+## 11 Dec: the small thinking gates are paired experiments
+
+Before the 8B thinking run, the whole path (workflow, launch, runner, gate, backend, parsing, verifier) was reviewed.
+Each of `open-think-small`, `open-think-8b` and `open-think-8b-awq-small` now runs **two gates on the same tasks**: the
+model without thinking (1,024-token budget, so it is rarely cut off), then with thinking. The second gate compares
+them task by task (`--baseline`): tasks solved only with thinking, only without, an exact sign test and a bootstrap
+CI, in `paired` of `results/cac/gate_*_think_open.json`. A result reads as "thinking solved X more of the same N tasks,
+p = ...", not as a number set beside an older run on other tasks.
+
+| Rung | Tasks (paired) | Kaggle (2 x T4) | Colab (L4) | launch with |
+| --- | --- | --- | --- | --- |
+| `open-think-small` (Qwen3-4B) | 40 | 1.3-1.9 h | 2.4-3.3 h, at most ~9.4 units | `max_units` 10 |
+| `open-think-8b` (Qwen3-8B) | 80 | 5.9-8.0 h | does not fit | order `kaggle` |
+| `open-think-8b-awq-small` (Qwen3-8B-AWQ) | 40 | 1.4-2.0 h | 2.1-2.9 h, at most ~8.2 units | `max_units` 9 |
+
+What changed for these runs, all tested:
+- **The whole answer is judged.** Only `solve()`'s own lines used to be verified, so a correct answer that defined a
+  helper function was a failure, as was one importing `typing` for hints. Now every code block after `</think>` is
+  read; top-level functions and assignments are kept, the last `solve` wins; prints, asserts and example calls are
+  dropped; type hints and `typing` imports are dropped; any other import still reaches the sandbox, which refuses it.
+- **Thinking samples as Qwen recommends:** temperature 0.6, top-p 0.95, top-k 20 (without top-k, repetition loops can
+  spend the whole budget).
+- **Budget forcing:** an answer whose reasoning hit 4,096 tokens before `</think>` is closed and asked for its answer
+  (up to 512 more tokens). It must still pass the hidden tests; the cost model counts the extra tokens.
+- **8 examples per task** on the open-ended stream (was 4): with 4, 3-20% of tasks are fit by a shorter, wrong
+  program. Both arms of a pair see the same tasks.
+- **Diagnostics per depth:** how many answers closed their reasoning, were cut off (and forced), or carried no
+  reasoning tags (in thinking mode that would mean the tags were stripped, which would make the result suspect),
+  and the answer lengths (mean, p50, p90, share at the cap).
+- **A step is stopped 2 minutes before its deadline,** so it has time to pack before Colab's watcher gives up.

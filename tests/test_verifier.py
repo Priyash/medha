@@ -136,3 +136,46 @@ def test_primitives_are_helpers_the_llm_may_call_when_on():
     assert off.rejections["call to unknown function"] == 1
     assert configure("kaggle", all_leads=True, open_ended=True).llm_primitives        # open-ended runs compose
     assert not configure("kaggle").llm_primitives                                      # Stage 1 as pre-registered
+
+
+
+def test_the_whole_answer_program_is_judged():
+    """Until 10 Dec only solve()'s own lines were verified: a correct answer with a helper function failed."""
+    from medha.compounding.library import reasoning_state, solution_source
+    from medha.compounding.solver import PRIMITIVE_NAMES, PRIMITIVE_SOURCE
+
+    answer = ("<think>\nfirst try:\n```python\ndef solve(xs):\n    return xs\n```\n</think>\n\n"
+              "```python\nfrom typing import List\n\nLIMIT = 4\n\n"
+              "def evens(xs: List[int]) -> List[int]:\n    return [x for x in xs if x % 2 == 0]\n\n"
+              "def solve(xs: List[int]) -> List[int]:\n    return sorted(evens(xs))[:LIMIT]\n\n"
+              "print(solve([1, 2]))\nassert solve([1]) == ['never']\n```")
+    cases = [([5, 4, 2, 9, 8, 6, 0], [0, 2, 4, 6]), ([1, 3], [])]
+    src = solution_source(answer)
+    assert "def evens" in src and "LIMIT = 4" in src and "print" not in src and "assert" not in src
+    assert "xs\n" not in src.split("def solve")[1][:20]                 # the draft in <think> is not the answer
+    assert EX.verify(src, cases, PRIMITIVE_SOURCE, PRIMITIVE_NAMES).ok
+    # the last solve written is the one judged; other imports still reach the sandbox, which refuses them
+    two = "```python\ndef solve(xs):\n    return xs\n```\nBetter:\n```python\ndef solve(xs):\n    return sorted(xs)\n```"
+    assert "sorted" in solution_source(two)
+    assert static_check(solution_source("```python\nimport os\ndef solve(xs):\n    return xs\n```"))
+    assert solution_source("<think>a long derivation that never ends") is None
+    assert solution_source("no code here") is None
+    assert reasoning_state("<think>...") == "cut_off" and reasoning_state("<think>a</think>b") == "closed"
+
+
+def test_the_solver_counts_a_helper_based_answer_as_solved():
+    from medha.compounding.backends import ScriptedBackend
+    from medha.compounding.library import Library
+    from medha.compounding.solver import Solver
+
+    t = task_of([Step("keep_even"), Step("sort")])
+    ok = "```python\ndef evens(xs):\n    return [x for x in xs if x % 2 == 0]\n\ndef solve(xs):\n    return sorted(evens(xs))\n```"
+
+    class Fixed:
+        def __init__(self, text):
+            self.text, self.prompt_tokens, self.output_tokens = text, 10, 10
+
+    s = Solver(ScriptedBackend(), EX)
+    assert s._judge(t, Library(), [Fixed(ok)]).solved
+    s._judge(t, Library(), [Fixed("<think>still thinking when the budget ran out")])
+    assert s.rejections["reasoning cut off"] == 1

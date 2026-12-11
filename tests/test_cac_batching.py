@@ -94,3 +94,55 @@ def test_vllm_generate_batch_makes_one_engine_call():
     assert isinstance(out[0][0], Completion) and out[0][0].prompt_tokens == 5
     assert b.generate_batch([], 4, 64, 0.8) == []
     assert json.dumps([len(o) for o in out]) == "[4, 4, 4]"
+
+
+
+def test_thinking_samples_as_qwen_recommends_and_forces_an_answer_from_cut_off_reasoning():
+    """Thinking mode: top-k 20 (Qwen's setting; unrestricted sampling risks endless repetition), and a completion
+    whose reasoning hit max_tokens before </think> is closed and asked for its answer (budget forcing)."""
+    import sys
+
+    calls = {"chat": [], "generate": []}
+
+    class SP:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class Tok:
+        def apply_chat_template(self, conv, tokenize=False, add_generation_prompt=True, enable_thinking=True):
+            return f"<user>{conv[0]['content']}</user><assistant>"
+
+    class FakeLLM:
+        def chat(self, convs, params, chat_template_kwargs=None):
+            calls["chat"].append((params, chat_template_kwargs))
+            return [SimpleNamespace(prompt_token_ids=[0] * 5, outputs=[
+                SimpleNamespace(text="<think>long derivation", token_ids=[1] * 9, finish_reason="length"),
+                SimpleNamespace(text="<think>ok</think>\n```python\ndef solve(xs):\n    return xs\n```",
+                                token_ids=[1] * 4, finish_reason="stop")]) for _ in convs]
+
+        def get_tokenizer(self):
+            return Tok()
+
+        def generate(self, prompts, params):
+            calls["generate"].append((prompts, params))
+            return [SimpleNamespace(outputs=[SimpleNamespace(text="```python\ndef solve(xs):\n    return sorted(xs)\n```",
+                                                             token_ids=[1] * 3)]) for _ in prompts]
+
+    sys.modules.setdefault("vllm", SimpleNamespace(SamplingParams=SP, LLM=None))
+    monkey = SimpleNamespace(SamplingParams=SP, LLM=None)
+    old = sys.modules.get("vllm")
+    sys.modules["vllm"] = monkey
+    try:
+        b = VLLMBackend.__new__(VLLMBackend)
+        b.llm, b.thinking = FakeLLM(), True
+        out = b.generate_batch(["p1", "p2"], 2, 4096, 0.6)
+    finally:
+        sys.modules["vllm"] = old
+    params, kwargs = calls["chat"][0]
+    assert params.top_k == 20 and params.temperature == 0.6 and kwargs == {"enable_thinking": True}
+    prompts, more = calls["generate"][0]
+    assert len(prompts) == 2 and prompts[0].endswith("<think>long derivation\n</think>\n\n")   # one per cut-off
+    assert more.max_tokens == VLLMBackend.ANSWER_TOKENS and more.n == 1
+    forced, normal = out[0]
+    assert forced.forced and "</think>" in forced.text and "sorted" in forced.text and forced.output_tokens == 12
+    assert not normal.forced and normal.output_tokens == 4

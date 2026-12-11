@@ -21,6 +21,7 @@ class Completion:
     text: str
     prompt_tokens: int
     output_tokens: int
+    forced: bool = False     # thinking mode: the reasoning hit max_tokens and was closed to ask for the answer
 
 
 class LLMBackend:
@@ -179,25 +180,55 @@ class VLLMBackend(LLMBackend):
         req = getattr(self, "lora_request", None)
         return {"lora_request": req} if req is not None else {}
 
-    def generate(self, prompt, n, max_tokens, temperature):
+    ANSWER_TOKENS = 512      # thinking mode: tokens for the answer once a cut-off reasoning is closed
+
+    def _params(self, n: int, max_tokens: int, temperature: float):
+        """Qwen's settings for thinking mode are temperature 0.6, top-p 0.95, top-k 20 (greedy or unrestricted
+        sampling there risks endless repetition, which spends the whole budget on nothing)."""
         from vllm import SamplingParams
 
-        out = self.llm.chat([{"role": "user", "content": prompt}],
-                            SamplingParams(n=n, max_tokens=max_tokens, temperature=temperature, top_p=0.95),
-                            chat_template_kwargs={"enable_thinking": self.thinking}, **self._lora())[0]
-        return [Completion(o.text, len(out.prompt_token_ids), len(o.token_ids)) for o in out.outputs]
+        extra = {"top_k": 20} if self.thinking else {}
+        return SamplingParams(n=n, max_tokens=max_tokens, temperature=temperature, top_p=0.95, **extra)
+
+    def _chat(self, convs, n, max_tokens, temperature) -> list[list[Completion]]:
+        outs = self.llm.chat(convs, self._params(n, max_tokens, temperature),
+                             chat_template_kwargs={"enable_thinking": self.thinking}, **self._lora())
+        done = [[Completion(o.text, len(out.prompt_token_ids), len(o.token_ids)) for o in out.outputs]
+                for out in outs]
+        if self.thinking and getattr(self, "force_answers", True):
+            self._force_answers(convs, outs, done, temperature)
+        return done
+
+    def _force_answers(self, convs, outs, done, temperature) -> None:
+        """Budget forcing (Muennighoff et al. 2025, s1): a completion whose reasoning hit max_tokens before </think>
+        has no answer at all. Close the reasoning and let the model answer, with up to ANSWER_TOKENS more tokens;
+        the prompt is the conversation, the reasoning so far and "</think>". The answer must still pass the hidden
+        tests: this only stops a long derivation from counting as no answer. The 9 Dec calibration put most
+        reasoning answers near the 4,096-token cap."""
+        todo = [(i, j) for i, out in enumerate(outs) for j, o in enumerate(out.outputs)
+                if getattr(o, "finish_reason", None) == "length" and "</think>" not in o.text]
+        if not todo:
+            return
+        tok = self.llm.get_tokenizer()
+        prompts = []
+        for i, j in todo:
+            head = tok.apply_chat_template(convs[i], tokenize=False, add_generation_prompt=True, enable_thinking=True)
+            prompts.append(head + outs[i].outputs[j].text.rstrip() + "\n</think>\n\n")
+        more = self.llm.generate(prompts, self._params(1, self.ANSWER_TOKENS, temperature), **self._lora())
+        for (i, j), m in zip(todo, more):
+            c, o = done[i][j], m.outputs[0]
+            done[i][j] = Completion(c.text.rstrip() + "\n</think>\n\n" + o.text, c.prompt_tokens,
+                                    c.output_tokens + len(o.token_ids), forced=True)
+
+    def generate(self, prompt, n, max_tokens, temperature):
+        return self._chat([[{"role": "user", "content": prompt}]], n, max_tokens, temperature)[0]
 
     def generate_batch(self, prompts, n, max_tokens, temperature):
         """One vLLM call for all prompts: every decode step advances len(prompts) x n sequences instead of n,
         turning a weight-bandwidth-bound loop into a compute-bound one (the bulk of CAC's GPU time)."""
-        from vllm import SamplingParams
-
         if not prompts:
             return []
-        outs = self.llm.chat([[{"role": "user", "content": p}] for p in prompts],
-                             SamplingParams(n=n, max_tokens=max_tokens, temperature=temperature, top_p=0.95),
-                             chat_template_kwargs={"enable_thinking": self.thinking}, **self._lora())
-        return [[Completion(o.text, len(out.prompt_token_ids), len(o.token_ids)) for o in out.outputs] for out in outs]
+        return self._chat([[{"role": "user", "content": p}] for p in prompts], n, max_tokens, temperature)
 
 
 class ScriptedBackend(LLMBackend):

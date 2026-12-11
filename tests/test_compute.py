@@ -205,8 +205,9 @@ def test_thinking_gates_fit_where_they_are_meant_to_run():
     est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
     assert est.estimate(rung("open-think"), flavor("kaggle-t4")).hours("pessimistic") < 11.75 - 2
     small = est.estimate(rung("open-think-small"), flavor("colab-l4")).hours("pessimistic")
-    assert small < 5.3 and small * RATES["L4"] <= 8
-    assert "--thinking" in rung("open-think-small").steps[0].argv()
+    assert small < 5.3 and small * RATES["L4"] <= 10          # launch it with max_units 10
+    base, think = rung("open-think-small").steps                       # its own no-thinking baseline first
+    assert "--thinking" in think.argv() and "--thinking" not in base.argv()
 
 
 def test_8b_thinking_gates_fit_where_they_are_meant_to_run():
@@ -221,7 +222,13 @@ def test_8b_thinking_gates_fit_where_they_are_meant_to_run():
     assert est.estimate(full, flavor("kaggle-t4")).hours("pessimistic") < 11.75 - 2
     assert est.estimate(full, flavor("colab-l4")).hours("pessimistic") > 5.3        # Colab would refuse it
     awq = est.estimate(rung("open-think-8b-awq-small"), flavor("colab-l4")).hours("pessimistic")
-    assert awq < 5.3 and awq * RATES["L4"] <= 8
+    assert awq < 5.3 and awq * RATES["L4"] <= 9               # launch it with max_units 9
     for name, hf in (("open-think-8b", "Qwen/Qwen3-8B"), ("open-think-8b-awq-small", "Qwen/Qwen3-8B-AWQ")):
-        argv = rung(name).steps[0].argv()
-        assert "--thinking" in argv and "--primitives" in argv and argv[argv.index("--model") + 1] == hf
+        base, think = rung(name).steps                       # a paired experiment: the same model, same tasks
+        b, t = base.argv(), think.argv()
+        assert "--thinking" not in b and "--thinking" in t and b[b.index("--model") + 1] == hf == t[t.index("--model") + 1]
+        assert t[t.index("--baseline") + 1] == base.out and b[b.index("--max-tokens") + 1] == "1024"
+        for argv in (b, t):
+            assert argv[argv.index("--examples") + 1] == "8" and "--primitives" in argv and "--irreducible" in argv
+            assert argv[argv.index("--k") + 1] == t[t.index("--k") + 1]
+            assert argv[argv.index("--tasks") + 1] == t[t.index("--tasks") + 1]

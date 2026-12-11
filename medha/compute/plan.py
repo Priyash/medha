@@ -38,6 +38,8 @@ class Step:
     arms: tuple[str, ...] = ()      # cac steps: a subset of CAC_ARMS (default: all)
     extra: tuple[str, ...] = field(default_factory=tuple)
     require_gate: str = ""          # cac steps: run only if this gate result says PROCEED (set by `gated`)
+    max_tokens: int = 0             # gate steps: override the answer budget (0: the preset's, or thinking's 4,096)
+    baseline: str = ""              # gate steps: a gate result on the same tasks to compare with (paired sign test)
 
     @property
     def out(self) -> str:
@@ -61,9 +63,12 @@ class Step:
         # changes nothing but the model, and the cost model prices what actually runs
         model = ["--model", MODELS[self.model].hf_id, *(["--thinking"] if self.thinking else [])]
         if self.kind == "gate":
-            stream = ["--grammar", "growing", "--irreducible", "--primitives"] if self.open_ended else []
+            stream = (["--grammar", "growing", "--irreducible", "--primitives", "--examples", "8"]
+                      if self.open_ended else [])
             return ["python", "scripts/cac_gate.py", "--preset", self.preset, *model, "--k", str(self.gate_k),
-                    "--tasks", str(self.gate_tasks), *stream, "--out", self.out]
+                    "--tasks", str(self.gate_tasks), *stream,
+                    *(["--max-tokens", str(self.max_tokens)] if self.max_tokens else []),
+                    *(["--baseline", self.baseline] if self.baseline else []), "--out", self.out]
         return ["python", "scripts/run_cac.py", "--preset", self.preset, *model, "--grammar", self.grammar,
                 "--seeds", *seeds, *(["--all-leads"] if self.all_leads else []),
                 *(["--open"] if self.open_ended else []), *(["--arms", *self.arms] if self.arms else []),
@@ -105,6 +110,13 @@ def _benches(m: str, seeds, writes: int, budget: int, cycles: int, auto_budget: 
         out.append(Step("bench", m, seeds, bench="evolve", budget=budget))
     out.append(Step("bench", m, seeds, bench="autonomy", cycles=cycles, budget=auto_budget))
     return out
+
+
+def _paired_think_gate(model: str, k: int, tasks: int) -> tuple:
+    """A thinking gate with its own baseline: the same model without thinking on the same tasks first."""
+    base = Step("gate", model, preset="kaggle", gate_k=k, gate_tasks=tasks, open_ended=True, max_tokens=1024)
+    return (base, Step("gate", model, preset="kaggle", gate_k=k, gate_tasks=tasks, thinking=True, open_ended=True,
+                       baseline=base.out))
 
 
 def _cac(seeds):
@@ -179,22 +191,23 @@ RUNGS: dict[str, Rung] = {
     "open-think": Rung("open-think", (
         Step("gate", "qwen3-4b", preset="kaggle", gate_k=16, gate_tasks=20, thinking=True, open_ended=True),),
         "thinking-mode gate on the open-ended stream (Qwen3-4B, pass@16, 20 tasks a depth)"),
-    # the same gate sized for Colab, for when Kaggle's weekly GPU hours run out: a Colab run must finish while the
-    # GitHub job that drives it lives (~5.3 h) and within max_units. On one L4 the gate above needs ~7-10 h and ~27
-    # units; this one ~1.9 h expected, at most ~7.4 units (launch with max_units 8). On Kaggle, ~1-1.4 h.
-    "open-think-small": Rung("open-think-small", (
-        Step("gate", "qwen3-4b", preset="kaggle", gate_k=8, gate_tasks=10, thinking=True, open_ended=True),),
-        "thinking-mode gate on the open-ended stream, sized for Colab (Qwen3-4B, pass@8, 10 tasks a depth)"),
-    # the same small thinking gate at 8B. Full precision (16.4 GB of weights) splits over Kaggle's two T4s and leaves
-    # ~42,500 tokens of KV cache (~10 reasoning answers at once): ~2.4-3.3 h on Kaggle, but on one Colab L4 only
-    # ~5,000 tokens (about one answer at a time), so it is Kaggle only. Qwen's own 4-bit AWQ build (5.7 GB,
-    # Apache 2.0) leaves ~79,000 tokens on an L4: ~1.7-2.3 h and at most ~6 units on Colab (max_units 8).
-    "open-think-8b": Rung("open-think-8b", (
-        Step("gate", "qwen3-8b", preset="kaggle", gate_k=8, gate_tasks=10, thinking=True, open_ended=True),),
-        "thinking-mode gate on the open-ended stream, Qwen3-8B full precision (pass@8, 10 tasks a depth; Kaggle)"),
-    "open-think-8b-awq-small": Rung("open-think-8b-awq-small", (
-        Step("gate", "qwen3-8b-awq", preset="kaggle", gate_k=8, gate_tasks=10, thinking=True, open_ended=True),),
-        "thinking-mode gate on the open-ended stream, Qwen3-8B 4-bit AWQ (pass@8, 10 tasks a depth; fits Colab)"),
+    # The small thinking gates, each a paired experiment (10 Dec): the same model WITHOUT thinking first, on the same
+    # tasks (same seed and stream, a 1,024-token budget so it is rarely cut off), then with thinking, compared task
+    # by task with an exact sign test (scripts/cac_gate.py --baseline). "Thinking helps" then means more tasks solved
+    # only with it than only without, beyond chance, not a number set beside an older run on other tasks.
+    #   open-think-small        Qwen3-4B; sized for Colab when Kaggle's weekly hours run out (max_units 8)
+    #   open-think-8b           Qwen3-8B in full precision: 16.4 GB of weights split over Kaggle's two T4s leave
+    #                           ~42,500 tokens of KV cache (~10 reasoning answers at once); on one Colab L4 only
+    #                           ~5,000 (about one at a time), so Kaggle only
+    #   open-think-8b-awq-small Qwen's 4-bit AWQ build (5.7 GB, Apache 2.0): ~79,000 tokens on an L4; fits Colab
+    **{name: Rung(name, _paired_think_gate(model, k, tasks), note)
+       for name, model, k, tasks, note in (
+           ("open-think-small", "qwen3-4b", 8, 10,
+            "Qwen3-4B with and without thinking on the same open-ended gate tasks (pass@8, 10 a depth; fits Colab)"),
+           ("open-think-8b", "qwen3-8b", 8, 20,
+            "Qwen3-8B (full precision) with and without thinking on the same gate tasks (pass@8, 20 a depth; Kaggle)"),
+           ("open-think-8b-awq-small", "qwen3-8b-awq", 8, 10,
+            "Qwen3-8B 4-bit AWQ with and without thinking on the same gate tasks (pass@8, 10 a depth; fits Colab)"))},
     # self-directed consolidation (CSE) against consolidate-everything, on a messy natural-language stream
     "cse": Rung("cse", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60),),
                 "CSE vs consolidate-everything on Qwen3-4B, 2 seeds (one Kaggle session)"),

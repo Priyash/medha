@@ -163,8 +163,9 @@ else:
                         """Saves partial results while the step runs, and stops it at the run's own deadline
                         (set before the platform's hard limit), so its partial results are packed, not lost."""
                         every = float(CFG.get("sync_every", 300))
-                        while not stop.wait(max(1.0, min(every, CFG["deadline"] - time.time()))):
-                            if time.time() >= CFG["deadline"]:
+                        stop_at = CFG["deadline"] - float(CFG.get("stop_margin", 120))   # time to stop and pack
+                        while not stop.wait(max(1.0, min(every, stop_at - time.time()))):
+                            if time.time() >= stop_at:
                                 stopped["why"] = (f"stopped at the run's deadline after {(time.time() - t0) / 60:.0f} "
                                                   "min, before the platform's limit; partial results kept")
                                 print(f"[medha] {stopped['why']}", flush=True)
@@ -216,19 +217,20 @@ PACKAGES = ["-U", "transformers>=4.51", "peft", "accelerate"]   # Qwen3 needs tr
 def render(*, run_name: str, rung: str, platform: str, src: str, steps: list[list[str]], out: str,
            deadline: float, packages: list[str] | None = None, step_margin: float = 600,
            release_after: float = 900, install: list[str] | None = None, budget_s: float = 0.0,
-           sync_every: float = 300) -> str:
+           sync_every: float = 300, stop_margin: float = 120) -> str:
     """The job script for one run. `deadline` is epoch seconds: no step starts within `step_margin` of it.
     `budget_s`, if set, replaces it with "this many seconds after the job starts": a Kaggle run can sit in
     the queue for hours, and a deadline fixed at the push then skips every step (the 7 Dec gate did).
     `install` replaces the default `pip install <packages>` (run in the code's folder).
-    `sync_every`: seconds between saves of a running step's partial results; a step still running at the deadline
-    is stopped (the deadline sits before the platform's hard limit) and its partial results are kept."""
+    `sync_every`: seconds between saves of a running step's partial results; a step still running `stop_margin`
+    seconds before the deadline is stopped and its partial results are packed (Colab's watcher gives up 60 s after
+    the deadline; Kaggle's deadline already sits 10 min before its hard limit)."""
     if platform not in ("kaggle", "colab"):
         raise ValueError(f"unknown platform {platform!r}")
     cfg = {"run_name": run_name, "rung": rung, "platform": platform, "src": src, "steps": steps, "out": out,
            "deadline": float(deadline), "packages": PACKAGES if packages is None else packages,
            "step_margin": step_margin, "release_after": release_after, "install": install,
-           "budget_s": float(budget_s), "sync_every": float(sync_every)}
+           "budget_s": float(budget_s), "sync_every": float(sync_every), "stop_margin": float(stop_margin)}
     return TEMPLATE.replace("__CFG__", base64.b64encode(json.dumps(cfg).encode()).decode())
 
 

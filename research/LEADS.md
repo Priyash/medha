@@ -1117,3 +1117,17 @@ about to name a city) is what the GPU rungs `facts-subject` and `cse-subject` (o
 
 **If they do not:** teach each fact with several self-generated paraphrases, so the conditional keys are centroids
 over more phrasings.
+
+
+## Measurement fixes before the 8B thinking run (2026-12-11)
+
+- **Correct answers with helper functions were scored as failures.** The solver, the gate and admission verified
+  only the lines of `solve()`, so `def evens(xs): ...` beside it gave "call to unknown function". Every LLM number
+  before 11 Dec carries this bias (the 9 Dec 4B gate logged it rarely: about 1 answer a depth). Fixed in
+  `library.solution_source`; also type hints with `typing` imports, top-level prints and asserts.
+- **Wake amplification was measured with a moving ruler.** Reach is computed from wake attempts, so a larger wake
+  budget raised the measured reach (6.2 -> 9.6) while the deployed system, on 525 fresh tasks at the normal budget,
+  solved 315 against 304 (+3.6%). The "+2.08 late reach" above is withdrawn as a capability gain; comparisons at
+  equal wake budget (library, verified vs random helpers, policy) are unaffected.
+- **Thinking gates are now paired:** each runs the same model without thinking on the same tasks first, and reports
+  an exact sign test on the tasks one arm solved and the other did not (`scripts/cac_gate.py --baseline`).

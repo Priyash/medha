@@ -102,6 +102,10 @@ class Config:
     # checked exactly up to `depth_cap` steps (dsl.TaskGenerator, depth.FunctionTable). Off in Stage 1.
     irreducible: bool = False
     depth_cap: int = 4
+    # examples shown per task (8 hidden tests always). Stage 1 keeps 4; open-ended runs show 8: the pre-registered
+    # response to a failed 4B gate is to recalibrate the task suite, and with 4 examples 3-20% of tasks are fit by a
+    # shorter, wrong program, so not even a perfect solver can be sure of the rule
+    n_examples: int = 4
 
 
 class CACRun:
@@ -126,7 +130,7 @@ class CACRun:
         self.library = Library(cfg.library_max)
         # one hidden grammar per seed, shared by the train, validation and sealed streams
         world = {"grammar": cfg.grammar, "grammar_seed": seed, "irreducible": cfg.irreducible,
-                 "depth_cap": cfg.depth_cap}
+                 "depth_cap": cfg.depth_cap, "n_examples": cfg.n_examples}
         self.train = TaskGenerator(1000 * seed + 1, **world)
         self.valid = TaskGenerator(1000 * seed + 2, **world)
         self.sealed = TaskGenerator(1000 * seed + 3, **world)

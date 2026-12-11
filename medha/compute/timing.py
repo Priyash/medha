@@ -88,6 +88,8 @@ class TimeModel:
         prefill = 2 * m.compute_b * 1e9 * (w.prompt_chars / cpt) / (peak * self.s.mfu)
         mean_out = self.s.think_tokens if thinking else self.s.out_tokens
         steps = min(w.max_tokens or mean_out, mean_out * self.s.tail)
+        if thinking and w.max_tokens and mean_out * self.s.tail >= w.max_tokens:
+            steps += 512    # budget forcing: an answer cut off at the cap gets up to 512 tokens to answer (backends)
         per_seq_tokens = w.prompt_chars / cpt / prompts + steps
         seqs_per_call = w.gen_seqs / w.gen_calls
         kv = m.kv_capacity_tokens(g.mem_gb, m.vllm_utilisation(g.mem_gb, tp=tp), tp)

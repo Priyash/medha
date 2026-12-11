@@ -55,7 +55,8 @@ def final_world(record: dict, stream: int = 5) -> TaskGenerator:
     last cycle, so the student is judged on tasks it never saw, at the world's final structure."""
     cfg, seed = record["config"], record["seed"]
     gen = TaskGenerator(1000 * seed + stream, grammar=cfg["grammar"], grammar_seed=seed,
-                        irreducible=cfg.get("irreducible", False), depth_cap=cfg.get("depth_cap", 4))
+                        irreducible=cfg.get("irreducible", False), depth_cap=cfg.get("depth_cap", 4),
+                        n_examples=cfg.get("n_examples", 4))
     if cfg["grammar"] == "growing":
         for _ in range(max(0, len(record.get("cycles", [])) - 1)):
             gen.grow()

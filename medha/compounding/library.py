@@ -123,6 +123,65 @@ def _drop_language_tag(block: str) -> str:
     return rest if head.strip().lower() in ("python", "py", "python3") else block
 
 
+_TYPING_MODULES = ("typing", "__future__", "collections.abc")
+
+
+def _without_annotations(node):
+    """Type hints are dropped: they need `from typing import ...` (an import, which the sandbox refuses) and
+    are evaluated when the function is defined, so keeping the hints but not the import would crash."""
+    for n in ast.walk(node):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            n.returns = None
+        if isinstance(n, ast.arg):
+            n.annotation = None
+    return node
+
+
+def solution_source(text: str) -> str | None:
+    """The program a completion answers with, or None if it defines no `solve(xs)`.
+
+    Until 10 Dec only the lines of `solve` itself were verified: a correct answer that defined a helper function
+    beside it ("call to unknown function: double_evens") or imported `typing` for its hints was a failure.
+    Now: every fenced block of the ANSWER part (after the last </think>, so drafts written while reasoning never
+    count), in order, keeping the top-level function definitions and assignments. Later definitions replace
+    earlier ones, so the last `solve` written is the one judged. Example calls, prints and asserts at the top level
+    are dropped (they are not the answer, and could fail on their own); `typing` / `__future__` imports and type
+    hints are dropped; any other import is kept, so the sandbox still refuses it."""
+    answer = strip_reasoning(text)
+    blocks = [_drop_language_tag(b) for b in answer.split("```")[1::2]] or [answer]
+    kept: list = []
+    for b in blocks:
+        try:
+            tree = ast.parse(b)
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            continue
+        for node in tree.body:
+            if isinstance(node, (ast.ImportFrom, ast.Import)):
+                mods = [node.module or ""] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names]
+                if all(m.split(".")[0] in ("typing", "__future__") or m in _TYPING_MODULES for m in mods):
+                    continue
+                kept.append(node)
+            elif isinstance(node, (ast.FunctionDef, ast.Assign)):
+                kept.append(_without_annotations(node))
+            elif isinstance(node, ast.AnnAssign) and node.value is not None and isinstance(node.target, ast.Name):
+                kept.append(ast.Assign(targets=[node.target], value=node.value, lineno=node.lineno))
+    if not any(isinstance(n, ast.FunctionDef) and n.name == "solve" and len(n.args.args) == 1 for n in kept):
+        return None
+    module = ast.fix_missing_locations(ast.Module(body=kept, type_ignores=[]))
+    try:
+        return ast.unparse(module) + "\n"
+    except (ValueError, RecursionError):
+        return None
+
+
+def reasoning_state(text: str) -> str:
+    """'closed' (reasoning ended with </think>), 'cut_off' (<think> with no </think>: max_tokens hit first),
+    or 'no_tags' (no reasoning markup at all; in thinking mode that would mean the tags were stripped)."""
+    if "</think>" in text:
+        return "closed"
+    return "cut_off" if "<think>" in text else "no_tags"
+
+
 def parse_functions(text: str) -> list[tuple[str, str]]:
     """(name, source) of every single-argument top-level function in fenced or plain code, in the answer part
     of the completion (strip_reasoning)."""

@@ -617,7 +617,8 @@ def test_a_step_past_the_deadline_is_stopped_and_its_partial_results_are_kept(tm
             "time.sleep(120)\n")
     steps = [["python", "-c", slow], ["python", "scripts/one.py"]]
     t0 = time.time()
-    _, status, names = _run_job(tmp_path, "kaggle", gpu=True, steps=steps, budget_s=8, step_margin=1, sync_every=1)
+    _, status, names = _run_job(tmp_path, "kaggle", gpu=True, steps=steps, budget_s=10, step_margin=1, sync_every=1,
+                                stop_margin=2)
     assert time.time() - t0 < 90                                          # stopped, not waited out
     assert status["finished"] and status["ok"] is False and "deadline" in status["error"]
     assert "stopped" in status["steps"][0] and "skipped" in status["steps"][1]
