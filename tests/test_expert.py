@@ -232,3 +232,21 @@ def test_hf_backend_batches_prompts_without_changing_greedy_answers():
     many = b.generate_batch(prompts, 1, 6, 0.0)
     assert [[c.text for c in r] for r in one] == [[c.text for c in r] for r in many]
     assert [len(r) for r in many] == [1, 1, 1] and many[1][0].prompt_tokens == 1
+
+
+def test_a_non_finite_loss_is_skipped_not_applied(monkeypatch):
+    """fp16 on a T4 has no loss scaling: one overflow must not poison the adapters."""
+    base = _tiny_model()
+    rows = [("solve [3, 1] ->", " sort(xs)", 1.0)]
+    d = ReachPreservingDistiller(base, _encode, kl=0.1, lr=5e-3, steps=4, batch=1, clip=1.0)
+    real, calls = d._logits_at, {"n": 0}
+
+    def flaky(model, ids, sel):
+        out = real(model, ids, sel)
+        calls["n"] += 1
+        return out * float("nan") if calls["n"] == 1 else out    # the first student pass overflows
+
+    d._logits_at = flaky
+    student, rep = d.distil(rows)
+    assert rep.skipped == 1 and len(rep.history) == 3
+    assert all(torch.isfinite(p).all() for p in student.parameters())

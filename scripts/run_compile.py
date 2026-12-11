@@ -57,6 +57,7 @@ def main():
     ap.add_argument("--kl-on", default="target", choices=["target", "all"],
                     help="where the KL anchor applies: the answer tokens (default) or every token")
     ap.add_argument("--no-checkpointing", action="store_true", help="keep activations (needs far more memory)")
+    ap.add_argument("--clip", type=float, default=1.0, help="gradient-norm clipping (0: off)")
     ap.add_argument("--lora-rank", type=int, default=16)
     ap.add_argument("--tasks", type=int, default=10, help="fresh sealed tasks per depth for the gate")
     ap.add_argument("--k", type=int, default=8, help="samples per task (pass@k)")
@@ -119,10 +120,11 @@ def main():
     t2 = time.time()
     distiller = ReachPreservingDistiller(base, lambda s: tok(s, add_special_tokens=False)["input_ids"], kl=args.kl,
                                          lr=args.lr, steps=args.steps, batch=args.batch, lora=lora, kl_on=args.kl_on,
-                                         checkpointing=not args.no_checkpointing)
+                                         checkpointing=not args.no_checkpointing, clip=args.clip or None)
     student, report = distiller.distil(rows)
     distil_seconds = round(time.time() - t2)
-    print(f"[compile] distilled: CE {report.loss_first:.3f} -> {report.loss_last:.3f}, KL {report.kl_last:.4f}", flush=True)
+    print(f"[compile] distilled: CE {report.loss_first:.3f} -> {report.loss_last:.3f}, KL {report.kl_last:.4f}, "
+          f"{report.skipped} non-finite steps skipped", flush=True)
     student_backend = HFBackend.from_model(student, tok)
     student_backend.prompts_per_call = args.prompts_per_call
     student_solver = Solver(student_backend, Executor(), args.k, args.max_tokens, 0.8,
@@ -140,7 +142,7 @@ def main():
               "split": {"base": split_by(before, seen) if "solved" in before else None,
                         "student": split_by(after, seen)},
               "distill": {"steps": report.steps, "ce_first": report.loss_first, "ce_last": report.loss_last,
-                          "kl_last": report.kl_last, "kl_on": args.kl_on},
+                          "kl_last": report.kl_last, "kl_on": args.kl_on, "skipped": report.skipped},
               "base": before, "student": after, "promoted": decision.promote, "reasons": decision.reasons,
               "adapter": str(out / "adapter") if decision.promote else None, "seconds": round(time.time() - t0),
               "timing": {"replay": replay_seconds, "base_eval": base_seconds, "distil": distil_seconds,

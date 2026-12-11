@@ -86,6 +86,7 @@ class DistillReport:
     loss_last: float
     kl_last: float
     history: list = field(default_factory=list)
+    skipped: int = 0            # steps whose loss was not finite (fp16 on a T4 has no loss scaling): not applied
 
 
 class ReachPreservingDistiller:
@@ -94,7 +95,8 @@ class ReachPreservingDistiller:
 
     def __init__(self, base, encode, kl: float = 0.1, entropy_floor: float = 0.0, lr: float = 1e-4,
                  steps: int = 100, batch: int = 8, seed: int = 0, reference=None, kl_top: float | None = None,
-                 lora: dict | None = None, kl_on: str = "all", checkpointing: bool = False):
+                 lora: dict | None = None, kl_on: str = "all", checkpointing: bool = False,
+                 clip: float | None = None):
         """reference: the KL anchor (default: the base). It is moved forward only by `ReferenceReset`.
         kl_top: if set, apply the KL only on that fraction of target tokens where the student has moved
         most above the anchor (log p_student - log p_ref on the target token): the covariance-targeted
@@ -115,6 +117,7 @@ class ReachPreservingDistiller:
         if kl_on not in ("all", "target"):
             raise ValueError("kl_on must be 'all' or 'target'")
         self.kl_on, self.checkpointing = kl_on, checkpointing
+        self.clip = clip            # gradient-norm clipping of the trained parameters (None: off)
 
     @staticmethod
     def _logits_at(model, ids, sel):
@@ -167,7 +170,9 @@ class ReachPreservingDistiller:
                 inner.activation_checkpointing_enable(activation_checkpointing_kwargs={"use_reentrant": False})
             elif hasattr(inner, "gradient_checkpointing_enable"):
                 inner.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-        opt = torch.optim.AdamW([p for p in student.parameters() if p.requires_grad], lr=self.lr)
+        trained = [p for p in student.parameters() if p.requires_grad]
+        opt = torch.optim.AdamW(trained, lr=self.lr)
+        skipped = 0
         weights = torch.tensor([w for *_, w in corpus], dtype=torch.float)
         device = next(student.parameters()).device
         hist = []
@@ -200,11 +205,18 @@ class ReachPreservingDistiller:
             ent = (-(logp.exp() * logp).sum(-1)).sum() / max(1, logp.shape[0])
             loss = ce + self.kl * kl + (F.relu(self.floor - ent) if self.floor > 0 else 0.0)
             opt.zero_grad()
+            if not torch.isfinite(loss):     # an fp16 overflow: skip the step rather than poison the adapters
+                skipped += 1
+                continue
             loss.backward()
+            if self.clip is not None:
+                torch.nn.utils.clip_grad_norm_(trained, self.clip)
             opt.step()
             hist.append((float(ce.detach()), float(kl.detach())))
         student.eval()
-        return student, DistillReport(self.steps, hist[0][0], hist[-1][0], hist[-1][1], hist)
+        if not hist:
+            return student, DistillReport(self.steps, math.nan, math.nan, math.nan, hist, skipped)
+        return student, DistillReport(self.steps, hist[0][0], hist[-1][0], hist[-1][1], hist, skipped)
 
 
 class ReferenceReset:
