@@ -8,10 +8,13 @@ Benches: facts (CPS retention vs LoRA+replay), evolve (CSE vs consolidate-everyt
 """
 
 import argparse
+import gc
 import json
 import statistics as st
 import sys
 from pathlib import Path
+
+import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -119,6 +122,12 @@ def main():
     for seed in args.seeds:
         for arm in args.arms or default_arms[args.bench]:
             run(arm, seed)
+            # each run loads its own model; free the last one before the next loads. Hooks make reference
+            # cycles, so without a collection two 8 GB models can meet in host RAM: on Colab's T4 machine
+            # (~12.7 GB) the second load was killed (exit -9, 12 Dec facts-edit).
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
     print(summary(out))
 
 

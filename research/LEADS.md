@@ -1244,3 +1244,26 @@ over more phrasings.
 - new-phrasing recall >= 0.50;
 - held-out damage <= 0.05;
 - taught recall >= 0.90.
+
+
+## facts-edit seed 0 (12 Dec, Colab T4): certified subject edits do not generalise either
+
+`facts-edit-20261212-085145`. The run was killed (host RAM) while loading seed 1. Seed 0, Qwen3-4B, 30 facts:
+
+| | taught | new phrasing | held-out damage | bank damage | text drift |
+|---|---|---|---|---|---|
+| certified subject edit, layer 9 of 36 | 43% | **0%** (0/30) | 0 | 0-5.9% (one fact, fp16) | +0.04 |
+
+The certificate held: 258 protected keys, rank 227, kept 0.85-0.96 of each key. The edits fitted the taught prompts
+(final NLL 0.005-0.9) but did not carry to the third phrasing.
+
+**Likely cause.** The facts are about invented entities. ROME-type edits work by changing what a model already
+represents about a known subject, and a made-up name gives it little to change. "Physics of Language Models 3.1"
+(Allen-Zhu and Li) finds the same pattern for new knowledge: a fact learned in one phrasing is memorised, not
+extractable. It becomes extractable when training includes many rewrites (knowledge augmentation).
+
+**Next for CSE: self-paraphrase augmentation.** The model writes many phrasings of each new fact, and CPS or the edit
+is taught all of them. A second seed of this edit is not worth units: 0/30 will not become 50%.
+
+Also fixed: validate_at_scale.py now frees each run's model before the next loads (gc and empty_cache), so Colab's
+12.7 GB machines do not kill the second load.
