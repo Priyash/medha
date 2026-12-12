@@ -1,0 +1,9 @@
+{
+ "state": "failed",
+ "attempts": [
+  {
+   "backend": "colab",
+   "result": "lost: the job did not finish (exit 1); kept the steps packed before:                      \u2502\n\u2502   307 \u2502   \u2502   \u2502   \u2502   if deadline is not None:                               \u2502\n\u2502   308 \u2502   \u2502   \u2502   \u2502   \u2502   left = deadline - time.monotonic()                 \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\nRuntimeError: Connection was lost."
+  }
+ ]
+}
