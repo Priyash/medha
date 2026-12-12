@@ -5,6 +5,10 @@
 #   study=leads        the four-lead study (results/leads)
 #   study=amp-confirm  the confirmation pre-registered on 12 Dec: reference vs amp-matched-budget on fresh seeds
 #                      (results/amp-confirm; run it with seed_start >= 60, the seeds the exploratory run used)
+#   study=diagnose     the same runs, instrumented (scripts/diagnose_leads.py, results/diagnose): what limits each
+#                      lead (deployed capability at a fixed budget, library cover, retention, exact evaluations by
+#                      phase), plus the causal controls added for the diagnosis (leads.py: recency-100/-300,
+#                      macro-24, mine-32, world-slow). Run it with seed_start 0 so it pairs with the stored study.
 name: leads
 on:
   workflow_dispatch:
@@ -12,7 +16,7 @@ on:
       study:
         description: "which study (its own folder on lead-results)"
         type: choice
-        options: [leads, amp-confirm]
+        options: [leads, amp-confirm, diagnose]
         default: leads
       seeds: {description: "seeds per arm (<= 120)", default: "30"}
       seed_start: {description: "first seed", default: "0"}
@@ -63,6 +67,7 @@ jobs:
         arm: ${{ fromJSON(inputs.arms) }}
         chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
     env:
+      STUDY: ${{ inputs.study }}
       N: ${{ inputs.seeds }}
       START: ${{ inputs.seed_start }}
       CYCLES: ${{ inputs.cycles }}
@@ -79,7 +84,8 @@ jobs:
       - name: Run (this chunk's seeds)
         run: |
           LO=$((CHUNK * 10)); HI=$(( N < LO + 10 ? N : LO + 10 ))
-          python scripts/ablate_leads.py --arm "$ARM" --seeds $(seq -s ' ' $((START + LO)) $((START + HI - 1))) \
+          script=ablate_leads.py; [ "$STUDY" = "diagnose" ] && script=diagnose_leads.py
+          python "scripts/$script" --arm "$ARM" --seeds $(seq -s ' ' $((START + LO)) $((START + HI - 1))) \
             --cycles "$CYCLES" --out results/leads
       - uses: actions/upload-artifact@v7
         with:
@@ -110,8 +116,12 @@ jobs:
           D="/tmp/lr/results/$STUDY"
           mkdir -p "$D" && rm -rf "$D/report"
           for d in artifacts/*/; do cp -r "$d"* "$D"/ 2>/dev/null || true; done
-          flag=(); [ "$STUDY" = "amp-confirm" ] && flag=(--confirm)
-          python scripts/ablate_report.py "$D" --out "$D/report" "${flag[@]}"
+          if [ "$STUDY" = "diagnose" ]; then
+            python scripts/diagnose_report.py "$D" --out "$D/report" --stored /tmp/lr/results/leads
+          else
+            flag=(); [ "$STUDY" = "amp-confirm" ] && flag=(--confirm)
+            python scripts/ablate_report.py "$D" --out "$D/report" "${flag[@]}"
+          fi
           cat "$D/report/report.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Push to lead-results (an orphan branch holding only results, never workflow files; every study kept)
         run: |

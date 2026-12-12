@@ -28,14 +28,16 @@ def step_symbols() -> list[Symbol]:
 
 class SearchChannel:
     def __init__(self, depth: int = 4, budget: int = 600, window: int = 30, conditioned: bool = False,
-                 dreams_per_refit: int = 300, hindsight_cap: int = 3000, seed: int = 0):
+                 dreams_per_refit: int = 300, hindsight_cap: int = 3000, seed: int = 0, decay: float = 0.0):
         """window: the policy is refit on only the last `window` certified programs (tracking, CAC-R C3):
         a short window held the frontier ~7 generations longer and roughly halved the compute growth needed
         to keep it flat (research_notes/Unbounded.md). 0 = every certified program. With a symbolic library
         a short window is harmful: refit only on recent deep, macro-built programs, the policy put nearly all
         its mass on long macros and solved 0 of 24 fresh depth 2-5 tasks at budget 600 (15-16 of 24 when
-        refit on all history; CPU replay, 9 Dec)."""
-        self.depth, self.budget, self.window = depth, budget, window
+        refit on all history; CPU replay, 9 Dec).
+        decay: instead of a hard window, weight the k-th most recent certified program by decay**k (0 = off), so
+        old programs fade without ever leaving: smooth tracking that cannot forget the shallow programs outright."""
+        self.depth, self.budget, self.window, self.decay = depth, budget, window, decay
         self.base = step_symbols()
         self.steps = {s.name: s for s in self.base}
         self.policy = BigramPolicy()
@@ -71,7 +73,7 @@ class SearchChannel:
         self.macros.pop(name, None)
 
     def refit(self) -> None:
-        self.policy.fit(self.certified[-self.window:] if self.window else self.certified)
+        self.policy.fit(self.certified[-self.window:] if self.window else self.certified, decay=self.decay or None)
         if self.cond is None:
             return
         from .conditioned import dreams, trajectories

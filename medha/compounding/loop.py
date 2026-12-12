@@ -74,6 +74,7 @@ class Config:
     search_depth: int = 4               # amplification margin: beyond the deployed solver's reach
     search_budget: int = 600            # symbol evaluations per task
     search_window: int = 30             # tracking: the policy is refit on the last N certified programs (0 = all)
+    search_decay: float = 0.0           # smooth tracking: weight a certified program by decay**(programs since); 0 = off
     # The symbolic library (9 Dec, symbolic.py): mine the search's certified programs, admit by the search
     symbolic_mining: bool = False
     symbolic_window: int = 60           # the most recent certified programs mined each cycle
@@ -108,6 +109,18 @@ class Config:
     # Generations (expert iteration, 12 Dec): a run starts its growing world this many growth steps in, so
     # generation g continues the world where generation g-1's run ended (a run of C cycles grows it C - 1 times).
     world_offset: int = 0
+    # Routines the growing world adds per cycle (the default, 2, is what every study so far used). Fewer is a slower
+    # world: the diagnosis of 12 Dec asks whether the plateau is the world outrunning what the library absorbs.
+    world_grow: int = 2
+    # Keeping the picture of what is mastered current (12 Dec diagnosis). The curriculum trains at the first depth
+    # below the band's top and the one under it, so the rate of every shallower depth only gets older: when the world
+    # moves, `reach` keeps reporting depths the system can no longer solve, and cycles go to training there at ~0
+    # solved (nothing certified, nothing to learn from) until the sweep walks down a level a cycle.
+    #   refresh      attempts a cycle (of train_per_cycle) re-testing the refresh // 2 depths just below the
+    #                frontier, two attempts each. 0 (the default) is the curriculum of every study so far.
+    #   rate_window  attempts at a depth the solve rate is taken over (the default 20 is the old, fixed value)
+    refresh: int = 0
+    rate_window: int = 20
 
 
 class CACRun:
@@ -141,13 +154,13 @@ class CACRun:
         if cfg.grammar == "growing":
             for _ in range(cfg.world_offset):
                 for gen in (self.train, self.valid, self.sealed, self.probe):
-                    gen.grow()
+                    gen.grow(cfg.world_grow)
         self.meter = UnboundednessMeter()
         self.channel = None
         if cfg.search_channel:
             from .search_channel import SearchChannel
             self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window,
-                                         conditioned=cfg.conditioned_policy, seed=seed)
+                                         conditioned=cfg.conditioned_policy, seed=seed, decay=cfg.search_decay)
             if fp is None:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)
@@ -175,7 +188,8 @@ class CACRun:
 
     # ------------------------------------------------------------------ curriculum
     def _rate(self) -> dict[int, float]:
-        return {d: sum(v[-20:]) / len(v[-20:]) for d, v in self.rates.items() if v}
+        w = self.cfg.rate_window
+        return {d: sum(v[-w:]) / len(v[-w:]) for d, v in self.rates.items() if v}
 
     def frontier_depths(self) -> list[int]:
         lo, hi = self.cfg.band
@@ -184,6 +198,11 @@ class CACRun:
         top = self.cfg.max_depth
         nxt = min([d for d in range(1, top + 1) if rate.get(d, 0.0) < hi], default=top)
         pool = sorted(set(in_band + [nxt, max(1, nxt - 1)]))
+        k = self.cfg.refresh
+        below = [d for d in range(nxt - 2, nxt - 2 - max(1, k // 2), -1) if d >= 1]
+        if k and below:
+            return ([pool[i % len(pool)] for i in range(self.cfg.train_per_cycle - k)]
+                    + [below[i % len(below)] for i in range(k)])
         return [pool[i % len(pool)] for i in range(self.cfg.train_per_cycle)]
 
     def reach(self) -> int:
@@ -352,7 +371,7 @@ class CACRun:
         rejected_before = dict(self.solver.rejections)
         if self.cfg.grammar == "growing" and c > 1:   # Stage 1b: the hidden grammar grows each cycle
             for gen in (self.train, self.valid, self.sealed, self.probe):
-                gen.grow()
+                gen.grow(self.cfg.world_grow)
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
         if self.channel is not None and self.arm != "frozen" and self.cfg.search_learn:
             self.channel.refit()

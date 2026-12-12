@@ -1358,10 +1358,117 @@ and match the report.
 - **reference - amp-matched-budget: +0.17 late reach** [-0.19, +0.55], p 0.38, 55/44 wins/losses (21 ties).
 - The evaluations matched (+0.4%), so the test is valid, not void.
 - Verdict: **not confirmed.** Both halves of the fresh seeds are small: +0.06 for seeds 60-119 and +0.28 for 120-179.
-- The exploratory +0.89 on seeds 0-59 did not replicate; treat it as chance. At equal search effort, the wake margin
-  adds no reach we can detect. What it bought in the 60-seed study (+2.38 over no amplification) was extra search.
+- The exploratory +0.89 on seeds 0-59 did not replicate in size, and the pre-registered test found nothing. Pooled over
+  all 180 seeds (post hoc, not a test) the difference is +0.41 [+0.08, +0.76] (seeds 0-59: +0.89; seeds 60-179: +0.17;
+  heterogeneity z = 1.72), so a small effect cannot be ruled out; "chance" overstated it. What the wake margin bought in
+  the 60-seed study (+2.38 over no amplification) was mostly extra search, and the next section shows why `reach`
+  cannot tell a better system from a bigger wake budget.
 
 **Scorecard of the four leads in the real loop: two survive.**
 - Verified knowledge and the self-distilled search policy are significant.
 - Amplification is a compute effect, not a mechanism.
 - Recency tracking hurts.
+
+## Why the four leads do not compound without bound (diagnosis, 12 Dec)
+
+The question: of the four leads only two survive (verified knowledge, the self-distilled policy), none shows unbounded
+growth, and every arm climbs, plateaus and falls back. Why? This section is written before the instrumented runs
+(commit time is the record); results are added below it.
+
+### What the stored 60-seed study and the code already show (nothing new was run for these)
+
+- **Reach is not capability.** `reach` is the deepest depth whose recent solve rate (last 20 TRAINING attempts at that
+  depth) is >= 0.6 at every depth up to it, measured at the run's own wake budget. Seeds 0-59 by wake budget: late
+  reach 6.06 at 600, 7.55 at 950, 8.44 at 1200 (2x, reference) and 8.38 (2x, no margin): about +0.4 levels per +100
+  wake evaluations. Any comparison of arms with different wake budgets measures the budget. On held-out sealed tasks
+  (depths 2-5, each arm's own budget) the reference beats no-amplification by +0.013 [-0.016, +0.044] (p 0.42): the
+  margin builds no better system at the deployed budget. The matched-compute confirmation (120 fresh seeds) found
+  +0.17 [-0.19, +0.55].
+- **`search_evals` is a time integral**, the sum over cycles of the cumulative counter (~820x one cycle's spend). The
+  real total is ~0.7M per run. "Matched" meant matched on the integral. The instrumented runs record exact totals.
+- **The curriculum's picture of what is mastered goes stale.** `frontier_depths` trains at the first depth with rate
+  < 0.6 and the depth under it, plus in-band depths. A depth with rate >= 0.6 is never sampled again, so its rate never
+  changes while the world moves. `reach` keeps reporting it, and training goes to depths the system can no longer
+  solve (0 of 24 certified: nothing to mine, nothing to refit on) until the sweep walks down one level a cycle (stale
+  depths are re-sampled one at a time). Seed 8 (reference): reach 21 at cycle 24; from cycle 25 the training solves
+  collapse (18, 7, 12, 5, 2, 2, 1, 1, then 0 for cycles 32-39), the library freezes at 15 macros, held-out sealed
+  falls from ~1.0 to 0.2, and reach slides 21 -> 8 by cycle 40. Seed 9: reach 12 at cycle 12, 0 of 24 solved at cycle
+  13, a trough through cycle 22, recovery to reach 13 by cycle 30 once the sweep reaches solvable depths, then a second
+  fall. Not a wall: an oscillation with a control lag, cut at an arbitrary phase by the 40-cycle horizon.
+- **It happens at the same cycle in every arm.** Median first break (reach falls >= 2 below its running maximum):
+  reference 22, no-policy 23, no-amplification 22, amp-2x 22, matched 21, recency 20; 55 of 60 reference seeds break
+  at least once. A lead-independent timing points at the world or the control loop, not at any lead. The mean fall from
+  peak to final is 2.3 levels (reference) and 3.2 (recency); late cycle-to-cycle noise has sd ~0.8, so it is real.
+- **The search memorises.** A search expands a node by applying every library symbol to it (one evaluation each), so a
+  budget of 600 with ~65 symbols is ~9 expansions (~18 at the wake 1200). The ordering comes from a task-agnostic
+  bigram over symbols refit on the system's own certified programs: a task is solved only if its program is among the
+  ~600-1200 the policy ranks first. Every admitted macro adds one evaluation to every expansion (admission is
+  compute-matched at the same budget for this reason). Learning is driven only by the system's own successes, so a run
+  with 0 successes is absorbing.
+- **The world outruns absorption.** A routine is ~19-20 steps from cycle ~8 and ~90% of draws are on routines longer
+  than `macro_max_len` (12) from cycle ~10; tasks are truncated prefixes of routines at every depth, so each routine
+  needs several macros to be written in <= 4 symbols at every depth. The library absorbed 11 of 230 world routines
+  (9 Dec); it grows by ~0.6 macros a cycle against ~2 new routines a cycle at 1.5x weight each.
+- **Recency breaks the policy** (documented 9 Dec: a 30-program window with macros puts the policy's mass on long
+  macros; fresh depth 2-5 tasks 0 of 24 solved vs 15-16 with all history). Held-out sealed -0.125 [-0.167, -0.084],
+  10 wins/46 losses: real harm, larger than its effect on reach.
+- **The leads overlap.** Removing one at a time costs 4.73 + 2.38 + 2.38 = 9.49 levels but removing all three costs
+  6.42: they are partial substitutes. Verified bits are nearly equal across arms (reference 477, no-policy 458,
+  no-amplification 461, recency 466) while reach differs by 2.4: knowledge is gathered about equally; policy and
+  amplification change how well it is USED.
+
+### What the instrumented runs measure (scripts/diagnose_leads.py, diagnose_report.py)
+
+The same runs as the 60-seed study (same configuration, same seeds; the reach series must match the stored one
+exactly, and tests/test_diagnose_leads.py checks that instrumenting changes nothing), plus, at snapshot cycles (5, 10,
+..., 40; the full age matrix at 10, 20, 30, 40):
+
+- **deployed capability**: the system as it stands (library, policy refit on all its certified programs) tried at a
+  fixed budget of 600 on 45 tasks (depths 2, 4, ..., 16, 20; 5 each) drawn once per seed from a stream of their own,
+  from the world as it was at each snapshot cycle, so every arm meets the same tasks and nothing depends on the arm's
+  own wake or sealed budget. The last snapshot also tries 2400.
+- **cover**: for each task the fewest symbols (primitive steps and library macros matched exactly against the task's
+  hidden steps) that write it. The search looks 4 symbols deep, so a task needing more cannot be found at any budget.
+  `pass | covered` separates "the library lacks the structure" from "the search did not find structure the library has".
+- **retention** (the last system on an earlier world minus that cycle's system on it), **exact evaluations by phase**,
+  **policy mass on macros**, and the per-cycle series (solved, admitted, library, rates near the frontier).
+
+### Arms (exploratory; 40 seeds, 0-39, 40 cycles; `leads` workflow, `study=diagnose`)
+
+Core: reference, no-knowledge, no-policy, no-amplification, amp-matched-budget, amp-2x-budget, recency.
+Controls added for the diagnosis, each a test of one mechanism:
+
+| arm | change | tests |
+|---|---|---|
+| recency-100, recency-300 | policy window 100 / 300 programs (reference: all, recency: 30) | dose-response of the collapse |
+| decay-100, decay-350 | all history, weighted by half-life ~100 / ~350 programs | smooth recency: is the wall dilution of the newest programs? |
+| macro-24 | macros up to 24 steps (a whole routine) | the 12-step cap on what the library can hold |
+| mine-32 | 32 mined candidates a cycle (8) | absorption throughput |
+| world-slow | 1 new routine a cycle (2) | does the wall move with the world's speed? |
+| fresh | re-test the 4 depths under the frontier (8 of 24 attempts), solve rates over 8 attempts (20) | the stale-curriculum mechanism |
+
+`fresh` changes how `reach` is measured, so only deployed capability compares across arms. `world-slow` changes the
+world: compare it in cycles-per-routine, not in absolute reach.
+
+### Predictions (written before any instrumented run; the stored data above are what they are based on)
+
+1. The instrumented reach series reproduce the stored study's exactly, for every arm and seed.
+2. Amplification: deployed pass rate at budget 600 is the same with and without the margin (difference within +-0.03,
+   CI containing 0), while late reach differs by ~+2. If the reference is clearly better at the fixed budget, the
+   margin does build a better system and "budget artifact" is only part of the story.
+3. Recency: deployed shallow pass rate (depth <= 8) falls below the reference's and the policy's start mass on macros
+   rises; recency-100 and recency-300 sit in between, ordered by window.
+4. The wall: the reference's cover of the current world falls over cycles (from ~1 at cycle 10 to well under 0.5 by 40)
+   while `pass | covered` stays high (> 0.6): the limit is what the library can write, not the search.
+5. cap_big (4x budget) is only a little above cap: budget is not the limit.
+6. fresh: fewer cycles at <= 1 of 24 solved, and higher deployed pass rate at cycles 20-40 than the reference.
+7. macro-24 and mine-32 raise cover and deep pass rate; if neither does, absorption is gated by the admission test,
+   not by candidates or macro length.
+8. world-slow: the first break comes later in cycles, roughly in step with the number of routines. If it comes at the
+   same cycle, the timing is the control loop's (or the growing history's), not the world's.
+9. decay arms: if the wall is dilution of the newest programs in an all-history policy, decay raises deep pass rate
+   without hurting shallow; if it is the macro collapse, it hurts shallow like the windows do.
+
+Nothing here is a verdict: 40 seeds and many comparisons. Whatever it points to gets its own pre-registered
+confirmation on fresh seeds before it is called a result.
+
