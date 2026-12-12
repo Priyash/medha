@@ -77,6 +77,38 @@ def test_amplification_must_also_beat_twice_the_budget_everywhere():
     assert ar.verdicts(arms)["amplification"]["verdict"].startswith("not significant (does not beat 2x budget")
 
 
+def _confirm_arms(effect, evals_ratio=1.0, n=60, start=60):
+    arms = arms_with({"reference": 0, "amp-matched-budget": -effect}, n=n)
+    return {arm: {s + start: {**m, "seed": s + start, "search_evals": 1e6 * (evals_ratio if arm != "reference" else 1)}
+                  for s, m in runs.items()} for arm, runs in arms.items()}
+
+
+def test_the_confirmation_needs_a_real_effect_at_matched_evaluations():
+    c = ar.confirm(_confirm_arms(1.0))
+    assert c["verdict"] == "CONFIRMED" and c["ci"][0] > 0 and c["p"] < 0.05 and c["seeds"] == [60, 119]
+    assert ar.confirm(_confirm_arms(0.0))["verdict"] == "not confirmed"
+    assert ar.confirm(_confirm_arms(-1.0))["verdict"] == "not confirmed"          # the wrong direction never confirms
+    assert ar.confirm(_confirm_arms(1.0, evals_ratio=1.1))["verdict"].startswith("void (evaluations differ by +10.0%")
+    assert ar.confirm(_confirm_arms(1.0, evals_ratio=1.04))["verdict"] == "CONFIRMED"   # within 5%
+    assert ar.confirm({"reference": {}})["verdict"] == "not run"
+
+
+def test_the_report_script_writes_the_confirmation(tmp_path):
+    for arm, runs in _confirm_arms(1.0, n=12).items():
+        (tmp_path / arm).mkdir()
+        for s, m in runs.items():
+            (tmp_path / arm / f"s{s}.json").write_text(json.dumps(m))
+    import subprocess
+    import sys
+
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/ablate_report.py"), str(tmp_path), "--out",
+                        str(tmp_path / "report"), "--confirm"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    text = (tmp_path / "report" / "report.md").read_text()
+    assert "| reference - amp-matched-budget (late reach) | 12 | 60-71 |" in text and "**CONFIRMED**" in text
+    assert json.loads((tmp_path / "report" / "verdicts.json").read_text())["verdict"] == "CONFIRMED"
+
+
 def test_statistics():
     assert ar.sign_flip_p([1.0] * 10) == 2 / 2 ** 10                 # exact: only all-plus and all-minus
     assert ar.sign_flip_p([1, -1, 1, -1]) == 1.0

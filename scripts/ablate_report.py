@@ -12,6 +12,13 @@ compute control (twice the search budget everywhere: more compute, no wake margi
   policy          reference - no-policy      > 0
   amplification   reference - no-amplification > 0, and reference - amp-2x-budget > 0
   recency         recency - reference        > 0   (add-one: it is off in the reference)
+
+`--confirm` gives instead the confirmation pre-registered on 12 Dec (research/LEADS.md) for the exploratory
+matched-compute result: on seeds never run before, reference - amp-matched-budget > 0, where amp-matched-budget has no
+wake margin and a search budget raised until it spends the reference's evaluations. CONFIRMED if the 95% CI excludes 0
+above and the two-sided sign-flip p < 0.05; void if the two arms' mean search evaluations differ by more than 5%.
+
+    python scripts/ablate_report.py results/amp-confirm --out results/amp-confirm/report --confirm
 """
 
 import argparse
@@ -104,6 +111,39 @@ def verdicts(arms) -> dict:
     return out
 
 
+CONFIRM = ("reference", "amp-matched-budget")
+
+
+def confirm(arms, tol: float = 0.05) -> dict:
+    """The pre-registered confirmation (see the module docstring): one test, no correction."""
+    a, b = CONFIRM
+    r = compare(arms, a, b)
+    if r is None:
+        return {"verdict": "not run"}
+    seeds = sorted(set(arms[a]) & set(arms[b]))
+    ev = {k: sum(arms[k][s]["search_evals"] for s in seeds) / len(seeds) for k in CONFIRM}
+    ratio = ev[b] / ev[a]
+    if abs(ratio - 1) > tol:
+        verdict = f"void (evaluations differ by {100 * (ratio - 1):+.1f}%)"
+    else:
+        verdict = "CONFIRMED" if r["ci"][0] > 0 and r["p"] < 0.05 else "not confirmed"
+    return {**r, "seeds": [seeds[0], seeds[-1]], "evals": ev, "eval_ratio": ratio, "verdict": verdict}
+
+
+def confirm_lines(arms, c: dict) -> list[str]:
+    lines = ["# Amplification at matched compute: the pre-registered confirmation on fresh seeds", ""]
+    lines += table(arms) + [""]
+    if "mean" not in c:
+        return lines + [f"**{c['verdict']}**"]
+    a, b = CONFIRM
+    return lines + [
+        "| test | n | seeds | mean difference | 95% CI | p | wins/losses | evaluations | verdict |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        f"| {a} - {b} (late reach) | {c['n']} | {c['seeds'][0]}-{c['seeds'][1]} | {c['mean']:+.2f} | "
+        f"[{c['ci'][0]:+.2f}, {c['ci'][1]:+.2f}] | {c['p']:.4f} | {c['wins']}/{c['losses']} | "
+        f"{c['evals'][b]:,.0f} vs {c['evals'][a]:,.0f} ({100 * (c['eval_ratio'] - 1):+.1f}%) | **{c['verdict']}** |"]
+
+
 def table(arms) -> list[str]:
     rows = ["| arm | seeds | late reach | AUC reach | max reach | late sealed | search evals | unbounded so far |",
             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
@@ -121,11 +161,19 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--confirm", action="store_true", help="the pre-registered matched-compute confirmation only")
     a = ap.parse_args()
     arms = load(Path(a.folder))
-    v = verdicts(arms)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    if a.confirm:
+        c = confirm(arms)
+        (out / "verdicts.json").write_text(json.dumps(c, indent=1))
+        lines = confirm_lines(arms, c)
+        (out / "report.md").write_text("\n".join(lines) + "\n")
+        print("\n".join(lines))
+        return
+    v = verdicts(arms)
     (out / "verdicts.json").write_text(json.dumps(v, indent=1))
     lines = ["# The four surviving leads in the real loop (paired by seed; primary metric late reach)", ""]
     lines += table(arms) + ["", "| lead | n | mean difference | 95% CI | p (Holm) | wins/losses | verdict |",

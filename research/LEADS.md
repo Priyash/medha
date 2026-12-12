@@ -1304,5 +1304,35 @@ Holm across the four leads. Results are on `lead-results`.
 
 **Follow-ups.**
 - An exploratory matched-compute control for amplification: `amp-matched-budget`, budget 950 everywhere, aimed at
-  14.0M evaluations.
-- The model-level study, `lead-students`, is running on a Colab A100.
+  14.0M evaluations. Result below.
+- The model-level study, `lead-students`, is waiting for a Colab A100 (see below).
+
+### Amplification at matched compute (exploratory, leads run 48963824654)
+
+This arm was designed after the 60-seed results were seen, so it is exploratory and outside the Holm family.
+- `amp-matched-budget`: no wake margin, with the search budget raised to 950 everywhere so it spends what the
+  reference spends.
+- The evaluations really matched: 14.06M vs 14.04M on average (+0.2%). Seed by seed, the ratio was 0.85-1.13
+  (median 1.01).
+- The reference wins at equal compute: **+0.89 late reach** [+0.22, +1.66], 36/19 wins/losses, raw sign-flip p 0.013.
+  Take-off: 60% vs 47%.
+- How to read it: at equal search effort, the wake margin is worth about 0.9 levels. A plain budget increase catches up
+  only by spending 22% more (amp-2x-budget, 17.2M evaluations, +0.06 vs the reference). So amplification is a
+  compute-efficiency gain.
+- The pre-registered control (twice the budget everywhere) did not hold compute fixed: it spent more than the
+  reference. Matched evaluations are the fair control, which is why the confirmation below uses them.
+
+### Pre-registered confirmation (written 12 Dec before any run): amplification at matched compute on fresh seeds
+
+- **Arms:** `reference` vs `amp-matched-budget`, unchanged. The real CAC loop, no LLM, 40 cycles.
+- **Seeds:** 60-179 (120 seeds no run has used). The analysis is the final report after all 120 seeds; there are no
+  interim looks and no early stop.
+- **Primary metric:** late reach, `reference - amp-matched-budget`, paired by seed.
+- **CONFIRMED** if the bootstrap 95% CI excludes 0 above and the two-sided sign-flip p < 0.05. This is one test, so
+  there is no correction.
+- **Void** if the two arms' mean search evaluations differ by more than 5%: then the comparison is not
+  compute-matched.
+- **Expected:** about +0.9 if the exploratory effect is real; less if it was partly luck. Power is about 0.9 at +0.9
+  and about 0.6 at +0.6.
+- **Code:** `scripts/ablate_report.py --confirm` and the `leads` workflow with `study=amp-confirm`. Results go to
+  `results/amp-confirm` on `lead-results`.
