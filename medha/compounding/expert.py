@@ -116,9 +116,26 @@ def final_world(record: dict, stream: int = 5) -> TaskGenerator:
     gen = TaskGenerator(1000 * seed + stream, grammar=cfg["grammar"], grammar_seed=seed,
                         irreducible=cfg.get("irreducible", False), depth_cap=cfg.get("depth_cap", 4))
     if cfg["grammar"] == "growing":
-        for _ in range(max(0, len(record.get("cycles", [])) - 1)):
+        for _ in range(cfg.get("world_offset", 0) + max(0, len(record.get("cycles", [])) - 1)):
             gen.grow()
     return gen
+
+
+def merge_records(records: list[dict]) -> dict:
+    """Several runs' verified solves as one corpus (expert iteration trains each generation from the base on
+    everything gathered so far). Cycles are renumbered run after run, so recency weighting still favours the
+    latest generation; the world, depths and seed are the last run's (the student is judged where the system
+    now is)."""
+    if not records:
+        raise ValueError("no records")
+    last = records[-1]
+    if len(records) == 1:
+        return last
+    verified, offset = [], 0
+    for r in records:
+        verified += [{**v, "cycle": v["cycle"] + offset} for v in r.get("verified", [])]
+        offset += len(r.get("cycles", []))
+    return {**last, "verified": verified, "merged_from": len(records)}
 
 
 def pass_at_k(solver, tasks, k: int) -> dict:

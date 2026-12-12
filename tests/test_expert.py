@@ -2,6 +2,10 @@
 and it is promoted only if it beats the base on fresh sealed tasks. Nothing in a real run changed the model's
 weights before 9 Dec; compile.py existed but no script called it."""
 
+import dataclasses
+import random
+from pathlib import Path
+
 import pytest
 import torch
 
@@ -250,3 +254,50 @@ def test_a_non_finite_loss_is_skipped_not_applied(monkeypatch):
     student, rep = d.distil(rows)
     assert rep.skipped == 1 and len(rep.history) == 3
     assert all(torch.isfinite(p).all() for p in student.parameters())
+
+
+# ---------------------------------------------------------------- generations (12 Dec)
+
+def test_a_run_can_continue_the_world_where_the_last_one_ended(tmp_path):
+    """world_offset: generation g's run starts its growing world where g-1's ended, and final_world judges a
+    student at the world the run reached (offset + cycles - 1 growth steps)."""
+    from medha.compounding.dsl import TaskGenerator
+
+    cfg = dataclasses.replace(configure("kaggle", all_leads=True, open_ended=True), backend="vllm", cycles=2,
+                              train_per_cycle=4, validation_per_cycle=2, sealed_per_cycle=2, samples=2,
+                              admission_samples=1, frontier_probe=0, world_offset=3)
+    random.seed(0)
+    rec = CACRun(cfg, "cac", 0, tmp_path, backend=NullBackend()).run(log=lambda *_: None)
+    assert rec["config"]["world_offset"] == 3
+    ref = TaskGenerator(5, grammar="growing", grammar_seed=0, irreducible=True, depth_cap=cfg.depth_cap)
+    for _ in range(3 + 2 - 1):
+        ref.grow()
+    a, b = final_world(rec).batch([2, 3, 4]), ref.batch([2, 3, 4])
+    assert [t.examples for t in a] == [t.examples for t in b]
+
+
+def test_merged_records_keep_every_solve_and_the_last_world():
+    from medha.compounding.expert import merge_records
+
+    r1 = {"seed": 0, "config": {"world_offset": 0}, "cycles": [{}, {}],
+          "verified": [{"cycle": 1, "depth": 1}, {"cycle": 2, "depth": 2}]}
+    r2 = {"seed": 0, "config": {"world_offset": 1}, "cycles": [{}, {}, {}], "verified": [{"cycle": 3, "depth": 4}]}
+    m = merge_records([r1, r2])
+    assert [v["cycle"] for v in m["verified"]] == [1, 2, 5] and m["config"]["world_offset"] == 1
+    assert m["cycles"] is r2["cycles"] and merge_records([r1]) is r1
+    assert r1["verified"][0]["cycle"] == 1                      # the inputs are not changed
+
+
+def test_a_generation_runs_on_the_adapter_the_last_compile_chose(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("run_cac", Path(__file__).parents[1] / "scripts/run_cac.py")
+    run_cac = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(run_cac)
+    f = tmp_path / "next_adapter.txt"
+    assert run_cac.resolve_adapter(str(f), None) is None                  # no file yet: the base
+    f.write_text("")
+    assert run_cac.resolve_adapter(str(f), None) is None                  # not promoted, nothing before it
+    f.write_text("results/compile/g1/adapter\n")
+    assert run_cac.resolve_adapter(str(f), None) == "results/compile/g1/adapter"
+    assert run_cac.resolve_adapter(None, "x") == "x"

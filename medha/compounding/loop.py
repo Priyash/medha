@@ -102,6 +102,9 @@ class Config:
     # checked exactly up to `depth_cap` steps (dsl.TaskGenerator, depth.FunctionTable). Off in Stage 1.
     irreducible: bool = False
     depth_cap: int = 4
+    # Generations (expert iteration, 12 Dec): a run starts its growing world this many growth steps in, so
+    # generation g continues the world where generation g-1's run ended (a run of C cycles grows it C - 1 times).
+    world_offset: int = 0
 
 
 class CACRun:
@@ -132,6 +135,10 @@ class CACRun:
         self.sealed = TaskGenerator(1000 * seed + 3, **world)
         # its own stream, so adding the probe never changes which sealed tasks Stage 1 sees
         self.probe = TaskGenerator(1000 * seed + 4, **world)
+        if cfg.grammar == "growing":
+            for _ in range(cfg.world_offset):
+                for gen in (self.train, self.valid, self.sealed, self.probe):
+                    gen.grow()
         self.meter = UnboundednessMeter()
         self.channel = None
         if cfg.search_channel:

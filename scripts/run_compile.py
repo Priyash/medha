@@ -32,16 +32,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from medha.compounding.backends import HFBackend
 from medha.compounding.compile import ReachPreservingDistiller
-from medha.compounding.expert import (corpus_lengths, corpus_rows, covered, dream_traces, final_world, pass_at_k,
-                                      promote, replay_record, split_by, task_fingerprint, traces_from_record)
+from medha.compounding.expert import (corpus_lengths, corpus_rows, covered, dream_traces, final_world,
+                                      merge_records, pass_at_k, promote, replay_record, split_by, task_fingerprint,
+                                      traces_from_record)
 from medha.compounding.sandbox import Executor
 from medha.compounding.solver import Solver
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=None, help="a CAC run record (cac__s<seed>.json) with its verified solves; "
-                                                 "default: replay the open-ended loop with no LLM on the CPU")
+    ap.add_argument("--run", nargs="+", default=None,
+                    help="CAC run records (cac__s<seed>.json) whose verified solves form the corpus (several: every "
+                         "generation so far, judged on the last run's world); default: replay the open-ended loop "
+                         "with no LLM on the CPU")
     ap.add_argument("--replay-cycles", type=int, default=20, help="cycles of the no-LLM replay (without --run)")
     ap.add_argument("--seed", type=int, default=0, help="seed of the no-LLM replay (without --run)")
     ap.add_argument("--corpus", default="experience", choices=["experience", "dreams"],
@@ -66,6 +69,9 @@ def main():
     ap.add_argument("--depth-drop", type=float, default=0.1)
     ap.add_argument("--max-tokens", type=int, default=384)
     ap.add_argument("--prompts-per-call", type=int, default=2, help="prompts sharing one generate call")
+    ap.add_argument("--previous-adapter", default=None,
+                    help="the adapter this generation's run used: handed on (next_adapter.txt) if this student "
+                         "is not promoted")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -73,12 +79,12 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     if args.run:
-        record = json.loads(Path(args.run).read_text())
+        record = merge_records([json.loads(Path(r).read_text()) for r in args.run])
     else:
         print(f"[compile] replaying the open-ended loop with no LLM: {args.replay_cycles} cycles, seed {args.seed}",
               flush=True)
         record = replay_record(out / "replay", cycles=args.replay_cycles, seed=args.seed)
-        args.run = str(out / "replay" / f"cac__s{args.seed}.json")
+        args.run = [str(out / "replay" / f"cac__s{args.seed}.json")]
     replay_seconds = round(time.time() - t0)
     cfg = record["config"]
     backend = HFBackend(args.model)
@@ -136,6 +142,10 @@ def main():
     decision = promote(before, after, args.margin, args.depth_drop)
     if decision.promote:
         student.save_pretrained(str(out / "adapter"))
+    # the adapter the next generation should run on: this student if promoted, else the one this generation
+    # started from (--previous-adapter), else none (the base)
+    nxt = str(out / "adapter") if decision.promote else (args.previous_adapter or "")
+    (out / "next_adapter.txt").write_text(nxt)
     result = {"run": args.run, "model": args.model, "corpus_kind": args.corpus, "corpus": len(rows),
               "traces": len(traces), "corpus_lengths": corpus_lengths(record), "tasks": len(tasks),
               "tasks_fingerprint": fingerprint, "base_reused": reused, "covered": seen,
