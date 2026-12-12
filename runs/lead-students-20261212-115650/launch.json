@@ -1,0 +1,9 @@
+{
+ "state": "failed",
+ "attempts": [
+  {
+   "backend": "colab",
+   "result": "another GPU VM is up on the account (A100); Mochizuki's runner would stop this run's VM, so not starting"
+  }
+ ]
+}
