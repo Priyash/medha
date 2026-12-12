@@ -219,3 +219,42 @@ def test_a_decayed_policy_fades_old_programs_without_dropping_them(tmp_path):
     import math
     assert abs(math.log(0.5) / math.log(lead_config("decay-100", 4).search_decay) - 100) < 1
     assert abs(math.log(0.5) / math.log(lead_config("decay-350", 4).search_decay) - 350) < 5
+
+
+def test_a_depth_the_world_cannot_make_tasks_at_is_skipped_not_fatal(tmp_path, monkeypatch):
+    from medha.compounding.backends import NullBackend
+    from medha.compounding.leads import lead_config
+
+    real = dl.TaskGenerator.task
+
+    def task(self, depth):
+        if depth == 4:
+            raise RuntimeError("no informative task of depth 4: the world is degenerate")
+        return real(self, depth)
+
+    monkeypatch.setattr(dl.TaskGenerator, "task", task)
+    run = dl.DiagRun(lead_config("reference", 3), "cac", 3, tmp_path, backend=NullBackend(), snaps=(2,), dsnaps=(3,),
+                     depths=(2, 4), per=2)
+    ts = run._test_sets()
+    assert [d for d, _ in ts[2]] == [2, 2] and [d for d, _ in ts[3]] == [2, 2]
+    assert run.skipped == {2: 2, 3: 2} and run.diagnostics()["skipped"] == {2: 2, 3: 2}
+    assert run.cfg.cycles == 3 and dl.TEST_TRIES < real.__globals__["TaskGenerator"].MAX_TRIES   # a bounded search for them
+
+
+def test_a_failing_seed_does_not_lose_the_others(tmp_path, monkeypatch):
+    import pytest
+
+    real = dl.one
+
+    def one(a, out, seed):
+        if seed == 1:
+            raise RuntimeError("boom")
+        return real(a, out, seed)
+
+    monkeypatch.setattr(dl, "one", one)
+    monkeypatch.setattr(sys, "argv", ["diagnose_leads.py", "--arm", "no-knowledge", "--seeds", "1", "2", "--cycles", "2",
+                                      "--snaps", "2", "--dsnaps", "--out", str(tmp_path)])
+    with pytest.raises(SystemExit) as e:                                      # the job still fails, loudly, at the end
+        dl.main()
+    assert "[1]" in str(e.value)
+    assert {f.name for f in (tmp_path / "no-knowledge").glob("s*.json")} == {"s2.json"}   # seed 2 was run and kept

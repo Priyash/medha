@@ -88,6 +88,7 @@ jobs:
           python "scripts/$script" --arm "$ARM" --seeds $(seq -s ' ' $((START + LO)) $((START + HI - 1))) \
             --cycles "$CYCLES" --out results/leads
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: leads-${{ matrix.arm }}-${{ matrix.chunk }}
           path: results/leads

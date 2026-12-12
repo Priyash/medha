@@ -45,6 +45,10 @@ DEPTHS = (2, 4, 6, 8, 10, 12, 14, 16, 20)
 PER = 5                      # tasks per depth, per world age
 BUDGET = 600                 # the deployed search budget (the sealed and probe budget of the study)
 BIG_BUDGET = 2400            # tried at the last snapshot only: is the limit the budget?
+TEST_TRIES = 600             # draws per test task. Some worlds make no informative task at a depth: a young one at
+                             # depth 20, and seed 10's, which never grows past its 8 routines of 2-3 steps (the first
+                             # instrumented chunks died on such a task after 20,000 draws). That depth is skipped
+                             # for the age, the same for every arm, since the stream and the world are the seed's own
 
 
 def min_symbols(steps: tuple, bodies: list[tuple]) -> int:
@@ -77,6 +81,7 @@ class DiagRun(CACRun):
         self.series: list[dict] = []
         self.capability: list[dict] = []
         self.policy_series: list[dict] = []
+        self.skipped: dict[int, int] = {}
         self._tests: dict | None = None
 
     def _attempts(self, tasks, samples, sequential=False, learn=True, budget=None):
@@ -102,12 +107,21 @@ class DiagRun(CACRun):
             cfg = self.cfg
             gen = TaskGenerator(1000 * self.seed + 6, grammar="growing", grammar_seed=self.seed,
                                 irreducible=cfg.irreducible, depth_cap=cfg.depth_cap)
+            gen.MAX_TRIES = TEST_TRIES
             grown, self._tests = 0, {}
             for age in sorted(set(self.snaps) | set(self.dsnaps)):   # the world of cycle `age` has been grown age - 1 times
                 while grown < cfg.world_offset + age - 1:
                     gen.grow(cfg.world_grow)
                     grown += 1
-                self._tests[age] = [(d, t) for d in self.depths for t in gen.batch([d] * self.per)]
+                tasks = []
+                for d in self.depths:
+                    for k in range(self.per):
+                        try:
+                            tasks.append((d, gen.task(d)))
+                        except RuntimeError:        # this world makes none at this depth: skip the rest of the depth too
+                            self.skipped[age] = self.skipped.get(age, 0) + self.per - k
+                            break
+                self._tests[age] = tasks
         return self._tests
 
     def _capability(self, c: int, ages) -> list[dict]:
@@ -156,7 +170,7 @@ class DiagRun(CACRun):
         return {"snaps": list(self.snaps), "dsnaps": list(self.dsnaps), "depths": list(self.depths), "per": self.per, "budget": BUDGET,
                 "big_budget": BIG_BUDGET, "capability": self.capability, "series": self.series,
                 "phase_evals": self.phase_evals, "total_evals": ch.evals if ch else 0, "macros": macros,
-                "policy": self.policy_state(), "policy_series": self.policy_series}
+                "policy": self.policy_state(), "policy_series": self.policy_series, "skipped": self.skipped}
 
 
 def main():
@@ -170,21 +184,32 @@ def main():
     a = ap.parse_args()
     out = Path(a.out) / a.arm
     out.mkdir(parents=True, exist_ok=True)
+    failed = []
     for seed in a.seeds:
-        t = time.time()
-        random.seed(seed)
-        run = DiagRun(lead_config(a.arm, a.cycles), "cac", seed, out / "records", backend=NullBackend(),
-                      snaps=[s for s in a.snaps if s <= a.cycles], dsnaps=[s for s in a.dsnaps if s <= a.cycles])
-        record = run.run(log=lambda *_: None)
-        m = metrics(record, time.time() - t)
-        m["arm"] = a.arm
-        m["diag"] = run.diagnostics()
-        (out / f"s{seed}.json").write_text(json.dumps(m))
-        (out / "records" / f"cac__s{seed}.json").unlink(missing_ok=True)
-        cap = [r for r in m["diag"]["capability"] if r["t"] == r["age"] == max(run.snaps)]
-        print(f"[{a.arm} s{seed}] late reach {m['late_reach']:.2f}, deployed pass at the end "
-              f"{(sum(cap[0]['pass']) / len(cap[0]['pass'])) if cap else float('nan'):.2f}, "
-              f"evals wake {run.phase_evals['wake']} eval {run.phase_evals['eval']}, {m['seconds']:.0f} s", flush=True)
+        try:
+            one(a, out, seed)
+        except Exception as e:  # noqa: BLE001 - one seed's failure must not lose the chunk's other seeds
+            failed.append(seed)
+            print(f"[{a.arm} s{seed}] FAILED: {type(e).__name__}: {e}", flush=True)
+    if failed:
+        sys.exit(f"seeds that failed: {failed}")
+
+
+def one(a, out, seed):
+    t = time.time()
+    random.seed(seed)
+    run = DiagRun(lead_config(a.arm, a.cycles), "cac", seed, out / "records", backend=NullBackend(),
+                  snaps=[s for s in a.snaps if s <= a.cycles], dsnaps=[s for s in a.dsnaps if s <= a.cycles])
+    record = run.run(log=lambda *_: None)
+    m = metrics(record, time.time() - t)
+    m["arm"] = a.arm
+    m["diag"] = run.diagnostics()
+    (out / f"s{seed}.json").write_text(json.dumps(m))
+    (out / "records" / f"cac__s{seed}.json").unlink(missing_ok=True)
+    cap = [r for r in m["diag"]["capability"] if r["t"] == r["age"] == max(run.snaps)]
+    print(f"[{a.arm} s{seed}] late reach {m['late_reach']:.2f}, deployed pass at the end "
+          f"{(sum(cap[0]['pass']) / len(cap[0]['pass'])) if cap else float('nan'):.2f}, "
+          f"evals wake {run.phase_evals['wake']} eval {run.phase_evals['eval']}, {m['seconds']:.0f} s", flush=True)
 
 
 if __name__ == "__main__":
