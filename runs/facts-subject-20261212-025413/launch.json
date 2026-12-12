@@ -1,7 +1,52 @@
 {
- "state": "running",
+ "state": "complete",
  "backend": "kaggle",
  "ref": "priyash11/medha-facts-subject",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "status": {
+  "run_name": "facts-subject-20261212-025413",
+  "rung": "facts-subject",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/validate_at_scale.py",
+     "--model",
+     "qwen3-4b",
+     "--bench",
+     "facts",
+     "--writes",
+     "30",
+     "--seeds",
+     "0",
+     "1",
+     "--out",
+     "results/scale/qwen3-4b",
+     "--cps-context",
+     "1",
+     "--cps-key",
+     "subject"
+    ],
+    "exit": 0,
+    "seconds": 3440
+   }
+  ],
+  "started": 1797044302.4951863,
+  "finished": true,
+  "stage": "step 1/1, 55 min in",
+  "updated": 1797047768.3047457,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": true,
+  "skipped": 0
+ },
+ "note": ""
 }

@@ -1,0 +1,198 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Fetching 3 files:   0%|          | 0/3 [00:00<?, ?it/s]
+Fetching 3 files:  33%|███▎      | 1/3 [00:01<00:03,  1.63s/it]
+Fetching 3 files:  67%|██████▋   | 2/3 [00:40<00:23, 23.57s/it]
+Fetching 3 files: 100%|██████████| 3/3 [00:40<00:00, 13.52s/it]
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/398 [00:00<06:19,  1.05it/s]
+Loading weights:  23%|██▎       | 91/398 [00:01<00:02, 111.62it/s]
+Loading weights:  32%|███▏      | 129/398 [00:01<00:02, 116.50it/s]
+Loading weights:  39%|███▉      | 155/398 [00:01<00:02, 121.45it/s]
+Loading weights:  44%|████▍     | 177/398 [00:01<00:01, 120.46it/s]
+Loading weights:  49%|████▉     | 195/398 [00:01<00:01, 116.97it/s]
+Loading weights:  53%|█████▎    | 212/398 [00:02<00:01, 111.06it/s]
+Loading weights:  57%|█████▋    | 226/398 [00:02<00:01, 115.82it/s]
+Loading weights:  62%|██████▏   | 245/398 [00:02<00:01, 113.35it/s]
+Loading weights:  65%|██████▍   | 258/398 [00:02<00:01, 111.29it/s]
+Loading weights:  70%|██████▉   | 278/398 [00:02<00:01, 114.11it/s]
+Loading weights:  73%|███████▎  | 291/398 [00:02<00:00, 108.67it/s]
+Loading weights:  78%|███████▊  | 310/398 [00:02<00:00, 126.41it/s]
+Loading weights:  81%|████████▏ | 324/398 [00:03<00:00, 109.67it/s]
+Loading weights:  86%|████████▌ | 342/398 [00:03<00:00, 124.41it/s]
+Loading weights:  89%|████████▉ | 356/398 [00:03<00:00, 106.40it/s]
+Loading weights:  92%|█████████▏| 368/398 [00:03<00:00, 106.17it/s]
+Loading weights:  97%|█████████▋| 388/398 [00:03<00:00, 114.46it/s]
+Loading weights: 100%|██████████| 398/398 [00:03<00:00, 108.13it/s]
+
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]
+Fetching 7 files:  29%|██▊       | 2/7 [00:00<00:00, 18.14it/s]
+Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00,  8.04it/s]
+Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00,  8.44it/s]
+
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]
+Fetching 21 files:   5%|▍         | 1/21 [00:00<00:02,  8.35it/s]
+Fetching 21 files:  48%|████▊     | 10/21 [00:00<00:00, 50.83it/s]
+Fetching 21 files:  86%|████████▌ | 18/21 [00:00<00:00, 60.89it/s]
+Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 57.26it/s]
+
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]
+Fetching 8 files:  25%|██▌       | 2/8 [00:00<00:00, 17.95it/s]
+Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 10.95it/s]
+Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 11.26it/s]
+[facts cps s0] {'writes': 3, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 116}
+[facts cps s0] {'writes': 6, 'retention': 0.8333333333333334, 'plasticity': 0.8333333333333334, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 276}
+[facts cps s0] {'writes': 9, 'retention': 0.8888888888888888, 'plasticity': 0.8888888888888888, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 363}
+[facts cps s0] {'writes': 12, 'retention': 0.9166666666666666, 'plasticity': 0.9166666666666666, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 450}
+[facts cps s0] {'writes': 15, 'retention': 0.9333333333333333, 'plasticity': 0.9333333333333333, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 533}
+[facts cps s0] {'writes': 18, 'retention': 0.9444444444444444, 'plasticity': 0.9444444444444444, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 617}
+[facts cps s0] {'writes': 21, 'retention': 0.9523809523809523, 'plasticity': 0.9523809523809523, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 701}
+[facts cps s0] {'writes': 24, 'retention': 0.9583333333333334, 'plasticity': 0.9583333333333334, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 787}
+[facts cps s0] {'writes': 27, 'retention': 0.9629629629629629, 'plasticity': 0.9629629629629629, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 873}
+[facts cps s0] {'writes': 30, 'retention': 0.9666666666666667, 'plasticity': 0.9666666666666667, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 958}
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/398 [00:01<06:44,  1.02s/it]
+Loading weights:  26%|██▌       | 102/398 [00:01<00:02, 118.52it/s]
+Loading weights:  36%|███▌      | 144/398 [00:01<00:02, 126.55it/s]
+Loading weights:  43%|████▎     | 173/398 [00:01<00:01, 119.16it/s]
+Loading weights:  49%|████▉     | 195/398 [00:01<00:01, 116.82it/s]
+Loading weights:  54%|█████▎    | 213/398 [00:02<00:01, 114.89it/s]
+Loading weights:  58%|█████▊    | 231/398 [00:02<00:01, 124.66it/s]
+Loading weights:  62%|██████▏   | 248/398 [00:02<00:01, 112.37it/s]
+Loading weights:  66%|██████▌   | 262/398 [00:02<00:01, 114.97it/s]
+Loading weights:  69%|██████▉   | 276/398 [00:02<00:01, 118.26it/s]
+Loading weights:  73%|███████▎  | 290/398 [00:02<00:01, 106.17it/s]
+Loading weights:  76%|███████▌  | 302/398 [00:02<00:00, 99.75it/s] 
+Loading weights:  81%|████████  | 322/398 [00:03<00:00, 111.26it/s]
+Loading weights:  84%|████████▍ | 334/398 [00:03<00:00, 113.19it/s]
+Loading weights:  87%|████████▋ | 346/398 [00:03<00:00, 104.48it/s]
+Loading weights:  92%|█████████▏| 366/398 [00:03<00:00, 108.55it/s]
+Loading weights:  95%|█████████▍| 378/398 [00:03<00:00, 106.44it/s]
+Loading weights: 100%|██████████| 398/398 [00:03<00:00, 107.49it/s]
+[facts cps-sft s0] {'writes': 3, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 72}
+[facts cps-sft s0] {'writes': 6, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 122}
+[facts cps-sft s0] {'writes': 9, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 172}
+[facts cps-sft s0] {'writes': 12, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 222}
+[facts cps-sft s0] {'writes': 15, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 273}
+[facts cps-sft s0] {'writes': 18, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 325}
+[facts cps-sft s0] {'writes': 21, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 376}
+[facts cps-sft s0] {'writes': 24, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 428}
+[facts cps-sft s0] {'writes': 27, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 480}
+[facts cps-sft s0] {'writes': 30, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 531}
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/398 [00:01<09:30,  1.44s/it]
+Loading weights:  37%|███▋      | 147/398 [00:01<00:01, 130.69it/s]
+Loading weights:  56%|█████▌    | 221/398 [00:02<00:01, 138.97it/s]
+Loading weights:  68%|██████▊   | 269/398 [00:02<00:01, 126.90it/s]
+Loading weights:  76%|███████▌  | 302/398 [00:02<00:00, 124.19it/s]
+Loading weights:  82%|████████▏ | 327/398 [00:02<00:00, 124.08it/s]
+Loading weights:  87%|████████▋ | 348/398 [00:03<00:00, 120.20it/s]
+Loading weights:  92%|█████████▏| 366/398 [00:03<00:00, 118.14it/s]
+Loading weights:  96%|█████████▌| 382/398 [00:03<00:00, 111.63it/s]
+Loading weights: 100%|██████████| 398/398 [00:03<00:00, 110.73it/s]
+/usr/local/lib/python3.13/dist-packages/peft/import_utils.py:195: UserWarning: Found an incompatible version of torchao. Found version 0.10.0, but only versions above 0.16.0 are supported. torchao support in PEFT is disabled; if you want to use a torchao-quantized model with PEFT, please upgrade torchao.
+  warnings.warn(
+[facts lora-replay s0] learning rate 5e-05 (trials [{'lr': 5e-05, 'learned': 1.0, 'bank_damage': 0.0, 'text_drift': 0.0, 'score': 1.0}, {'lr': 0.0001, 'learned': 1.0, 'bank_damage': 0.0, 'text_drift': 0.0, 'score': 1.0}, {'lr': 0.0002, 'learned': 1.0, 'bank_damage': 0.0, 'text_drift': 0.0, 'score': 1.0}])
+[facts lora-replay s0] {'writes': 3, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.6666666666666666, 'generalisation_of_learned': 0.6666666666666666, 'known_held_out': 0.8888888888888888, 'known_bank': 1.0, 'held_out_damage': 0.1111111111111111, 'bank_damage': 0.0, 'text_loss_drift': -0.20282626152038574, 'held_out_lost': [8, 17], 'bank_lost': [], 'forgotten': [], 'seconds': 22}
+[facts lora-replay s0] {'writes': 6, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.6666666666666666, 'generalisation_of_learned': 0.6666666666666666, 'known_held_out': 0.9444444444444444, 'known_bank': 1.0, 'held_out_damage': 0.05555555555555555, 'bank_damage': 0.0, 'text_loss_drift': -0.35042691230773926, 'held_out_lost': [17], 'bank_lost': [], 'forgotten': [], 'seconds': 42}
+[facts lora-replay s0] {'writes': 9, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.3333333333333333, 'generalisation_of_learned': 0.3333333333333333, 'known_held_out': 0.8333333333333334, 'known_bank': 1.0, 'held_out_damage': 0.16666666666666666, 'bank_damage': 0.0, 'text_loss_drift': -0.13126373291015625, 'held_out_lost': [4, 8, 17], 'bank_lost': [], 'forgotten': [], 'seconds': 56}
+[facts lora-replay s0] {'writes': 12, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.25, 'generalisation_of_learned': 0.25, 'known_held_out': 0.8333333333333334, 'known_bank': 1.0, 'held_out_damage': 0.16666666666666666, 'bank_damage': 0.0, 'text_loss_drift': -0.16360688209533691, 'held_out_lost': [4, 8, 17], 'bank_lost': [], 'forgotten': [], 'seconds': 69}
+[facts lora-replay s0] {'writes': 15, 'retention': 0.8666666666666667, 'plasticity': 1.0, 'generalisation': 0.2, 'generalisation_of_learned': 0.23076923076923078, 'known_held_out': 0.7222222222222222, 'known_bank': 1.0, 'held_out_damage': 0.2777777777777778, 'bank_damage': 0.0, 'text_loss_drift': -0.12888693809509277, 'held_out_lost': [4, 5, 8, 11, 17], 'bank_lost': [], 'forgotten': [9, 11], 'seconds': 85}
+[facts lora-replay s0] {'writes': 18, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.2222222222222222, 'generalisation_of_learned': 0.2222222222222222, 'known_held_out': 0.8333333333333334, 'known_bank': 1.0, 'held_out_damage': 0.16666666666666666, 'bank_damage': 0.0, 'text_loss_drift': -0.1713399887084961, 'held_out_lost': [4, 5, 17], 'bank_lost': [], 'forgotten': [], 'seconds': 99}
+[facts lora-replay s0] {'writes': 21, 'retention': 0.9523809523809523, 'plasticity': 1.0, 'generalisation': 0.2857142857142857, 'generalisation_of_learned': 0.3, 'known_held_out': 0.7777777777777778, 'known_bank': 1.0, 'held_out_damage': 0.2222222222222222, 'bank_damage': 0.0, 'text_loss_drift': -0.28246188163757324, 'held_out_lost': [4, 5, 11, 17], 'bank_lost': [], 'forgotten': [7], 'seconds': 113}
+[facts lora-replay s0] {'writes': 24, 'retention': 0.875, 'plasticity': 1.0, 'generalisation': 0.25, 'generalisation_of_learned': 0.23809523809523808, 'known_held_out': 0.7777777777777778, 'known_bank': 1.0, 'held_out_damage': 0.2222222222222222, 'bank_damage': 0.0, 'text_loss_drift': -0.23427605628967285, 'held_out_lost': [4, 5, 14, 17], 'bank_lost': [], 'forgotten': [17, 18, 20], 'seconds': 127}
+[facts lora-replay s0] {'writes': 27, 'retention': 0.9629629629629629, 'plasticity': 1.0, 'generalisation': 0.18518518518518517, 'generalisation_of_learned': 0.19230769230769232, 'known_held_out': 0.7777777777777778, 'known_bank': 1.0, 'held_out_damage': 0.2222222222222222, 'bank_damage': 0.0, 'text_loss_drift': -0.32971763610839844, 'held_out_lost': [4, 5, 8, 17], 'bank_lost': [], 'forgotten': [7], 'seconds': 142}
+[facts lora-replay s0] {'writes': 30, 'retention': 0.8666666666666667, 'plasticity': 1.0, 'generalisation': 0.13333333333333333, 'generalisation_of_learned': 0.15384615384615385, 'known_held_out': 0.6111111111111112, 'known_bank': 1.0, 'held_out_damage': 0.3888888888888889, 'bank_damage': 0.0, 'text_loss_drift': -0.16098380088806152, 'held_out_lost': [0, 1, 4, 5, 8, 11, 17], 'bank_lost': [], 'forgotten': [7, 14, 17, 21], 'seconds': 156}
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/398 [00:01<07:35,  1.15s/it]
+Loading weights:  37%|███▋      | 146/398 [00:01<00:01, 159.58it/s]
+Loading weights:  56%|█████▋    | 224/398 [00:01<00:01, 146.51it/s]
+Loading weights:  69%|██████▊   | 273/398 [00:02<00:00, 142.83it/s]
+Loading weights:  77%|███████▋  | 308/398 [00:02<00:00, 140.14it/s]
+Loading weights:  84%|████████▍ | 335/398 [00:02<00:00, 127.79it/s]
+Loading weights:  89%|████████▉ | 356/398 [00:02<00:00, 124.84it/s]
+Loading weights:  94%|█████████▍| 374/398 [00:03<00:00, 130.41it/s]
+Loading weights:  98%|█████████▊| 392/398 [00:03<00:00, 122.22it/s]
+Loading weights: 100%|██████████| 398/398 [00:03<00:00, 122.56it/s]
+[facts cps s1] {'writes': 3, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 96}
+[facts cps s1] {'writes': 6, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 186}
+[facts cps s1] {'writes': 9, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 268}
+[facts cps s1] {'writes': 12, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 355}
+[facts cps s1] {'writes': 15, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 445}
+[facts cps s1] {'writes': 18, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 532}
+[facts cps s1] {'writes': 21, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 615}
+[facts cps s1] {'writes': 24, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 704}
+[facts cps s1] {'writes': 27, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 793}
+[facts cps s1] {'writes': 30, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 882}
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/398 [00:01<07:47,  1.18s/it]
+Loading weights:  31%|███       | 124/398 [00:01<00:02, 133.48it/s]
+Loading weights:  49%|████▉     | 195/398 [00:01<00:01, 130.81it/s]
+Loading weights:  60%|██████    | 240/398 [00:02<00:01, 123.89it/s]
+Loading weights:  68%|██████▊   | 272/398 [00:02<00:01, 120.35it/s]
+Loading weights:  74%|███████▍  | 296/398 [00:02<00:00, 118.99it/s]
+Loading weights:  79%|███████▉  | 316/398 [00:02<00:00, 113.49it/s]
+Loading weights:  84%|████████▎ | 333/398 [00:03<00:00, 114.74it/s]
+Loading weights:  87%|████████▋ | 348/398 [00:03<00:00, 108.40it/s]
+Loading weights:  91%|█████████ | 363/398 [00:03<00:00, 113.53it/s]
+Loading weights:  95%|█████████▍| 377/398 [00:03<00:00, 103.92it/s]
+Loading weights:  98%|█████████▊| 389/398 [00:03<00:00, 103.21it/s]
+Loading weights: 100%|██████████| 398/398 [00:03<00:00, 108.04it/s]
+[facts cps-sft s1] {'writes': 3, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 67}
+[facts cps-sft s1] {'writes': 6, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 117}
+[facts cps-sft s1] {'writes': 9, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 166}
+[facts cps-sft s1] {'writes': 12, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 217}
+[facts cps-sft s1] {'writes': 15, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 268}
+[facts cps-sft s1] {'writes': 18, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 319}
+[facts cps-sft s1] {'writes': 21, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 371}
+[facts cps-sft s1] {'writes': 24, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 422}
+[facts cps-sft s1] {'writes': 27, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 474}
+[facts cps-sft s1] {'writes': 30, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.0, 'generalisation_of_learned': 0.0, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.00034165382385253906, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 526}
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/398 [00:01<07:16,  1.10s/it]
+Loading weights:  29%|██▉       | 115/398 [00:01<00:02, 130.92it/s]
+Loading weights:  45%|████▍     | 179/398 [00:01<00:01, 124.81it/s]
+Loading weights:  55%|█████▌    | 219/398 [00:02<00:01, 126.81it/s]
+Loading weights:  63%|██████▎   | 249/398 [00:02<00:01, 118.93it/s]
+Loading weights:  68%|██████▊   | 272/398 [00:02<00:01, 120.80it/s]
+Loading weights:  73%|███████▎  | 292/398 [00:02<00:00, 117.14it/s]
+Loading weights:  78%|███████▊  | 309/398 [00:02<00:00, 122.34it/s]
+Loading weights:  82%|████████▏ | 325/398 [00:03<00:00, 112.08it/s]
+Loading weights:  85%|████████▌ | 339/398 [00:03<00:00, 115.13it/s]
+Loading weights:  89%|████████▊ | 353/398 [00:03<00:00, 116.68it/s]
+Loading weights:  92%|█████████▏| 366/398 [00:03<00:00, 103.21it/s]
+Loading weights:  95%|█████████▍| 378/398 [00:03<00:00, 102.96it/s]
+Loading weights:  98%|█████████▊| 389/398 [00:03<00:00, 103.76it/s]
+Loading weights: 100%|██████████| 398/398 [00:03<00:00, 109.15it/s]
+[facts lora-replay s1] learning rate 5e-05 (trials [{'lr': 5e-05, 'learned': 1.0, 'bank_damage': 0.0, 'text_drift': 0.0, 'score': 1.0}, {'lr': 0.0001, 'learned': 0.6666666666666666, 'bank_damage': 0.0, 'text_drift': 0.0, 'score': 0.6666666666666666}, {'lr': 0.0002, 'learned': 1.0, 'bank_damage': 0.0, 'text_drift': 0.0, 'score': 1.0}])
+[facts lora-replay s1] {'writes': 3, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.6666666666666666, 'generalisation_of_learned': 0.6666666666666666, 'known_held_out': 1.0, 'known_bank': 1.0, 'held_out_damage': 0.0, 'bank_damage': 0.0, 'text_loss_drift': -0.24416160583496094, 'held_out_lost': [], 'bank_lost': [], 'forgotten': [], 'seconds': 23}
+[facts lora-replay s1] {'writes': 6, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.6666666666666666, 'generalisation_of_learned': 0.6666666666666666, 'known_held_out': 0.9444444444444444, 'known_bank': 1.0, 'held_out_damage': 0.05555555555555555, 'bank_damage': 0.0, 'text_loss_drift': -0.3756401538848877, 'held_out_lost': [12], 'bank_lost': [], 'forgotten': [], 'seconds': 54}
+[facts lora-replay s1] {'writes': 9, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.5555555555555556, 'generalisation_of_learned': 0.5555555555555556, 'known_held_out': 0.9444444444444444, 'known_bank': 1.0, 'held_out_damage': 0.05555555555555555, 'bank_damage': 0.0, 'text_loss_drift': -0.36980247497558594, 'held_out_lost': [12], 'bank_lost': [], 'forgotten': [], 'seconds': 70}
+[facts lora-replay s1] {'writes': 12, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.4166666666666667, 'generalisation_of_learned': 0.4166666666666667, 'known_held_out': 0.8888888888888888, 'known_bank': 1.0, 'held_out_damage': 0.1111111111111111, 'bank_damage': 0.0, 'text_loss_drift': -0.3928489685058594, 'held_out_lost': [12, 13], 'bank_lost': [], 'forgotten': [], 'seconds': 82}
+[facts lora-replay s1] {'writes': 15, 'retention': 0.9333333333333333, 'plasticity': 1.0, 'generalisation': 0.4, 'generalisation_of_learned': 0.35714285714285715, 'known_held_out': 0.8888888888888888, 'known_bank': 1.0, 'held_out_damage': 0.1111111111111111, 'bank_damage': 0.0, 'text_loss_drift': -0.38684654235839844, 'held_out_lost': [12, 13], 'bank_lost': [], 'forgotten': [8], 'seconds': 98}
+[facts lora-replay s1] {'writes': 18, 'retention': 1.0, 'plasticity': 1.0, 'generalisation': 0.5555555555555556, 'generalisation_of_learned': 0.5555555555555556, 'known_held_out': 0.8888888888888888, 'known_bank': 1.0, 'held_out_damage': 0.1111111111111111, 'bank_damage': 0.0, 'text_loss_drift': -0.325242280960083, 'held_out_lost': [12, 13], 'bank_lost': [], 'forgotten': [], 'seconds': 112}
+[facts lora-replay s1] {'writes': 21, 'retention': 0.9523809523809523, 'plasticity': 1.0, 'generalisation': 0.42857142857142855, 'generalisation_of_learned': 0.4, 'known_held_out': 0.8888888888888888, 'known_bank': 1.0, 'held_out_damage': 0.1111111111111111, 'bank_damage': 0.0, 'text_loss_drift': -0.3281433582305908, 'held_out_lost': [12, 13], 'bank_lost': [], 'forgotten': [12], 'seconds': 125}
+[facts lora-replay s1] {'writes': 24, 'retention': 0.9583333333333334, 'plasticity': 1.0, 'generalisation': 0.2916666666666667, 'generalisation_of_learned': 0.30434782608695654, 'known_held_out': 0.9444444444444444, 'known_bank': 1.0, 'held_out_damage': 0.05555555555555555, 'bank_damage': 0.0, 'text_loss_drift': -0.4284543991088867, 'held_out_lost': [12], 'bank_lost': [], 'forgotten': [18], 'seconds': 140}
+[facts lora-replay s1] {'writes': 27, 'retention': 0.9629629629629629, 'plasticity': 1.0, 'generalisation': 0.18518518518518517, 'generalisation_of_learned': 0.19230769230769232, 'known_held_out': 0.9444444444444444, 'known_bank': 1.0, 'held_out_damage': 0.05555555555555555, 'bank_damage': 0.0, 'text_loss_drift': -0.4160115718841553, 'held_out_lost': [12], 'bank_lost': [], 'forgotten': [15], 'seconds': 155}
+[facts lora-replay s1] {'writes': 30, 'retention': 0.9666666666666667, 'plasticity': 1.0, 'generalisation': 0.3333333333333333, 'generalisation_of_learned': 0.3103448275862069, 'known_held_out': 0.9444444444444444, 'known_bank': 1.0, 'held_out_damage': 0.05555555555555555, 'bank_damage': 0.0, 'text_loss_drift': -0.3271007537841797, 'held_out_lost': [12], 'bank_lost': [], 'forgotten': [27], 'seconds': 173}
+| Bench | Arm | Seeds | writes | retention | plasticity | generalisation | generalisation_of_learned | known_held_out | known_bank | held_out_damage | bank_damage | text_loss_drift |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| facts | cps-sft | 2 | 30.000 | 1.000 | 1.000 | 0.000 | 0.000 | 1.000 | 1.000 | 0.000 | 0.000 | -0.000 |
+| facts | cps | 2 | 30.000 | 0.983 | 0.983 | 0.000 | 0.000 | 1.000 | 1.000 | 0.000 | 0.000 | -0.000 |
+| facts | lora-replay | 2 | 30.000 | 0.917 | 1.000 | 0.233 | 0.232 | 0.778 | 1.000 | 0.222 | 0.000 | -0.244 |
+
+## Write diagnostics
+- **cps-sft s0**: base held-out 1.000, bank 1.000; writes that did not take: 0/30
+- **cps-sft s1**: base held-out 1.000, bank 1.000; writes that did not take: 0/30
+- **cps s0**: base held-out 1.000, bank 1.000; writes that did not take: 1/30
+  - #5 "Kaquino's capital city is Kaosk.": taught phrasings [True, False], new phrasing False, answer tokens 3, subject tokens 3; offsets_wrong 7, slots_added 11, conditional 10, subject_gate True, keys_rejected 0, offsets_uncovered 0, first_uncovered -1, steps 60, loss_first 8.69, loss_last 0.016
+- **cps s1**: base held-out 1.000, bank 1.000; writes that did not take: 0/30
+- **lora-replay s0**: base held-out 1.000, bank 1.000; learning rate 5e-05; writes that did not take: 0/30
+- **lora-replay s1**: base held-out 1.000, bank 1.000; learning rate 5e-05; writes that did not take: 0/30
+

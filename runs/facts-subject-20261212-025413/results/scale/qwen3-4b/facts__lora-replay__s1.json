@@ -1,0 +1,736 @@
+{
+ "bench": "facts",
+ "arm": "lora-replay",
+ "seed": 1,
+ "model": "qwen3-4b",
+ "curve": [
+  {
+   "writes": 3,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "generalisation": 0.6666666666666666,
+   "generalisation_of_learned": 0.6666666666666666,
+   "known_held_out": 1.0,
+   "known_bank": 1.0,
+   "held_out_damage": 0.0,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.24416160583496094,
+   "held_out_lost": [],
+   "bank_lost": [],
+   "forgotten": [],
+   "seconds": 23
+  },
+  {
+   "writes": 6,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "generalisation": 0.6666666666666666,
+   "generalisation_of_learned": 0.6666666666666666,
+   "known_held_out": 0.9444444444444444,
+   "known_bank": 1.0,
+   "held_out_damage": 0.05555555555555555,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.3756401538848877,
+   "held_out_lost": [
+    12
+   ],
+   "bank_lost": [],
+   "forgotten": [],
+   "seconds": 54
+  },
+  {
+   "writes": 9,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "generalisation": 0.5555555555555556,
+   "generalisation_of_learned": 0.5555555555555556,
+   "known_held_out": 0.9444444444444444,
+   "known_bank": 1.0,
+   "held_out_damage": 0.05555555555555555,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.36980247497558594,
+   "held_out_lost": [
+    12
+   ],
+   "bank_lost": [],
+   "forgotten": [],
+   "seconds": 70
+  },
+  {
+   "writes": 12,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "generalisation": 0.4166666666666667,
+   "generalisation_of_learned": 0.4166666666666667,
+   "known_held_out": 0.8888888888888888,
+   "known_bank": 1.0,
+   "held_out_damage": 0.1111111111111111,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.3928489685058594,
+   "held_out_lost": [
+    12,
+    13
+   ],
+   "bank_lost": [],
+   "forgotten": [],
+   "seconds": 82
+  },
+  {
+   "writes": 15,
+   "retention": 0.9333333333333333,
+   "plasticity": 1.0,
+   "generalisation": 0.4,
+   "generalisation_of_learned": 0.35714285714285715,
+   "known_held_out": 0.8888888888888888,
+   "known_bank": 1.0,
+   "held_out_damage": 0.1111111111111111,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.38684654235839844,
+   "held_out_lost": [
+    12,
+    13
+   ],
+   "bank_lost": [],
+   "forgotten": [
+    8
+   ],
+   "seconds": 98
+  },
+  {
+   "writes": 18,
+   "retention": 1.0,
+   "plasticity": 1.0,
+   "generalisation": 0.5555555555555556,
+   "generalisation_of_learned": 0.5555555555555556,
+   "known_held_out": 0.8888888888888888,
+   "known_bank": 1.0,
+   "held_out_damage": 0.1111111111111111,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.325242280960083,
+   "held_out_lost": [
+    12,
+    13
+   ],
+   "bank_lost": [],
+   "forgotten": [],
+   "seconds": 112
+  },
+  {
+   "writes": 21,
+   "retention": 0.9523809523809523,
+   "plasticity": 1.0,
+   "generalisation": 0.42857142857142855,
+   "generalisation_of_learned": 0.4,
+   "known_held_out": 0.8888888888888888,
+   "known_bank": 1.0,
+   "held_out_damage": 0.1111111111111111,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.3281433582305908,
+   "held_out_lost": [
+    12,
+    13
+   ],
+   "bank_lost": [],
+   "forgotten": [
+    12
+   ],
+   "seconds": 125
+  },
+  {
+   "writes": 24,
+   "retention": 0.9583333333333334,
+   "plasticity": 1.0,
+   "generalisation": 0.2916666666666667,
+   "generalisation_of_learned": 0.30434782608695654,
+   "known_held_out": 0.9444444444444444,
+   "known_bank": 1.0,
+   "held_out_damage": 0.05555555555555555,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.4284543991088867,
+   "held_out_lost": [
+    12
+   ],
+   "bank_lost": [],
+   "forgotten": [
+    18
+   ],
+   "seconds": 140
+  },
+  {
+   "writes": 27,
+   "retention": 0.9629629629629629,
+   "plasticity": 1.0,
+   "generalisation": 0.18518518518518517,
+   "generalisation_of_learned": 0.19230769230769232,
+   "known_held_out": 0.9444444444444444,
+   "known_bank": 1.0,
+   "held_out_damage": 0.05555555555555555,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.4160115718841553,
+   "held_out_lost": [
+    12
+   ],
+   "bank_lost": [],
+   "forgotten": [
+    15
+   ],
+   "seconds": 155
+  },
+  {
+   "writes": 30,
+   "retention": 0.9666666666666667,
+   "plasticity": 1.0,
+   "generalisation": 0.3333333333333333,
+   "generalisation_of_learned": 0.3103448275862069,
+   "known_held_out": 0.9444444444444444,
+   "known_bank": 1.0,
+   "held_out_damage": 0.05555555555555555,
+   "bank_damage": 0.0,
+   "text_loss_drift": -0.3271007537841797,
+   "held_out_lost": [
+    12
+   ],
+   "bank_lost": [],
+   "forgotten": [
+    27
+   ],
+   "seconds": 173
+  }
+ ],
+ "final": {
+  "writes": 30,
+  "retention": 0.9666666666666667,
+  "plasticity": 1.0,
+  "generalisation": 0.3333333333333333,
+  "generalisation_of_learned": 0.3103448275862069,
+  "known_held_out": 0.9444444444444444,
+  "known_bank": 1.0,
+  "held_out_damage": 0.05555555555555555,
+  "bank_damage": 0.0,
+  "text_loss_drift": -0.3271007537841797,
+  "held_out_lost": [
+   12
+  ],
+  "bank_lost": [],
+  "forgotten": [
+   27
+  ],
+  "seconds": 173
+ },
+ "known_total": 35,
+ "notes": {
+  "bank": 17,
+  "probes": 18,
+  "base_text_loss": 3.1393611431121826,
+  "base_known_held_out": 1.0,
+  "base_known_bank": 1.0,
+  "lora": {
+   "lr": 5e-05,
+   "trials": [
+    {
+     "lr": 5e-05,
+     "learned": 1.0,
+     "bank_damage": 0.0,
+     "text_drift": 0.0,
+     "score": 1.0
+    },
+    {
+     "lr": 0.0001,
+     "learned": 0.6666666666666666,
+     "bank_damage": 0.0,
+     "text_drift": 0.0,
+     "score": 0.6666666666666666
+    },
+    {
+     "lr": 0.0002,
+     "learned": 1.0,
+     "bank_damage": 0.0,
+     "text_drift": 0.0,
+     "score": 1.0
+    }
+   ]
+  }
+ },
+ "writes": [
+  {
+   "write": 1,
+   "fact": "Pelvolen's capital city is Driqui.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": true,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 6.7,
+   "loss_first": 7.168570518493652,
+   "loss_last": 0.0012926103081554174,
+   "steps": 15
+  },
+  {
+   "write": 2,
+   "fact": "Drisorvo's capital city is Basa.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 3,
+   "seconds": 7.0,
+   "loss_first": 9.947879791259766,
+   "loss_last": 0.39604008197784424,
+   "steps": 15
+  },
+  {
+   "write": 3,
+   "fact": "Durvosa's capital city is Kalu.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 3,
+   "seconds": 7.9,
+   "loss_first": 9.340721130371094,
+   "loss_last": 0.26991376280784607,
+   "steps": 15
+  },
+  {
+   "write": 4,
+   "fact": "Virmeshno's capital city is Oskqui.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 4,
+   "seconds": 11.5,
+   "loss_first": 11.193464279174805,
+   "loss_last": 0.2213452160358429,
+   "steps": 20
+  },
+  {
+   "write": 5,
+   "fact": "Virzanmo's capital city is Sorpel.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 3,
+   "seconds": 8.6,
+   "loss_first": 15.12945556640625,
+   "loss_last": 0.13865281641483307,
+   "steps": 15
+  },
+  {
+   "write": 6,
+   "fact": "Luvirzan's capital city is Rilu.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 4,
+   "seconds": 9.8,
+   "loss_first": 5.3740668296813965,
+   "loss_last": 0.12763118743896484,
+   "steps": 15
+  },
+  {
+   "write": 7,
+   "fact": "Lenfensor's capital city is Terzan.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 3,
+   "seconds": 6.3,
+   "loss_first": 13.06066608428955,
+   "loss_last": 0.0011134197702631354,
+   "steps": 10
+  },
+  {
+   "write": 8,
+   "fact": "Pellenfen's capital city is Ithpel.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 3.1,
+   "loss_first": 10.017459869384766,
+   "loss_last": 1.299539566040039,
+   "steps": 5
+  },
+  {
+   "write": 9,
+   "fact": "Kalengal's capital city is Talosk.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 3.8,
+   "loss_first": 10.567621231079102,
+   "loss_last": 0.22384262084960938,
+   "steps": 5
+  },
+  {
+   "write": 10,
+   "fact": "Vorimo's capital city is Pelsa.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 2,
+   "seconds": 3.4,
+   "loss_first": 6.095840930938721,
+   "loss_last": 0.6298262476921082,
+   "steps": 5
+  },
+  {
+   "write": 11,
+   "fact": "Rirhater's capital city is Meshqui.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 4,
+   "seconds": 3.1,
+   "loss_first": 11.78494644165039,
+   "loss_last": 0.9563496708869934,
+   "steps": 5
+  },
+  {
+   "write": 12,
+   "fact": "Lusorosk's capital city is Talrha.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 5,
+   "seconds": 3.3,
+   "loss_first": 10.025066375732422,
+   "loss_last": 0.9262524247169495,
+   "steps": 5
+  },
+  {
+   "write": 13,
+   "fact": "Molengal's capital city is Ithmo.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": true,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 6.3,
+   "loss_first": 8.879607200622559,
+   "loss_last": 0.022572359070181847,
+   "steps": 10
+  },
+  {
+   "write": 14,
+   "fact": "Pelkalu's capital city is Rizan.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 3.6,
+   "loss_first": 4.6390838623046875,
+   "loss_last": 0.07015210390090942,
+   "steps": 5
+  },
+  {
+   "write": 15,
+   "fact": "Oskzanqui's capital city is Quivo.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 4,
+   "seconds": 3.4,
+   "loss_first": 12.873811721801758,
+   "loss_last": 0.2118089646100998,
+   "steps": 5
+  },
+  {
+   "write": 16,
+   "fact": "Quitalmesh's capital city is Luno.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 3,
+   "seconds": 3.8,
+   "loss_first": 7.151578426361084,
+   "loss_last": 0.0715489536523819,
+   "steps": 5
+  },
+  {
+   "write": 17,
+   "fact": "Fendrimo's capital city is Rhazan.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 4,
+   "seconds": 3.3,
+   "loss_first": 7.732098579406738,
+   "loss_last": 0.040475890040397644,
+   "steps": 5
+  },
+  {
+   "write": 18,
+   "fact": "Sorlenvo's capital city is Oskpel.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": true,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 3.6,
+   "loss_first": 5.118741989135742,
+   "loss_last": 0.0644286721944809,
+   "steps": 5
+  },
+  {
+   "write": 19,
+   "fact": "Quiosklen's capital city is Pelri.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 4,
+   "seconds": 3.3,
+   "loss_first": 5.902609348297119,
+   "loss_last": 0.013920631259679794,
+   "steps": 5
+  },
+  {
+   "write": 20,
+   "fact": "Virlenrha's capital city is Sano.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 5,
+   "seconds": 3.3,
+   "loss_first": 7.147798538208008,
+   "loss_last": 0.012827686965465546,
+   "steps": 5
+  },
+  {
+   "write": 21,
+   "fact": "Quidurvir's capital city is Oskka.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 4,
+   "seconds": 3.5,
+   "loss_first": 8.706170082092285,
+   "loss_last": 0.9736976623535156,
+   "steps": 5
+  },
+  {
+   "write": 22,
+   "fact": "Galvirno's capital city is Osklu.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 3.6,
+   "loss_first": 3.2889604568481445,
+   "loss_last": 0.43348145484924316,
+   "steps": 5
+  },
+  {
+   "write": 23,
+   "fact": "Fenmeshka's capital city is Terno.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 3,
+   "seconds": 3.3,
+   "loss_first": 8.764610290527344,
+   "loss_last": 0.31424784660339355,
+   "steps": 5
+  },
+  {
+   "write": 24,
+   "fact": "Driterpel's capital city is Oskith.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 3.6,
+   "loss_first": 4.6191277503967285,
+   "loss_last": 1.0722427368164062,
+   "steps": 5
+  },
+  {
+   "write": 25,
+   "fact": "Durvirri's capital city is Virba.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 3,
+   "seconds": 3.5,
+   "loss_first": 9.734312057495117,
+   "loss_last": 0.041062597185373306,
+   "steps": 5
+  },
+  {
+   "write": 26,
+   "fact": "Oskmoqui's capital city is Lulu.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 4,
+   "seconds": 3.4,
+   "loss_first": 6.867317199707031,
+   "loss_last": 0.6125724911689758,
+   "steps": 5
+  },
+  {
+   "write": 27,
+   "fact": "Durosklen's capital city is Rhalen.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 4,
+   "seconds": 3.7,
+   "loss_first": 7.868643760681152,
+   "loss_last": 0.9425685405731201,
+   "steps": 5
+  },
+  {
+   "write": 28,
+   "fact": "Rioskqui's capital city is Taldur.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 6.2,
+   "loss_first": 9.675500869750977,
+   "loss_last": 0.018771037459373474,
+   "steps": 10
+  },
+  {
+   "write": 29,
+   "fact": "Luzangal's capital city is Galrha.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 3,
+   "subject_tokens": 3,
+   "seconds": 3.8,
+   "loss_first": 6.99440336227417,
+   "loss_last": 0.04407109320163727,
+   "steps": 5
+  },
+  {
+   "write": 30,
+   "fact": "Sorrhadri's capital city is Pelvo.",
+   "learned": true,
+   "phrasings": [
+    true,
+    true
+   ],
+   "new_phrasing": false,
+   "answer_tokens": 2,
+   "subject_tokens": 4,
+   "seconds": 3.1,
+   "loss_first": 8.56651782989502,
+   "loss_last": 0.002645752625539899,
+   "steps": 5
+  }
+ ]
+}
