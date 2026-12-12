@@ -1,7 +1,66 @@
 {
- "state": "running",
+ "state": "complete",
  "backend": "kaggle",
  "ref": "priyash11/medha-selfteach",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "status": {
+  "run_name": "selfteach-20261212-113121",
+  "rung": "selfteach",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/run_selfteach.py",
+     "--model",
+     "Qwen/Qwen3-4B",
+     "--seed",
+     "0",
+     "--generations",
+     "3",
+     "--first-cycles",
+     "20",
+     "--cycles",
+     "10",
+     "--steps",
+     "200",
+     "--tasks",
+     "12",
+     "--k",
+     "8",
+     "--depths",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "--out",
+     "results/selfteach/qwen3-4b"
+    ],
+    "exit": 0,
+    "seconds": 14156
+   }
+  ],
+  "started": 1797075535.681352,
+  "finished": true,
+  "stage": "step 1/1, 234 min in",
+  "updated": 1797090001.496968,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": true,
+  "skipped": 0
+ },
+ "note": ""
 }

@@ -1,0 +1,70 @@
+{
+ "run": [
+  "results/selfteach/qwen3-4b/g1-replay/cac__s0.json",
+  "results/selfteach/qwen3-4b/g2-cac/cac__s0.json",
+  "results/selfteach/qwen3-4b/g3-cac/cac__s0.json"
+ ],
+ "model": "Qwen/Qwen3-4B",
+ "corpus_kind": "experience",
+ "corpus": 719,
+ "traces": 719,
+ "corpus_lengths": {
+  "1": 108,
+  "2": 70,
+  "3": 69,
+  "4": 80,
+  "5": 81,
+  "6": 67,
+  "7": 77,
+  "8": 75,
+  "9": 54,
+  "10": 30,
+  "11": 8
+ },
+ "evaluated": false,
+ "distill": {
+  "steps": 200,
+  "ce_first": 2.5469377040863037,
+  "ce_last": 0.03428339213132858,
+  "kl_last": 0.6941713690757751,
+  "kl_on": "target",
+  "skipped": 0
+ },
+ "adapter": "results/selfteach/qwen3-4b/g3/adapter",
+ "seconds": 1020,
+ "timing": {
+  "replay": 0,
+  "distil": 1008
+ },
+ "settings": {
+  "run": [
+   "results/selfteach/qwen3-4b/g1-replay/cac__s0.json",
+   "results/selfteach/qwen3-4b/g2-cac/cac__s0.json",
+   "results/selfteach/qwen3-4b/g3-cac/cac__s0.json"
+  ],
+  "replay_cycles": 20,
+  "seed": 0,
+  "replay_arm": "reference",
+  "corpus": "experience",
+  "base_report": null,
+  "model": "Qwen/Qwen3-4B",
+  "steps": 200,
+  "batch": 4,
+  "lr": 0.0002,
+  "kl": 0.1,
+  "kl_on": "target",
+  "no_checkpointing": false,
+  "clip": 1.0,
+  "lora_rank": 16,
+  "tasks": 10,
+  "k": 8,
+  "depths": null,
+  "margin": 0.02,
+  "depth_drop": 0.1,
+  "max_tokens": 384,
+  "prompts_per_call": 2,
+  "no_eval": true,
+  "previous_adapter": null,
+  "out": "results/selfteach/qwen3-4b/g3"
+ }
+}
