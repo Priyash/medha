@@ -1305,7 +1305,7 @@ Holm across the four leads. Results are on `lead-results`.
 **Follow-ups.**
 - An exploratory matched-compute control for amplification: `amp-matched-budget`, budget 950 everywhere, aimed at
   14.0M evaluations. Result below.
-- The model-level study, `lead-students`, is waiting for a Colab A100 (see below).
+- The model-level study, `lead-students`, is waiting for a GPU (Colab A100 unavailable on 12 Dec; Kaggle after selfteach).
 
 ### Amplification at matched compute (exploratory, leads run 48963824654)
 
@@ -1344,3 +1344,24 @@ This arm was designed after the 60-seed results were seen, so it is exploratory 
     sealed (0.9) and evaluations (14,286,084), and seed 145 now completes in both arms.
   - Only that chunk is rerun. The 110-seed interim report the crashed run pushed is not read: the verdict is the
     120-seed report.
+
+### Confirmation result (leads runs 48970034752 and 48977780654): NOT CONFIRMED
+
+All 120 fresh seeds (60-179) completed in both arms. The numbers below were recomputed from the raw `s*.json` files
+and match the report.
+
+| arm | seeds | late reach | take-off (max reach >= 10) | mean search evaluations | unbounded so far |
+|---|---|---|---|---|---|
+| reference | 120 | 7.48 | 47% | 14.26M | 1/120 |
+| amp-matched-budget | 120 | 7.31 | 48% | 14.31M | 1/120 |
+
+- **reference - amp-matched-budget: +0.17 late reach** [-0.19, +0.55], p 0.38, 55/44 wins/losses (21 ties).
+- The evaluations matched (+0.4%), so the test is valid, not void.
+- Verdict: **not confirmed.** Both halves of the fresh seeds are small: +0.06 for seeds 60-119 and +0.28 for 120-179.
+- The exploratory +0.89 on seeds 0-59 did not replicate; treat it as chance. At equal search effort, the wake margin
+  adds no reach we can detect. What it bought in the 60-seed study (+2.38 over no amplification) was extra search.
+
+**Scorecard of the four leads in the real loop: two survive.**
+- Verified knowledge and the self-distilled search policy are significant.
+- Amplification is a compute effect, not a mechanism.
+- Recency tracking hurts.
