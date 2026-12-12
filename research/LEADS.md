@@ -1755,3 +1755,8 @@ cond-topk-mdl g2 +0.019 [+0.007, +0.032] and g2 - g1 = -0.001 (not slowing).
 Note for reading the pooled reports: when the confirmation (seeds 60-99) is merged into `results/diagnose`, the
 workflow's `diagnose_report` pools seeds 0-39 and 60-99 for the two arms that ran both; the confirmation is judged on
 seeds 60-99 alone, paired by seed.
+
+How the confirmation is scored (added before its result was read). `scripts/diagnose_confirm.py results/diagnose --seeds 60 99`
+evaluates C1-C4 exactly as written above, on seeds 60-99 only, paired by seed. It was tested on synthetic runs and, as a
+check of the code and not as a test of anything, on the exploratory seeds 0-39, where it reproduces the numbers above
+(cap +0.077 [+0.042, +0.114], 27 wins and 7 losses; cap_big +0.041; own change -0.037; evaluations 619k against 747k).
