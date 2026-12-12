@@ -24,6 +24,7 @@ policy       how much of the search policy's mass, and of its training programs,
 """
 
 import argparse
+import copy
 import json
 import math
 import random
@@ -81,6 +82,7 @@ class DiagRun(CACRun):
         self.series: list[dict] = []
         self.capability: list[dict] = []
         self.policy_series: list[dict] = []
+        self._policy_after_refit: dict = {}
         self.skipped: dict[int, int] = {}
         self._tests: dict | None = None
 
@@ -99,7 +101,7 @@ class DiagRun(CACRun):
                             "evals": r["search_evals"]})
         if self.channel is not None and (c in self.snaps or c in self.dsnaps):
             self.capability += self._capability(c, self.snaps if c in self.snaps else (c,))
-            self.policy_series.append({"c": c, **self.policy_state()})
+            self.policy_series.append({"c": c, **self._policy_after_refit})
         return r
 
     def _test_sets(self) -> dict:
@@ -126,8 +128,23 @@ class DiagRun(CACRun):
 
     def _capability(self, c: int, ages) -> list[dict]:
         ch = self.channel
+        saved = None
         if self.arm != "frozen" and self.cfg.search_learn:
-            ch.refit()                  # as the next cycle will, from the same programs: changes nothing
+            # Tried with the policy the next cycle will refit from the same programs. The bigram refit is idempotent; a
+            # conditioned policy is retrained from fresh dreams and a seeded shuffle, so the policies and the generator
+            # are kept as they were and put back after: the measurement leaves the run exactly as it was.
+            saved = (copy.deepcopy(ch.policy), copy.deepcopy(ch.cond), ch._rng.getstate())
+            ch.refit()
+        self._policy_after_refit = self.policy_state()      # what the earlier studies recorded: the policy once refit
+        try:
+            return self._capability_rows(c, ages)
+        finally:
+            if saved is not None:
+                ch.policy, ch.cond = saved[0], saved[1]
+                ch._rng.setstate(saved[2])
+
+    def _capability_rows(self, c: int, ages) -> list[dict]:
+        ch = self.channel
         syms = ch.symbols()
         bodies = [s.body for s in syms]
         last = c == max(self.snaps)
@@ -170,7 +187,8 @@ class DiagRun(CACRun):
         return {"snaps": list(self.snaps), "dsnaps": list(self.dsnaps), "depths": list(self.depths), "per": self.per, "budget": BUDGET,
                 "big_budget": BIG_BUDGET, "capability": self.capability, "series": self.series,
                 "phase_evals": self.phase_evals, "total_evals": ch.evals if ch else 0, "macros": macros,
-                "policy": self.policy_state(), "policy_series": self.policy_series, "skipped": self.skipped}
+                "policy": self._policy_after_refit or self.policy_state(), "policy_series": self.policy_series,
+                "skipped": self.skipped}
 
 
 def main():

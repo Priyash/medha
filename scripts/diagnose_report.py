@@ -102,6 +102,11 @@ def derived(m: dict) -> dict:
         if "pass_big" in r:
             out["cap_big"] = mean(r["pass_big"])
             out["efficiency_big"] = mean([p for p, c in zip(r["pass_big"], covered) if c])
+        if (20, 20) in rows and last > 20:        # compounding: does the deployed pass rate still rise after cycle 20?
+            out["cap_gain"] = out["cap"] - mean(rows[(20, 20)]["pass"])
+            out["cover_gain"] = out["cover"] - mean([int(c <= COVER_SYMBOLS) for c in rows[(20, 20)]["cover"]])
+            out["cap_deep_gain"] = out["cap_deep"] - mean([p for p, x in zip(rows[(20, 20)]["pass"], rows[(20, 20)]["depth"])
+                                                           if x >= 10])
         for age in snaps[:-1]:
             now, then = rows.get((last, age)), rows.get((age, age))
             if now and then:
@@ -194,9 +199,15 @@ COMPARISONS = {   # name: (arm, minus arm)
     "smooth recency, half-life ~350 programs": ("decay-350", "reference"),
     "macros up to 24 steps": ("macro-24", "reference"),
     "32 candidates a cycle": ("mine-32", "reference"),
-    "a slower world (1 routine a cycle)": ("world-slow", "reference")}
+    "a slower world (1 routine a cycle)": ("world-slow", "reference"),
+    "a search that reads the task (conditioned - reference)": ("conditioned", "reference"),
+    "... and tries only its best symbols (cond-topk - reference)": ("cond-topk", "reference"),
+    "pruning, given that it reads the task (cond-topk - conditioned)": ("cond-topk", "conditioned"),
+    "macros of macros (hier - reference)": ("hier", "reference"),
+    "macros of macros under pruning (cond-topk-hier - cond-topk)": ("cond-topk-hier", "cond-topk"),
+    "both together (cond-topk-hier - reference)": ("cond-topk-hier", "reference")}
 PAIR_METRICS = ("late_reach", "peak", "drop", "zero_cycles", "cap", "cap_shallow", "cap_deep", "cover",
-                "efficiency", "cap_big", "retention_20", "admitted_late")
+                "efficiency", "cap_big", "retention_20", "admitted_late", "cap_gain", "cover_gain", "cap_deep_gain")
 WALL_COLS = ("late_reach", "peak", "peak_cycle", "broke", "break_cycle", "drop", "zero_cycles", "terminal",
              "solved_late", "admitted", "admitted_late", "library_final")
 CAP_COLS = ("late_sealed", "cap", "cap_shallow", "cap_deep", "train_reach", "deployed_reach", "reach_gap", "cover",

@@ -41,6 +41,27 @@ ARMS = {
     #                      window of the recency lead drops the shallow programs; this only fades them.
     "decay-100": {"search_decay": 0.9931},
     "decay-350": {"search_decay": 0.998},
+    #   The plateau's suspected cause (12 Dec diagnosis): the search applies EVERY symbol at every node and never reads
+    #   the task, so each macro makes every expansion dearer and the policy can only re-rank, never prune. Four arms test
+    #   it as a 2 x 2 (reads the task? x tries only the best symbols?), plus a longer program horizon:
+    #   conditioned        reads the task (conditioned.py: hindsight relabels + dreams), still tries every symbol
+    #   topk               tries only the 12 cheapest symbols per node by the task-blind bigram prior, scoring charged
+    #   cond-topk          both: the examples rank the symbols, only the best 12 (and any with no data) are applied
+    #   cond-topk-deep     ... and programs of up to 6 symbols (the reference's cap is 4)
+    "conditioned": {"conditioned_policy": True},
+    "topk": {"search_topk": 12},
+    "cond-topk": {"conditioned_policy": True, "search_topk": 12},
+    "cond-topk-deep": {"conditioned_policy": True, "search_topk": 12, "search_depth": 6},
+    #   With the expansion cost off the library's back, let the library grow by compression: admit what shortens held-out
+    #   certified programs (mdl_admission) as well as what the validation search can use. mdl alone (every symbol still
+    #   tried everywhere) was found to crowd the search; the pair asks whether pruning removes that cost.
+    #   hier / cond-topk-hier   macros of macros (token-space mining, up to 32 steps). Inert at reach 6 (9 Dec); the
+    #                           deployed horizon is set by how many steps the library packs into <= 4 symbols, and
+    #                           flat mining almost never proposes a chunk past 12 steps (macro-24: 19 of 858 macros).
+    "hier": {"hier_mining": True},
+    "cond-topk-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True},
+    "mdl": {"mdl_admission": True},
+    "cond-topk-mdl": {"conditioned_policy": True, "search_topk": 12, "mdl_admission": True},
     "none": {"symbolic_mining": False, "search_learn": False, "search_wake_mult": 1},
 }
 

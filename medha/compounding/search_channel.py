@@ -28,7 +28,8 @@ def step_symbols() -> list[Symbol]:
 
 class SearchChannel:
     def __init__(self, depth: int = 4, budget: int = 600, window: int = 30, conditioned: bool = False,
-                 dreams_per_refit: int = 300, hindsight_cap: int = 3000, seed: int = 0, decay: float = 0.0):
+                 dreams_per_refit: int = 300, hindsight_cap: int = 3000, seed: int = 0, decay: float = 0.0,
+                 topk: int = 0, topk_fee: float = 0.1):
         """window: the policy is refit on only the last `window` certified programs (tracking, CAC-R C3):
         a short window held the frontier ~7 generations longer and roughly halved the compute growth needed
         to keep it flat (research_notes/Unbounded.md). 0 = every certified program. With a symbolic library
@@ -38,6 +39,7 @@ class SearchChannel:
         decay: instead of a hard window, weight the k-th most recent certified program by decay**k (0 = off), so
         old programs fade without ever leaving: smooth tracking that cannot forget the shallow programs outright."""
         self.depth, self.budget, self.window, self.decay = depth, budget, window, decay
+        self.topk, self.topk_fee = topk, topk_fee   # try only the topk cheapest symbols at a node (0 = all of them)
         self.base = step_symbols()
         self.steps = {s.name: s for s in self.base}
         self.policy = BigramPolicy()
@@ -91,6 +93,9 @@ class SearchChannel:
         return self.base + list(self.macros.values())
 
     def searcher(self, budget: int | None = None):
+        if self.topk:
+            from .conditioned import TopKSearch
+            return TopKSearch(self.depth, budget or self.budget, self.policy, self.cond, k=self.topk, fee=self.topk_fee)
         if self.cond is not None:
             from .conditioned import ConditionedSearch
             return ConditionedSearch(self.depth, budget or self.budget, self.policy, self.cond)

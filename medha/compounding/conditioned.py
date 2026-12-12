@@ -204,3 +204,69 @@ class ConditionedSearch(GuidedSearch):
                 step = self.policy.cost(prev, s.name, n) + self.beta * adj.get(s.name, 0.0)
                 heapq.heappush(heap, (cost + max(step, 0.0), tick, out, prog + (s.name,)))
         return None
+
+
+class TopKSearch(ConditionedSearch):
+    """Best-first search that tries only the k cheapest symbols at each node, instead of all of them.
+
+    Every symbol the library gains is one more application at every node the search expands, so a fixed budget buys
+    fewer expansions as the library grows (the utility problem of explanation-based learning). Here a node's children
+    are ranked first, by the bigram prior plus, once the conditioned policy is trained, its adjustment for the task
+    (cheaper = the task makes the symbol likelier), and only the best k are applied. A symbol the policy has no data
+    on (a new macro, a rare primitive) is always applied, so nothing is starved before it has been seen. The ranking
+    is not free: `fee` evaluations per symbol scored are charged against the budget and counted. Before the policy
+    knows anything every symbol is novel, so the early search is the exhaustive one."""
+
+    def __init__(self, depth: int, budget: int, policy, conditioned: ConditionedPolicy | None, k: int = 12,
+                 fee: float = 0.1, beta: float = 1.0, keep: int = 24):
+        super().__init__(depth, budget, policy, conditioned, beta, keep)
+        self.k, self.fee = k, fee
+
+    def solve(self, examples, symbols):
+        start, goal = _key([x for x, _ in examples]), _key([y for _, y in examples])
+        if start == goal:
+            return ()
+        names = [s.name for s in symbols]
+        n, spent, tick = len(symbols), 0, 0
+        cond = self.conditioned if self.conditioned is not None and self.conditioned.trained else None
+        known = None if cond is not None else {s for c in self.policy.counts.values() for s in c}
+        alpha = self.policy.alpha
+        heap, seen = [(0.0, 0, start, ())], {start}
+        while heap and spent < self.budget:
+            cost, _, state, prog = heapq.heappop(heap)
+            if prog and len(self.expanded) < self.keep:
+                self.expanded.append((prog, state))
+            if len(prog) >= self.depth:
+                continue
+            prev = prog[-1] if prog else "<s>"
+            c = self.policy.counts.get(prev) or {}
+            total = sum(c.values()) + alpha * n
+            steps = [-math.log((c.get(nm, 0) + alpha) / total) for nm in names]
+            if cond is not None:
+                adj = cond.adjustment(features(state, goal), names)
+                steps = [st + self.beta * adj.get(nm, 0.0) for st, nm in zip(steps, names)]
+                novel = [i for i, nm in enumerate(names) if nm not in adj]
+            else:
+                novel = [i for i, nm in enumerate(names) if nm not in known]
+            if self.k < n:
+                order = sorted(range(n), key=steps.__getitem__)
+                chosen = list(dict.fromkeys(order[:self.k] + novel))
+            else:
+                chosen = list(range(n))
+            if len(chosen) < n:             # the ranking only costs anything once it has pruned something
+                charge = round(self.fee * n)
+                spent += charge
+                self.evals += charge
+            for i in chosen:
+                if spent >= self.budget:
+                    break
+                spent += 1
+                out = self._apply(symbols[i], state)
+                if out is None or out in seen:
+                    continue
+                if out == goal:
+                    return prog + (names[i],)
+                seen.add(out)
+                tick += 1
+                heapq.heappush(heap, (cost + max(steps[i], 0.0), tick, out, prog + (names[i],)))
+        return None

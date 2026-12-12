@@ -64,6 +64,27 @@ def test_instrumenting_a_run_changes_nothing_and_measures_what_it_says(tmp_path)
         assert json.dumps(d)                                                   # it is all plain data
 
 
+def test_instrumenting_a_search_that_reads_the_task_changes_nothing(tmp_path):
+    """The conditioned policy refits stochastically, and the capability measurement refits the channel on its own to
+    mimic deployment. The measurement must leave the policy, the conditioned model and the random stream as it found
+    them, or measuring would change the run it is measuring."""
+    from medha.compounding.backends import NullBackend
+    from medha.compounding.leads import lead_config
+    from medha.compounding.loop import CACRun
+
+    for arm in ("cond-topk",):
+        cfg = lead_config(arm, 4)
+        random.seed(5)
+        plain = CACRun(cfg, "cac", 5, tmp_path / "p", backend=NullBackend()).run(log=lambda *_: None)
+        random.seed(5)
+        run = dl.DiagRun(cfg, "cac", 5, tmp_path / "d", backend=NullBackend(), snaps=(2, 4), dsnaps=(3,),
+                         depths=(2, 4), per=2)
+        diag = run.run(log=lambda *_: None)
+        assert [c["reach"] for c in diag["cycles"]] == [c["reach"] for c in plain["cycles"]], arm
+        assert [c["search_evals"] for c in diag["cycles"]] == [c["search_evals"] for c in plain["cycles"]], arm
+        assert run.diagnostics()["capability"]                                 # and it did measure something
+
+
 def _fake(arm, seed, cap, cover=0.5, pass_big=None, reach=None):
     row = lambda t, a, p: {"t": t, "age": a, "depth": [2, 12], "pass": p, "cover": [1, 6 if cover < 1 else 2]}  # noqa: E731
     rows = [row(10, 10, [1, 0]), row(20, 20, [1, 0]), row(20, 10, [1, 0]), row(10, 20, [0, 0])]

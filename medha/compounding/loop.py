@@ -97,6 +97,10 @@ class Config:
     # Learning from failures (9 Dec, conditioned.py): a task-conditioned policy trained on hindsight relabels of
     # failed training searches, certified programs and dreams
     conditioned_policy: bool = False
+    # Policy-pruned expansion (conditioned.TopKSearch): apply only the search_topk cheapest symbols at a node, so a bigger
+    # library does not make every expansion dearer; the ranking costs search_topk_fee evaluations per symbol. 0 = all.
+    search_topk: int = 0
+    search_topk_fee: float = 0.1
     # The LLM composes the DSL's primitives (defined helpers in its prompt) instead of writing raw Python
     llm_primitives: bool = False
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
@@ -160,7 +164,8 @@ class CACRun:
         if cfg.search_channel:
             from .search_channel import SearchChannel
             self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window,
-                                         conditioned=cfg.conditioned_policy, seed=seed, decay=cfg.search_decay)
+                                         conditioned=cfg.conditioned_policy, seed=seed, decay=cfg.search_decay,
+                                         topk=cfg.search_topk, topk_fee=cfg.search_topk_fee)
             if fp is None:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)

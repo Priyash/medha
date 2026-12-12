@@ -1472,3 +1472,162 @@ world: compare it in cycles-per-routine, not in absolute reach.
 Nothing here is a verdict: 40 seeds and many comparisons. Whatever it points to gets its own pre-registered
 confirmation on fresh seeds before it is called a result.
 
+
+### Results (13 Dec; 15 arms x 40 seeds, seeds 0-39, 40 cycles; exploratory: paired by seed, bootstrap 95% CI, sign-flip p, no correction for the many comparisons)
+
+Instrumenting changes nothing: the reach series equals the stored study for the 7 old arms, 40/40 seeds each
+(prediction 1). The diagnostic run is GitHub Actions run 48990766613, the controls 48990791085; both succeeded.
+
+**Nothing compounds.** Deployed pass rate (the system as it stands, budget 600, 45 held-out tasks per snapshot world),
+reference, at cycles 5 / 10 / 15 / 20 / 25 / 30 / 35 / 40: 0.216, 0.343, 0.386, 0.406, 0.400, 0.367, 0.379, 0.411.
+The share of tasks writable in <= 4 symbols over the same cycles: 0.323, 0.416, 0.435, 0.415, 0.413, 0.404, 0.398,
+0.415. The same flat line holds in every arm. Change in deployed pass from cycle 20 to 40 (mean of 40 seeds, 95% CI):
+
+| arm | cycle 20 -> 40 | change | arm | cycle 20 -> 40 | change |
+|---|---|---|---|---|---|
+| reference | 0.406 -> 0.411 | +0.005 [-0.062, +0.069] | recency (30) | 0.312 -> 0.344 | +0.032 [-0.038, +0.102] |
+| no-knowledge | 0.188 -> 0.190 | +0.002 [-0.011, +0.015] | recency-100 | 0.346 -> 0.380 | +0.034 [-0.034, +0.102] |
+| no-policy | 0.287 -> 0.282 | -0.005 [-0.053, +0.045] | recency-300 | 0.403 -> 0.378 | -0.025 [-0.092, +0.038] |
+| no-amplification | 0.375 -> 0.383 | +0.007 [-0.046, +0.059] | mine-32 | 0.406 -> 0.425 | +0.019 [-0.050, +0.086] |
+| amp-matched-budget | 0.391 -> 0.399 | +0.008 [-0.056, +0.069] | world-slow | 0.428 -> 0.387 | -0.042 [-0.127, +0.042] |
+| amp-2x-budget | 0.402 -> 0.399 | -0.004 [-0.069, +0.058] | fresh | 0.392 -> 0.425 | +0.033 [-0.028, +0.093] |
+
+(macro-24, decay-100, decay-350: +0.006, +0.003, +0.005.) No interval excludes zero and none is larger than about
++-0.04: every arm is stationary from cycle 20. The 40-cycle "reach" curve climbs for a different reason. Training reach
+at cycles 5 ... 40 (reference): 3.75, 5.62, 6.67, 7.53, 8.38, 8.60, 8.90, 9.53; deployed reach (fixed budget, held-out):
+3.80, 5.75, 5.00, 5.55, 5.15, 4.10, 4.85, 5.30. Training reach is read at the wake budget (1200, twice the deployed
+600) from per-depth rates that are not refreshed once a depth passes 0.6, so it overstates the system: the gap is 4.22
+levels at cycle 40, and the training solve rate at cycle 40 is 0.15-0.25 above the deployed pass at every depth.
+
+**A fixed world saturates.** Reference, the world of cycle 10 met by the system of cycle 10 / 20 / 30 / 40: 0.343, 0.457,
+0.471, 0.483; the world of cycle 20 met by cycles 10 / 20 / 30 / 40: 0.296, 0.406, 0.452, 0.453. Later systems do better
+on every world (retention_20 +0.05: no forgetting), but the curve flattens by about cycle 20, and the newest world is
+always the hardest.
+
+**By depth (reference, cycle 40): pass | share writable in <= 4 symbols.** 2: 0.85 | 1.00; 4: 0.62 | 1.00; 6: 0.51 |
+0.74; 8: 0.42 | 0.55; 10: 0.35 | 0.25; 12: 0.33 | 0.08; 16: 0.24 | 0.01; 20: 0.11 | 0.02. The fewest symbols that write a
+task average 1.7 at depth 2 and 13.1 at depth 20. The system has mastered depths <= 8 and covers about 4 of the 9
+depths in the grid.
+
+**The 4-symbol horizon is softer than the first hypothesis said.** Tasks writable in <= 4 symbols (41% of the world)
+pass 0.66 at budget 600 and 0.77 at 2400; tasks needing more (59%) still pass 0.24 and 0.32, because a behaviourally
+equivalent shorter program often exists (`irreducible` guarantees only "no equivalent program of <= 5 steps"). Only
+the no-knowledge arm has a hard wall: 0.00 beyond 4 symbols.
+
+**Paired differences (arm minus comparison; deployed pass `cap` unless stated).**
+
+- Knowledge (reference - no-knowledge): +0.220 [+0.159, +0.282], 33 wins / 4 losses; deep +0.255, cover +0.190, late
+  reach +5.4. Real, and one-time (the reference's own gain from cycle 20 to 40 is +0.005).
+- Policy (reference - no-policy): +0.129 [+0.090, +0.169], 32/3; deep +0.154. Real, saturating.
+- Amplification (reference - no-amplification): late reach +2.70 [+1.68, +3.81] but `cap` +0.028 [-0.001, +0.058]
+  (shallow -0.018, deep +0.065, p 0.036). Against matched compute: `cap` +0.011 [-0.012, +0.036], late reach +1.24
+  [+0.37, +2.27]. It is a budget and measurement effect; amp-2x-budget (everything 2x) has late reach 8.72 and `cap`
+  0.40.
+- Recency, window 30 - all history: `cap` -0.066 [-0.104, -0.029] (6 wins / 30 losses); shallow -0.101 [-0.146, -0.057];
+  crash cycles +0.90; sealed 0.53 vs 0.67; the policy's token share on macros 0.71 vs 0.51. Windows of 100 and 300:
+  shallow -0.052 (p 0.054) and -0.062 (p 0.002), `cap` -0.031 and -0.032. Smooth decay is neutral: half-life 350 `cap`
+  +0.006, half-life 100 shallow -0.029 (n.s.), macro mass 0.71.
+- macro-24 is identical to the reference (`cap` +0.001): the cap is not binding. Over the 40 seeds, 19 of its 858
+  macros exceed 12 steps (max 18); the reference's 857 macros have a mean of 5.5 steps, 30 at the cap, 7% never used.
+- mine-32 (4x the mined candidates): 26.3 vs 21.4 macros, cover +0.026 [+0.008, +0.049] (p 0.006), `cap` +0.014 (n.s.).
+- world-slow (1 routine a cycle): first break at cycle 21.5 vs 21.4, `cap` -0.024 (n.s.). Caveat: new routines get
+  1.5x the largest weight, so the novelty share of tasks hardly depends on the growth rate, a weak test of novelty.
+- fresh (re-test the four depths under the frontier): crash cycles 1.05 -> 0.00 (0 wins / 16 losses), shallow +0.074
+  [+0.026, +0.125] (p 0.005), cover +0.035 (p 0.026), `cap` +0.014 (n.s.), deep -0.033 (n.s.). The crashes are real and
+  fixable, and they are not the ceiling. Crash cycles (<= 1 of 24 solved) average 1.05 a run in the reference; 93% of
+  seeds break at least once.
+- Budget: at 4x budget the reference reaches 0.50 (vs 0.41), no-policy 0.43 (vs 0.28), no-knowledge 0.20 (vs 0.19).
+  Budget helps, logarithmically; only knowledge has a wall that budget cannot move.
+
+**Prediction scorecard (written before the instrumented runs).** 1 confirmed. 2 confirmed (borderline: `cap` +0.028
+[-0.001, +0.058] against the margin, +0.011 against matched compute; late reach +2.7 as predicted). 3 confirmed for the
+shallow fall and the macro mass; the windows 100 and 300 are not ordered. 4 falsified: cover is flat from cycle 10, not
+falling; `pass | covered` is 0.66 (> 0.6 as predicted). 5 wrong in size: 4x budget gives +0.09, not "a little". 6
+partly confirmed: crash cycles gone and shallow up, total `cap` not significantly higher. 7 falsified: macro-24 inert,
+mine-32 only +0.026 cover. 8 falsified: the first break does not move with the world's speed. 9 leans to "the macro
+collapse hurts shallow", mildly. Net: the cheap explanations (macro length, mining volume, world speed, smooth
+dilution, stale curriculum) are ruled out as the ceiling.
+
+### What sets the ceiling (working diagnosis; the mechanisms below are hypotheses, the observations above are not)
+
+Observed: the system is stationary from cycle ~20 at a deployed pass of ~0.41 whatever the lead, with a library that
+keeps growing (12.5 -> 21.4 macros from cycle 20 to 40) and a training reach that keeps climbing. Candidate mechanisms:
+
+1. **The utility problem** (explanation-based learning). Every admitted macro adds one evaluation to every expansion,
+   so a bigger library makes each search slower; at budget 600 and ~65 symbols the search makes ~9 expansions. The
+   admission gate is compute-matched for exactly this reason, so it admits only a macro that pays for itself, and the
+   library settles where marginal compression equals marginal search cost. Consistent with: 4x budget +0.09, the
+   library's growth with no growth in pass.
+2. **A task-blind search.** `GuidedSearch` ranks symbols by a bigram over the system's own certified programs and never
+   reads the examples. The repo already has a task-conditioned policy (`conditioned.py`: logistic regression on state
+   and goal relations, trained on hindsight relabels). In the simulator it was the best survivor and stationary over
+   40 generations; a 9 Dec reach-based test in the real loop was within noise. A deep program's I/O examples do not
+   reveal its early steps, so conditioning is expected to help the last 1-2 steps most.
+3. **An absorbing frontier.** The library only absorbs what is already solved, and the frontier moves deeper than the
+   search's horizon, so chunks deeper than that are never solved, never mined and never absorbed.
+
+Honest framing: the NullBackend loop is a toy world with a fixed search budget; it probably cannot show unbounded
+growth by construction, and the more relevant evidence is at the model level (below). What this study does contribute is
+the measurement protocol: deployed pass at a fixed budget on held-out worlds, with compute-matched controls, in place
+of `reach`.
+
+### New design, pilot only (3 seeds: 0-2, local, 40 cycles; not evidence)
+
+`TopKSearch` (medha/compounding/conditioned.py, `search_topk`): rank all symbols by bigram cost plus (when trained) the
+conditioned policy's adjustment, apply only the k cheapest and every symbol with no data (so new macros are never
+starved), charge a ranking fee only when pruning happens. With nothing known it is exhaustive. It attacks mechanism 1
+(fewer evaluations per expansion) and 2 (reads the task). New arms: `conditioned`, `topk` (blind pruning, a negative
+control), `cond-topk`, `cond-topk-deep` (search depth 6), `hier`, `mdl`, `cond-topk-hier`, `cond-topk-mdl`.
+
+| arm (seeds 0-2) | cap | shallow | deep | cover | efficiency | cap_big | late reach | wake / eval evals (k) |
+|---|---|---|---|---|---|---|---|---|
+| reference | 0.57 | 0.72 | 0.45 | 0.53 | 0.78 | 0.68 | 12.3 | 473 / 174 |
+| topk (blind pruning) | 0.07 | 0.17 | 0.00 | 0.27 | 0.26 | 0.07 | 1.5 | 523 / 318 |
+| conditioned | 0.52 | 0.80 | 0.29 | 0.37 | 0.90 | 0.56 | 13.9 | 470 / 145 |
+| cond-topk | 0.60 | 0.77 | 0.47 | 0.38 | 0.83 | 0.67 | 17.5 | 393 / 124 |
+| cond-topk-deep | 0.61 | 0.77 | 0.49 | 0.44 | 0.83 | 0.65 | 18.1 | 390 / 133 |
+| mdl | 0.45 | 0.75 | 0.21 | 0.54 | 0.72 | 0.57 | 10.1 | 508 / 165 |
+| cond-topk-mdl | 0.56 | 0.77 | 0.40 | 0.48 | 0.80 | 0.59 | 15.7 | 441 / 136 |
+
+The stored reference happens to be above average on these three seeds (`cap` 0.57; the 40-seed mean is 0.41), so only
+the differences between arms that share the seeds mean anything, and even those rest on three seeds. Reading: blind
+pruning destroys the system (as predicted: it starves the right symbol); reading the task raises efficiency and
+lowers cover at the same net pass rate (a better search substitutes for library compression at the admission gate);
+guided pruning is ~20% cheaper in evaluations at about the same pass rate; MDL admission alone does not help. No arm
+lifts the ceiling. `hier` and `cond-topk-hier` smoke-test (6 cycles, seed 9) but have no pilot.
+
+### Pre-registered predictions for the exploratory 40-seed round of the new arms (written before launching)
+
+Arms: conditioned, topk, cond-topk, cond-topk-deep, mdl, cond-topk-mdl, hier, cond-topk-hier; seeds 0-39, 40 cycles,
+`study=diagnose`, paired by seed with the stored reference (not re-run: a re-run would overwrite it on `lead-results`).
+Seeds 0-2 are the pilot's, so the round is not independent of the pilot; whatever it points to still gets a
+confirmation on fresh seeds (seed_start >= 60, reference re-run beside it).
+
+- P1. The new code is inert with every switch off. Checked before launching, on this commit: the reference on seed 3 (40
+  cycles) equals the stored run in every field (reach, capability, series, macros, policy, evaluations by phase).
+  The measurement now also restores the policy, the conditioned model and the random stream after its own refit, so a
+  conditioned arm is measured without being changed (tests/test_diagnose_leads.py).
+- P2. topk (blind pruning) is far below the reference: `cap` <= -0.15 (pilot: -0.50).
+- P3. conditioned: `cap` within +-0.05 of the reference, efficiency up >= 0.05, cover down >= 0.03.
+- P4. cond-topk: at least 10% fewer evaluations than the reference (wake plus eval) with `cap` within +-0.05 of it.
+  A `cap` >= +0.05 with a CI excluding zero would be the first sign of a lifted ceiling.
+- P5. No new arm lifts the cycle-20 -> 40 gain in deployed pass above +0.05 (the reference: +0.005 [-0.062, +0.069]):
+  nothing compounds yet. An arm whose gain CI excludes zero above +0.05 goes to confirmation first.
+- P6. mdl alone does not raise `cap` (<= +0.02); cond-topk-mdl is within +-0.05 of cond-topk.
+- P7. hier and cond-topk-hier are inert on cover (|change| < 0.03), because macros are capped at 12 steps and the
+  frontier is deeper than that.
+- P8. cond-topk-deep >= cond-topk on deep pass (a deeper search pays once the pruning has made it cheap).
+
+Everything is exploratory: no verdicts, no correction. Not a result until it survives the confirmation.
+
+### Model level: the selfteach run (Qwen3-4B, 120 tasks, pass@8, seed 0, 3 generations; Kaggle, free, 0 Colab units)
+
+`selfteach-20261212-113121` (gpu-run collect 48996140972; 234 min on a T4 pair; generation minutes 17.9 / 51.7 / 46.2;
+not stopped early). Overall pass: base 0.125 (15/120), generation 1 0.450 (54), generation 2 0.517 (62), generation 3
+0.525 (63), frozen control (the same generations of experience gathered by the search alone, with no student in the
+loop, and distilled the same way) 0.433 (52). One judge scored all five on the same fresh tasks of the final world,
+depths 1-10. Reach 1 / 2 / 2 / 3 / 3 (the control reaches 3 as well: reach does not separate them). The pre-registered verdict is PASS (g3 - g1 = +0.075 >= 0.05 and g3 - frozen = +0.092
+>= 0.05). Exact sign tests on tasks: g3 vs g1 22 / 13, p = 0.176; g3 vs frozen 19 / 8, p = 0.052; g1 vs base 40 / 1,
+p < 0.0001; g3 vs base 49 / 1, p < 0.0001. One seed and one model: suggestive, not proven. It is the one place where a deployed
+capability still rose after generation 1 and ended above the control, so the next evidence to gather is at the model
+level (more generations and seeds; the 8B model) rather than another toy-loop knob.
