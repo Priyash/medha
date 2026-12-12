@@ -1760,3 +1760,39 @@ How the confirmation is scored (added before its result was read). `scripts/diag
 evaluates C1-C4 exactly as written above, on seeds 60-99 only, paired by seed. It was tested on synthetic runs and, as a
 check of the code and not as a test of anything, on the exploratory seeds 0-39, where it reproduces the numbers above
 (cap +0.077 [+0.042, +0.114], 27 wins and 7 losses; cap_big +0.041; own change -0.037; evaluations 619k against 747k).
+
+### Confirmation result (13 Dec; leads run 49032223931, commit 1bc4823; seeds 60-99, 40 cycles): CONFIRMED
+
+Scored by `scripts/diagnose_confirm.py` on seeds 60-99 only: 40 pairs, no seed from the exploratory round. The pooled
+report the workflow also wrote mixes seeds 0-39 and 60-99 for these two arms and is not the test.
+
+| pre-registered | cond-topk minus reference | verdict |
+|---|---|---|
+| C1 deployed pass at cycle 40 | +0.103 [+0.067, +0.142]; 30 wins, 8 losses; p < 0.001 | holds (>= +0.05, CI excludes 0) |
+| C2 evaluations (wake + eval) | 641k against 753k, -15% (-112k [-137k, -85k]; fewer in 37 of 40 seeds) | holds (>= 10% fewer) |
+| C3 own change, cycle 20 -> 40 | +0.013 [-0.040, +0.066]; the reference's own change is +0.026, the difference -0.013 [-0.058, +0.031] | holds (both <= +0.05) |
+| C4 lift at 4x budget | +0.058 [+0.003, +0.110], against +0.103 at the fixed budget | holds (smaller) |
+
+Levels (mean deployed pass, cycle 20 -> 40): reference 0.294 -> 0.321, cond-topk 0.410 -> 0.424; at 4x the budget the
+reference passes 0.418 and cond-topk 0.476. Reported, gating nothing: shallow +0.082 [+0.032, +0.133], deep +0.120
+[+0.061, +0.185], cover -0.041 [-0.075, -0.006], efficiency +0.123 [+0.074, +0.175], deployed reach +0.4 [-0.65, +1.35],
+training reach +1.7 [+0.7, +3.1], crash cycles 0.78 in both, library 20.3 macros against 21.0. Re-derived from the raw
+capability rows without the report code: mean paired difference +0.1033 (t = 5.3), evaluations 640,515 against
+753,003; no program reached the size bound in either arm.
+
+Reading.
+- The lift replicates on fresh seeds. It came out larger than the exploratory +0.077 and above the +0.04 to +0.08 I
+  expected, so there is no sign of the winner's-curse shrinkage the confirmation was designed to catch. The reference
+  itself is lower on these seeds (0.321 against 0.411 at cycle 40 on seeds 0-39), so absolute levels do not carry over
+  between the two samples; the paired lift does.
+- It is better search, not a bigger library: the same number of macros that cover slightly fewer tasks, but a search
+  that finds what the library can write much more often (efficiency +0.123), most on deep tasks (+0.120), with 15%
+  fewer evaluations. At the fixed budget cond-topk passes about what the reference passes at four times the budget
+  (0.424 against 0.418).
+- It is a level, not a slope. From cycle 20 to 40 cond-topk gains +0.013, the reference +0.026, both with intervals
+  around zero. Nothing in this loop compounds yet; this is the first change in the study that raised the ceiling, and
+  the ceiling is still a ceiling.
+- Not established: that it compounds (C3 says it does not), or that anything of this carries to LLM-level tasks.
+
+The 80-cycle test (predictions H1-H5 above) goes ahead as pre-registered; it asks whether the arm that keeps a larger
+library (cond-topk-mdl) still grows when the run is twice as long.
