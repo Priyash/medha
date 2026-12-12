@@ -1,7 +1,94 @@
 {
- "state": "running",
+ "state": "complete",
  "backend": "kaggle",
  "ref": "priyash11/medha-compile-pilot",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "status": {
+  "run_name": "compile-pilot-20261212-003232",
+  "rung": "compile-pilot",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/run_compile.py",
+     "--replay-cycles",
+     "20",
+     "--seed",
+     "0",
+     "--model",
+     "Qwen/Qwen3-4B",
+     "--corpus",
+     "experience",
+     "--steps",
+     "200",
+     "--tasks",
+     "12",
+     "--k",
+     "8",
+     "--depths",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "--out",
+     "results/compile/qwen3-4b-experience"
+    ],
+    "exit": 0,
+    "seconds": 4468
+   },
+   {
+    "argv": [
+     "scripts/run_compile.py",
+     "--run",
+     "results/compile/qwen3-4b-experience/replay/cac__s0.json",
+     "--base-report",
+     "results/compile/qwen3-4b-experience/report.json",
+     "--model",
+     "Qwen/Qwen3-4B",
+     "--corpus",
+     "dreams",
+     "--steps",
+     "200",
+     "--tasks",
+     "12",
+     "--k",
+     "8",
+     "--depths",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "--out",
+     "results/compile/qwen3-4b-dreams"
+    ],
+    "exit": 0,
+    "seconds": 2321
+   }
+  ],
+  "started": 1797035828.3856533,
+  "finished": true,
+  "stage": "step 2/2, 35 min in",
+  "updated": 1797042650.6580553,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": true,
+  "skipped": 0
+ },
+ "note": ""
 }

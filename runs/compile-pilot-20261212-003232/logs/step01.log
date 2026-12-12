@@ -1,0 +1,42 @@
+[compile] replaying the open-ended loop with no LLM: 20 cycles, seed 0
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+Fetching 3 files:   0%|          | 0/3 [00:00<?, ?it/s]
+Fetching 3 files:  33%|███▎      | 1/3 [00:01<00:02,  1.05s/it]
+Fetching 3 files:  67%|██████▋   | 2/3 [00:40<00:23, 23.72s/it]
+Fetching 3 files: 100%|██████████| 3/3 [00:40<00:00, 13.54s/it]
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/398 [00:01<08:51,  1.34s/it]
+Loading weights:  32%|███▏      | 126/398 [00:01<00:02, 120.35it/s]
+Loading weights:  49%|████▉     | 195/398 [00:02<00:01, 120.89it/s]
+Loading weights:  60%|█████▉    | 238/398 [00:02<00:01, 119.36it/s]
+Loading weights:  68%|██████▊   | 269/398 [00:02<00:01, 117.04it/s]
+Loading weights:  74%|███████▎  | 293/398 [00:02<00:00, 120.31it/s]
+Loading weights:  79%|███████▉  | 314/398 [00:03<00:00, 119.95it/s]
+Loading weights:  83%|████████▎ | 332/398 [00:03<00:00, 126.59it/s]
+Loading weights:  88%|████████▊ | 350/398 [00:03<00:00, 121.29it/s]
+Loading weights:  92%|█████████▏| 366/398 [00:03<00:00, 111.93it/s]
+Loading weights:  95%|█████████▌| 380/398 [00:03<00:00, 115.76it/s]
+Loading weights:  99%|█████████▉| 394/398 [00:03<00:00, 116.91it/s]
+Loading weights: 100%|██████████| 398/398 [00:03<00:00, 107.35it/s]
+[compile] corpus experience: 345 programs, lengths {1: 36, 2: 24, 3: 24, 4: 37, 5: 30, 6: 19, 7: 22, 8: 61, 9: 54, 10: 30, 11: 8}
+[compile] 96 sealed tasks, 60 computed by a program in the experience corpus
+[compile] base no-library pass@8: {'by_depth': {1: 0.75, 2: 0.08333333333333333, 3: 0.08333333333333333, 4: 0.0, 5: 0.0, 6: 0.0, 7: 0.0, 8: 0.0}, 'overall': 0.11458333333333333, 'solved': [1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+/usr/local/lib/python3.13/dist-packages/peft/import_utils.py:195: UserWarning: Found an incompatible version of torchao. Found version 0.10.0, but only versions above 0.16.0 are supported. torchao support in PEFT is disabled; if you want to use a torchao-quantized model with PEFT, please upgrade torchao.
+  warnings.warn(
+
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]
+Fetching 7 files:  86%|████████▌ | 6/7 [00:00<00:00, 59.00it/s]
+Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 24.28it/s]
+
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]
+Fetching 21 files:  57%|█████▋    | 12/21 [00:00<00:00, 104.97it/s]
+Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 144.95it/s]
+
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]
+Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 30.95it/s]
+Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 30.84it/s]
+[compile] distilled: CE 2.447 -> 0.059, KL 0.5442, 0 non-finite steps skipped
+[compile] student no-library pass@8: {'by_depth': {1: 0.9166666666666666, 2: 0.9166666666666666, 3: 0.4166666666666667, 4: 0.5, 5: 0.3333333333333333, 6: 0.6666666666666666, 7: 0.25, 8: 0.5}, 'overall': 0.5625, 'solved': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 1]}
+[compile] PROMOTED: all checks passed
