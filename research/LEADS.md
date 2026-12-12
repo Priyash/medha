@@ -1730,3 +1730,28 @@ readings. g1 is the growth on the fixed worlds of cycles 20 and 40 from the syst
 My expectation is that H1, H2, H4 and H5 hold and H3 fails, that is: the toy loop saturates at twice the horizon too.
 In `long.json` the readings are named "<arm>: g2 > 0" (H1-H3, first part), "<arm>: speeding up (A > 0)" (H4), "H3: ..."
 (the L comparison) and "H4: ..." (this list's H5). Everything else the script prints is descriptive.
+
+### What a fixed world does when the system gets older (exploratory; from the 40-cycle round, added after the long run was dispatched)
+
+The deployed pass on the moving world mixes two things: the system gets better, and the world gets harder. Holding the
+world fixed separates them. Each system (cycle 10, 20, 30, 40) was also tested on the worlds of cycles 10 and 20
+(45 tasks, budget 600), so the same world is seen by older and younger systems. Mean over 40 seeds (0-39):
+
+| arm | world of cycle 10, systems 10 / 20 / 30 / 40 | world of cycle 20, systems 20 / 30 / 40 |
+|---|---|---|
+| reference | 0.343 / 0.457 / 0.471 / 0.483 | 0.406 / 0.452 / 0.453 |
+| cond-topk | 0.458 / 0.554 / 0.574 / 0.563 | 0.524 / 0.553 / 0.558 |
+| cond-topk-mdl | 0.452 / 0.508 / 0.519 / 0.535 | 0.484 / 0.513 / 0.536 |
+
+Reading. A fixed world is learned fast and then flattens: the whole gain is between systems 10 and 20 (+0.11 for the
+reference), and the later steps are small. Late growth (system 40 minus system 30, paired by seed): reference +0.012
+[-0.002, +0.028] on the world of cycle 10 and +0.001 on the world of cycle 20; cond-topk -0.011 and +0.004;
+cond-topk-mdl +0.016 [+0.001, +0.033] (20 wins, 8 losses) and +0.023 [+0.005, +0.041] (22 / 9). cond-topk-mdl is the only
+arm still rising, but its difference from the reference is +0.013 [-0.005, +0.030], not significant, and it is one
+look among many; that is why it gets the long-horizon test and is not a finding.
+`scripts/diagnose_long.py` on the same data gives reference g2 (30 -> 40) +0.006 and g2 - g1 = -0.024 (slowing),
+cond-topk-mdl g2 +0.019 [+0.007, +0.032] and g2 - g1 = -0.001 (not slowing).
+
+Note for reading the pooled reports: when the confirmation (seeds 60-99) is merged into `results/diagnose`, the
+workflow's `diagnose_report` pools seeds 0-39 and 60-99 for the two arms that ran both; the confirmation is judged on
+seeds 60-99 alone, paired by seed.
