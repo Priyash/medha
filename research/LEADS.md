@@ -1631,3 +1631,73 @@ depths 1-10. Reach 1 / 2 / 2 / 3 / 3 (the control reaches 3 as well: reach does 
 p < 0.0001; g3 vs base 49 / 1, p < 0.0001. One seed and one model: suggestive, not proven. It is the one place where a deployed
 capability still rose after generation 1 and ended above the control, so the next evidence to gather is at the model
 level (more generations and seeds; the 8B model) rather than another toy-loop knob.
+
+### Results of the exploratory round (13 Dec; GitHub run 49018714846, commit 4f9ddcb; 8 new arms x 40 seeds, seeds 0-39)
+
+Exploratory, as announced: paired by seed against the stored reference, bootstrap 95% CI, no verdicts, no correction for
+eight arms. Two things about how the data were gathered. (1) Chunk 3 of `cond-topk-deep` (seeds 30-39) ran for 100 min
+and I cancelled it while it was on its last seed, believing it was hung. It was not: seed 32 alone took 5,947 s, and the
+job was on seed 39 by then. Seed 39 comes from a local run of the same code; runs are bit-identical across hosts (the 18
+pilot runs made here equal GitHub's in reach, capability and evaluations, except `topk`'s evaluation counts, which differ
+by 0.03%, most likely because that pilot started before the change to when the ranking fee is charged). (2) The slow seed is a real defect of the deeper search,
+not of the runner: a program of 6 macros can square 30 times, and one such evaluation never returns in practice (each
+square doubles the digits). `run_bounded` (depth.py) now treats a program whose values pass 2^20 bits as not applicable;
+the same seed 32 runs in 296 s instead of 5,947 s with 101 stops and every field of its result unchanged, and the
+reference (seed 3) and `cond-topk-deep` (seed 31) are unchanged with 0 stops.
+
+Paired difference from the reference (deployed pass `cap` at cycle 40 unless stated; evaluations = wake + eval):
+
+| arm | cap | shallow | deep | cover | efficiency | evaluations | own change, cycle 20 -> 40 |
+|---|---|---|---|---|---|---|---|
+| conditioned | +0.016 [-0.020, +0.053] | +0.048 | -0.009 | -0.035 | +0.045 | -60k | +0.002 [-0.067, +0.067] |
+| topk (blind pruning) | -0.286 [-0.358, -0.217], 2/38 | -0.329 | -0.252 | -0.076 | -0.313 | +70k | -0.025 [-0.057, +0.006] |
+| **cond-topk** | **+0.077 [+0.042, +0.114], 27/7** | +0.059 | +0.092 | -0.040 | +0.057 | -128k | -0.037 [-0.117, +0.040] |
+| cond-topk-deep | +0.064 [+0.030, +0.101], 28/8 | +0.057 | +0.069 | -0.033 | +0.058 | -123k | -0.011 [-0.082, +0.056] |
+| mdl | -0.004 [-0.048, +0.039] | +0.021 | -0.026 | +0.061 | -0.006 | +8k | +0.039 [-0.026, +0.101] |
+| cond-topk-mdl | +0.078 [+0.037, +0.124], 28/8 | +0.065 | +0.089 | +0.025 | +0.033 | -86k | +0.004 [-0.059, +0.065] |
+| hier | +0.001 [-0.013, +0.014] | -0.005 | +0.005 | +0.011 | -0.005 | -8k | -0.000 [-0.066, +0.062] |
+| cond-topk-hier | +0.068 [+0.035, +0.104], 25/13 | +0.061 | +0.075 | -0.040 | +0.061 | -121k | -0.032 [-0.112, +0.044] |
+
+Levels (means over the 40 seeds): reference `cap` 0.411, 747k evaluations, cover 0.415, efficiency 0.658, 21.4 macros,
+`cap_big` (4x budget) 0.501; cond-topk 0.487, 619k (-17%), 0.376, 0.715, 20.4 macros, 0.542; cond-topk-mdl 0.489, 661k,
+0.440, 0.691, 61.4 macros, 0.550, 0.78 crash cycles a run (reference 1.05). Deployed pass at cycles 10 / 20 / 30 / 40:
+reference 0.343, 0.406, 0.367, 0.411; cond-topk 0.458, 0.524, 0.466, 0.487; conditioned 0.423, 0.425, 0.445, 0.427.
+Deployed reach 6.2 against 5.3. Within the new arms: cond-topk - conditioned `cap` +0.060 [+0.026, +0.097] (deep
++0.101); cond-topk-deep - cond-topk -0.013 [-0.038, +0.015]; cond-topk-mdl - cond-topk +0.001 [-0.038, +0.043];
+cond-topk-hier - cond-topk -0.009 [-0.026, +0.007].
+
+**Reading.** Reading the task and trying only the best symbols lifts the deployed pass rate by +0.077 (0.41 -> 0.49;
+27 seeds better, 7 worse) and costs 17% fewer evaluations. It needs both halves: pruning without reading the task
+destroys the system (-0.29), and reading the task without pruning gives +0.016 (n.s.) and the gain from cost, not from
+capability (more efficiency, less cover: the search substitutes for library compression). At 4x budget the lift shrinks
+to +0.041 [-0.003, +0.086]: it is mostly a better use of a fixed budget. The lift is a **level, not a slope**: cond-topk
+is above the reference at cycle 10 already (+0.115) and its own deployed pass is flat from cycle 20 to 40 (-0.037
+[-0.117, +0.040]); no arm's own slope is above +0.04. Macros of macros (`hier`) are inert, MDL admission adds macros
+(61 vs 20) and cover but not pass, and a deeper search (6 symbols) does not pay for itself. So the ceiling moved from
+0.41 to 0.49 and the loop is still stationary: a better search is a real, one-time improvement, not compounding.
+
+**Judging the pre-registered predictions.** P1 held (the reference on seed 3 and, after the size bound, again on seed
+3 and on `cond-topk-deep` seed 31: every field equal). P2 held: topk -0.286 [-0.358, -0.217] against the -0.15 bound.
+P3 half held: conditioned `cap` +0.016 (within +-0.05) and cover -0.035 (<= -0.03), but efficiency +0.045 is below
+the +0.05 bound. P4 falsified in the favourable direction: cond-topk uses 17% fewer evaluations (>= 10%) but its `cap` is
++0.077, outside +-0.05, with a CI that excludes zero: the "first sign of a lifted ceiling". P5 held: no arm's own
+cycle-20 -> 40 gain is above +0.05 (the largest is mdl, +0.039 [-0.026, +0.101]). P6 held: mdl -0.004 (<= +0.02),
+cond-topk-mdl - cond-topk +0.001. P7 held: hier cover +0.011, cond-topk-hier - cond-topk -0.001 (both < 0.03). P8
+falsified: cond-topk-deep - cond-topk on deep pass is -0.023 [-0.069, +0.028].
+
+### Pre-registered confirmation of the lift (written before launching)
+
+cond-topk is the best-looking of eight arms, so its +0.077 is probably inflated by selection. The claim is tested once,
+on fresh seeds: seeds 60-99, 40 cycles, `study=diagnose`, arms reference and cond-topk on the commit that carries
+`run_bounded` (the reference and cond-topk are unchanged by it). The analysis is paired by seed, on seeds 60-99 only
+(the workflow merges these files beside seeds 0-39; the pooled report it writes is not the test).
+
+- C1 (the verdict). cond-topk - reference deployed pass at cycle 40 is >= +0.05 with a 95% bootstrap CI that excludes
+  zero. If so the lift is confirmed; if not, it is not confirmed whatever the point estimate. I expect +0.04 to +0.08.
+- C2. cond-topk uses at least 10% fewer evaluations (wake + eval) than the reference.
+- C3 (no compounding). cond-topk's own cycle-20 -> 40 change in deployed pass is <= +0.05, and so is its paired
+  difference from the reference's change: the lift is a level.
+- C4. The lift at 4x budget (`cap_big`) is smaller than at the fixed budget, as in the exploratory round: most of the
+  gain is efficiency.
+
+Reported as they come, none gating: crash cycles, cover, efficiency, deep and shallow pass, deployed reach.

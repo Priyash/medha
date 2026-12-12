@@ -184,7 +184,8 @@ def reproduction(arms, stored: Path) -> dict[str, tuple[int, int]]:
 
 
 ARM_ORDER = ("reference", "no-knowledge", "no-policy", "no-amplification", "amp-matched-budget", "amp-2x-budget",
-             "recency", "recency-100", "recency-300", "macro-24", "mine-32", "world-slow", "fresh", "decay-100", "decay-350", "none")
+             "recency", "recency-100", "recency-300", "macro-24", "mine-32", "world-slow", "fresh", "decay-100", "decay-350",
+             "conditioned", "topk", "cond-topk", "cond-topk-deep", "mdl", "cond-topk-mdl", "hier", "cond-topk-hier", "none")
 COMPARISONS = {   # name: (arm, minus arm)
     "knowledge": ("reference", "no-knowledge"), "policy": ("reference", "no-policy"),
     "amplification": ("reference", "no-amplification"),
@@ -205,9 +206,14 @@ COMPARISONS = {   # name: (arm, minus arm)
     "pruning, given that it reads the task (cond-topk - conditioned)": ("cond-topk", "conditioned"),
     "macros of macros (hier - reference)": ("hier", "reference"),
     "macros of macros under pruning (cond-topk-hier - cond-topk)": ("cond-topk-hier", "cond-topk"),
-    "both together (cond-topk-hier - reference)": ("cond-topk-hier", "reference")}
+    "both together (cond-topk-hier - reference)": ("cond-topk-hier", "reference"),
+    "blind pruning (topk - reference)": ("topk", "reference"),
+    "a deeper search under pruning (cond-topk-deep - cond-topk)": ("cond-topk-deep", "cond-topk"),
+    "MDL admission (mdl - reference)": ("mdl", "reference"),
+    "MDL admission under pruning (cond-topk-mdl - cond-topk)": ("cond-topk-mdl", "cond-topk")}
 PAIR_METRICS = ("late_reach", "peak", "drop", "zero_cycles", "cap", "cap_shallow", "cap_deep", "cover",
-                "efficiency", "cap_big", "retention_20", "admitted_late", "cap_gain", "cover_gain", "cap_deep_gain")
+                "efficiency", "cap_big", "retention_20", "admitted_late", "cap_gain", "cover_gain", "cap_deep_gain",
+                "evals_total")
 WALL_COLS = ("late_reach", "peak", "peak_cycle", "broke", "break_cycle", "drop", "zero_cycles", "terminal",
              "solved_late", "admitted", "admitted_late", "library_final")
 CAP_COLS = ("late_sealed", "cap", "cap_shallow", "cap_deep", "train_reach", "deployed_reach", "reach_gap", "cover",

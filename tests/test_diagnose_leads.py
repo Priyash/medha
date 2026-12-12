@@ -279,3 +279,10 @@ def test_a_failing_seed_does_not_lose_the_others(tmp_path, monkeypatch):
         dl.main()
     assert "[1]" in str(e.value)
     assert {f.name for f in (tmp_path / "no-knowledge").glob("s*.json")} == {"s2.json"}   # seed 2 was run and kept
+
+
+def test_snapshot_cycles_scale_with_the_run_and_keep_the_forty_cycle_defaults():
+    assert dl.snap_cycles(40) == ([10, 20, 30, 40], [5, 15, 25, 35])          # what every earlier study measured
+    assert dl.snap_cycles(80) == ([20, 40, 60, 80], [10, 30, 50, 70])
+    snaps, dsnaps = dl.snap_cycles(12)
+    assert snaps[-1] == 12 and all(0 < d < 12 and d not in snaps for d in dsnaps)

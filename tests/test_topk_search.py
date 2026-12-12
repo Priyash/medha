@@ -66,3 +66,34 @@ def test_the_channel_builds_the_search_the_config_asks_for():
     s = ch.searcher(300)
     assert isinstance(s, TopKSearch) and s.conditioned is ch.cond and s.k == 8 and s.fee == 0.25 and s.budget == 300
     assert isinstance(ch.cond, ConditionedPolicy)
+
+
+def test_a_program_that_squares_past_the_size_bound_does_not_apply_and_returns_at_once():
+    """A deep search over macros can compose dozens of squares; one seed of the 12 Dec run of the deeper search took
+    99 minutes on such programs. Past the bound it raises, and the search takes a raising symbol as one that does
+    not apply."""
+    import time
+
+    import pytest
+
+    from medha.compounding.abduction import BoundedSearch
+    from medha.compounding.depth import BOUND, MAX_BITS, run_bounded, run_fast
+    from medha.compounding.dsl import Step
+    from medha.compounding.search_channel import SearchChannel
+
+    sq, add = Step("square", None), Step("add", 1)
+    small = (add, sq, add, sq)                                    # an ordinary program: the same as run_fast
+    assert run_bounded(small, [2, 3, 5]) == run_fast(small, [2, 3, 5])
+    assert run_bounded((add,) * 40, [7]) == run_fast((add,) * 40, [7])    # no squares: never stopped
+
+    BOUND["hits"] = 0
+    t = time.time()
+    with pytest.raises(OverflowError):
+        run_bounded((sq,) * 60, [3, 5])                           # run_fast would not return: 2**60 digits
+    assert time.time() - t < 5 and BOUND["hits"] == 1
+    assert max(x.bit_length() for x in run_fast((sq,) * 5, [3])) < MAX_BITS     # well inside the bound
+
+    ch = SearchChannel(depth=2, budget=50)                         # as a library symbol: not applicable, not a crash
+    ch.add_macro("m", [sq] * 40)
+    sym = ch.macros["m"]
+    assert BoundedSearch(2)._apply(sym, ((3, 5),)) is None

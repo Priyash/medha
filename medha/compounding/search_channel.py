@@ -12,7 +12,7 @@ from __future__ import annotations
 import random
 
 from .abduction import Symbol
-from .depth import run_fast
+from .depth import run_bounded, run_fast
 from .dsl import PRIMITIVES, Step
 from .policy_search import BigramPolicy, GuidedSearch
 
@@ -22,7 +22,7 @@ def step_symbols() -> list[Symbol]:
     for op, (ks, _) in sorted(PRIMITIVES.items()):
         for k in ks:
             st = Step(op, k)
-            out.append(Symbol(str(st), (str(st),), (lambda s: (lambda xs: run_fast((s,), xs)))(st)))
+            out.append(Symbol(str(st), (str(st),), (lambda s: (lambda xs: run_bounded((s,), xs)))(st)))
     return out
 
 
@@ -63,7 +63,7 @@ class SearchChannel:
     @staticmethod
     def make_symbol(name: str, chunk) -> Symbol:
         steps = tuple(_step(s) if isinstance(s, str) else s for s in chunk)
-        return Symbol(name, tuple(str(s) for s in steps), (lambda c: (lambda xs: run_fast(c, xs)))(steps))
+        return Symbol(name, tuple(str(s) for s in steps), (lambda c: (lambda xs: run_bounded(c, xs)))(steps))
 
     def add_macro(self, name: str, chunk) -> None:
         """A library helper whose behaviour equals a step chunk (Steps or step names, any length)."""

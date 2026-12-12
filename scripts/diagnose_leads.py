@@ -38,6 +38,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ablate_leads import metrics  # noqa: E402
 
 from medha.compounding.backends import NullBackend  # noqa: E402
+from medha.compounding.depth import BOUND  # noqa: E402
 from medha.compounding.dsl import TaskGenerator  # noqa: E402
 from medha.compounding.leads import ARMS, lead_config  # noqa: E402
 from medha.compounding.loop import CACRun  # noqa: E402
@@ -82,6 +83,7 @@ class DiagRun(CACRun):
         self.series: list[dict] = []
         self.capability: list[dict] = []
         self.policy_series: list[dict] = []
+        BOUND["hits"] = 0
         self._policy_after_refit: dict = {}
         self.skipped: dict[int, int] = {}
         self._tests: dict | None = None
@@ -188,7 +190,14 @@ class DiagRun(CACRun):
                 "big_budget": BIG_BUDGET, "capability": self.capability, "series": self.series,
                 "phase_evals": self.phase_evals, "total_evals": ch.evals if ch else 0, "macros": macros,
                 "policy": self._policy_after_refit or self.policy_state(), "policy_series": self.policy_series,
+                "bound_hits": BOUND["hits"],
                 "skipped": self.skipped}
+
+
+def snap_cycles(cycles: int) -> tuple[list[int], list[int]]:
+    """Where to measure: the snaps a quarter of the run apart and the finer dsnaps between them. For 40 cycles this is
+    the 10, 20, 30, 40 and 5, 15, 25, 35 of the first studies; 80 cycles give 20, 40, 60, 80 and 10, 30, 50, 70."""
+    return [cycles * i // 4 for i in (1, 2, 3, 4)], [cycles * (2 * i - 1) // 8 for i in (1, 2, 3, 4)]
 
 
 def main():
@@ -196,10 +205,14 @@ def main():
     ap.add_argument("--arm", required=True, choices=list(ARMS))
     ap.add_argument("--seeds", type=int, nargs="+", required=True)
     ap.add_argument("--cycles", type=int, default=40)
-    ap.add_argument("--snaps", type=int, nargs="+", default=[10, 20, 30, 40])
-    ap.add_argument("--dsnaps", type=int, nargs="*", default=[5, 15, 25, 35])
+    ap.add_argument("--snaps", type=int, nargs="+", default=None,
+                    help="cycles at which every snapshot age is tried (default: a quarter of the run apart)")
+    ap.add_argument("--dsnaps", type=int, nargs="*", default=None,
+                    help="cycles at which only the world of that cycle is tried (default: between the snaps)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    a.snaps = a.snaps or snap_cycles(a.cycles)[0]
+    a.dsnaps = snap_cycles(a.cycles)[1] if a.dsnaps is None else a.dsnaps
     out = Path(a.out) / a.arm
     out.mkdir(parents=True, exist_ok=True)
     failed = []

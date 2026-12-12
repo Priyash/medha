@@ -55,6 +55,26 @@ def run_fast(steps, xs) -> list:
     return xs
 
 
+MAX_BITS = 1 << 20                      # about 315,000 digits; no task of the world gets near it
+BOUND = {"hits": 0}                     # evaluations the bound has stopped (a diagnostic; DiagRun resets and records it)
+
+
+def run_bounded(steps, xs, max_bits: int = MAX_BITS) -> list:
+    """`run_fast` for the search: a program whose values pass `max_bits` bits is not applicable (it raises, and the
+    search treats a symbol that raises as one that does not apply). Each `square` doubles the digits, so a deep
+    search over macros can ask for a number no machine holds: a 6-symbol program over macros of up to 12 steps is 72
+    steps, 13 squares are already past 4,300 digits, and one evaluation then takes minutes or never ends (one seed
+    of the 12 Dec run of the deeper search took 99 minutes). The check follows each square, so the largest number ever made is about
+    twice the bound and a stopped evaluation costs milliseconds."""
+    xs = list(xs)
+    for s in steps:
+        xs = FAST[s.op](xs, s.k)
+        if s.op == "square" and any(x.bit_length() > max_bits for x in xs):
+            BOUND["hits"] += 1
+            raise OverflowError("a value past the size bound")
+    return xs
+
+
 class FunctionTable:
     def __init__(self, max_len: int = 4, inputs=None):
         self.max_len = max_len
