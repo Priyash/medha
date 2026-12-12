@@ -1209,3 +1209,38 @@ over more phrasings.
 - Pre-registered:
   - growth: g3 >= g1 + 0.05 overall;
   - compounding: g3 >= frozen + 0.05.
+
+
+## facts-subject (12 Dec): subject-keyed CPS still does not generalise; certified subject edits built
+
+`facts-subject-20261212-025413`: Qwen3-4B, 30 facts, 2 seeds; two phrasings taught, a third held out.
+
+| arm | taught | new phrasing | damage |
+|---|---|---|---|
+| CPS, subject-keyed | 98.3% (s0 96.7%, s1 100%) | **0%** (0/120 across both seeds and both CPS arms) | 0 |
+| CPS-SFT | 100% | 0% | 0 |
+| LoRA | 100% | 23% | 22% of held-out known facts |
+
+- The gate-key fix works: 1 write in 60 failed to take, against 23 on 8 Dec.
+- All 30 writes per run engaged the subject gate, but the answer slots sit where the taught sentences produce
+  answers, so a new sentence does not reach them.
+
+**Built: certified subject edits** (`medha/consolidation/targets/subject_edit.py`, arm `edit`, rung `facts-edit`).
+- One fact is a rank-one change to the down projection of a mid-layer MLP (default: a quarter of the depth, layer 9
+  of 36), at the subject's last token. That is where facts that generalise live (ROME/MEMIT).
+- The change is fitted on the frozen model so that the taught prompts (with neutral prefixes) say the answer.
+- It is projected into the null space of every protected key: the down projection's input at every position of the
+  bank texts and of every fact written so far (AlphaEdit).
+- The edit changes nothing up to and including that layer's input, so the protected keys never move.
+- Their outputs are unchanged in exact arithmetic. On a toy model, protected logits moved 0.003 against 18.9 for
+  the same edit unprojected (plain ROME).
+- Rollback is exact: the fp32 master weights are kept and the layer is recomputed from the edits still in force.
+- Tested: the certificate, learning, a later edit not moving an earlier fact, bit-exact rollback, the no-room
+  guard, and the model never trained. The writer is tokenizer-agnostic (Medha's HFTokenizer).
+- A toy random model cannot show generalisation: its attention does not carry a subject's attributes forward.
+  That is a pretrained model's job and is what facts-edit measures (about 0.3 h on a Kaggle T4).
+
+**Pre-registered for facts-edit.** It must clear LoRA's numbers:
+- new-phrasing recall >= 0.50;
+- held-out damage <= 0.05;
+- taught recall >= 0.90.

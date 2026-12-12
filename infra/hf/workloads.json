@@ -477,6 +477,48 @@
   "train_tokens": 1865160,
   "wall_seconds": 0.0
  },
+ "bench|facts|edit|w10|b60|c10": {
+  "backward_calls": 270,
+  "fwd_calls": 264,
+  "fwd_tokens": 27613,
+  "gen_calls": 0,
+  "gen_prompts": 0,
+  "gen_seqs": 0,
+  "loads": 1,
+  "max_tokens": 0,
+  "prompt_chars": 0,
+  "train_calls": 540,
+  "train_tokens": 167340,
+  "wall_seconds": 26.1
+ },
+ "bench|facts|edit|w20|b60|c10": {
+  "backward_calls": 450,
+  "fwd_calls": 457,
+  "fwd_tokens": 44700,
+  "gen_calls": 0,
+  "gen_prompts": 0,
+  "gen_seqs": 0,
+  "loads": 1,
+  "max_tokens": 0,
+  "prompt_chars": 0,
+  "train_calls": 900,
+  "train_tokens": 279600,
+  "wall_seconds": 44.1
+ },
+ "bench|facts|edit|w30|b60|c10": {
+  "backward_calls": 630,
+  "fwd_calls": 650,
+  "fwd_tokens": 61787,
+  "gen_calls": 0,
+  "gen_prompts": 0,
+  "gen_seqs": 0,
+  "loads": 1,
+  "max_tokens": 0,
+  "prompt_chars": 0,
+  "train_calls": 1260,
+  "train_tokens": 391860,
+  "wall_seconds": 0.0
+ },
  "bench|facts|lora-replay|w100|b60|c10": {
   "backward_calls": 4470,
   "fwd_calls": 1717,

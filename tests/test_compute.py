@@ -273,3 +273,20 @@ def test_the_multi_generation_run_is_priced_as_what_it_runs_and_fits_one_kaggle_
     assert a[a.index("--depths") + 1:a.index("--out")] == [str(d) for d in range(1, 11)]
     with pytest.raises(ValueError):
         st.profile_key("selfteach")
+
+
+def test_certified_subject_edits_run_alone_on_the_facts_bench_and_fit_a_free_session():
+    """facts-edit (12 Dec): only the new arm runs (CPS and LoRA were measured on the same facts that morning);
+    its optimisation is counted (it goes through the cortex), so the price is not just the reads."""
+    from pathlib import Path
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    r = rung("facts-edit")
+    st = r.steps[0]
+    assert st.units() == [("edit", 2)]
+    a = st.argv()
+    assert a[a.index("--arms") + 1:a.index("--out")] == ["edit"] and a[a.index("--bench") + 1] == "facts"
+    assert est.workload(st, "edit", 2).backward_calls > 0
+    t4 = est.estimate(r, flavor("kaggle-t4"))
+    assert t4.fits and t4.hours("pessimistic") < 6
+    assert rung("facts-fair").steps[0].units() == [("cps", 2), ("cps-sft", 2), ("lora-replay", 2)]  # unchanged

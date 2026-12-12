@@ -98,6 +98,8 @@ def main():
     ap.add_argument("--max-len", type=int, default=256)
     ap.add_argument("--cps-context", type=int, default=None,
                     help="positions joined into one CPS address (default 2: this + previous token; 1: this only)")
+    ap.add_argument("--edit-layer", type=int, default=None,
+                    help="certified subject edits (arm edit): the MLP layer edited (default: a quarter of the depth)")
     ap.add_argument("--cps-key", default=None, choices=["answer", "subject"],
                     help="where CPS keys a memory's gate: the answer start (default) or the subject's last token")
     ap.add_argument("--out", default=None)
@@ -107,7 +109,8 @@ def main():
     bench = PretrainedScaleBench(loader(args.model, device, args.dtype, args.max_len), args.model,
                                  n_writes=args.writes, eval_every=max(1, args.writes // 10), out=out,
                                  cps={k: v for k, v in {"cps_context": args.cps_context,
-                                                        "cps_key": args.cps_key}.items() if v} or None)
+                                                        "cps_key": args.cps_key}.items() if v} or None,
+                                 edit={"layer": args.edit_layer} if args.edit_layer is not None else None)
     default_arms = {"facts": list(PretrainedScaleBench.ARMS), "evolve": ["evolve", "stream"],
                     "autonomy": list(PretrainedScaleBench.AUTONOMY_ARMS)}
     run = {"facts": bench.facts,

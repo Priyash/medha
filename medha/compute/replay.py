@@ -27,7 +27,7 @@ class ByteTokenizer:
         return bytes(i for i in ids if i < 256).decode(errors="replace")
 
 
-def standin_cortex(max_len_bytes: int = 768, mem_slots: int = 1024):
+def standin_cortex(max_len_bytes: int = 768, mem_slots: int = 1024, intermediate_size: int = 128):
     """A 4-layer random Qwen3 behind the real PretrainedCortex. 768 bytes ~ the real 256-token window."""
     import torch
     from transformers import AutoModelForCausalLM, Qwen3Config
@@ -35,7 +35,7 @@ def standin_cortex(max_len_bytes: int = 768, mem_slots: int = 1024):
     from ..cortex.pretrained import HFTokenizer, PretrainedConfig, PretrainedCortex
 
     torch.manual_seed(0)
-    cfg = Qwen3Config(vocab_size=300, hidden_size=64, intermediate_size=128, num_hidden_layers=4,
+    cfg = Qwen3Config(vocab_size=300, hidden_size=64, intermediate_size=intermediate_size, num_hidden_layers=4,
                       num_attention_heads=4, num_key_value_heads=2, head_dim=16,
                       max_position_embeddings=max_len_bytes)
     lm = AutoModelForCausalLM.from_config(cfg).eval()
@@ -136,9 +136,11 @@ class Replayer:
         for arm, _ in step.units():
             w = Workload()
 
-            def load(w=w):
+            def load(w=w, arm=arm):
                 w.loads += 1
-                return standin_cortex()
+                # certified subject edits need room outside the protected keys' span (Qwen3-4B: 9,728 wide);
+                # at 128 every edit is refused and its work would go uncounted. Only calls are counted, not time.
+                return standin_cortex(intermediate_size=4096 if arm == "edit" else 128)
 
             with tempfile.TemporaryDirectory() as tmp:
                 bench = PretrainedScaleBench(load, "standin", n_writes=step.writes,

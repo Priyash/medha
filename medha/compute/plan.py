@@ -73,7 +73,7 @@ class Step:
             size = {"facts": ["--writes", str(self.writes)], "evolve": ["--budget", str(self.budget)],
                     "autonomy": ["--cycles", str(self.cycles), "--budget", str(self.budget)]}[self.bench]
             return ["python", "scripts/validate_at_scale.py", "--model", self.model, "--bench", self.bench, *size,
-                    "--seeds", *seeds, "--out", self.out, *self.extra]
+                    "--seeds", *seeds, *(["--arms", *self.arms] if self.arms else []), "--out", self.out, *self.extra]
         if self.kind == "selfteach":
             return ["python", "scripts/run_selfteach.py", "--model", MODELS[self.model].hf_id, "--seed",
                     str(self.seeds[0]), "--generations", str(self.generations), "--first-cycles", str(self.cycles),
@@ -141,7 +141,7 @@ class Step:
             return [(self.corpus, 1)]
         if self.kind == "selfteach":
             return [("selfteach", 1)]
-        arms = BENCH_ARMS[self.bench] if self.kind == "bench" else (self.arms or CAC_ARMS)
+        arms = (self.arms or BENCH_ARMS[self.bench]) if self.kind == "bench" else (self.arms or CAC_ARMS)
         return [(a, len(self.seeds)) for a in arms]
 
 
@@ -189,6 +189,11 @@ RUNGS: dict[str, Rung] = {
     "facts-subject": Rung("facts-subject", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30,
                                                  extra=("--cps-context", "1", "--cps-key", "subject")),),
                           "facts-fair with subject-keyed CPS memories: recall under an untaught phrasing?"),
+    # certified subject edits (12 Dec): the fact written into the subject's representation at a mid-layer MLP
+    # (ROME's site), every protected key in the edit's null space (AlphaEdit), exact rollback. facts-subject: CPS
+    # keyed on the subject learned 98-100% of taught phrasings and 0% of untaught ones; LoRA 23% at 22% damage.
+    "facts-edit": Rung("facts-edit", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30, arms=("edit",)),),
+                       "facts with certified subject edits: recall under an untaught phrasing, damage, rollback"),
     "cse-subject": Rung("cse-subject", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60,
                                              extra=("--cps-context", "1", "--cps-key", "subject")),),
                         "cse-fair with subject-keyed CPS memories: can CSE's held-out self-test now pass?"),

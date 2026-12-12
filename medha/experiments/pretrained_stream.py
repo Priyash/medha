@@ -222,9 +222,12 @@ class LoRAReplayBaseline:
 
 class PretrainedScaleBench:
     ARMS = ("cps", "cps-sft", "lora-replay")
+    # also accepted by facts(), not run by default: certified subject edits (consolidation/targets/subject_edit.py),
+    # the 12 Dec answer to CPS's 0% under untaught phrasings
+    EXTRA_ARMS = ("edit",)
 
     def __init__(self, load_model, model_name: str, n_writes: int = 100, eval_every: int = 10,
-                 out: str | Path = "results/scale", cps: dict | None = None):
+                 out: str | Path = "results/scale", cps: dict | None = None, edit: dict | None = None):
         """load_model: () -> a fresh PretrainedCortex (each arm starts from the same untouched base).
         cps: WriteConfig overrides for every CPS writer (e.g. {"cps_context": 1}: the two-position address joins
         the previous token, so under a new phrasing its match is capped near 0.5 - the 9 Dec review's lead
@@ -232,6 +235,7 @@ class PretrainedScaleBench:
         self.load_model, self.model_name = load_model, model_name
         self.n_writes, self.eval_every, self.out = n_writes, eval_every, Path(out)
         self.cps = dict(cps or {})
+        self.edit = dict(edit or {})       # SubjectEditWriter overrides (e.g. {"layer": 9})
 
     # ------------------------------------------------------------------ facts
     def facts(self, arm: str, seed: int) -> ScaleResult:
@@ -260,6 +264,12 @@ class PretrainedScaleBench:
             res.notes["lora"] = writer.tune([val.item(*val.fact()) for _ in range(3)], bank, bank_text())
             print(f"[facts {arm} s{seed}] learning rate {res.notes['lora']['lr']} "
                   f"(trials {res.notes['lora']['trials']})", flush=True)
+        elif arm == "edit":
+            from ..consolidation.targets.subject_edit import SubjectEditWriter
+
+            writer = SubjectEditWriter(model, background=bank + bank_text(), **self.edit)
+            res.notes["edit"] = {"layer": writer.layer, "protected_keys": int(writer.protected.shape[0]),
+                                 "rank": int(writer.basis.shape[1])}
         else:
             cfg = method_config("medha" if arm == "cps" else "cps-sft", max_steps=60, cps_siblings=4, **self.cps)
             writer = Writer.build(cfg, model, background=bank + bank_text())
