@@ -157,7 +157,9 @@ else:
                 stop, stopped = threading.Event(), {}
                 with open(os.path.join(OUT, "logs", f"step{i:02d}.log"), "w", buffering=1) as log:
                     proc = subprocess.Popen(argv, cwd=SRC, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                            env={**os.environ, "PYTHONUNBUFFERED": "1"})
+                                            env={**os.environ, "PYTHONUNBUFFERED": "1",
+                                                 # a long step (scripts/run_selfteach.py) plans around it
+                                                 "MEDHA_DEADLINE": str(CFG["deadline"])})
 
                     def keeper(i=i, t0=t0, proc=proc):
                         """Saves partial results while the step runs, and stops it at the run's own deadline

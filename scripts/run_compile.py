@@ -39,6 +39,31 @@ from medha.compounding.sandbox import Executor
 from medha.compounding.solver import Solver
 
 
+def distil_only(args, out, record, base, tok, traces, rows, t0, replay_seconds):
+    """A generation's student: distilled, saved and handed on (next_adapter.txt) without judging it here."""
+    t2 = time.time()
+    student, report = ReachPreservingDistiller(base, lambda s: tok(s, add_special_tokens=False)["input_ids"],
+                                               **distiller_kwargs(args)).distil(rows)
+    print(f"[compile] distilled: CE {report.loss_first:.3f} -> {report.loss_last:.3f}, KL {report.kl_last:.4f}, "
+          f"{report.skipped} non-finite steps skipped", flush=True)
+    student.save_pretrained(str(out / "adapter"))
+    (out / "next_adapter.txt").write_text(str(out / "adapter"))
+    result = {"run": args.run, "model": args.model, "corpus_kind": args.corpus, "corpus": len(rows),
+              "traces": len(traces), "corpus_lengths": corpus_lengths(record), "evaluated": False,
+              "distill": {"steps": report.steps, "ce_first": report.loss_first, "ce_last": report.loss_last,
+                          "kl_last": report.kl_last, "kl_on": args.kl_on, "skipped": report.skipped},
+              "adapter": str(out / "adapter"), "seconds": round(time.time() - t0),
+              "timing": {"replay": replay_seconds, "distil": round(time.time() - t2)}, "settings": vars(args)}
+    (out / "report.json").write_text(json.dumps(result, indent=1, default=str))
+
+
+def distiller_kwargs(args) -> dict:
+    lora = {"r": args.lora_rank, "lora_alpha": 2 * args.lora_rank, "lora_dropout": 0.0,
+            "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"], "task_type": "CAUSAL_LM"}
+    return {"kl": args.kl, "lr": args.lr, "steps": args.steps, "batch": args.batch, "lora": lora,
+            "kl_on": args.kl_on, "checkpointing": not args.no_checkpointing, "clip": args.clip or None}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", nargs="+", default=None,
@@ -69,6 +94,9 @@ def main():
     ap.add_argument("--depth-drop", type=float, default=0.1)
     ap.add_argument("--max-tokens", type=int, default=384)
     ap.add_argument("--prompts-per-call", type=int, default=2, help="prompts sharing one generate call")
+    ap.add_argument("--no-eval", action="store_true",
+                    help="distil and save the student without judging it (a generation of scripts/run_selfteach.py: "
+                         "every student is judged once, at the end, on the same tasks); it is always handed on")
     ap.add_argument("--previous-adapter", default=None,
                     help="the adapter this generation's run used: handed on (next_adapter.txt) if this student "
                          "is not promoted")
@@ -101,6 +129,9 @@ def main():
                                        add_generation_prompt=True, enable_thinking=False)
 
     rows = corpus_rows(traces, max(t.cycle for t in traces), chat, tok.eos_token or "")
+    if args.no_eval:
+        distil_only(args, out, record, base, tok, traces, rows, t0, replay_seconds)
+        return
     gen = final_world(record)
     tasks = gen.batch([d for d in (args.depths or cfg["sealed_depths"]) for _ in range(args.tasks)])
     fingerprint = task_fingerprint(tasks)
@@ -121,12 +152,9 @@ def main():
         before = pass_at_k(solver, tasks, args.k)
         print(f"[compile] base no-library pass@{args.k}: {before}", flush=True)
     base_seconds = round(time.time() - t1)
-    lora = {"r": args.lora_rank, "lora_alpha": 2 * args.lora_rank, "lora_dropout": 0.0,
-            "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"], "task_type": "CAUSAL_LM"}
     t2 = time.time()
-    distiller = ReachPreservingDistiller(base, lambda s: tok(s, add_special_tokens=False)["input_ids"], kl=args.kl,
-                                         lr=args.lr, steps=args.steps, batch=args.batch, lora=lora, kl_on=args.kl_on,
-                                         checkpointing=not args.no_checkpointing, clip=args.clip or None)
+    distiller = ReachPreservingDistiller(base, lambda s: tok(s, add_special_tokens=False)["input_ids"],
+                                         **distiller_kwargs(args))
     student, report = distiller.distil(rows)
     distil_seconds = round(time.time() - t2)
     print(f"[compile] distilled: CE {report.loss_first:.3f} -> {report.loss_last:.3f}, KL {report.kl_last:.4f}, "

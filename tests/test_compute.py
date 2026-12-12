@@ -249,3 +249,27 @@ def test_the_expert_iteration_pilot_fits_a_free_session_and_its_control_reuses_t
     assert b[b.index("--base-report") + 1] == f"{exp.out}/report.json"
     assert a[a.index("--depths") + 1:a.index("--out")] == [str(d) for d in range(1, 9)]
     assert exp.profile_key("experience") != ctl.profile_key("dreams")
+
+
+def test_the_multi_generation_run_is_priced_as_what_it_runs_and_fits_one_kaggle_session():
+    """selfteach (12 Dec): generation 1's compile, then per later generation a CAC run with the student in the
+    loop and a compile, then the frozen control's compile, all without evaluation, and one judge at the end."""
+    import pytest
+    from pathlib import Path
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    r = rung("selfteach")
+    st = r.steps[0]
+    parts = st.components()
+    assert [p.kind for p in parts] == ["compile", "cac", "compile", "cac", "compile", "compile"]
+    assert parts[0].cycles == 20 and parts[2].cycles == 10 and all(p.no_eval for p in parts if p.kind == "compile")
+    assert parts[1].arms == ("cac",) and parts[1].cac_cycles == 10 and parts[1].open_ended and parts[1].all_leads
+    t4 = est.estimate(r, flavor("kaggle-t4"))
+    assert t4.fits and t4.hours("pessimistic") < 11.75 - 2
+    pilot = est.estimate(rung("compile-pilot"), flavor("kaggle-t4")).hours("expected")
+    assert pilot < t4.hours("expected") < 5 * pilot
+    a = st.argv()
+    assert a[1] == "scripts/run_selfteach.py" and a[a.index("--generations") + 1] == "3"
+    assert a[a.index("--depths") + 1:a.index("--out")] == [str(d) for d in range(1, 11)]
+    with pytest.raises(ValueError):
+        st.profile_key("selfteach")

@@ -53,7 +53,7 @@ def traces_from_record(record: dict, solver, primitives: bool | None = None) -> 
     return out
 
 
-def replay_record(out, cycles: int = 20, seed: int = 0, preset: str = "kaggle") -> dict:
+def replay_record(out, cycles: int = 20, seed: int = 0, preset: str = "kaggle", world_offset: int = 0) -> dict:
     """A CAC run with no LLM (NullBackend) on a CPU: the open-ended configuration with every lead, i.e. the
     `open` rung's cac arm. Its verified training solves are what the symbolic search and library found and the
     model never wrote (on 8 Dec the model solved 1 of 519): the corpus that tests whether the system's own
@@ -63,6 +63,9 @@ def replay_record(out, cycles: int = 20, seed: int = 0, preset: str = "kaggle") 
     from .presets import configure
 
     cfg = configure(preset, grammar="growing", all_leads=True, open_ended=True, cycles=cycles)
+    if world_offset:
+        import dataclasses
+        cfg = dataclasses.replace(cfg, world_offset=world_offset)
     random.seed(seed)
     return CACRun(cfg, "cac", seed, out, backend=NullBackend()).run(log=lambda *_: None)
 
@@ -195,3 +198,41 @@ def corpus_rows(traces, current: int, chat=None, eos: str = "") -> list[tuple[st
     the model sees it at generation time, `eos` ends each target."""
     rows = CompileCorpus(window=None).build(traces, current)
     return [((chat(p) if chat else p), y + eos, w) for p, y, w in rows]
+
+
+# ---------------------------------------------------------------- generations: the judge (12 Dec)
+
+def model_reach(by_depth: dict, bar: float = 0.5) -> int:
+    """The deepest depth up to which every depth is solved at pass@k >= bar (0: not even depth 1)."""
+    reach = 0
+    for d in sorted(int(x) for x in by_depth):
+        if by_depth.get(d, by_depth.get(str(d), 0.0)) < bar:
+            break
+        reach = d
+    return reach
+
+
+def judge(models, tasks, k: int) -> dict:
+    """Every model on the same tasks. `models`: (name, make_solver) pairs, made one at a time, so a GPU holds
+    one adapter at a time. Returns each model's pass@k (overall, by depth, task by task) and its reach."""
+    out = {}
+    for name, make in models:
+        r = pass_at_k(make(), tasks, k)
+        r["reach"] = model_reach(r["by_depth"])
+        out[name] = r
+    return out
+
+
+def selfteach_verdict(scores: dict, generations: list[str], margin: float = 0.05) -> dict:
+    """The pre-registered rules for a multi-generation run, judged on one fresh task set of the final world.
+    growth: the last generation's student beats the first by >= margin overall. compounding: the last student
+    beats the frozen control (the same generations of experience gathered by the search alone, in the same
+    worlds, distilled the same way) by >= margin. PASS needs both."""
+    first, last = scores[generations[0]]["overall"], scores[generations[-1]]["overall"]
+    frozen = scores["frozen"]["overall"] if "frozen" in scores else None
+    growth = last >= first + margin
+    compounding = frozen is not None and last >= frozen + margin
+    return {"growth": growth, "compounding": compounding, "pass": growth and compounding,
+            "overall": {n: scores[n]["overall"] for n in scores}, "reach": {n: scores[n]["reach"] for n in scores},
+            "monotone": all(scores[a]["overall"] <= scores[b]["overall"] + 1e-9
+                            for a, b in zip(generations, generations[1:]))}

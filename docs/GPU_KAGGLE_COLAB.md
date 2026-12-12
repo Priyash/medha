@@ -231,3 +231,20 @@ What made it fit a 16 GB T4: the distiller now builds logits only at the scored 
 logits at every position were 1.7 GB a tensor), applies the KL anchor to the answer tokens (`kl_on="target"`), and
 checkpoints activations. HF sampling shares one generate call between two prompts. HF generation is priced at twice
 the vLLM time model (`HF_GENERATE`, not yet measured: the first run's `timing` in report.json will set it).
+
+**12 Dec result:** passed. Experience 0.562, base 0.115, control 0.219; generalisation on uncovered tasks 0.306
+against 0. Details are in research/LEADS.md.
+
+## `selfteach`: generations of expert iteration (scripts/run_selfteach.py)
+
+- **Generation 1:** the compile-pilot's experience step, without its evaluation.
+- **Generation g > 1:** two steps.
+  1. A CAC run of 10 cycles with the latest student in the loop (vLLM plus the LoRA adapter), on the world
+     continued from where the last run ended.
+  2. A student distilled from the base on every generation's solves, recent generations weighted more.
+- **Frozen control:** a no-LLM replay of each later generation's world and cycles, distilled the same way.
+- **Judge:** at the end, `scripts/judge_students.py` scores the base, g1-g3 and the frozen control on one fresh
+  task set of the final world (depths 1-10, 12 tasks a depth, pass@8, hidden tests).
+- **Deadline:** the step reads `MEDHA_DEADLINE`. It starts a generation only if that generation and the closing
+  judge still fit (80 + 150 min), so partial runs still end judged.
+- **Cost:** priced as the steps it runs plus the judge: about 4.4 h on a Kaggle T4, 8.9 h pessimistic.

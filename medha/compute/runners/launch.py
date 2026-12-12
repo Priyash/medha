@@ -57,7 +57,7 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
     plan.workdir.mkdir(parents=True, exist_ok=True)
     steps = [s.argv() for s in plan.rung.steps]
     # CAC and the gate generate with vLLM; the benches need only transformers (+ peft for the LoRA arm)
-    packages = PACKAGES + (["vllm"] if any(s.kind in ("gate", "cac") for s in plan.rung.steps) else [])
+    packages = PACKAGES + (["vllm"] if any(s.kind in ("gate", "cac", "selfteach") for s in plan.rung.steps) else [])
     attempts: list[dict] = []
 
     def tried(backend: str, why: str):

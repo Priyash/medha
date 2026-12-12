@@ -1155,3 +1155,57 @@ over more phrasings.
 - **CSE in parallel.** `facts-subject` first. If held-out recall stays near 0: certified subject edits, i.e. an
   AlphaEdit-style edit at the subject's last token, projected against the bank, with exact rollback by its stored
   delta.
+
+
+## compile-pilot PASSED: experience flows into the weights (2026-12-12, Kaggle T4, seed 0)
+
+`compile-pilot-20261212-003232` (gpu-results: runs/compile-pilot-20261212-003232/results/compile).
+
+**Setup.**
+- Qwen3-4B, judged alone (no library, no search), pass@8 on 96 fresh tasks of the run's final world, depths 1-8,
+  12 tasks a depth.
+- A solve counts only if it passes the hidden tests.
+- Both students: LoRA r16, 200 steps, the same 345-row corpus size.
+
+**Results (overall, then depths 1-8):**
+
+| arm | overall | d1 | d2 | d3 | d4 | d5 | d6 | d7 | d8 |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 0.115 | 0.75 | 0.08 | 0.08 | 0 | 0 | 0 | 0 | 0 |
+| experience (what the no-LLM search verified) | **0.562** | 0.92 | 0.92 | 0.42 | 0.50 | 0.33 | 0.67 | 0.25 | 0.50 |
+| dreams (random DSL programs of the same lengths) | 0.219 | 1.00 | 0.33 | 0.33 | 0 | 0.08 | 0 | 0 | 0 |
+
+- **Recall vs generalisation:** 60 of the 96 tasks are computed by some corpus program, 36 by none.
+  - experience: 0.717 on covered, 0.306 on uncovered;
+  - base: 0.183 / 0;
+  - dreams: 0.35 / 0.
+- **Task by task:**
+  - experience vs base: 45 to 2 (sign test p = 1.6e-11);
+  - experience vs dreams: 38 to 5 (p = 2.5e-7);
+  - dreams vs base: 11 to 1 (p = 0.006).
+- **Pre-registered rule:** passed. Experience beat the base by 0.45 (rule: >= 0.10) and the control by 0.34
+  (rule: >= 0.05).
+- **Training and timing:**
+  - CE 2.45 -> 0.059 for experience, 2.67 -> 0.52 for dreams; 0 skipped steps.
+  - Time per phase: replay 113 s, base eval 31 min, distil 30 min (8.9 s a step on a T4, with checkpointing),
+    student eval 11 min. The base eval is slow because the base writes long answers.
+  - 112 min in all, against the 1.7 h estimate (HF_GENERATE = 2 is about right).
+
+**What it shows.**
+- The system's own verified experience can be compiled into the model, with no human data and no LLM solves in
+  the corpus.
+- The trained model then solves deeper tasks by itself: from about depth 2 to 0.5 at depth 8.
+- It also solves 31% of compositions it was never shown.
+- Random programs of the same lengths teach the format (depth 1: 1.00) but not depth.
+- What helps is the world's structure as the system found it.
+
+**What it does not show.** Compounding: one generation, one seed, 12 tasks a depth.
+
+**Next: `selfteach`.**
+- 3 generations; the latest student goes in the loop on the continued world (`--world-offset`).
+- Each student is distilled from the base on every generation's solves.
+- The frozen control gathers the same generations of experience from the search alone, in the same worlds.
+- One judge at the end scores everyone on the same fresh tasks of the final world, depths 1-10.
+- Pre-registered:
+  - growth: g3 >= g1 + 0.05 overall;
+  - compounding: g3 >= frozen + 0.05.

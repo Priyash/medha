@@ -106,6 +106,13 @@ class Replayer:
         return {a: _affine(lo[a], hi[a], x1, x2, x) for a in lo}
 
     def ensure(self, step: Step, force: bool = False) -> dict[str, Workload]:
+        if step.kind == "selfteach":        # priced as the steps it runs
+            for part in step.components():
+                self.ensure(part, force)
+            return {}
+        return self._ensure(step, force)
+
+    def _ensure(self, step: Step, force: bool = False) -> dict[str, Workload]:
         """Workload of one seed for every arm of the step, replaying only what the store lacks."""
         arms = [a for a, _ in step.units()]
         missing = force or any(self.store.get(step.profile_key(a)) is None for a in arms)
@@ -224,7 +231,7 @@ class Replayer:
                                            for _ in range(step.gate_tasks)])
         covered(tasks, record)
         w.wall_seconds = round((0.0 if step.base_from else replayed) + time.time() - t1, 1)
-        evals = 1 if step.base_from else 2         # the control reuses the base's scores
+        evals = 0 if step.no_eval else 1 if step.base_from else 2   # the control reuses the base's scores
         w.gen_calls = evals * math.ceil(len(tasks) / self.HF_PROMPTS_PER_CALL)
         w.gen_prompts = evals * len(tasks)
         w.gen_seqs = w.gen_prompts * step.gate_k

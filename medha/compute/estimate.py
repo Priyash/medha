@@ -118,7 +118,7 @@ class Estimator:
         for key in r.models():
             m = model(key)
             # benches train (train memory); the gate and CAC only generate with vLLM, which may take up to 92%
-            benches = any(s.kind in TRAINS and s.model == key for s in r.steps)
+            benches = any((s.kind in TRAINS or s.kind == "selfteach") and s.model == key for s in r.steps)
             generates = any(s.kind not in TRAINS and s.model == key for s in r.steps)
             tp = m.vllm_tp(g.mem_gb, g.gpus) if generates and not benches else 1
             train = m.train_mem_gb() if benches else 0.0
@@ -156,6 +156,8 @@ class Estimator:
             over = sc.startup_min * 60 + sum(tm.download_seconds(model(k)) for k in r.models())
             for step in r.steps:
                 m = model(step.model)
+                if step.kind == "selfteach":    # its components' loads are priced with them
+                    continue
                 if step.kind in TRAINS:
                     over += tm.load_seconds(m, sum(self.workload(step, a, n).loads for a, n in step.units()))
                 else:
@@ -166,24 +168,48 @@ class Estimator:
             k = self.cal.factor(g, m) if step.kind == "bench" else None
             for name, sc in SCENARIOS.items():
                 tm, total = TimeModel(sc), 0.0
-                for arm, n in step.units():
-                    w = self.workload(step, arm, n)
-                    if step.kind == "bench":
-                        total += tm.bench_seconds(w, m, g) * (k or 1.0)
-                    elif step.kind == "compile":   # LoRA training + HF sampling + the CPU replay and corpus
-                        total += (tm.bench_seconds(w, m, g) + HF_GENERATE * tm.generate_seconds(w, m, g)
-                                  + w.wall_seconds * sc.host_factor)
-                    else:   # LLM time plus host-side execution/search, measured on the profiling CPU
-                        total += tm.generate_seconds(w, m, g, step.thinking) + w.wall_seconds * sc.host_factor
+                if step.kind == "selfteach":
+                    total = self._selfteach_seconds(step, m, g, tm, sc)
+                for arm, n in (step.units() if step.kind != "selfteach" else ()):
+                    total += self._seconds(step, self.workload(step, arm, n), m, g, tm, sc, k)
                 secs[name] = total
             est.calibrated |= k is not None
             label = (f"{step.model} {step.bench}" + {"facts": f" ({step.writes} writes)", "evolve": f" (budget {step.budget})",
                                                     "autonomy": f" ({step.cycles} cycles x {step.budget})"}[step.bench]
                      if step.kind == "bench" else f"{step.model} CAC gate (pass@{step.gate_k})" if step.kind == "gate"
                      else f"{step.model} expert iteration ({step.corpus} corpus)" if step.kind == "compile"
+                     else f"{step.model} expert iteration over {step.generations} generations"
+                     if step.kind == "selfteach"
                      else f"{step.model} CAC {step.grammar}{' all-leads' if step.all_leads else ''}")
             est.steps.append(StepCost(f"{label}, {len(step.seeds)} seed(s)" if step.kind != "gate" else label, secs))
         return est
+
+    @staticmethod
+    def _seconds(step, w, m, g, tm, sc, k=None) -> float:
+        if step.kind == "bench":
+            return tm.bench_seconds(w, m, g) * (k or 1.0)
+        if step.kind == "compile":   # LoRA training + HF sampling + the CPU replay and corpus
+            return (tm.bench_seconds(w, m, g) + HF_GENERATE * tm.generate_seconds(w, m, g)
+                    + w.wall_seconds * sc.host_factor)
+        # LLM time plus host-side execution/search, measured on the profiling CPU
+        return tm.generate_seconds(w, m, g, step.thinking) + w.wall_seconds * sc.host_factor
+
+    def _selfteach_seconds(self, step, m, g, tm, sc) -> float:
+        """The steps a selfteach run makes (Step.components), each with its own load, plus the closing judge:
+        the base, every generation's student and the frozen control on one task set (HF sampling)."""
+        import math
+
+        total = 0.0
+        for part in step.components():
+            for arm, n in part.units():
+                w = self.workload(part, arm, n)
+                total += self._seconds(part, w, m, g, tm, sc)
+                total += tm.load_seconds(m, w.loads) if part.kind in TRAINS else sc.vllm_init_s
+        evals = step.generations + 2 if step.generations > 1 else 2
+        tasks = step.gate_tasks * max(1, len(step.depths))
+        judge = Workload(loads=1, gen_calls=evals * math.ceil(tasks / 2), gen_prompts=evals * tasks,
+                         gen_seqs=evals * tasks * step.gate_k, prompt_chars=evals * tasks * 1300, max_tokens=384)
+        return total + tm.load_seconds(m, 1) + HF_GENERATE * tm.generate_seconds(judge, m, g)
 
 
 __all__ = ["Estimate", "Estimator", "Calibration", "StepCost"]

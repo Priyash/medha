@@ -1219,6 +1219,20 @@
   "train_tokens": 0,
   "wall_seconds": 166.3
  },
+ "cac|kaggle|growing|all|open|c10|cac": {
+  "backward_calls": 0,
+  "fwd_calls": 0,
+  "fwd_tokens": 0,
+  "gen_calls": 42,
+  "gen_prompts": 208,
+  "gen_seqs": 2328,
+  "loads": 0,
+  "max_tokens": 512,
+  "prompt_chars": 451761,
+  "train_calls": 0,
+  "train_tokens": 0,
+  "wall_seconds": 36.7
+ },
  "cac|kaggle|growing|all|open|c2|cac": {
   "backward_calls": 0,
   "fwd_calls": 0,
@@ -1400,6 +1414,34 @@
   "train_calls": 200,
   "train_tokens": 1122321,
   "wall_seconds": 1.6
+ },
+ "compile|experience|c10|k8|t12|d10|s200|noeval": {
+  "backward_calls": 200,
+  "fwd_calls": 400,
+  "fwd_tokens": 2314790,
+  "gen_calls": 0,
+  "gen_prompts": 0,
+  "gen_seqs": 0,
+  "loads": 1,
+  "max_tokens": 384,
+  "prompt_chars": 0,
+  "train_calls": 200,
+  "train_tokens": 1157395,
+  "wall_seconds": 19.0
+ },
+ "compile|experience|c20|k8|t12|d10|s200|noeval": {
+  "backward_calls": 200,
+  "fwd_calls": 400,
+  "fwd_tokens": 2377484,
+  "gen_calls": 0,
+  "gen_prompts": 0,
+  "gen_seqs": 0,
+  "loads": 1,
+  "max_tokens": 384,
+  "prompt_chars": 0,
+  "train_calls": 200,
+  "train_tokens": 1188742,
+  "wall_seconds": 50.9
  },
  "compile|experience|c20|k8|t12|d8|s200|base": {
   "backward_calls": 200,

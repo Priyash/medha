@@ -369,6 +369,8 @@ def test_vllm_is_installed_only_for_rungs_that_generate(tmp_path):
     assert "vllm" in pushed_packages(rung("gate"))
     pilot = pushed_packages(rung("compile-pilot"))       # LoRA training and HF sampling: peft, no vLLM
     assert "vllm" not in pilot and "peft" in pilot
+    gens = pushed_packages(rung("selfteach"))          # CAC runs (vLLM with the adapter) and LoRA training
+    assert "vllm" in gens and "peft" in gens
 
 
 def test_vllm_gets_half_precision_on_a_t4(monkeypatch):
