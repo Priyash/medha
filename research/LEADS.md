@@ -1796,3 +1796,27 @@ Reading.
 
 The 80-cycle test (predictions H1-H5 above) goes ahead as pre-registered; it asks whether the arm that keeps a larger
 library (cond-topk-mdl) still grows when the run is twice as long.
+
+### A confound in H3 that I should have seen, and its control (found 13 Dec after the long run was dispatched; written before launching the control)
+
+The library holds at most 64 entries (`library_max`) and, when full, drops the least used, oldest first. In the 40-cycle
+round the two mdl arms are at that cap for most of the run: cond-topk-mdl reaches 64 in 30 of 40 seeds (mean library
+20.8, 46.4, 57.6, 60.4, 61.4 at cycles 10, 20, 30, 35, 40; the first seeds are full by cycle 14-19), mdl in 28 of 40,
+while the reference never passes 35 macros (21 at cycle 40) and cond-topk 36. At the cap cond-topk-mdl still admits
+about 3.6 macros a cycle (cycles 31-40) and the library does not grow: it churns. And the eviction rule locks it: a
+macro that has never been used leaves first, however new, and one used once stays. So in the long run the capped
+cond-topk-mdl is not "a library that keeps growing"; it is a full library whose newest macros are the first to go. I
+knew the 61 macros and the 64 and did not put them together when I wrote H3. A failed H3 cannot be read as "growth
+saturates" without a control for the cap, and a passed one would not be about library size.
+
+Control (exploratory; H1-H5 above are untouched): `cond-topk-mdl-cap256`, the same arm with room for 256, run on the same
+seeds and protocol as the long run (100-139, 80 cycles, `study=diagnose-long`, merged into the same folder so
+diagnose_long.py pairs it with the others by seed). The larger library is not free: pruning charges a ranking fee of
+0.1 per symbol at every expansion, so 256 symbols cost 25 evaluations a node against 6 for 64.
+
+- K1 (the manipulation). The cap is lifted in fact: library > 64 in at least 90% of seeds and >= 100 on average at cycle 80.
+- K2. Level at cycle 80, cap256 minus the capped cond-topk-mdl, deployed pass on the moving world: within +-0.05 (55%);
+  lower by >= 0.05, the ranking fee costing more than the extra macros give (30%); higher by >= 0.05 (15%).
+- K3. Fixed-world growth: cap256's L (g1 + g2) does not exceed the capped arm's by >= +0.03 (80%). If it does, the cap
+  was a ceiling and library management (what to keep) becomes the next lever.
+- K4. cap256 spends more evaluations than the capped arm.

@@ -62,6 +62,12 @@ ARMS = {
     "cond-topk-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True},
     "mdl": {"mdl_admission": True},
     "cond-topk-mdl": {"conditioned_policy": True, "search_topk": 12, "mdl_admission": True},
+    #   The library holds at most 64 entries and, when full, drops the least used (oldest first), so a macro that has
+    #   never been used is the first to go and one used once stays forever. The mdl arms fill it by cycle ~20 (30 of 40
+    #   seeds of cond-topk-mdl reach 64, the reference never gets past 36), after which they churn. cond-topk-mdl-cap256
+    #   asks whether that cap is what stops them: the same arm with room for 256.
+    "cond-topk-mdl-cap256": {"conditioned_policy": True, "search_topk": 12, "mdl_admission": True,
+                             "library_max": 256},
     "none": {"symbolic_mining": False, "search_learn": False, "search_wake_mult": 1},
 }
 

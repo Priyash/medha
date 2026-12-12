@@ -97,3 +97,26 @@ def test_a_program_that_squares_past_the_size_bound_does_not_apply_and_returns_a
     ch.add_macro("m", [sq] * 40)
     sym = ch.macros["m"]
     assert BoundedSearch(2)._apply(sym, ((3, 5),)) is None
+
+
+def test_the_cap_control_arm_changes_only_the_cap_and_a_full_library_drops_a_new_unused_macro_first():
+    """The mdl arms fill the 64-entry library by cycle ~20. When it is full the least used goes, oldest first, so a
+    macro that has never been used is the first to leave and a macro used once stays: the library locks to what was
+    useful early. cond-topk-mdl-cap256 is the same arm with room for 256 (LEADS.md, 13 Dec)."""
+    import dataclasses
+
+    from medha.compounding.leads import lead_config
+    from medha.compounding.library import Entry, Library
+
+    a, b = dataclasses.asdict(lead_config("cond-topk-mdl", 4)), dataclasses.asdict(lead_config("cond-topk-mdl-cap256", 4))
+    assert {k for k in a if a[k] != b[k]} == {"library_max"} and (a["library_max"], b["library_max"]) == (64, 256)
+
+    lib = Library(2)
+    for name, cycle, uses in (("a", 1, 3), ("b", 2, 1)):
+        lib.add(Entry(name, f"def {name}(xs):\n    return xs", cycle))
+        lib.entries[name].uses = uses
+    lib.add(Entry("c", "def c(xs):\n    return xs", 3))            # full, and every older macro has been used
+    assert set(lib.names) == {"a", "b"}                             # the new one left at once
+    lib.entries["a"].uses = 0                                       # an older macro nobody used is dropped before it
+    lib.add(Entry("d", "def d(xs):\n    return xs", 4))
+    assert set(lib.names) == {"b", "d"}
