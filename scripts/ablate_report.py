@@ -27,6 +27,7 @@ TESTS = {   # lead: (arm, minus arm): predicted positive
     "recency": ("recency", "reference"),
 }
 CONTROLS = {"amplification vs its compute control": ("reference", "amp-2x-budget"),
+            "amplification vs matched compute (exploratory)": ("reference", "amp-matched-budget"),
             "all three (reference - none)": ("reference", "none")}
 METRICS = ("late_reach", "auc_reach", "late_sealed", "max_reach")
 

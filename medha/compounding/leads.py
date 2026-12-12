@@ -15,6 +15,10 @@ ARMS = {
     "no-policy": {"search_learn": False},
     "no-amplification": {"search_wake_mult": 1},
     "amp-2x-budget": {"search_wake_mult": 1, "search_budget": 1200},
+    # added after the 60-seed study (12 Dec): no wake margin, the budget raised everywhere until total evaluations
+    # match the reference's (14.0M vs 9.6M without the margin; doubling the budget gave 1.79x evaluations).
+    # Exploratory: the pre-registered control was amp-2x-budget, which spent 22% more than the reference.
+    "amp-matched-budget": {"search_wake_mult": 1, "search_budget": 950},
     "recency": {"search_window": 30},
     "none": {"symbolic_mining": False, "search_learn": False, "search_wake_mult": 1},
 }

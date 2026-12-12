@@ -14,6 +14,8 @@ Arms (the four leads: verified knowledge, the self-distilled search policy, the 
   no-policy          the search policy is never refit on the system's own certified programs (stays uniform)
   no-amplification   wake search at the deployed budget (1x)
   amp-2x-budget      the compute control for amplification: no wake margin, twice the search budget everywhere
+  amp-matched-budget no wake margin, the budget raised everywhere to the reference's total evaluations
+                     (exploratory: added after the 60-seed study)
   recency            the policy refit on the last 30 certified programs (off in the reference since 9 Dec)
   none               no library, no policy learning, no margin: the system without the three
 """

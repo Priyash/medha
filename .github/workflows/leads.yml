@@ -8,6 +8,9 @@ on:
     inputs:
       seeds: {description: "seeds per arm (<= 60)", default: "30"}
       cycles: {description: "cycles per run (<= 80)", default: "40"}
+      arms:
+        description: "JSON list of arms to run; the others' results already on lead-results are kept and paired"
+        default: '["reference", "no-knowledge", "no-policy", "no-amplification", "amp-2x-budget", "recency", "none"]'
 permissions:
   contents: write
 concurrency:
@@ -21,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arm: [reference, no-knowledge, no-policy, no-amplification, amp-2x-budget, recency, none]
+        arm: ${{ fromJSON(inputs.arms) }}
         chunk: [0, 1, 2, 3, 4, 5]
     env:
       N: ${{ inputs.seeds }}
@@ -59,9 +62,14 @@ jobs:
         with: {python-version: "3.12"}
       - uses: actions/download-artifact@v4
         with: {path: artifacts}
-      - name: Verdicts
+      - name: Verdicts (this run's arms merged over the results already on lead-results)
         run: |
-          mkdir -p /tmp/leads && for d in artifacts/*/; do cp -r "$d"* /tmp/leads/ 2>/dev/null || true; done
+          mkdir -p /tmp/leads
+          if git fetch -q origin lead-results 2>/dev/null; then
+            git archive FETCH_HEAD results/leads | tar -x -C /tmp && cp -r /tmp/results/leads/* /tmp/leads/ 2>/dev/null || true
+            rm -rf /tmp/leads/report
+          fi
+          for d in artifacts/*/; do cp -r "$d"* /tmp/leads/ 2>/dev/null || true; done
           python scripts/ablate_report.py /tmp/leads --out /tmp/leads/report
           cat /tmp/leads/report/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Push to lead-results (an orphan branch holding only results, never workflow files)
