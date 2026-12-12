@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ablate_report import bootstrap_ci, sign_flip_p  # noqa: E402
 
 REFERENCE = "reference"
+CAP_ARM, CAPPED_ARM = "cond-topk-mdl-cap256", "cond-topk-mdl"    # the library-cap control (LEADS.md, K1-K4)
 STEP = 0.03            # the size of an effect worth the name, the pre-registered bound of L1-L4
 mean = lambda xs: sum(xs) / len(xs) if xs else None  # noqa: E731
 
@@ -92,6 +93,32 @@ def analyse(arms: dict[str, dict[int, dict]]) -> dict:
             out["paired"][a] = {k: summary([runs[s][k] - ref[s][k] for s in common])
                                 for k in ("g1", "g2", "L", "A", "cap", "cap_gain")}
     out["verdicts"] = verdicts(out)
+    out["cap_control"] = cap_control(arms, per)
+    return out
+
+
+def cap_control(arms: dict, per: dict) -> dict | None:
+    """K1-K4 of LEADS.md ("A confound in H3 ..."): cond-topk-mdl with room for 256 macros against the same arm at 64,
+    paired by seed. Exploratory; H1-H5 are not touched by it."""
+    if CAP_ARM not in per or CAPPED_ARM not in per:
+        return None
+    common = sorted(set(per[CAP_ARM]) & set(per[CAPPED_ARM]))
+    if len(common) < 2:
+        return None
+    last = per[CAP_ARM][common[0]]["last"]
+    lib = [arms[CAP_ARM][s]["diag"]["series"][last - 1]["library"] for s in common]
+    lib_capped = [arms[CAPPED_ARM][s]["diag"]["series"][last - 1]["library"] for s in common]
+    evals = [arms[CAP_ARM][s]["diag"]["total_evals"] - arms[CAPPED_ARM][s]["diag"]["total_evals"] for s in common]
+    diff = {k: summary([per[CAP_ARM][s][k] - per[CAPPED_ARM][s][k] for s in common]) for k in ("g2", "L", "A", "cap")}
+    diff["evals"] = summary(evals)
+    out = {"n": len(common), "last": last, "library": mean(lib), "library_capped": mean(lib_capped),
+           "share_over_64": mean([int(x > 64) for x in lib]), "diff": diff}
+    out["verdicts"] = {
+        "K1: the cap is lifted (library > 64 in >= 90% of seeds, >= 100 on average)":
+            bool(out["share_over_64"] >= 0.9 and out["library"] >= 100),
+        "K2: the level on the moving world is within +-0.05 of the capped arm's": bool(abs(diff["cap"]["mean"]) < 0.05),
+        "K3: L does not exceed the capped arm's by >= 0.03": bool(diff["L"]["mean"] < STEP),
+        "K4: more evaluations than the capped arm": bool(diff["evals"]["mean"] > 0)}
     return out
 
 
@@ -138,6 +165,17 @@ def report(out: dict) -> list[str]:
     if out["verdicts"]:
         lines += ["", "## The pre-registered readings", ""]
         lines += [f"- {k}: {'HOLDS' if v else 'does not hold'}" for k, v in out["verdicts"].items()]
+    cc = out.get("cap_control")
+    if cc:
+        d = cc["diff"]
+        lines += ["", f"## The library cap: {CAP_ARM} minus {CAPPED_ARM} ({cc['n']} seeds, exploratory)", "",
+                  f"- library at cycle {cc['last']}: {cc['library']:.1f} against {cc['library_capped']:.1f}; "
+                  f"over 64 in {cc['share_over_64']:.0%} of seeds",
+                  f"- deployed pass on the moving world at cycle {cc['last']}: {fmt(d['cap'])}",
+                  f"- g2 {fmt(d['g2'])}; L {fmt(d['L'])}; A {fmt(d['A'])}",
+                  f"- evaluations: {d['evals']['mean'] / 1000:+.0f}k "
+                  f"[{d['evals']['ci'][0] / 1000:+.0f}k, {d['evals']['ci'][1] / 1000:+.0f}k]", ""]
+        lines += [f"- {k}: {'HOLDS' if v else 'does not hold'}" for k, v in cc["verdicts"].items()]
     return lines
 
 

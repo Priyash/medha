@@ -54,3 +54,40 @@ def test_the_seed_window_and_runs_without_four_snapshots(tmp_path):
     assert set(dlong.load(tmp_path, (0, 2))["reference"]) == {0, 1, 2}
     out = dlong.analyse(dlong.load(tmp_path))
     assert out["arms"]["reference"]["n"] == 4                    # the run with three snapshots is left out
+
+
+def test_the_library_cap_control_is_read_against_the_capped_arm_by_seed(tmp_path):
+    def with_lib(m, library, evals):
+        m["diag"]["series"] = [{"c": c, "library": library} for c in range(1, 81)]
+        m["diag"]["total_evals"] = evals
+        return m
+
+    slow = lambda t, age: {20: 0.4, 40: 0.5, 60: 0.6, 80: 0.6}[t]              # noqa: E731
+    creep = lambda t, age: {20: 0.4, 40: 0.5, 60: 0.6, 80: 0.7}[t]             # noqa: E731
+    runs = []
+    for s in range(6):
+        runs += [with_lib(_run("reference", s, slow), 20, 700), with_lib(_run("cond-topk-mdl", s, slow), 64, 800),
+                 with_lib(_run("cond-topk-mdl-cap256", s, creep), 150, 1000)]
+    _write(tmp_path, runs)
+    arms = dlong.load(tmp_path)
+    cc = dlong.analyse(arms)["cap_control"]
+    assert cc["n"] == 6 and cc["library"] == 150 and cc["library_capped"] == 64 and cc["share_over_64"] == 1.0
+    assert round(cc["diff"]["L"]["mean"], 3) == 0.1 and round(cc["diff"]["cap"]["mean"], 3) == 0.1
+    assert cc["diff"]["evals"]["mean"] == 200
+    v = cc["verdicts"]
+    assert v["K1: the cap is lifted (library > 64 in >= 90% of seeds, >= 100 on average)"]
+    assert not v["K2: the level on the moving world is within +-0.05 of the capped arm's"]        # +0.1
+    assert not v["K3: L does not exceed the capped arm's by >= 0.03"]                            # +0.1
+    assert v["K4: more evaluations than the capped arm"]
+    assert "The library cap" in "\n".join(dlong.report(dlong.analyse(arms)))
+    # a control whose library never passed 64, with the same level and growth, fails K1 only
+    runs = [with_lib(_run("cond-topk-mdl", s, slow), 64, 800) for s in range(6)] + \
+           [with_lib(_run("cond-topk-mdl-cap256", s, slow), 64, 800) for s in range(6)]
+    folder = tmp_path / "second"
+    _write(folder, runs)
+    v = dlong.analyse(dlong.load(folder))["cap_control"]["verdicts"]
+    assert not v["K1: the cap is lifted (library > 64 in >= 90% of seeds, >= 100 on average)"]
+    assert v["K2: the level on the moving world is within +-0.05 of the capped arm's"] and \
+        v["K3: L does not exceed the capped arm's by >= 0.03"] and not v["K4: more evaluations than the capped arm"]
+    without = {k: x for k, x in arms.items() if k != "cond-topk-mdl"}                           # no control without both arms
+    assert dlong.analyse(without)["cap_control"] is None
