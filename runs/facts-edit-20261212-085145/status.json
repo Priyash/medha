@@ -1,0 +1,44 @@
+{
+ "run_name": "facts-edit-20261212-085145",
+ "rung": "facts-edit",
+ "platform": "colab",
+ "steps": [
+  {
+   "argv": [
+    "scripts/validate_at_scale.py",
+    "--model",
+    "qwen3-4b",
+    "--bench",
+    "facts",
+    "--writes",
+    "30",
+    "--seeds",
+    "0",
+    "1",
+    "--arms",
+    "edit",
+    "--out",
+    "results/scale/qwen3-4b"
+   ],
+   "exit": -9,
+   "seconds": 604
+  }
+ ],
+ "started": 1797065788.477497,
+ "finished": true,
+ "stage": "step 1/1, 10 min in",
+ "updated": 1797066415.2867377,
+ "gpu": {
+  "cuda": true,
+  "torch": "2.14.1+cu130",
+  "name": "Tesla T4",
+  "mem_gb": 15.6,
+  "count": 1,
+  "capability": [
+   7,
+   5
+  ]
+ },
+ "ok": false,
+ "error": "a step failed; see logs/"
+}
