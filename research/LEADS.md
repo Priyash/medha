@@ -1336,3 +1336,11 @@ This arm was designed after the 60-seed results were seen, so it is exploratory 
   and about 0.6 at +0.6.
 - **Code:** `scripts/ablate_report.py --confirm` and the `leads` workflow with `study=amp-confirm`. Results go to
   `results/amp-confirm` on `lead-results`.
+- **Execution note (12 Dec, before any result was read):**
+  - Seeds 140-149 (one chunk per arm) crashed on seed 145 in leads run 48970034752. That seed reaches depth 24, where
+    chains of about 13 `square`s make integers past 4,300 digits, and Python >= 3.11 refuses to print them.
+  - The fix (`dsl.py` lifts the limit; `solver.shown_list` abbreviates only such integers in prompts) changes
+    nothing for any value that printed before. Seed 140 reran locally to the identical late reach (6.80), max (7),
+    sealed (0.9) and evaluations (14,286,084), and seed 145 now completes in both arms.
+  - Only that chunk is rerun. The 110-seed interim report the crashed run pushed is not read: the verdict is the
+    120-seed report.

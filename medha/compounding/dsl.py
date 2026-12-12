@@ -11,7 +11,15 @@ Ground truth is the hidden program itself, executed in Python: no model ever jud
 from __future__ import annotations
 
 import random
+import sys
 from dataclasses import dataclass, field
+
+# Deep programs make huge integers: each `square` doubles the digits, so about 13 of them (deep tasks in the
+# open-ended world) pass 4,300 digits, and Python >= 3.11 then refuses int -> str (prompts, logs, JSON records),
+# crashing the run (seed 145 of the 12 Dec confirmation). That limit guards against parsing untrusted text; these
+# integers are made here, never parsed, so it is lifted. Nothing changes for a value that printed before.
+if hasattr(sys, "set_int_max_str_digits"):
+    sys.set_int_max_str_digits(0)
 
 # name -> (parameter values, python expression over `xs` with {k})
 PRIMITIVES: dict[str, tuple[tuple, str]] = {

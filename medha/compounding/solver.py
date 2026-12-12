@@ -77,6 +77,19 @@ class Attempt:
     program: tuple = ()  # the primitive steps, when the symbolic search found it (expert iteration renders it)
 
 
+SHOWN_DIGITS = 4300    # Python's old int -> str limit: every value that could be printed before is shown as before
+
+
+def shown_list(xs) -> str:
+    """A list as str(list) gives it, except an integer past SHOWN_DIGITS digits is abbreviated: a prompt cannot
+    use 5,000 digits (deep `square` chains make them), and a million would swamp the context."""
+    def one(x) -> str:
+        if isinstance(x, int) and x.bit_length() > 14_000 and len(s := str(abs(x))) > SHOWN_DIGITS:
+            return f"<{'-' if x < 0 else ''}{len(s)}-digit integer>"
+        return repr(x)
+    return "[" + ", ".join(one(x) for x in xs) + "]" if isinstance(xs, list) else str(xs)
+
+
 class Solver:
     def __init__(self, backend: LLMBackend, executor: Executor, samples: int = 8, max_tokens: int = 384,
                  temperature: float = 0.8, reveal_reference: bool = False, primitives: bool = False):
@@ -90,7 +103,7 @@ class Solver:
         self.rejections: Counter = Counter()   # why completions failed (rejection_reason), over the solver's life
 
     def prompt(self, task: Task, library: Library, exemplars=()) -> str:
-        ex = "\n".join(f"  {xs} -> {ys}" for xs, ys in task.examples)
+        ex = "\n".join(f"  {shown_list(xs)} -> {shown_list(ys)}" for xs, ys in task.examples)
         shown = ("\nSolved examples of similar tasks:\n" + "\n".join(exemplars) + "\n") if exemplars else ""
         hint = ("# reference: " + " | ".join(s.code() for s in task.steps)) if self.reveal else ""
         helpers = library.render()

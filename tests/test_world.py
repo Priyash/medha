@@ -141,3 +141,16 @@ def test_run_cac_refuses_when_the_gate_did_not_pass(tmp_path):
     assert not (tmp_path / "out").exists()
     r = _run_cac(tmp_path, "PROCEED")
     assert r.returncode == 0 and (tmp_path / "out" / "cac__s0.json").exists(), r.stdout + r.stderr
+
+
+def test_deep_square_chains_never_crash_printing_and_prompts_abbreviate_only_the_huge():
+    """12 Dec: seed 145 of the amplification confirmation died in Solver.prompt on a 4,300+ digit integer
+    (13 `square`s), because Python >= 3.11 refuses int -> str past 4,300 digits."""
+    from medha.compounding.solver import shown_list
+
+    big = run_steps([Step("square")] * 13, [9, 3])[0]
+    assert len(str(big)) > 4300 and json.loads(json.dumps([big]))[0] == big   # prints, and JSON records round-trip
+    assert shown_list([1, -2, 30]) == str([1, -2, 30]) and shown_list([]) == "[]"
+    edge = 10 ** 4299                                      # 4,300 digits: printable before, so shown as before
+    assert shown_list([edge]) == str([edge])
+    assert shown_list([7, big, -big]) == f"[7, <{len(str(big))}-digit integer>, <-{len(str(big))}-digit integer>]"
