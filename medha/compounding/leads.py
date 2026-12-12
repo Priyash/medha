@@ -68,6 +68,20 @@ ARMS = {
     #   asks whether that cap is what stops them: the same arm with room for 256.
     "cond-topk-mdl-cap256": {"conditioned_policy": True, "search_topk": 12, "mdl_admission": True,
                              "library_max": 256},
+    #   ORACLES (diagnostic, never candidates): cond-topk, with the library also handed the world's true routines read
+    #   off the generator. How far would perfect discovery lift the best search we have? (A 13 Dec reading of the 40-cycle
+    #   runs: the final library holds ~2 of the world's 83 routines and none of the newest 19, while a library of the true
+    #   routines could write 96-99% of the test tasks in 4 symbols and the reference's writes 41%.)
+    #   oracle6          the routines born in the last 6 cycles of growth (12 of them, ~91% of what tasks are drawn from),
+    #                    dropped as they age out
+    #   oracle-all       every routine of the world, the whole hierarchy (a new routine is a + b of older ones, so a prefix
+    #                    of one is written through its ancestors); room for 256
+    #   oracle-all-free  the same with ranking free (search_topk_fee 0): what the library would give if finding the right
+    #                    macro cost nothing, separating knowledge from retrieval
+    "cond-topk-oracle6": {"conditioned_policy": True, "search_topk": 12, "oracle_window": 6},
+    "cond-topk-oracle-all": {"conditioned_policy": True, "search_topk": 12, "oracle_window": 1000, "library_max": 256},
+    "cond-topk-oracle-all-free": {"conditioned_policy": True, "search_topk": 12, "oracle_window": 1000,
+                                  "library_max": 256, "search_topk_fee": 0.0},
     "none": {"symbolic_mining": False, "search_learn": False, "search_wake_mult": 1},
 }
 

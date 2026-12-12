@@ -58,6 +58,8 @@ class Config:
     max_tokens: int = 384
     temperature: float = 0.8
     library_max: int = 64
+    oracle_window: int = 0              # DIAGNOSTIC ONLY: > 0 hands the library the world's true routines of the last
+                                        # this-many cycles of growth, read off the generator (LEADS.md, "oracle")
     band: tuple = (0.1, 0.6)            # frontier: depths solved this often are where learning happens
     max_match_factor: float = 8.0       # matched arm: at most this many times the normal sealed samples
     backend_kwargs: dict = field(default_factory=dict)
@@ -277,6 +279,23 @@ class CACRun:
             return None
         return self._table.chunk_for_outputs(outs)
 
+    def _oracle_sync(self, c: int) -> None:
+        """DIAGNOSTIC ONLY (Config.oracle_window): the library holds, besides what the loop admitted, a macro for each of
+        the world's true routines born in the last `oracle_window` cycles of growth, taken from the generator and
+        dropped once they age out. It is what perfect discovery of the world's recent structure would hand the same
+        search and policy: an upper bound on that lever, never a candidate system."""
+        from .symbolic import macro_code, macro_name
+        ch = self.channel
+        want = {macro_name(r): tuple(r) for r in self.train.routines[-self.cfg.oracle_window * self.cfg.world_grow:]}
+        for name in [n for n, e in self.library.entries.items() if e.evidence.get("oracle") and n not in want]:
+            self.library.remove(name, c)
+            ch.remove_macro(name)
+        for name, chunk in want.items():
+            if name not in self.library.entries:
+                self.library.add(Entry(name, macro_code(name, chunk), c,
+                                       {"oracle": True, "chunk": [str(x) for x in chunk]}))
+                ch.add_macro(name, chunk)
+
     def _symbolic_sleep(self, c: int, validation) -> tuple[int, list, int]:
         """Mine the search's certified programs (symbolic.mine_chunks) and admit by the search (cac) or admit
         all (everything). Returns (admitted, decisions, symbol evaluations spent on admission)."""
@@ -378,6 +397,8 @@ class CACRun:
             for gen in (self.train, self.valid, self.sealed, self.probe):
                 gen.grow(self.cfg.world_grow)
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
+        if self.cfg.oracle_window > 0 and self.channel is not None:
+            self._oracle_sync(c)
         if self.channel is not None and self.arm != "frozen" and self.cfg.search_learn:
             self.channel.refit()
         # verified information: a solve the executor certified, worth -log2 of how likely a solve at that depth

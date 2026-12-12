@@ -1820,3 +1820,53 @@ diagnose_long.py pairs it with the others by seed). The larger library is not fr
 - K3. Fixed-world growth: cap256's L (g1 + g2) does not exceed the capped arm's by >= +0.03 (80%). If it does, the cap
   was a ceiling and library management (what to keep) becomes the next lever.
 - K4. cap256 spends more evaluations than the capped arm.
+
+### The oracle study: is the ceiling the library or the search? (13 Dec; exploratory diagnostic, predictions written before launching)
+
+Two readings of the existing data, made while the long run computes, point at the same question.
+
+1. What the library holds (`scripts/library_vs_truth.py`, seeds 0-39, 40 cycles). A macro's name is its first ops, its
+   length and a checksum of its steps, so the generator's routines (and every piece of them) can be named the same way.
+   The final library of the reference (21.4 macros) holds 2.0 whole routines of the world's 83, 4.1 prefixes of
+   routines, 0.4 suffixes, 1.9 interior pieces and 13.0 chunks that are not part of any single routine (they span two).
+   Of the 18.8 routines born in the last ten cycles it holds 0.1 whole. cond-topk: 1.5 whole routines, 0 of the newest;
+   cond-topk-mdl (61.4 macros): 2.8 whole, 0.1 of the newest. The system compresses the recent task distribution; it
+   does not recover the world's units.
+2. What a perfect library could write (`scripts/oracle_cover.py`, 24 seeds, the diagnosis's own test tasks, 1,062-1,067
+   tasks per world age). With the world's true routines (all of them) 94.5% (world of cycle 20) and 94.7% (cycle 40) of
+   the tasks are writable in at most 4 symbols; with their prefixes 98.6%; with primitives alone 22.5%; the systems'
+   own libraries 37-44%. A new routine is a + b of older ones, so a prefix of one is written through its ancestors in
+   a few symbols: the whole hierarchy is what makes the tasks cheap. The newest 12 routines alone (the last 6 cycles
+   of growth, 91.5% of what tasks are drawn from) write only 40.3% (46.5% at cycle 20): no better than what the
+   systems already have, and deep tasks 29%.
+
+So cover has a lot of room; whether pass does depends on the search. cond-topk's lift came from efficiency (found what the
+library could write), and the 61-macro arms add cover without pass. The study asks directly: hand the best search we
+have the true routines and see what deployed pass does.
+
+Arms (diagnostic, never candidates; `oracle_window` in the config, `_oracle_sync` in the loop, tested): cond-topk plus
+- `cond-topk-oracle6`: the library also holds the routines born in the last 6 cycles of growth, dropped as they age out;
+- `cond-topk-oracle-all`: every routine of the world, the whole hierarchy (room for 256);
+- `cond-topk-oracle-all-free`: the same with the ranking of symbols free (`search_topk_fee` 0), which separates what
+  the library gives from what finding the right macro in it costs (the fee is 0.1 per symbol per expanded node: with
+  about 106 symbols, 11 evaluations next to the 12 applied).
+
+Protocol: `study=diagnose`, seeds 0-39 (paired with the stored cond-topk of the 40-seed round: the loop is deterministic,
+the switch is off by default and the reference and cond-topk reproduced bit for bit after the later edits), 40 cycles.
+Scored by `scripts/diagnose_oracle.py results/diagnose --seeds 0 39`, deployed pass at cycle 40, paired by seed, bootstrap
+CI. My beliefs, and what each outcome would send me to do:
+
+- Q1 (manipulation). cond-topk-oracle-all writes >= 90% of the test tasks in <= 4 symbols. (99%: it is the generator's own.)
+- Q2. cond-topk-oracle-all - cond-topk >= +0.15, CI excluding 0. I give this 25%: with ~106 symbols the right macro has to
+  be ranked into the top 12 by features that only say "sorted", "doubled", "a prefix" ..., and I expect the search, not
+  the library, to be binding. If it holds the ceiling is discovery, and the next lever is absorbing the world's
+  routines (the system recovers none of the newest today). If it fails (< +0.05) with Q1 true, the ceiling is the
+  search: what to do with a library that already covers 95%.
+- Q3. cond-topk-oracle6 - cond-topk >= +0.05. 15%: its cover is no higher than what the systems have.
+- Q4. cond-topk-oracle-all - cond-topk-oracle6 >= +0.05. 60%.
+- Q5. cond-topk-oracle-all-free - cond-topk-oracle-all >= +0.03. 55%. If it holds the cost of looking things up in a
+  growing library is a real ceiling, and a retrieval that does not scale with the library (an index, not a scan) is the lever.
+- Q6. No compounding even so: every oracle arm's own cycle-20 -> 40 change <= +0.05. 85%.
+
+None of this is a result until it is read; the oracle arms are upper bounds, and a library that does not help even when
+perfect says something different from one that does.

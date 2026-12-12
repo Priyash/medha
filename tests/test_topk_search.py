@@ -120,3 +120,81 @@ def test_the_cap_control_arm_changes_only_the_cap_and_a_full_library_drops_a_new
     lib.entries["a"].uses = 0                                       # an older macro nobody used is dropped before it
     lib.add(Entry("d", "def d(xs):\n    return xs", 4))
     assert set(lib.names) == {"b", "d"}
+
+
+def test_the_oracle_arms_hand_the_library_the_newest_true_routines_and_nothing_else_changes(tmp_path):
+    """DIAGNOSTIC arms (LEADS.md, 13 Dec): the library also holds the world's true routines (those of the last 6 cycles of
+    growth, dropped as they age out, or all of them), and anything the loop admitted itself stays. Everything else is
+    cond-topk's."""
+    import dataclasses
+
+    from medha.compounding.backends import NullBackend
+    from medha.compounding.leads import lead_config
+    from medha.compounding.loop import CACRun
+    from medha.compounding.symbolic import macro_name
+
+    ck = dataclasses.asdict(lead_config("cond-topk", 8))
+    diff = lambda arm: {k for k, v in dataclasses.asdict(lead_config(arm, 8)).items() if ck[k] != v}   # noqa: E731
+    assert diff("cond-topk-oracle6") == {"oracle_window"}
+    assert diff("cond-topk-oracle-all") == {"oracle_window", "library_max"}
+    assert diff("cond-topk-oracle-all-free") == {"oracle_window", "library_max", "search_topk_fee"}
+    assert lead_config("cond-topk-oracle-all-free", 8).search_topk_fee == 0.0
+
+    cfg = lead_config("cond-topk-oracle6", 8)
+    cfg = dataclasses.replace(cfg, train_per_cycle=6, validation_per_cycle=2, sealed_per_cycle=2, frontier_probe=0)
+    run = CACRun(cfg, "cac", 3, tmp_path / "o", backend=NullBackend())
+    seen = []
+    for c in range(1, 9):
+        run.cycle(c)
+        oracle = {n for n, e in run.library.entries.items() if e.evidence.get("oracle")}
+        newest = {macro_name(r) for r in run.train.routines[-12:]}
+        assert oracle == {n for n in newest if n in run.library.entries and run.library.entries[n].evidence.get("oracle")}
+        assert oracle <= newest and set(run.channel.macros) >= oracle        # and the search can use them
+        seen.append(len(oracle))
+    assert seen[0] == 8 and max(seen) <= 12 and seen[-1] >= 10                # the 8 first routines, then the newest 12
+
+
+def test_without_an_oracle_window_the_library_is_untouched(tmp_path):
+    import dataclasses
+
+    from medha.compounding.backends import NullBackend
+    from medha.compounding.leads import lead_config
+    from medha.compounding.loop import CACRun
+
+    cfg = dataclasses.replace(lead_config("reference", 4), train_per_cycle=6, validation_per_cycle=2, sealed_per_cycle=2,
+                              frontier_probe=0)
+    run = CACRun(cfg, "cac", 3, tmp_path / "r", backend=NullBackend())
+    run.run(log=lambda *_: None)
+    assert not any(e.evidence.get("oracle") for e in run.library.entries.values())
+
+
+def test_the_all_routines_oracle_holds_the_whole_hierarchy_and_makes_every_test_task_writable(tmp_path):
+    import dataclasses
+    import sys
+    from pathlib import Path
+
+    from medha.compounding.backends import NullBackend
+    from medha.compounding.dsl import TaskGenerator
+    from medha.compounding.leads import lead_config
+    from medha.compounding.loop import CACRun
+    from medha.compounding.symbolic import macro_name
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    from diagnose_leads import min_symbols
+
+    cfg = dataclasses.replace(lead_config("cond-topk-oracle-all", 6), train_per_cycle=6, validation_per_cycle=2,
+                              sealed_per_cycle=2, frontier_probe=0)
+    run = CACRun(cfg, "cac", 3, tmp_path / "a", backend=NullBackend())
+    for c in range(1, 7):
+        run.cycle(c)
+        held = {n for n, e in run.library.entries.items() if e.evidence.get("oracle")}
+        assert held == {macro_name(r) for r in run.train.routines}              # every routine of the world, every cycle
+    assert len(held) == len(run.train.routines) >= 8 + 2 * 4
+    # with them in the library every task of the world is written in a handful of symbols (a prefix through its ancestors)
+    gen = TaskGenerator(1000 * 3 + 6, grammar="growing", grammar_seed=3, irreducible=cfg.irreducible, depth_cap=cfg.depth_cap)
+    gen.MAX_TRIES = 600
+    for _ in range(5):
+        gen.grow(cfg.world_grow)
+    bodies = [s.body for s in run.channel.symbols()]
+    sizes = [min_symbols(tuple(str(x) for x in gen.task(d).steps), bodies) for d in (2, 4, 6, 8, 10, 12) for _ in range(2)]
+    assert max(sizes) <= 5 and sum(sizes) / len(sizes) <= 3
