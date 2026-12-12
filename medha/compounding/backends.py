@@ -11,6 +11,7 @@ Every call returns the completions and the token counts, because CAC's endpoint 
 
 from __future__ import annotations
 
+import os
 import random
 import re
 import zlib
@@ -169,6 +170,30 @@ class MLXBackend(LLMBackend):
         return outs
 
 
+def merge_adapter(model: str, adapter: str, out: str | None = None) -> str:
+    """A LoRA adapter folded into a copy of its base: merged in fp32 on the CPU (a 4B model: ~16 GB of RAM, which
+    Kaggle and Colab have; the GPU stays free for vLLM), saved in fp16 with the tokenizer and its chat template.
+    The copy is deleted when the process exits. Returns its folder."""
+    import atexit
+    import gc
+    import shutil
+    import tempfile
+
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    out = out or tempfile.mkdtemp(prefix="medha-merged-")
+    base = AutoModelForCausalLM.from_pretrained(model, torch_dtype=torch.float32, low_cpu_mem_usage=True)
+    merged = PeftModel.from_pretrained(base, adapter).merge_and_unload()
+    merged.half().save_pretrained(out, safe_serialization=True)
+    AutoTokenizer.from_pretrained(model).save_pretrained(out)
+    del merged, base
+    gc.collect()
+    atexit.register(shutil.rmtree, out, True)
+    return out
+
+
 class VLLMBackend(LLMBackend):
     name = "vllm"
 
@@ -181,12 +206,19 @@ class VLLMBackend(LLMBackend):
         from vllm import LLM
 
         ctx, util, tp = self.fit_context(model, gpu_memory_utilization, long_answers=thinking)
-        lora = {"enable_lora": True, "max_lora_rank": 64} if adapter else {}
-        self.llm = LLM(model=model, gpu_memory_utilization=util, dtype=self.dtype(),
+        # An expert-iteration student (scripts/run_compile.py) is served with its adapter folded into a copy of
+        # the base weights: vLLM's LoRA kernels are not shown to run on a T4 (vLLM 0.4 failed there with "no
+        # kernel image is available"; today's Triton kernels may exceed Turing's 64 KB shared memory), and a
+        # merged model needs none. MEDHA_VLLM_LORA=1 serves the adapter through vLLM's LoRA instead.
+        lora_kernels = bool(adapter) and os.environ.get("MEDHA_VLLM_LORA") == "1"
+        served = merge_adapter(model, adapter) if adapter and not lora_kernels else model
+        lora = {"enable_lora": True, "max_lora_rank": 64} if lora_kernels else {}
+        self.llm = LLM(model=served, gpu_memory_utilization=util, dtype=self.dtype(),
                        max_model_len=max_model_len or ctx, tensor_parallel_size=tp, **lora)
         self.thinking = thinking
         self.lora_request = None
-        if adapter:   # an expert-iteration student: the base with its LoRA adapter (scripts/run_compile.py)
+        self.served = served
+        if lora_kernels:
             from vllm.lora.request import LoRARequest
             self.lora_request = LoRARequest("student", 1, adapter)
 

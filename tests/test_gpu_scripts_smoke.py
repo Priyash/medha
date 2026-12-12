@@ -70,3 +70,28 @@ def test_compile_and_judge_scripts_run_end_to_end(tiny, tmp_path):
     j = json.loads((judge / "judge.json").read_text())
     assert list(j["scores"]) == ["base", "g1", "again"] and j["tasks"] == 2 and j["covered"] is not None
     assert "[judge] again" in out
+
+
+def test_an_adapter_merged_for_vllm_answers_like_the_base_with_its_adapter(tiny, tmp_path):
+    """vLLM serves a student merged (no LoRA kernel needed: vLLM's are not shown to run on a T4)."""
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoModelForCausalLM
+
+    from medha.compounding.backends import merge_adapter
+
+    torch.manual_seed(1)
+    pm = get_peft_model(AutoModelForCausalLM.from_pretrained(tiny),
+                        LoraConfig(r=4, lora_alpha=8, target_modules=["q_proj", "v_proj"], init_lora_weights=False))
+    pm.save_pretrained(tmp_path / "adapter")
+    ids = torch.tensor([[40, 41, 42, 43, 44, 45]])
+    with torch.no_grad():
+        want = pm(input_ids=ids).logits
+        plain = AutoModelForCausalLM.from_pretrained(tiny)(input_ids=ids).logits
+    out = merge_adapter(str(tiny), str(tmp_path / "adapter"), out=str(tmp_path / "merged"))
+    merged = AutoModelForCausalLM.from_pretrained(out, torch_dtype=torch.float32)
+    with torch.no_grad():
+        got = merged(input_ids=ids).logits
+    assert torch.allclose(got, want, atol=2e-2)              # saved in fp16
+    assert not torch.allclose(plain, want, atol=1e-3)        # and the adapter does change the model
+    assert (Path(out) / "tokenizer_config.json").exists() and next(Path(out).glob("*.safetensors"))

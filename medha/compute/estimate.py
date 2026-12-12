@@ -205,6 +205,8 @@ class Estimator:
                 w = self.workload(part, arm, n)
                 total += self._seconds(part, w, m, g, tm, sc)
                 total += tm.load_seconds(m, w.loads) if part.kind in TRAINS else sc.vllm_init_s
+                if part.kind == "cac":   # the student merged into a copy of the weights first (VLLMBackend)
+                    total += 2 * tm.load_seconds(m, 1)
         evals = step.generations + 2 if step.generations > 1 else 2
         tasks = step.gate_tasks * max(1, len(step.depths))
         judge = Workload(loads=1, gen_calls=evals * math.ceil(tasks / 2), gen_prompts=evals * tasks,
