@@ -1,0 +1,77 @@
+# The four surviving leads (verified knowledge, the self-distilled search policy, the amplification margin,
+# recency tracking), each switched in the real CAC loop with no LLM (scripts/ablate_leads.py), at many seeds and
+# a long horizon, on GitHub's runners (free for a public repo). Paired by seed; scripts/ablate_report.py gives
+# the pre-registered verdicts. Results and the report go to the `lead-results` branch (results only).
+name: leads
+on:
+  workflow_dispatch:
+    inputs:
+      seeds: {description: "seeds per arm (<= 60)", default: "30"}
+      cycles: {description: "cycles per run (<= 80)", default: "40"}
+permissions:
+  contents: write
+concurrency:
+  group: leads
+  cancel-in-progress: false
+jobs:
+  arm:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: [reference, no-knowledge, no-policy, no-amplification, amp-2x-budget, recency, none]
+        chunk: [0, 1, 2, 3, 4, 5]
+    env:
+      N: ${{ inputs.seeds }}
+      CYCLES: ${{ inputs.cycles }}
+      ARM: ${{ matrix.arm }}
+      CHUNK: ${{ matrix.chunk }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - name: Check the inputs
+        run: |
+          python -c "import os,sys; n,c=os.environ['N'],os.environ['CYCLES']; sys.exit(0 if n.isdigit() and c.isdigit() and 1<=int(n)<=60 and 2<=int(c)<=80 else 'bad inputs')"
+      - name: Install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -e .
+      - name: Run (this chunk's seeds; 10 a chunk)
+        run: |
+          LO=$((CHUNK * 10)); HI=$(( N < LO + 10 ? N : LO + 10 ))
+          if [ "$LO" -ge "$HI" ]; then echo "no seeds in this chunk"; mkdir -p results/leads; exit 0; fi
+          python scripts/ablate_leads.py --arm "$ARM" --seeds $(seq -s ' ' $LO $((HI - 1))) --cycles "$CYCLES" --out results/leads
+      - uses: actions/upload-artifact@v7
+        with:
+          name: leads-${{ matrix.arm }}-${{ matrix.chunk }}
+          path: results/leads
+          if-no-files-found: ignore
+  report:
+    needs: arm
+    if: always() && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - uses: actions/download-artifact@v4
+        with: {path: artifacts}
+      - name: Verdicts
+        run: |
+          mkdir -p /tmp/leads && for d in artifacts/*/; do cp -r "$d"* /tmp/leads/ 2>/dev/null || true; done
+          python scripts/ablate_report.py /tmp/leads --out /tmp/leads/report
+          cat /tmp/leads/report/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Push to lead-results (an orphan branch holding only results, never workflow files)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan lead-results
+          git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p results/leads && cp -r /tmp/leads/* results/leads/
+          find results/leads -name records -type d -prune -exec rm -rf {} +
+          git add -f results/leads
+          git commit -m "Leads at ${{ inputs.seeds }} seeds x ${{ inputs.cycles }} cycles (run ${{ github.run_id }})"
+          git push -f origin lead-results

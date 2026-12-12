@@ -86,6 +86,9 @@ class Config:
     # amplification margin for the search channel: wake search at this multiple of the budget (sealed and probe
     # stay at 1x). amp_margin only multiplies LLM samples; in replay a 4x wake search took late reach 6.5 -> 9.4.
     search_wake_mult: int = 1
+    # the self-distilled search policy (a surviving lead): refit on the system's own certified programs every
+    # cycle. False keeps it uniform, for the leave-one-out test (scripts/ablate_leads.py); `frozen` also drops it.
+    search_learn: bool = True
     resolve_failed: bool = False        # after sleep, retry the cycle's failed training tasks with the new library
     resolve_budget_mult: int = 4        # ... at this multiple of the search budget (frontier-targeted amplification:
                                         # at 1x no retry in 28 succeeded; replay, 9 Dec)
@@ -351,7 +354,7 @@ class CACRun:
             for gen in (self.train, self.valid, self.sealed, self.probe):
                 gen.grow()
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
-        if self.channel is not None and self.arm != "frozen":
+        if self.channel is not None and self.arm != "frozen" and self.cfg.search_learn:
             self.channel.refit()
         # verified information: a solve the executor certified, worth -log2 of how likely a solve at that depth
         # was before this cycle (Laplace-smoothed). Solving what was already routine is worth ~0 bits.
