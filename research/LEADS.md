@@ -1267,3 +1267,42 @@ is taught all of them. A second seed of this edit is not worth units: 0/30 will 
 
 Also fixed: validate_at_scale.py now frees each run's model before the next loads (gc and empty_cache), so Colab's
 12.7 GB machines do not kill the second load.
+
+
+## The four surviving leads at 60 seeds (12 Dec, GitHub runners, leads run 48955397510)
+
+**Setup.** The real CAC loop (open-ended world, honest depth, every lead) with no LLM; 7 arms x 60 seeds x 40
+cycles = 420 runs, paired by seed. Pre-registered (scripts/ablate_report.py): late reach; bootstrap CI; sign-flip p;
+Holm across the four leads. Results are on `lead-results`.
+
+| lead | late reach difference | 95% CI | wins/losses | verdict |
+|---|---|---|---|---|
+| verified knowledge (reference - no-knowledge) | **+4.73** | [+3.65, +5.85] | 56/4 | **SIGNIFICANT** (Holm p 0.0002) |
+| self-distilled policy (reference - no-policy) | **+2.38** | [+1.44, +3.35] | 37/18 | **SIGNIFICANT** (Holm p 0.0002) |
+| amplification (reference - no-amplification) | +2.38 | [+1.59, +3.22] | 50/9 | not significant: vs 2x budget everywhere, +0.06 [-0.39, +0.52], p 0.82 |
+| recency (recency - reference) | **-1.21** | [-2.19, -0.32] | 20/32 | **refuted (harmful)** |
+| all three (reference - none) | **+6.42** | [+5.27, +7.58] | 60/0 | |
+
+**Per arm.**
+
+| arm | late reach | take-off (max reach >= 10) | mean search evaluations |
+|---|---|---|---|
+| reference | 8.44 | 60% | 14.0M |
+| amp-2x-budget | 8.38 | 55% | 17.2M |
+| recency | 7.23 | 52% | 14.8M |
+| no-amplification | 6.06 | 37% | 9.6M |
+| no-policy | 6.06 | 30% | 16.6M |
+| no-knowledge | 3.71 | 0% | 15.8M |
+| none | 2.02 | 0% | 15.2M |
+
+**Unbounded? No.**
+- The reference's mean reach rises with diminishing returns: 6.8 at cycle 16, 8.2 at 36, 8.73 at 40.
+- Seeds peak and fall back by 2.6 levels on average.
+- Unbounded so far: 0/60 for the reference.
+- The symbolic system plateaus. Breaking the plateau is what the model in the loop (selfteach) and the ceiling work
+  (absorption) are for.
+
+**Follow-ups.**
+- An exploratory matched-compute control for amplification: `amp-matched-budget`, budget 950 everywhere, aimed at
+  14.0M evaluations.
+- The model-level study, `lead-students`, is running on a Colab A100.
