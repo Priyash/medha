@@ -72,6 +72,9 @@ def main():
                          "with no LLM on the CPU")
     ap.add_argument("--replay-cycles", type=int, default=20, help="cycles of the no-LLM replay (without --run)")
     ap.add_argument("--seed", type=int, default=0, help="seed of the no-LLM replay (without --run)")
+    ap.add_argument("--replay-arm", default="reference",
+                    help="the no-LLM replay with one of the four leads switched (medha/compounding/leads.py): the "
+                         "model-level test of what each lead's experience teaches")
     ap.add_argument("--corpus", default="experience", choices=["experience", "dreams"],
                     help="experience: the run's verified solves; dreams: the same number of random programs of "
                          "the same lengths from the DSL's prior (the control)")
@@ -109,9 +112,9 @@ def main():
     if args.run:
         record = merge_records([json.loads(Path(r).read_text()) for r in args.run])
     else:
-        print(f"[compile] replaying the open-ended loop with no LLM: {args.replay_cycles} cycles, seed {args.seed}",
-              flush=True)
-        record = replay_record(out / "replay", cycles=args.replay_cycles, seed=args.seed)
+        print(f"[compile] replaying the open-ended loop with no LLM: {args.replay_cycles} cycles, seed {args.seed}, "
+              f"arm {args.replay_arm}", flush=True)
+        record = replay_record(out / "replay", cycles=args.replay_cycles, seed=args.seed, arm=args.replay_arm)
         args.run = [str(out / "replay" / f"cac__s{args.seed}.json")]
     replay_seconds = round(time.time() - t0)
     cfg = record["config"]

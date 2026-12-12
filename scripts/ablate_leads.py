@@ -30,22 +30,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from medha.compounding.backends import NullBackend
 from medha.compounding.loop import CACRun
-from medha.compounding.presets import configure
 
-ARMS = {
-    "reference": {},
-    "no-knowledge": {"symbolic_mining": False},
-    "no-policy": {"search_learn": False},
-    "no-amplification": {"search_wake_mult": 1},
-    "amp-2x-budget": {"search_wake_mult": 1, "search_budget": 1200},
-    "recency": {"search_window": 30},
-    "none": {"symbolic_mining": False, "search_learn": False, "search_wake_mult": 1},
-}
+from medha.compounding.leads import ARMS, lead_config  # noqa: E402
 
 
 def config(arm: str, cycles: int):
-    base = configure("kaggle", grammar="growing", all_leads=True, open_ended=True, cycles=cycles)
-    return dataclasses.replace(base, **ARMS[arm])
+    return lead_config(arm, cycles)
 
 
 def metrics(record: dict, seconds: float) -> dict:

@@ -53,16 +53,17 @@ def traces_from_record(record: dict, solver, primitives: bool | None = None) -> 
     return out
 
 
-def replay_record(out, cycles: int = 20, seed: int = 0, preset: str = "kaggle", world_offset: int = 0) -> dict:
+def replay_record(out, cycles: int = 20, seed: int = 0, preset: str = "kaggle", world_offset: int = 0,
+                  arm: str = "reference") -> dict:
     """A CAC run with no LLM (NullBackend) on a CPU: the open-ended configuration with every lead, i.e. the
     `open` rung's cac arm. Its verified training solves are what the symbolic search and library found and the
     model never wrote (on 8 Dec the model solved 1 of 519): the corpus that tests whether the system's own
     experience can flow into the weights. Written to <out>/cac__s<seed>.json."""
     from .backends import NullBackend
+    from .leads import lead_config
     from .loop import CACRun
-    from .presets import configure
 
-    cfg = configure(preset, grammar="growing", all_leads=True, open_ended=True, cycles=cycles)
+    cfg = lead_config(arm, cycles, preset)     # arm: one of the four leads switched (medha/compounding/leads.py)
     if world_offset:
         import dataclasses
         cfg = dataclasses.replace(cfg, world_offset=world_offset)

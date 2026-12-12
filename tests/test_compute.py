@@ -290,3 +290,24 @@ def test_certified_subject_edits_run_alone_on_the_facts_bench_and_fit_a_free_ses
     t4 = est.estimate(r, flavor("kaggle-t4"))
     assert t4.fits and t4.hours("pessimistic") < 6
     assert rung("facts-fair").steps[0].units() == [("cps", 2), ("cps-sft", 2), ("lora-replay", 2)]  # unchanged
+
+
+def test_the_four_leads_at_the_model_level_are_one_free_session_judged_on_the_same_tasks():
+    """lead-students (12 Dec): a student per lead switched, each from its own no-LLM replay; every ablated
+    student reuses the reference student's base scores, which the fingerprint allows only on the same tasks."""
+    from pathlib import Path
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    r = rung("lead-students")
+    arms = [s.replay_arm for s in r.steps]
+    assert arms == ["reference", "no-knowledge", "no-policy", "no-amplification", "recency"]
+    ref, rest = r.steps[0], r.steps[1:]
+    assert not ref.base_from and "--base-report" not in ref.argv()
+    for st in rest:
+        a = st.argv()
+        assert a[a.index("--replay-arm") + 1] == st.replay_arm and "--run" not in a
+        assert a[a.index("--base-report") + 1] == f"{ref.out}/report.json"
+        assert st.out == f"results/compile/qwen3-4b-experience-{st.replay_arm}"
+    assert len({s.profile_key("experience") for s in r.steps}) == 5
+    t4 = est.estimate(r, flavor("kaggle-t4"))
+    assert t4.fits and t4.hours("pessimistic") < 11.75 - 2

@@ -47,6 +47,7 @@ class Step:
     depths: tuple[int, ...] = ()
     base_from: str = ""
     no_eval: bool = False           # compile: distil and save only (a selfteach generation; the judge scores it)
+    replay_arm: str = ""            # compile: the replay with one lead switched (medha/compounding/leads.py)
     # selfteach steps (scripts/run_selfteach.py): generations of expert iteration; `cycles` is generation 1's
     # no-LLM replay, gen_cycles each later generation's CAC run with the latest student in the loop
     generations: int = 3
@@ -57,7 +58,7 @@ class Step:
         if self.kind == "bench":
             return f"results/scale/{self.model}"
         if self.kind == "compile":
-            return f"results/compile/{self.model}-{self.corpus}"
+            return f"results/compile/{self.model}-{self.corpus}" + (f"-{self.replay_arm}" if self.replay_arm else "")
         if self.kind == "selfteach":
             return f"results/selfteach/{self.model}"
         size = "" if self.model == "qwen3-4b" else f"_{self.model}"     # 4B keeps the paths it always had
@@ -81,9 +82,14 @@ class Step:
                     str(self.gate_tasks), "--k", str(self.gate_k), "--depths", *map(str, self.depths),
                     "--out", self.out, *self.extra]
         if self.kind == "compile":   # cycles: the replay's; the control reuses the experience step's replay and base
-            src = (["--run", f"{self.base_from}/replay/cac__s{self.seeds[0]}.json",
-                    "--base-report", f"{self.base_from}/report.json"] if self.base_from
-                   else ["--replay-cycles", str(self.cycles), "--seed", str(self.seeds[0])])
+            if self.replay_arm:       # its own replay (one lead switched); the base's scores reused, same tasks
+                src = ["--replay-cycles", str(self.cycles), "--seed", str(self.seeds[0]), "--replay-arm",
+                       self.replay_arm, *(["--base-report", f"{self.base_from}/report.json"] if self.base_from else [])]
+            elif self.base_from:      # the dreams control: the experience step's replay and base
+                src = ["--run", f"{self.base_from}/replay/cac__s{self.seeds[0]}.json",
+                       "--base-report", f"{self.base_from}/report.json"]
+            else:
+                src = ["--replay-cycles", str(self.cycles), "--seed", str(self.seeds[0])]
             return ["python", "scripts/run_compile.py", *src, "--model", MODELS[self.model].hf_id, "--corpus",
                     self.corpus, "--steps", str(self.distil_steps), "--tasks", str(self.gate_tasks), "--k",
                     str(self.gate_k), *(["--depths", *map(str, self.depths)] if self.depths else []),
@@ -123,7 +129,7 @@ class Step:
         if self.kind == "compile":
             evals = "noeval" if self.no_eval else "reuse" if self.base_from else "base"
             return (f"compile|{self.corpus}|c{self.cycles}|k{self.gate_k}|t{self.gate_tasks}|d{len(self.depths)}"
-                    f"|s{self.distil_steps}|{evals}")
+                    f"|s{self.distil_steps}|{evals}" + (f"|{self.replay_arm}" if self.replay_arm else ""))
         if self.kind == "selfteach":
             raise ValueError("a selfteach step is priced as its components(), not profiled itself")
         think = "|think" if self.thinking else ""
@@ -229,6 +235,17 @@ RUNGS: dict[str, Rung] = {
         Step("selfteach", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, depths=tuple(range(1, 11)),
              generations=3, gen_cycles=10),),
         "expert iteration over 3 generations on Qwen3-4B: the student in the loop vs the frozen control"),
+    # the four surviving leads at the model level (12 Dec): what does each lead's experience teach the model?
+    # One student per arm, each distilled from a no-LLM replay with that lead switched (the same world, so the
+    # same fresh tasks), all judged no-library/no-search at depths 1-8 against the base measured once. Pre-
+    # registered: for knowledge, policy and amplification the reference student beats the ablated one task by
+    # task (sign test, Holm across the four, p < 0.05); for recency the recency student beats the reference.
+    "lead-students": Rung("lead-students", tuple(
+        Step("compile", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, corpus="experience",
+             depths=tuple(range(1, 9)), replay_arm=arm,
+             base_from="" if arm == "reference" else "results/compile/qwen3-4b-experience-reference")
+        for arm in ("reference", "no-knowledge", "no-policy", "no-amplification", "recency")),
+        "the four leads at the model level: a student per lead switched, judged on the same tasks"),
     # the scale-up: the same open-ended test with only the model changed (same sizes, seeds and arms), so
     # "the horizon grows with model size" is a like-for-like comparison. 8B fits a 24 GB L4; 14B needs 40 GB+.
     **{f"open-{m.split('-')[1]}": Rung(f"open-{m.split('-')[1]}", (

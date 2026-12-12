@@ -223,7 +223,7 @@ class Replayer:
         w, chat = Workload(loads=1), 80            # the chat template adds about 80 characters to a prompt
         with tempfile.TemporaryDirectory() as tmp:
             t0 = time.time()
-            record = replay_record(tmp, cycles=step.cycles, seed=step.seeds[0])
+            record = replay_record(tmp, cycles=step.cycles, seed=step.seeds[0], arm=step.replay_arm or "reference")
             replayed = time.time() - t0
         t1 = time.time()
         solver = Solver(NullBackend(), Executor(), step.gate_k, 384, 0.8, primitives=True)
@@ -232,7 +232,8 @@ class Replayer:
         tasks = final_world(record).batch([d for d in (step.depths or record["config"]["sealed_depths"])
                                            for _ in range(step.gate_tasks)])
         covered(tasks, record)
-        w.wall_seconds = round((0.0 if step.base_from else replayed) + time.time() - t1, 1)
+        own_replay = step.replay_arm or not step.base_from     # the dreams control reuses the experience replay
+        w.wall_seconds = round((replayed if own_replay else 0.0) + time.time() - t1, 1)
         evals = 0 if step.no_eval else 1 if step.base_from else 2   # the control reuses the base's scores
         w.gen_calls = evals * math.ceil(len(tasks) / self.HF_PROMPTS_PER_CALL)
         w.gen_prompts = evals * len(tasks)

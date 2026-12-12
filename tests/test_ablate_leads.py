@@ -98,3 +98,15 @@ def test_the_report_script_writes_a_table_and_verdicts(tmp_path):
     assert r.returncode == 0, r.stderr
     assert "| knowledge |" in (tmp_path / "report" / "report.md").read_text()
     assert json.loads((tmp_path / "report" / "verdicts.json").read_text())["knowledge"]["n"] == 3
+
+
+def test_the_model_level_replay_uses_the_same_switches_and_the_same_world(tmp_path):
+    from medha.compounding.expert import final_world, replay_record, task_fingerprint
+    from medha.compounding.leads import ARMS, lead_config
+
+    assert set(ARMS) == set(al.ARMS) and lead_config("no-knowledge", 3).symbolic_mining is False
+    a = replay_record(tmp_path / "ref", cycles=2, seed=0)
+    b = replay_record(tmp_path / "nok", cycles=2, seed=0, arm="no-knowledge")
+    assert b["config"]["symbolic_mining"] is False and a["config"]["symbolic_mining"] is True
+    tasks = lambda r: final_world(r).batch([1, 2, 3, 4])  # noqa: E731
+    assert task_fingerprint(tasks(a)) == task_fingerprint(tasks(b))     # one world: the same judge tasks
