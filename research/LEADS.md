@@ -1701,3 +1701,32 @@ on fresh seeds: seeds 60-99, 40 cycles, `study=diagnose`, arms reference and con
   gain is efficiency.
 
 Reported as they come, none gating: crash cycles, cover, efficiency, deep and shallow pass, deployed reach.
+
+### Pre-registered predictions for the long horizon (written before launching)
+
+Why. The deployed pass on the moving world is stationary from cycle ~20, but a world held fixed still gets a little
+better: between the systems of cycle 20 and 30 the reference gains +0.031 [+0.012, +0.051] on the fixed worlds of cycles
+10 and 20, and between 30 and 40 only +0.006 [-0.005, +0.018] (slowing: g2 - g1 = -0.024 [-0.045, -0.004]).
+cond-topk-mdl does not slow: +0.020, then +0.019 [+0.007, +0.032] (g2 - g1 = -0.001 [-0.025, +0.023]). One exploratory
+look, and the difference from the reference is not significant (late growth +0.013 [-0.005, +0.030]); the library
+there is the one that keeps growing (61 macros against 20) while pruning keeps its cost down. If anything compounds in
+this loop, that is the arm to run longer.
+
+Test. `study=diagnose-long`: reference, cond-topk, cond-topk-mdl; seeds 100-139 (their own: they never pair with the
+40-cycle studies); 80 cycles, snapshots at 20, 40, 60, 80; paired by seed; `scripts/diagnose_long.py` writes the
+readings. g1 is the growth on the fixed worlds of cycles 20 and 40 from the system of cycle 40 to the system of cycle
+60, g2 from 60 to 80, L = g1 + g2, A = g2 - g1 (positive: speeding up).
+
+- H1. The reference's g2 is not above zero (its CI does not exclude zero from above): its growth has run out by the
+  last block. I expect g1 of +0.01 to +0.02 and g2 near 0.
+- H2. cond-topk likewise: g2 is not above zero.
+- H3. cond-topk-mdl's g2 is above zero (CI excluding zero) and its L exceeds the reference's by >= +0.03 (CI excluding
+  zero). I give this about 40%: the 30 -> 40 step was one look at 40 seeds among many comparisons.
+- H4. No arm speeds up: A > 0 with a CI excluding zero holds for none. A speed-up in any arm would be the first sign
+  of compounding and goes to a confirmation on fresh seeds at 120 cycles.
+- H5. cond-topk's lift on the moving world persists at cycle 80: cond-topk - reference deployed pass >= +0.05, CI
+  excluding zero.
+
+My expectation is that H1, H2, H4 and H5 hold and H3 fails, that is: the toy loop saturates at twice the horizon too.
+In `long.json` the readings are named "<arm>: g2 > 0" (H1-H3, first part), "<arm>: speeding up (A > 0)" (H4), "H3: ..."
+(the L comparison) and "H4: ..." (this list's H5). Everything else the script prints is descriptive.

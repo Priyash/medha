@@ -9,6 +9,9 @@
 #                      lead (deployed capability at a fixed budget, library cover, retention, exact evaluations by
 #                      phase), plus the causal controls added for the diagnosis (leads.py: recency-100/-300,
 #                      macro-24, mine-32, world-slow). Run it with seed_start 0 so it pairs with the stored study.
+#   study=diagnose-long  the instrumented runs at a long horizon (cycles up to 80, snapshots a quarter of the run apart):
+#                      does a fixed world still get better when the system keeps running (scripts/diagnose_long.py,
+#                      results/diagnose-long). Its seeds are its own: they never pair with the 40-cycle studies.
 name: leads
 on:
   workflow_dispatch:
@@ -16,7 +19,7 @@ on:
       study:
         description: "which study (its own folder on lead-results)"
         type: choice
-        options: [leads, amp-confirm, diagnose]
+        options: [leads, amp-confirm, diagnose, diagnose-long]
         default: leads
       seeds: {description: "seeds per arm (<= 120)", default: "30"}
       seed_start: {description: "first seed", default: "0"}
@@ -84,7 +87,8 @@ jobs:
       - name: Run (this chunk's seeds)
         run: |
           LO=$((CHUNK * 10)); HI=$(( N < LO + 10 ? N : LO + 10 ))
-          script=ablate_leads.py; [ "$STUDY" = "diagnose" ] && script=diagnose_leads.py
+          script=ablate_leads.py
+          case "$STUDY" in diagnose|diagnose-long) script=diagnose_leads.py ;; esac
           python "scripts/$script" --arm "$ARM" --seeds $(seq -s ' ' $((START + LO)) $((START + HI - 1))) \
             --cycles "$CYCLES" --out results/leads
       - uses: actions/upload-artifact@v7
@@ -119,6 +123,8 @@ jobs:
           for d in artifacts/*/; do cp -r "$d"* "$D"/ 2>/dev/null || true; done
           if [ "$STUDY" = "diagnose" ]; then
             python scripts/diagnose_report.py "$D" --out "$D/report" --stored /tmp/lr/results/leads
+          elif [ "$STUDY" = "diagnose-long" ]; then
+            python scripts/diagnose_long.py "$D" --out "$D/report"
           else
             flag=(); [ "$STUDY" = "amp-confirm" ] && flag=(--confirm)
             python scripts/ablate_report.py "$D" --out "$D/report" "${flag[@]}"
