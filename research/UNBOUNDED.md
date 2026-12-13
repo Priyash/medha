@@ -823,6 +823,27 @@ the rule's upper bound of +0.05 per level admits a price growing linearly with t
 (124 levels at twice the compute, 416 at ten times) are the extrapolations of a power law, not measurements, and a world with 96 steps cannot test them; the retention (0.20) is the price of the flat price. Whether the
 price can stay flat without forgetting is what section 16 asks.
 
+## 18. Past the old end: the finishing arm in a 160-step world (13 Dec, written 13:53 UTC; two seeds, exploratory, not registered; run locally while confirm3 and confirm4 ran)
+
+**What was run.** `ladder160-w1-hier-finish-new`: the arm of section 16's headline (`ladder-w1-hier-finish-new`) with `ladder_len` 160, `hier_max_steps` 320 and `max_depth` 160 (`tests/test_finish.py` checks that these three
+are the only differences), seeds 1 and 2 (of the seeds that build 160-step ladders), 320 cycles, audit every 10 cycles. The point is to look past the 96 steps at which every earlier run was stopped by the world.
+
+**Result.** Both runs reached depth 160, the end of the world, at cycles 307 and 312. Levels at cycles 100 / 200 / 300: 61 / 106 / 156 and 68 / 107 / 154. The library kept 155 and 161 macros. Search evaluations 4.21 and 4.74 million;
+the admission tests cost 3.8 and 3.4 times that. The price per level (search evaluations, windows of 5 cycles, both seeds together): medians **16.5 thousand over the windows at levels 8 to 52, 25.8 thousand at 53 to 94 and
+36.7 thousand at 95 to 150**, close to a straight line in the level (12.8 + 0.22 per level, in thousands of evaluations, fitted to the 59 windows with gains), so the price rose by a factor of 2.2 over the climb and the compute for the
+whole climb grew with about the square of the depth reached. The slope of ln(price) on the level is +0.011 per level (price doubling every 64 levels; the interval [+0.008, +0.014] is a bootstrap over two seeds and means
+nothing); the registered class would read CAPPED, because both runs ended at the cap.
+
+**What was kept, and where it stops.** The audit (16 fresh tasks per audit over depths 1 to the current level, budget 600) solved 0.95 and 0.94 of the tasks on average over the audits and **1.00 at nearly every audit until
+the library passed about 110 to 130 macros (cycles 220 to 250)**; after that the shallow depths began to fail (depths 12 to 54 in the last audit), and the last audit solved **0.78 and 0.62** of the fresh tasks (averaged over
+the two runs, the shallower half 0.47 and the deeper half 0.94). A scan of the whole library at the root costs about 7 evaluations a macro, 1,100 for 155 macros against a budget of 600 for the task, so a limit of this
+kind is what I would expect, but the onset was later than that arithmetic gives and I did not test the cause. It means that the finishing arm's retention of about 1.00 in the 96-step world (section 15 and the registered
+test) does not carry over unchanged to a library of 155 macros under the same per-task budget: from about 140 macros on it forgets, not by throwing anything away but by no longer being able to find it in time.
+
+**What this does and does not show.** Two seeds, one world (now 160 steps), no control run at this length, and the arm's design was fixed on the 96-step pilots, not on these runs. It shows that the loop with the finishing
+lookup went past the old end of the world at a price that rose about 2.2-fold over 150 levels, and that its retention is complete only while the library is small enough for the budget. It does not show that the price stays
+flat past 160 (it was rising roughly linearly), or anything about unbounded improvement; the budget limit above is the first thing a longer ladder would run into.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/
