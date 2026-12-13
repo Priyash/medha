@@ -2107,7 +2107,7 @@ seeds agree, and with the 80-cycle result above (nothing compounds; cond-topk's 
 
 ### Model level: the four leads, one seed (13 Dec; Kaggle 2x T4, free, 0 Colab units; pre-registered in `medha/compute/plan.py`, 12 Dec)
 
-The `lead-students` run finished (launched 12 Dec 19:03 IST, collected 13 Dec 01:16 UTC; 5 steps, 13,144 s of GPU time in total). One
+The `lead-students` run finished (launched 12 Dec 19:03 UTC, the kernel ended 22:52 UTC and the results were collected 13 Dec 01:16 UTC; 5 steps, 13,144 s of GPU time in total). One
 student (Qwen3-4B, LoRA, 200 steps) was distilled from a no-LLM replay of 20 cycles of each arm (reference, no-knowledge,
 no-policy, no-amplification, recency), and all five were judged with no library and no search on the same 96 tasks (12 per
 depth, depths 1-8), pass@8. The registered reading is an exact two-sided sign test on the tasks exactly one of two students
