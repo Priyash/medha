@@ -80,6 +80,10 @@ ARMS = {
     "cond-topk-win4": {"conditioned_policy": True, "search_topk": 12, "symbolic_window": 240, "search_window": 120},
     "cond-topk-tasks4-win4": {"conditioned_policy": True, "search_topk": 12, "train_per_cycle": 96,
                               "symbolic_window": 240, "search_window": 120},
+    #   (Erratum, 13 Dec: the reference's search_window is 0, every program, so the two arms above also SHORTEN the policy's memory
+    #   from all programs to 120. The clean pair changes only what the miner sees:)
+    "cond-topk-mwin4": {"conditioned_policy": True, "search_topk": 12, "symbolic_window": 240},
+    "cond-topk-tasks4-mwin4": {"conditioned_policy": True, "search_topk": 12, "train_per_cycle": 96, "symbolic_window": 240},
     #   ORACLES (diagnostic, never candidates): cond-topk, with the library also handed the world's true routines read
     #   off the generator. How far would perfect discovery lift the best search we have? (A 13 Dec reading of the 40-cycle
     #   runs: the final library holds ~2 of the world's 83 routines and none of the newest 19, while a library of the true

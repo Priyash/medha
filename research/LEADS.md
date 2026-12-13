@@ -2372,3 +2372,13 @@ evaluations) and `cond-topk-tasks4-win4` (supply x4 and windows x4).
 Beliefs: win4 lifts deployed pass by >= +0.03 on average: 30%. tasks4-win4 by >= +0.05: 45%; its library holds >= 2x the
 whole true routines of cond-topk's: 35%. If win4 alone lifts, a longer memory is a free lever (zero evaluations) and I confirm it on
 fresh seeds; if only tasks4-win4 lifts, supply matters and costs evaluations, so the next step is cheaper supply at matched evaluations.
+
+### Erratum, 06:20 UTC: the "windows x4" arms were not what I registered
+
+The reference's `search_window` is 0 (the policy is refit on EVERY certified program), not 30 (that is the recency lead's value).
+`cond-topk-win4` and `cond-topk-tasks4-win4` set it to 120, so besides lengthening the miner's memory (60 -> 240 programs) they
+SHORTENED the policy's (all -> the last 120). Their pilots (seeds 0-2) are therefore confounded and read only as what they are:
+win4 as built scored -0.111 on all three seeds against the stored cond-topk, each ending with exactly 16 admitted macros (the stored
+reference admitted 16, 26, 23); tasks4-win4 on seed 0 +0.022. The clean pair, registered now before it runs:
+`cond-topk-mwin4` (miner window 240, nothing else) and `cond-topk-tasks4-mwin4` (supply x4, miner window 240). Beliefs: mwin4
+>= +0.03 on average 25%; tasks4-mwin4 >= +0.05 35%. Same reading rules as above (diagnostic; three seeds; not evidence).
