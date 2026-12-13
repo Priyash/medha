@@ -1,0 +1,6059 @@
+{
+ "wall": {
+  "reference": {
+   "late_reach": 7.970000000000001,
+   "peak": 10.45,
+   "peak_cycle": 26.6875,
+   "broke": 0.925,
+   "break_cycle": 20.756756756756758,
+   "drop": 2.225,
+   "zero_cycles": 0.9125,
+   "terminal": 0.0125,
+   "solved_late": 12.4475,
+   "admitted": 21.225,
+   "admitted_late": 8.875,
+   "library_final": 21.225
+  },
+  "no-knowledge": {
+   "late_reach": 3.7700000000000005,
+   "peak": 4.0,
+   "peak_cycle": 8.975,
+   "broke": 0.375,
+   "break_cycle": 23.933333333333334,
+   "drop": 0.3,
+   "zero_cycles": 0.025,
+   "terminal": 0.0,
+   "solved_late": 11.1625,
+   "admitted": 0.0,
+   "admitted_late": 0.0,
+   "library_final": 0.0
+  },
+  "no-policy": {
+   "late_reach": 6.35,
+   "peak": 8.65,
+   "peak_cycle": 25.475,
+   "broke": 0.8,
+   "break_cycle": 23.5625,
+   "drop": 2.3,
+   "zero_cycles": 0.775,
+   "terminal": 0.0,
+   "solved_late": 11.9375,
+   "admitted": 18.4,
+   "admitted_late": 7.475,
+   "library_final": 18.4
+  },
+  "no-amplification": {
+   "late_reach": 6.49,
+   "peak": 8.95,
+   "peak_cycle": 24.2,
+   "broke": 0.9,
+   "break_cycle": 20.694444444444443,
+   "drop": 2.425,
+   "zero_cycles": 0.725,
+   "terminal": 0.0,
+   "solved_late": 12.567499999999999,
+   "admitted": 18.925,
+   "admitted_late": 7.325,
+   "library_final": 18.925
+  },
+  "amp-matched-budget": {
+   "late_reach": 7.945,
+   "peak": 10.45,
+   "peak_cycle": 26.625,
+   "broke": 0.875,
+   "break_cycle": 19.942857142857143,
+   "drop": 2.35,
+   "zero_cycles": 0.975,
+   "terminal": 0.0,
+   "solved_late": 12.45,
+   "admitted": 20.275,
+   "admitted_late": 8.175,
+   "library_final": 20.275
+  },
+  "amp-2x-budget": {
+   "late_reach": 8.725,
+   "peak": 11.2,
+   "peak_cycle": 27.375,
+   "broke": 0.875,
+   "break_cycle": 20.142857142857142,
+   "drop": 2.15,
+   "zero_cycles": 1.0,
+   "terminal": 0.025,
+   "solved_late": 12.885,
+   "admitted": 20.6,
+   "admitted_late": 8.775,
+   "library_final": 20.6
+  },
+  "recency": {
+   "late_reach": 7.8,
+   "peak": 11.15,
+   "peak_cycle": 24.575,
+   "broke": 0.95,
+   "break_cycle": 21.210526315789473,
+   "drop": 3.225,
+   "zero_cycles": 1.95,
+   "terminal": 0.025,
+   "solved_late": 11.684999999999999,
+   "admitted": 19.35,
+   "admitted_late": 7.525,
+   "library_final": 19.35
+  },
+  "recency-100": {
+   "late_reach": 7.45,
+   "peak": 10.75,
+   "peak_cycle": 24.15,
+   "broke": 0.95,
+   "break_cycle": 20.526315789473685,
+   "drop": 3.125,
+   "zero_cycles": 1.425,
+   "terminal": 0.0,
+   "solved_late": 12.2775,
+   "admitted": 19.0,
+   "admitted_late": 6.8,
+   "library_final": 19.0
+  },
+  "recency-300": {
+   "late_reach": 8.8,
+   "peak": 11.625,
+   "peak_cycle": 26.125,
+   "broke": 0.925,
+   "break_cycle": 21.216216216216218,
+   "drop": 2.7,
+   "zero_cycles": 1.15,
+   "terminal": 0.0,
+   "solved_late": 12.084999999999999,
+   "admitted": 20.825,
+   "admitted_late": 8.25,
+   "library_final": 20.825
+  },
+  "macro-24": {
+   "late_reach": 9.16,
+   "peak": 11.75,
+   "peak_cycle": 26.325,
+   "broke": 0.925,
+   "break_cycle": 21.37837837837838,
+   "drop": 2.3,
+   "zero_cycles": 1.05,
+   "terminal": 0.025,
+   "solved_late": 12.2425,
+   "admitted": 21.45,
+   "admitted_late": 8.9,
+   "library_final": 21.45
+  },
+  "mine-32": {
+   "late_reach": 9.35,
+   "peak": 11.875,
+   "peak_cycle": 26.225,
+   "broke": 0.9,
+   "break_cycle": 22.52777777777778,
+   "drop": 2.25,
+   "zero_cycles": 0.875,
+   "terminal": 0.0,
+   "solved_late": 12.165000000000001,
+   "admitted": 26.275,
+   "admitted_late": 12.025,
+   "library_final": 26.275
+  },
+  "world-slow": {
+   "late_reach": 9.25,
+   "peak": 12.275,
+   "peak_cycle": 25.825,
+   "broke": 0.85,
+   "break_cycle": 21.529411764705884,
+   "drop": 2.975,
+   "zero_cycles": 1.35,
+   "terminal": 0.025,
+   "solved_late": 11.897499999999999,
+   "admitted": 19.875,
+   "admitted_late": 6.9,
+   "library_final": 19.875
+  },
+  "fresh": {
+   "late_reach": 7.534999999999999,
+   "peak": 11.0,
+   "peak_cycle": 28.575,
+   "broke": 0.975,
+   "break_cycle": 16.333333333333332,
+   "drop": 3.325,
+   "zero_cycles": 0.0,
+   "terminal": 0.0,
+   "solved_late": 15.9875,
+   "admitted": 20.325,
+   "admitted_late": 9.025,
+   "library_final": 20.325
+  },
+  "decay-100": {
+   "late_reach": 8.92,
+   "peak": 11.55,
+   "peak_cycle": 25.8,
+   "broke": 0.925,
+   "break_cycle": 20.945945945945947,
+   "drop": 2.225,
+   "zero_cycles": 1.175,
+   "terminal": 0.0,
+   "solved_late": 12.7575,
+   "admitted": 21.475,
+   "admitted_late": 8.3,
+   "library_final": 21.475
+  },
+  "decay-350": {
+   "late_reach": 9.075,
+   "peak": 11.675,
+   "peak_cycle": 26.125,
+   "broke": 0.925,
+   "break_cycle": 21.783783783783782,
+   "drop": 2.5,
+   "zero_cycles": 1.25,
+   "terminal": 0.025,
+   "solved_late": 12.275,
+   "admitted": 21.15,
+   "admitted_late": 8.375,
+   "library_final": 21.15
+  },
+  "conditioned": {
+   "late_reach": 7.95,
+   "peak": 10.6,
+   "peak_cycle": 26.0,
+   "broke": 0.825,
+   "break_cycle": 23.21212121212121,
+   "drop": 2.725,
+   "zero_cycles": 0.9,
+   "terminal": 0.0,
+   "solved_late": 12.0175,
+   "admitted": 19.35,
+   "admitted_late": 7.3,
+   "library_final": 19.35
+  },
+  "topk": {
+   "late_reach": 2.58,
+   "peak": 3.95,
+   "peak_cycle": 14.525,
+   "broke": 0.425,
+   "break_cycle": 22.647058823529413,
+   "drop": 1.375,
+   "zero_cycles": 0.325,
+   "terminal": 0.0,
+   "solved_late": 12.0275,
+   "admitted": 10.475,
+   "admitted_late": 4.625,
+   "library_final": 10.475
+  },
+  "cond-topk": {
+   "late_reach": 9.455,
+   "peak": 12.2375,
+   "peak_cycle": 27.525,
+   "broke": 0.8875,
+   "break_cycle": 21.408450704225352,
+   "drop": 2.6625,
+   "zero_cycles": 0.8875,
+   "terminal": 0.0125,
+   "solved_late": 12.7625,
+   "admitted": 20.3125,
+   "admitted_late": 7.875,
+   "library_final": 20.3125
+  },
+  "cond-topk-deep": {
+   "late_reach": 9.456410256410257,
+   "peak": 11.974358974358974,
+   "peak_cycle": 26.435897435897434,
+   "broke": 0.9230769230769231,
+   "break_cycle": 20.97222222222222,
+   "drop": 2.230769230769231,
+   "zero_cycles": 0.6923076923076923,
+   "terminal": 0.0,
+   "solved_late": 12.628205128205128,
+   "admitted": 19.358974358974358,
+   "admitted_late": 8.205128205128204,
+   "library_final": 19.358974358974358
+  },
+  "mdl": {
+   "late_reach": 7.93,
+   "peak": 10.9,
+   "peak_cycle": 25.45,
+   "broke": 0.875,
+   "break_cycle": 20.514285714285716,
+   "drop": 2.6,
+   "zero_cycles": 1.05,
+   "terminal": 0.0,
+   "solved_late": 12.175,
+   "admitted": 92.275,
+   "admitted_late": 49.5,
+   "library_final": 60.05
+  },
+  "cond-topk-mdl": {
+   "late_reach": 9.065000000000001,
+   "peak": 12.025,
+   "peak_cycle": 26.325,
+   "broke": 0.925,
+   "break_cycle": 20.35135135135135,
+   "drop": 2.85,
+   "zero_cycles": 0.775,
+   "terminal": 0.0,
+   "solved_late": 12.67,
+   "admitted": 114.225,
+   "admitted_late": 64.85,
+   "library_final": 61.375
+  },
+  "hier": {
+   "late_reach": 9.440000000000001,
+   "peak": 11.95,
+   "peak_cycle": 26.525,
+   "broke": 0.875,
+   "break_cycle": 21.02857142857143,
+   "drop": 2.4,
+   "zero_cycles": 0.95,
+   "terminal": 0.0,
+   "solved_late": 12.11,
+   "admitted": 23.675,
+   "admitted_late": 10.425,
+   "library_final": 23.675
+  },
+  "cond-topk-hier": {
+   "late_reach": 10.23,
+   "peak": 13.2,
+   "peak_cycle": 27.65,
+   "broke": 0.875,
+   "break_cycle": 22.257142857142856,
+   "drop": 2.9,
+   "zero_cycles": 0.8,
+   "terminal": 0.0,
+   "solved_late": 12.03,
+   "admitted": 23.95,
+   "admitted_late": 10.275,
+   "library_final": 23.95
+  },
+  "cond-topk-oracle-all": {
+   "late_reach": 11.06,
+   "peak": 13.125,
+   "peak_cycle": 26.975,
+   "broke": 0.75,
+   "break_cycle": 23.0,
+   "drop": 1.775,
+   "zero_cycles": 0.125,
+   "terminal": 0.0,
+   "solved_late": 13.355,
+   "admitted": 11.975,
+   "admitted_late": 4.575,
+   "library_final": 95.0
+  },
+  "cond-topk-oracle-all-free": {
+   "late_reach": 11.735,
+   "peak": 13.875,
+   "peak_cycle": 27.925,
+   "broke": 0.875,
+   "break_cycle": 22.97142857142857,
+   "drop": 1.825,
+   "zero_cycles": 0.125,
+   "terminal": 0.0,
+   "solved_late": 13.1975,
+   "admitted": 11.025,
+   "admitted_late": 4.2,
+   "library_final": 94.075
+  },
+  "cond-topk-oracle6": {
+   "late_reach": 11.004999999999999,
+   "peak": 13.325,
+   "peak_cycle": 31.2,
+   "broke": 0.825,
+   "break_cycle": 23.454545454545453,
+   "drop": 1.9,
+   "zero_cycles": 0.375,
+   "terminal": 0.0,
+   "solved_late": 14.02,
+   "admitted": 17.925,
+   "admitted_late": 6.7,
+   "library_final": 29.825
+  },
+  "cond-topk-prefix": {
+   "late_reach": 9.82,
+   "peak": 12.85,
+   "peak_cycle": 29.125,
+   "broke": 0.875,
+   "break_cycle": 19.485714285714284,
+   "drop": 2.775,
+   "zero_cycles": 1.125,
+   "terminal": 0.0,
+   "solved_late": 12.155,
+   "admitted": 17.425,
+   "admitted_late": 6.825,
+   "library_final": 17.425
+  },
+  "cond-topk-prefix-anchored-norm": {
+   "late_reach": 10.65,
+   "peak": 13.475,
+   "peak_cycle": 29.025,
+   "broke": 0.875,
+   "break_cycle": 22.2,
+   "drop": 2.45,
+   "zero_cycles": 0.875,
+   "terminal": 0.0,
+   "solved_late": 12.2875,
+   "admitted": 20.45,
+   "admitted_late": 8.775,
+   "library_final": 20.45
+  },
+  "cond-topk-prefix-hier": {
+   "late_reach": 10.145,
+   "peak": 13.35,
+   "peak_cycle": 28.875,
+   "broke": 0.875,
+   "break_cycle": 20.285714285714285,
+   "drop": 3.025,
+   "zero_cycles": 1.2,
+   "terminal": 0.0,
+   "solved_late": 11.690000000000001,
+   "admitted": 20.475,
+   "admitted_late": 8.85,
+   "library_final": 20.475
+  },
+  "cond-topk-prefix-norm": {
+   "late_reach": 10.485,
+   "peak": 12.975,
+   "peak_cycle": 27.625,
+   "broke": 0.85,
+   "break_cycle": 21.58823529411765,
+   "drop": 2.05,
+   "zero_cycles": 0.925,
+   "terminal": 0.0,
+   "solved_late": 12.64,
+   "admitted": 17.75,
+   "admitted_late": 7.0,
+   "library_final": 17.75
+  },
+  "cond-topk-prefix-norm-hier": {
+   "late_reach": 9.955,
+   "peak": 12.925,
+   "peak_cycle": 27.1,
+   "broke": 0.85,
+   "break_cycle": 22.38235294117647,
+   "drop": 2.675,
+   "zero_cycles": 0.775,
+   "terminal": 0.0,
+   "solved_late": 12.057500000000001,
+   "admitted": 21.125,
+   "admitted_late": 8.925,
+   "library_final": 21.125
+  },
+  "cond-topk-prefix-oracle-all": {
+   "late_reach": 14.575,
+   "peak": 16.03125,
+   "peak_cycle": 25.75,
+   "broke": 0.8125,
+   "break_cycle": 21.653846153846153,
+   "drop": 1.21875,
+   "zero_cycles": 0.09375,
+   "terminal": 0.0,
+   "solved_late": 13.54375,
+   "admitted": 6.0625,
+   "admitted_late": 2.03125,
+   "library_final": 88.5625
+  },
+  "cond-topk-prefix-oracle-propose": {
+   "late_reach": 16.65625,
+   "peak": 18.21875,
+   "peak_cycle": 35.9375,
+   "broke": 0.875,
+   "break_cycle": 23.892857142857142,
+   "drop": 0.78125,
+   "zero_cycles": 0.125,
+   "terminal": 0.0,
+   "solved_late": 15.215625,
+   "admitted": 27.75,
+   "admitted_late": 13.84375,
+   "library_final": 27.75
+  }
+ },
+ "capability": {
+  "reference": {
+   "late_sealed": 0.6697916666666667,
+   "cap": 0.365625,
+   "cap_shallow": 0.57375,
+   "cap_deep": 0.197,
+   "train_reach": 8.225,
+   "deployed_reach": 4.9,
+   "reach_gap": 3.325,
+   "cover": 0.41120039682539683,
+   "efficiency": 0.6294776275665738,
+   "cap_big": 0.45935515873015875,
+   "retention_20": 0.05297672672672673,
+   "evals_wake": 535478.0,
+   "evals_eval": 214571.2625,
+   "macros": 21.225,
+   "macro_len": 5.387163448948732,
+   "macro_mass_at_start": 0.5574600000000001,
+   "macro_token_share_fit": 0.50239125
+  },
+  "no-knowledge": {
+   "late_sealed": 0.6012500000000001,
+   "cap": 0.19047619047619047,
+   "cap_shallow": 0.4225,
+   "cap_deep": 0.0,
+   "train_reach": 3.7,
+   "deployed_reach": 3.6,
+   "reach_gap": 0.1,
+   "cover": 0.2255952380952381,
+   "efficiency": 0.8425,
+   "cap_big": 0.19692460317460317,
+   "retention_20": 0.0014176245210727975,
+   "evals_wake": 583696.8,
+   "evals_eval": 250152.75,
+   "macros": 0.0,
+   "macro_len": null,
+   "macro_mass_at_start": 0.0,
+   "macro_token_share_fit": 0.0
+  },
+  "no-policy": {
+   "late_sealed": 0.5929166666666666,
+   "cap": 0.28170634920634924,
+   "cap_shallow": 0.5025000000000001,
+   "cap_deep": 0.10112499999999999,
+   "train_reach": 6.35,
+   "deployed_reach": 3.8,
+   "reach_gap": 2.55,
+   "cover": 0.3732738095238095,
+   "efficiency": 0.5820472311266791,
+   "cap_big": 0.4343849206349207,
+   "retention_20": 0.04086206896551724,
+   "evals_wake": 600879.55,
+   "evals_eval": 253143.675,
+   "macros": 18.4,
+   "macro_len": 4.930191965696282,
+   "macro_mass_at_start": 0.43777499999999997,
+   "macro_token_share_fit": 0.5514574999999999
+  },
+  "no-amplification": {
+   "late_sealed": 0.6704166666666667,
+   "cap": 0.3826984126984127,
+   "cap_shallow": 0.6174999999999999,
+   "cap_deep": 0.19,
+   "train_reach": 6.525,
+   "deployed_reach": 5.45,
+   "reach_gap": 1.075,
+   "cover": 0.4231746031746032,
+   "efficiency": 0.6569703151063278,
+   "cap_big": 0.46093253968253967,
+   "retention_20": 0.03666666666666667,
+   "evals_wake": 282449.85,
+   "evals_eval": 205203.4,
+   "macros": 18.925,
+   "macro_len": 4.95617037996173,
+   "macro_mass_at_start": 0.642945,
+   "macro_token_share_fit": 0.540705
+  },
+  "amp-matched-budget": {
+   "late_sealed": 0.7179166666666666,
+   "cap": 0.399265873015873,
+   "cap_shallow": 0.61375,
+   "cap_deep": 0.22312500000000002,
+   "train_reach": 8.1,
+   "deployed_reach": 5.45,
+   "reach_gap": 2.65,
+   "cover": 0.41771825396825396,
+   "efficiency": 0.6674004680748101,
+   "cap_big": 0.48827380952380955,
+   "retention_20": 0.042777777777777776,
+   "evals_wake": 428911.5,
+   "evals_eval": 300883.55,
+   "macros": 20.275,
+   "macro_len": 5.269554129816029,
+   "macro_mass_at_start": 0.59943,
+   "macro_token_share_fit": 0.5210325
+  },
+  "amp-2x-budget": {
+   "late_sealed": 0.7520833333333333,
+   "cap": 0.39871031746031743,
+   "cap_shallow": 0.5962500000000001,
+   "cap_deep": 0.23399999999999999,
+   "train_reach": 9.05,
+   "deployed_reach": 4.9,
+   "reach_gap": 4.15,
+   "cover": 0.41583333333333333,
+   "efficiency": 0.6720717564480857,
+   "cap_big": 0.4860515873015873,
+   "retention_20": 0.03030651340996169,
+   "evals_wake": 527537.025,
+   "evals_eval": 361482.1,
+   "macros": 20.6,
+   "macro_len": 5.533688248307376,
+   "macro_mass_at_start": 0.5659225,
+   "macro_token_share_fit": 0.5143475
+  },
+  "recency": {
+   "late_sealed": 0.5316666666666666,
+   "cap": 0.3443650793650793,
+   "cap_shallow": 0.49874999999999997,
+   "cap_deep": 0.21812499999999999,
+   "train_reach": 7.925,
+   "deployed_reach": 3.35,
+   "reach_gap": 4.575,
+   "cover": 0.4015079365079365,
+   "efficiency": 0.5648452152624,
+   "cap_big": 0.45015873015873015,
+   "retention_20": 0.05913793103448276,
+   "evals_wake": 548534.175,
+   "evals_eval": 242558.775,
+   "macros": 19.35,
+   "macro_len": 5.554956323547815,
+   "macro_mass_at_start": 0.6074175,
+   "macro_token_share_fit": 0.7101149999999999
+  },
+  "recency-100": {
+   "late_sealed": 0.5729166666666667,
+   "cap": 0.3798214285714286,
+   "cap_shallow": 0.5475,
+   "cap_deep": 0.24112499999999998,
+   "train_reach": 7.625,
+   "deployed_reach": 3.5,
+   "reach_gap": 4.125,
+   "cover": 0.4253968253968254,
+   "efficiency": 0.587578683077876,
+   "cap_big": 0.46749999999999997,
+   "retention_20": 0.06530651340996167,
+   "evals_wake": 525503.75,
+   "evals_eval": 227582.575,
+   "macros": 19.0,
+   "macro_len": 5.246053769685568,
+   "macro_mass_at_start": 0.7827949999999999,
+   "macro_token_share_fit": 0.73856
+  },
+  "recency-300": {
+   "late_sealed": 0.5808333333333333,
+   "cap": 0.37837301587301586,
+   "cap_shallow": 0.5375,
+   "cap_deep": 0.24712499999999998,
+   "train_reach": 8.925,
+   "deployed_reach": 2.95,
+   "reach_gap": 5.975,
+   "cover": 0.41851190476190475,
+   "efficiency": 0.587874024224879,
+   "cap_big": 0.45938492063492065,
+   "retention_20": 0.04055555555555555,
+   "evals_wake": 526277.1,
+   "evals_eval": 221170.4,
+   "macros": 20.825,
+   "macro_len": 5.533780369201706,
+   "macro_mass_at_start": 0.7548025,
+   "macro_token_share_fit": 0.68877
+  },
+  "macro-24": {
+   "late_sealed": 0.6720833333333334,
+   "cap": 0.41180555555555554,
+   "cap_shallow": 0.6,
+   "cap_deep": 0.257,
+   "train_reach": 9.45,
+   "deployed_reach": 5.3,
+   "reach_gap": 4.15,
+   "cover": 0.41740079365079363,
+   "efficiency": 0.6575013862098851,
+   "cap_big": 0.5003769841269842,
+   "retention_20": 0.052222222222222225,
+   "evals_wake": 531717.625,
+   "evals_eval": 214738.025,
+   "macros": 21.45,
+   "macro_len": 5.762803609582686,
+   "macro_mass_at_start": 0.580715,
+   "macro_token_share_fit": 0.5053575
+  },
+  "mine-32": {
+   "late_sealed": 0.6645833333333333,
+   "cap": 0.4251388888888889,
+   "cap_shallow": 0.60625,
+   "cap_deep": 0.276,
+   "train_reach": 9.625,
+   "deployed_reach": 5.25,
+   "reach_gap": 4.375,
+   "cover": 0.440952380952381,
+   "efficiency": 0.6562840861023737,
+   "cap_big": 0.504265873015873,
+   "retention_20": 0.060555555555555564,
+   "evals_wake": 522456.725,
+   "evals_eval": 212990.375,
+   "macros": 26.275,
+   "macro_len": 5.8903124534570495,
+   "macro_mass_at_start": 0.59553,
+   "macro_token_share_fit": 0.52679
+  },
+  "world-slow": {
+   "late_sealed": 0.7125,
+   "cap": 0.38686507936507936,
+   "cap_shallow": 0.5983333333333334,
+   "cap_deep": 0.21400000000000002,
+   "train_reach": 9.3,
+   "deployed_reach": 5.4,
+   "reach_gap": 3.9,
+   "cover": 0.4164285714285715,
+   "efficiency": 0.6668851999608578,
+   "cap_big": 0.4567559523809524,
+   "retention_20": 0.06827913279132791,
+   "evals_wake": 522482.025,
+   "evals_eval": 208545.775,
+   "macros": 19.875,
+   "macro_len": 5.282987429804925,
+   "macro_mass_at_start": 0.5862025,
+   "macro_token_share_fit": 0.5277275
+  },
+  "fresh": {
+   "late_sealed": 0.7566666666666666,
+   "cap": 0.4251388888888889,
+   "cap_shallow": 0.67375,
+   "cap_deep": 0.22200000000000003,
+   "train_reach": 7.675,
+   "deployed_reach": 6.55,
+   "reach_gap": 1.125,
+   "cover": 0.4503968253968254,
+   "efficiency": 0.6962076535877089,
+   "cap_big": 0.5314880952380953,
+   "retention_20": 0.056666666666666664,
+   "evals_wake": 397902.125,
+   "evals_eval": 199175.95,
+   "macros": 20.325,
+   "macro_len": 5.066896694836132,
+   "macro_mass_at_start": 0.511475,
+   "macro_token_share_fit": 0.4557575
+  },
+  "decay-100": {
+   "late_sealed": 0.6366666666666667,
+   "cap": 0.40648809523809526,
+   "cap_shallow": 0.57125,
+   "cap_deep": 0.270125,
+   "train_reach": 9.325,
+   "deployed_reach": 4.25,
+   "reach_gap": 5.075,
+   "cover": 0.42726190476190473,
+   "efficiency": 0.6171739340459503,
+   "cap_big": 0.5112698412698412,
+   "retention_20": 0.03863984674329501,
+   "evals_wake": 524905.475,
+   "evals_eval": 219203.525,
+   "macros": 21.475,
+   "macro_len": 5.4727619184391365,
+   "macro_mass_at_start": 0.7053975,
+   "macro_token_share_fit": 0.5060625
+  },
+  "decay-350": {
+   "late_sealed": 0.6716666666666666,
+   "cap": 0.4165873015873016,
+   "cap_shallow": 0.61,
+   "cap_deep": 0.257,
+   "train_reach": 9.175,
+   "deployed_reach": 5.2,
+   "reach_gap": 3.975,
+   "cover": 0.4101587301587301,
+   "efficiency": 0.6670689846741582,
+   "cap_big": 0.5084920634920634,
+   "retention_20": 0.05611111111111111,
+   "evals_wake": 529348.7,
+   "evals_eval": 216180.1,
+   "macros": 21.15,
+   "macro_len": 5.561645684834565,
+   "macro_mass_at_start": 0.62275,
+   "macro_token_share_fit": 0.496395
+  },
+  "conditioned": {
+   "late_sealed": 0.7345833333333334,
+   "cap": 0.42714285714285716,
+   "cap_shallow": 0.6475,
+   "cap_deep": 0.246,
+   "train_reach": 7.875,
+   "deployed_reach": 5.75,
+   "reach_gap": 2.125,
+   "cover": 0.3800396825396825,
+   "efficiency": 0.702601165119115,
+   "cap_big": 0.48037698412698415,
+   "retention_20": 0.059750957854406136,
+   "evals_wake": 506628.525,
+   "evals_eval": 180480.1,
+   "macros": 19.35,
+   "macro_len": 5.350248326117971,
+   "macro_mass_at_start": 0.60556,
+   "macro_token_share_fit": 0.4833825
+  },
+  "topk": {
+   "late_sealed": 0.3525,
+   "cap": 0.12424603174603174,
+   "cap_shallow": 0.27125,
+   "cap_deep": 0.003,
+   "train_reach": 2.575,
+   "deployed_reach": 2.15,
+   "reach_gap": 0.425,
+   "cover": 0.33871031746031743,
+   "efficiency": 0.34466404971839754,
+   "cap_big": 0.13924603174603173,
+   "retention_20": 0.005555555555555558,
+   "evals_wake": 537829.775,
+   "evals_eval": 278969.075,
+   "macros": 10.475,
+   "macro_len": 2.9972537677524893,
+   "macro_mass_at_start": 0.467715,
+   "macro_token_share_fit": 0.38608750000000003
+  },
+  "cond-topk": {
+   "late_sealed": 0.743125,
+   "cap": 0.4556349206349206,
+   "cap_shallow": 0.6443749999999999,
+   "cap_deep": 0.303125,
+   "train_reach": 9.575,
+   "deployed_reach": 5.55,
+   "reach_gap": 4.025,
+   "cover": 0.3711309523809524,
+   "efficiency": 0.7192852126753346,
+   "cap_big": 0.5088591269841269,
+   "retention_20": 0.05077825670498084,
+   "evals_wake": 469569.4125,
+   "evals_eval": 160221.0375,
+   "macros": 20.3125,
+   "macro_len": 5.477058467489502,
+   "macro_mass_at_start": 0.5494600000000001,
+   "macro_token_share_fit": 0.46821124999999997
+  },
+  "cond-topk-deep": {
+   "late_sealed": 0.7534188034188034,
+   "cap": 0.47104192104192105,
+   "cap_shallow": 0.6551282051282051,
+   "cap_deep": 0.3191025641025641,
+   "train_reach": 9.743589743589743,
+   "deployed_reach": 5.948717948717949,
+   "reach_gap": 3.7948717948717947,
+   "cover": 0.38294668294668294,
+   "efficiency": 0.7153930772916625,
+   "cap_big": 0.5300773300773302,
+   "retention_20": 0.07065527065527065,
+   "evals_wake": 464941.3076923077,
+   "evals_eval": 161068.97435897434,
+   "macros": 19.358974358974358,
+   "macro_len": 5.550012730887651,
+   "macro_mass_at_start": 0.5659974358974359,
+   "macro_token_share_fit": 0.4163051282051282
+  },
+  "mdl": {
+   "late_sealed": 0.6808333333333334,
+   "cap": 0.4070436507936508,
+   "cap_shallow": 0.6212500000000001,
+   "cap_deep": 0.229,
+   "train_reach": 8.3,
+   "deployed_reach": 5.8,
+   "reach_gap": 2.5,
+   "cover": 0.4765079365079365,
+   "efficiency": 0.6515407813225571,
+   "cap_big": 0.5050595238095238,
+   "retention_20": 0.0714176245210728,
+   "evals_wake": 547114.05,
+   "evals_eval": 208193.25,
+   "macros": 60.05,
+   "macro_len": 4.851779676069811,
+   "macro_mass_at_start": 0.6231899999999999,
+   "macro_token_share_fit": 0.5622325
+  },
+  "cond-topk-mdl": {
+   "late_sealed": 0.7358333333333333,
+   "cap": 0.4888293650793651,
+   "cap_shallow": 0.665,
+   "cap_deep": 0.34425,
+   "train_reach": 9.175,
+   "deployed_reach": 6.3,
+   "reach_gap": 2.875,
+   "cover": 0.43982142857142853,
+   "efficiency": 0.6906405115405401,
+   "cap_big": 0.5503968253968254,
+   "retention_20": 0.051609195402298844,
+   "evals_wake": 489895.65,
+   "evals_eval": 171209.0,
+   "macros": 61.375,
+   "macro_len": 5.08514570016329,
+   "macro_mass_at_start": 0.65647,
+   "macro_token_share_fit": 0.5583549999999999
+  },
+  "hier": {
+   "late_sealed": 0.6666666666666667,
+   "cap": 0.41125,
+   "cap_shallow": 0.595,
+   "cap_deep": 0.26,
+   "train_reach": 9.55,
+   "deployed_reach": 4.55,
+   "reach_gap": 5.0,
+   "cover": 0.4262896825396825,
+   "efficiency": 0.6532564323862698,
+   "cap_big": 0.5031547619047619,
+   "retention_20": 0.052222222222222225,
+   "evals_wake": 525852.45,
+   "evals_eval": 213338.05,
+   "macros": 23.675,
+   "macro_len": 6.109485187094547,
+   "macro_mass_at_start": 0.5919425,
+   "macro_token_share_fit": 0.5173775
+  },
+  "cond-topk-hier": {
+   "late_sealed": 0.7424999999999999,
+   "cap": 0.47871031746031745,
+   "cap_shallow": 0.66125,
+   "cap_deep": 0.33025000000000004,
+   "train_reach": 10.3,
+   "deployed_reach": 6.25,
+   "reach_gap": 4.05,
+   "cover": 0.37503968253968256,
+   "efficiency": 0.7188535810880583,
+   "cap_big": 0.5440476190476191,
+   "retention_20": 0.030862068965517242,
+   "evals_wake": 466050.8,
+   "evals_eval": 160059.875,
+   "macros": 23.95,
+   "macro_len": 6.386610936833743,
+   "macro_mass_at_start": 0.59453,
+   "macro_token_share_fit": 0.4901775
+  },
+  "cond-topk-oracle-all": {
+   "late_sealed": 0.6837500000000001,
+   "cap": 0.5639484126984127,
+   "cap_shallow": 0.61,
+   "cap_deep": 0.524375,
+   "train_reach": 11.35,
+   "deployed_reach": 4.35,
+   "reach_gap": 7.0,
+   "cover": 0.9588492063492063,
+   "efficiency": 0.5847223690392295,
+   "cap_big": 0.6298412698412699,
+   "retention_20": 0.004252873563218384,
+   "evals_wake": 449549.525,
+   "evals_eval": 162246.1,
+   "macros": 95.0,
+   "macro_len": 15.763310913879684,
+   "macro_mass_at_start": 0.8231624999999999,
+   "macro_token_share_fit": 0.7185050000000001
+  },
+  "cond-topk-oracle-all-free": {
+   "late_sealed": 0.6775,
+   "cap": 0.5688293650793651,
+   "cap_shallow": 0.615,
+   "cap_deep": 0.52825,
+   "train_reach": 12.05,
+   "deployed_reach": 4.5,
+   "reach_gap": 7.55,
+   "cover": 0.9594047619047619,
+   "efficiency": 0.5899586620601935,
+   "cap_big": 0.642281746031746,
+   "retention_20": -0.026666666666666665,
+   "evals_wake": 441795.475,
+   "evals_eval": 158067.5,
+   "macros": 94.075,
+   "macro_len": 15.848907552871967,
+   "macro_mass_at_start": 0.8127475000000001,
+   "macro_token_share_fit": 0.7110325
+  },
+  "cond-topk-oracle6": {
+   "late_sealed": 0.6641666666666667,
+   "cap": 0.5267261904761905,
+   "cap_shallow": 0.61375,
+   "cap_deep": 0.45437500000000003,
+   "train_reach": 11.425,
+   "deployed_reach": 5.3,
+   "reach_gap": 6.125,
+   "cover": 0.6160714285714286,
+   "efficiency": 0.6454362704656009,
+   "cap_big": 0.5781746031746031,
+   "retention_20": -0.03574712643678161,
+   "evals_wake": 443060.35,
+   "evals_eval": 168230.425,
+   "macros": 29.825,
+   "macro_len": 11.588956290417807,
+   "macro_mass_at_start": 0.6006825,
+   "macro_token_share_fit": 0.610865
+  },
+  "cond-topk-prefix": {
+   "late_sealed": 0.7604166666666667,
+   "cap": 0.504702380952381,
+   "cap_shallow": 0.68875,
+   "cap_deep": 0.352,
+   "train_reach": 10.075,
+   "deployed_reach": 6.75,
+   "reach_gap": 3.325,
+   "cover": 0.3655952380952381,
+   "efficiency": 0.7718135630587761,
+   "cap_big": 0.5703769841269841,
+   "retention_20": 0.05166666666666668,
+   "evals_wake": 454987.575,
+   "evals_eval": 148955.825,
+   "macros": 17.425,
+   "macro_len": 5.747247189782382,
+   "macro_mass_at_start": 0.552875,
+   "macro_token_share_fit": 0.47722749999999997
+  },
+  "cond-topk-prefix-anchored-norm": {
+   "late_sealed": 0.7558333333333334,
+   "cap": 0.4855952380952381,
+   "cap_shallow": 0.67375,
+   "cap_deep": 0.331125,
+   "train_reach": 11.025,
+   "deployed_reach": 6.7,
+   "reach_gap": 4.325,
+   "cover": 0.3217063492063492,
+   "efficiency": 0.7595539372907794,
+   "cap_big": 0.548154761904762,
+   "retention_20": 0.07944444444444446,
+   "evals_wake": 450555.125,
+   "evals_eval": 147396.575,
+   "macros": 20.45,
+   "macro_len": 6.511299813096211,
+   "macro_mass_at_start": 0.6077175,
+   "macro_token_share_fit": 0.5125275
+  },
+  "cond-topk-prefix-hier": {
+   "late_sealed": 0.7658333333333334,
+   "cap": 0.519702380952381,
+   "cap_shallow": 0.70375,
+   "cap_deep": 0.367,
+   "train_reach": 10.325,
+   "deployed_reach": 6.8,
+   "reach_gap": 3.525,
+   "cover": 0.3628174603174603,
+   "efficiency": 0.7846389873325699,
+   "cap_big": 0.5709325396825397,
+   "retention_20": 0.06,
+   "evals_wake": 457542.075,
+   "evals_eval": 147987.2,
+   "macros": 20.475,
+   "macro_len": 6.925059153940187,
+   "macro_mass_at_start": 0.5724075,
+   "macro_token_share_fit": 0.48815749999999997
+  },
+  "cond-topk-prefix-norm": {
+   "late_sealed": 0.76125,
+   "cap": 0.5364880952380953,
+   "cap_shallow": 0.68875,
+   "cap_deep": 0.410125,
+   "train_reach": 10.925,
+   "deployed_reach": 7.45,
+   "reach_gap": 3.475,
+   "cover": 0.33170634920634917,
+   "efficiency": 0.7758326938154725,
+   "cap_big": 0.5881547619047619,
+   "retention_20": 0.07086206896551725,
+   "evals_wake": 451770.15,
+   "evals_eval": 150475.3,
+   "macros": 17.75,
+   "macro_len": 5.62679990496596,
+   "macro_mass_at_start": 0.5649975,
+   "macro_token_share_fit": 0.48153750000000006
+  },
+  "cond-topk-prefix-norm-hier": {
+   "late_sealed": 0.7725,
+   "cap": 0.5359325396825396,
+   "cap_shallow": 0.70875,
+   "cap_deep": 0.393125,
+   "train_reach": 10.25,
+   "deployed_reach": 8.55,
+   "reach_gap": 1.7,
+   "cover": 0.3300396825396825,
+   "efficiency": 0.7935541119741971,
+   "cap_big": 0.5934920634920635,
+   "retention_20": 0.06641762452107278,
+   "evals_wake": 450407.05,
+   "evals_eval": 147392.0,
+   "macros": 21.125,
+   "macro_len": 6.639390391851137,
+   "macro_mass_at_start": 0.5846175,
+   "macro_token_share_fit": 0.490995
+  },
+  "cond-topk-prefix-oracle-all": {
+   "late_sealed": 0.7760416666666666,
+   "cap": 0.7328373015873015,
+   "cap_shallow": 0.71875,
+   "cap_deep": 0.7403125,
+   "train_reach": 14.8125,
+   "deployed_reach": 8.8125,
+   "reach_gap": 6.0,
+   "cover": 0.9379960317460317,
+   "efficiency": 0.7685201911722314,
+   "cap_big": 0.7620039682539682,
+   "retention_20": -0.013194444444444443,
+   "evals_wake": 416981.3125,
+   "evals_eval": 133322.09375,
+   "macros": 88.5625,
+   "macro_len": 16.270016735514957,
+   "macro_mass_at_start": 0.820546875,
+   "macro_token_share_fit": 0.77044375
+  },
+  "cond-topk-prefix-oracle-propose": {
+   "late_sealed": 0.8078125,
+   "cap": 0.7000744047619047,
+   "cap_shallow": 0.7296875,
+   "cap_deep": 0.67296875,
+   "train_reach": 17.4375,
+   "deployed_reach": 8.6875,
+   "reach_gap": 8.75,
+   "cover": 0.609077380952381,
+   "efficiency": 0.8129626868581247,
+   "cap_big": 0.7373015873015873,
+   "retention_20": 0.025694444444444443,
+   "evals_wake": 374779.34375,
+   "evals_eval": 117968.4375,
+   "macros": 27.75,
+   "macro_len": 12.39863985723168,
+   "macro_mass_at_start": 0.685584375,
+   "macro_token_share_fit": 0.6165875
+  }
+ },
+ "pairs": {
+  "knowledge|late_reach": {
+   "n": 40,
+   "mean": 5.415,
+   "ci": [
+    4.085,
+    6.815
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 38,
+   "losses": 2
+  },
+  "knowledge|peak": {
+   "n": 40,
+   "mean": 7.75,
+   "ci": [
+    6.225,
+    9.3
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 37,
+   "losses": 0
+  },
+  "knowledge|drop": {
+   "n": 40,
+   "mean": 1.925,
+   "ci": [
+    1.175,
+    2.775
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 26,
+   "losses": 3
+  },
+  "knowledge|zero_cycles": {
+   "n": 40,
+   "mean": 1.025,
+   "ci": [
+    0.5,
+    1.7
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 16,
+   "losses": 0
+  },
+  "knowledge|cap": {
+   "n": 40,
+   "mean": 0.22021825396825395,
+   "ci": [
+    0.15876984126984126,
+    0.2822222222222222
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 33,
+   "losses": 4
+  },
+  "knowledge|cap_shallow": {
+   "n": 40,
+   "mean": 0.1775,
+   "ci": [
+    0.11875,
+    0.23500000000000001
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 30,
+   "losses": 7
+  },
+  "knowledge|cap_deep": {
+   "n": 40,
+   "mean": 0.255,
+   "ci": [
+    0.173,
+    0.33799999999999997
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 29,
+   "losses": 0
+  },
+  "knowledge|cover": {
+   "n": 40,
+   "mean": 0.18958333333333335,
+   "ci": [
+    0.1540277777777778,
+    0.2240277777777778
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 36,
+   "losses": 0
+  },
+  "knowledge|efficiency": {
+   "n": 40,
+   "mean": -0.184526564100674,
+   "ci": [
+    -0.24232601027321046,
+    -0.12566325058651584
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 7,
+   "losses": 31
+  },
+  "knowledge|cap_big": {
+   "n": 40,
+   "mean": 0.3040079365079365,
+   "ci": [
+    0.2390079365079365,
+    0.3694444444444444
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 38,
+   "losses": 2
+  },
+  "knowledge|retention_20": {
+   "n": 40,
+   "mean": 0.04580459770114943,
+   "ci": [
+    0.018831417624521084,
+    0.0749425287356322
+   ],
+   "p": 0.0018999050047497626,
+   "wins": 21,
+   "losses": 9
+  },
+  "knowledge|admitted_late": {
+   "n": 40,
+   "mean": 8.9,
+   "ci": [
+    7.85,
+    9.95
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 40,
+   "losses": 0
+  },
+  "knowledge|cap_gain": {
+   "n": 40,
+   "mean": 0.0026895183360700708,
+   "ci": [
+    -0.05962096332785988,
+    0.062222222222222234
+   ],
+   "p": 0.9426528673566321,
+   "wins": 18,
+   "losses": 21
+  },
+  "knowledge|cover_gain": {
+   "n": 40,
+   "mean": 0.00027298850574712793,
+   "ci": [
+    -0.03583812260536399,
+    0.035545977011494256
+   ],
+   "p": 1.0,
+   "wins": 14,
+   "losses": 15
+  },
+  "knowledge|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.06599999999999999,
+   "ci": [
+    -0.014000000000000007,
+    0.142
+   ],
+   "p": 0.11724413779311034,
+   "wins": 22,
+   "losses": 10
+  },
+  "knowledge|evals_total": {
+   "n": 40,
+   "mean": -86753.775,
+   "ci": [
+    -113308.2,
+    -59765.85
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 6,
+   "losses": 34
+  },
+  "policy|late_reach": {
+   "n": 40,
+   "mean": 2.835,
+   "ci": [
+    1.6949999999999998,
+    4.035
+   ],
+   "p": 0.00014999250037498125,
+   "wins": 29,
+   "losses": 9
+  },
+  "policy|peak": {
+   "n": 40,
+   "mean": 3.1,
+   "ci": [
+    2.1,
+    4.2
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 33,
+   "losses": 3
+  },
+  "policy|drop": {
+   "n": 40,
+   "mean": -0.075,
+   "ci": [
+    -0.725,
+    0.575
+   ],
+   "p": 0.8808059597020149,
+   "wins": 15,
+   "losses": 15
+  },
+  "policy|zero_cycles": {
+   "n": 40,
+   "mean": 0.275,
+   "ci": [
+    -0.05,
+    0.6
+   ],
+   "p": 0.13614319284035797,
+   "wins": 11,
+   "losses": 7
+  },
+  "policy|cap": {
+   "n": 40,
+   "mean": 0.12898809523809524,
+   "ci": [
+    0.0901984126984127,
+    0.1688888888888889
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 32,
+   "losses": 3
+  },
+  "policy|cap_shallow": {
+   "n": 40,
+   "mean": 0.0975,
+   "ci": [
+    0.05,
+    0.14625
+   ],
+   "p": 0.00034998250087495624,
+   "wins": 25,
+   "losses": 6
+  },
+  "policy|cap_deep": {
+   "n": 40,
+   "mean": 0.153875,
+   "ci": [
+    0.099,
+    0.211
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 25,
+   "losses": 1
+  },
+  "policy|cover": {
+   "n": 40,
+   "mean": 0.0419047619047619,
+   "ci": [
+    -0.0016666666666666705,
+    0.08277777777777778
+   ],
+   "p": 0.0663966801659917,
+   "wins": 17,
+   "losses": 10
+  },
+  "policy|efficiency": {
+   "n": 40,
+   "mean": 0.07592620477264692,
+   "ci": [
+    0.011486712026307699,
+    0.1378785115168629
+   ],
+   "p": 0.02654867256637168,
+   "wins": 25,
+   "losses": 13
+  },
+  "policy|cap_big": {
+   "n": 40,
+   "mean": 0.06654761904761905,
+   "ci": [
+    0.02809523809523809,
+    0.10765873015873015
+   ],
+   "p": 0.0026498675066246686,
+   "wins": 21,
+   "losses": 12
+  },
+  "policy|retention_20": {
+   "n": 40,
+   "mean": 0.0063601532567049935,
+   "ci": [
+    -0.025555555555555543,
+    0.03938697318007663
+   ],
+   "p": 0.7179641017949102,
+   "wins": 20,
+   "losses": 19
+  },
+  "policy|admitted_late": {
+   "n": 40,
+   "mean": 1.425,
+   "ci": [
+    0.05,
+    2.85
+   ],
+   "p": 0.06434678266086696,
+   "wins": 22,
+   "losses": 18
+  },
+  "policy|cap_gain": {
+   "n": 40,
+   "mean": 0.009792692939244669,
+   "ci": [
+    -0.04298508483853312,
+    0.06291871921182267
+   ],
+   "p": 0.7284635768211589,
+   "wins": 23,
+   "losses": 17
+  },
+  "policy|cover_gain": {
+   "n": 40,
+   "mean": -0.0031527093596059133,
+   "ci": [
+    -0.034999999999999996,
+    0.026291735084838536
+   ],
+   "p": 0.8627068646567672,
+   "wins": 16,
+   "losses": 16
+  },
+  "policy|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.01387499999999999,
+   "ci": [
+    -0.05112500000000001,
+    0.06999999999999998
+   ],
+   "p": 0.6939153042347883,
+   "wins": 18,
+   "losses": 14
+  },
+  "policy|evals_total": {
+   "n": 40,
+   "mean": -106927.45,
+   "ci": [
+    -127502.725,
+    -85992.55
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 2,
+   "losses": 38
+  },
+  "amplification|late_reach": {
+   "n": 40,
+   "mean": 2.695,
+   "ci": [
+    1.675,
+    3.81
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 34,
+   "losses": 5
+  },
+  "amplification|peak": {
+   "n": 40,
+   "mean": 2.8,
+   "ci": [
+    1.75,
+    3.975
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 30,
+   "losses": 3
+  },
+  "amplification|drop": {
+   "n": 40,
+   "mean": -0.2,
+   "ci": [
+    -0.625,
+    0.225
+   ],
+   "p": 0.4256287185640718,
+   "wins": 9,
+   "losses": 17
+  },
+  "amplification|zero_cycles": {
+   "n": 40,
+   "mean": 0.325,
+   "ci": [
+    0.0,
+    0.65
+   ],
+   "p": 0.08429578521073947,
+   "wins": 13,
+   "losses": 4
+  },
+  "amplification|cap": {
+   "n": 40,
+   "mean": 0.02799603174603175,
+   "ci": [
+    -0.0011111111111111057,
+    0.05777777777777778
+   ],
+   "p": 0.07854607269636518,
+   "wins": 17,
+   "losses": 15
+  },
+  "amplification|cap_shallow": {
+   "n": 40,
+   "mean": -0.01750000000000001,
+   "ci": [
+    -0.05625000000000001,
+    0.02125
+   ],
+   "p": 0.43777811109444525,
+   "wins": 11,
+   "losses": 16
+  },
+  "amplification|cap_deep": {
+   "n": 40,
+   "mean": 0.065,
+   "ci": [
+    0.010999999999999998,
+    0.123
+   ],
+   "p": 0.03549822508874556,
+   "wins": 14,
+   "losses": 8
+  },
+  "amplification|cover": {
+   "n": 40,
+   "mean": -0.007996031746031746,
+   "ci": [
+    -0.03222222222222222,
+    0.01567460317460318
+   ],
+   "p": 0.5425728713564322,
+   "wins": 9,
+   "losses": 12
+  },
+  "amplification|efficiency": {
+   "n": 40,
+   "mean": 0.0010031207929983034,
+   "ci": [
+    -0.038278723842115614,
+    0.04089153080994177
+   ],
+   "p": 0.9609019549022549,
+   "wins": 17,
+   "losses": 19
+  },
+  "amplification|cap_big": {
+   "n": 40,
+   "mean": 0.04,
+   "ci": [
+    0.003888888888888892,
+    0.07999999999999999
+   ],
+   "p": 0.05239738013099345,
+   "wins": 18,
+   "losses": 14
+  },
+  "amplification|retention_20": {
+   "n": 40,
+   "mean": 0.010555555555555563,
+   "ci": [
+    -0.018333333333333333,
+    0.03611111111111112
+   ],
+   "p": 0.4927253637318134,
+   "wins": 19,
+   "losses": 13
+  },
+  "amplification|admitted_late": {
+   "n": 40,
+   "mean": 1.575,
+   "ci": [
+    0.45,
+    2.725
+   ],
+   "p": 0.012899355032248387,
+   "wins": 23,
+   "losses": 13
+  },
+  "amplification|cap_gain": {
+   "n": 40,
+   "mean": -0.002559523809523797,
+   "ci": [
+    -0.0361111111111111,
+    0.031111111111111128
+   ],
+   "p": 0.8978551072446378,
+   "wins": 14,
+   "losses": 21
+  },
+  "amplification|cover_gain": {
+   "n": 40,
+   "mean": -0.004356185002736728,
+   "ci": [
+    -0.030467296113847842,
+    0.02231048166392994
+   ],
+   "p": 0.7826608669566522,
+   "wins": 12,
+   "losses": 13
+  },
+  "amplification|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.02299999999999999,
+   "ci": [
+    -0.029000000000000015,
+    0.07299999999999998
+   ],
+   "p": 0.42332883355832207,
+   "wins": 15,
+   "losses": 11
+  },
+  "amplification|evals_total": {
+   "n": 40,
+   "mean": 259442.525,
+   "ci": [
+    243373.75,
+    275717.675
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 40,
+   "losses": 0
+  },
+  "amplification vs matched compute|late_reach": {
+   "n": 40,
+   "mean": 1.24,
+   "ci": [
+    0.37,
+    2.27
+   ],
+   "p": 0.006999650017499125,
+   "wins": 24,
+   "losses": 13
+  },
+  "amplification vs matched compute|peak": {
+   "n": 40,
+   "mean": 1.3,
+   "ci": [
+    0.4,
+    2.425
+   ],
+   "p": 0.007099645017749113,
+   "wins": 21,
+   "losses": 8
+  },
+  "amplification vs matched compute|drop": {
+   "n": 40,
+   "mean": -0.125,
+   "ci": [
+    -0.65,
+    0.425
+   ],
+   "p": 0.7222138893055348,
+   "wins": 11,
+   "losses": 15
+  },
+  "amplification vs matched compute|zero_cycles": {
+   "n": 40,
+   "mean": 0.075,
+   "ci": [
+    -0.275,
+    0.4
+   ],
+   "p": 0.7808109594520274,
+   "wins": 10,
+   "losses": 6
+  },
+  "amplification vs matched compute|cap": {
+   "n": 40,
+   "mean": 0.01142857142857143,
+   "ci": [
+    -0.012142857142857146,
+    0.03587301587301587
+   ],
+   "p": 0.38023098845057746,
+   "wins": 17,
+   "losses": 16
+  },
+  "amplification vs matched compute|cap_shallow": {
+   "n": 40,
+   "mean": -0.013749999999999995,
+   "ci": [
+    -0.04625,
+    0.0175
+   ],
+   "p": 0.4545272736363182,
+   "wins": 13,
+   "losses": 15
+  },
+  "amplification vs matched compute|cap_deep": {
+   "n": 40,
+   "mean": 0.031874999999999994,
+   "ci": [
+    -0.01100000000000001,
+    0.07599999999999998
+   ],
+   "p": 0.18049097545122744,
+   "wins": 15,
+   "losses": 9
+  },
+  "amplification vs matched compute|cover": {
+   "n": 40,
+   "mean": -0.002539682539682539,
+   "ci": [
+    -0.019761904761904762,
+    0.0146031746031746
+   ],
+   "p": 0.8018599070046498,
+   "wins": 7,
+   "losses": 8
+  },
+  "amplification vs matched compute|efficiency": {
+   "n": 40,
+   "mean": -0.009427032175484181,
+   "ci": [
+    -0.0471679140264919,
+    0.0292925130496725
+   ],
+   "p": 0.6315184240787961,
+   "wins": 15,
+   "losses": 15
+  },
+  "amplification vs matched compute|cap_big": {
+   "n": 40,
+   "mean": 0.012658730158730161,
+   "ci": [
+    -0.02333333333333333,
+    0.04988095238095238
+   ],
+   "p": 0.5269236538173091,
+   "wins": 15,
+   "losses": 17
+  },
+  "amplification vs matched compute|retention_20": {
+   "n": 40,
+   "mean": 0.004444444444444457,
+   "ci": [
+    -0.02722222222222221,
+    0.038333333333333344
+   ],
+   "p": 0.8180090995450228,
+   "wins": 17,
+   "losses": 14
+  },
+  "amplification vs matched compute|admitted_late": {
+   "n": 40,
+   "mean": 0.725,
+   "ci": [
+    -0.75,
+    2.125
+   ],
+   "p": 0.3561321933903305,
+   "wins": 22,
+   "losses": 15
+  },
+  "amplification vs matched compute|cap_gain": {
+   "n": 40,
+   "mean": -0.0035714285714285613,
+   "ci": [
+    -0.03206349206349205,
+    0.025634920634920642
+   ],
+   "p": 0.824608769561522,
+   "wins": 15,
+   "losses": 19
+  },
+  "amplification vs matched compute|cover_gain": {
+   "n": 40,
+   "mean": -0.005374931581828132,
+   "ci": [
+    -0.024999999999999994,
+    0.015736179529282978
+   ],
+   "p": 0.6469176541172942,
+   "wins": 9,
+   "losses": 12
+  },
+  "amplification vs matched compute|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.018874999999999992,
+   "ci": [
+    -0.022125000000000016,
+    0.05999999999999998
+   ],
+   "p": 0.4090295485225739,
+   "wins": 15,
+   "losses": 12
+  },
+  "amplification vs matched compute|evals_total": {
+   "n": 40,
+   "mean": 17300.725,
+   "ci": [
+    3509.325,
+    31211.7
+   ],
+   "p": 0.021498925053747314,
+   "wins": 24,
+   "losses": 16
+  },
+  "recency (30) vs all history|late_reach": {
+   "n": 40,
+   "mean": -1.3850000000000002,
+   "ci": [
+    -2.6550000000000002,
+    -0.28500000000000014
+   ],
+   "p": 0.023998800059997,
+   "wins": 11,
+   "losses": 24
+  },
+  "recency (30) vs all history|peak": {
+   "n": 40,
+   "mean": -0.6,
+   "ci": [
+    -1.775,
+    0.4
+   ],
+   "p": 0.33998300084995753,
+   "wins": 13,
+   "losses": 14
+  },
+  "recency (30) vs all history|drop": {
+   "n": 40,
+   "mean": 1.0,
+   "ci": [
+    0.175,
+    1.925
+   ],
+   "p": 0.03184840757962102,
+   "wins": 24,
+   "losses": 9
+  },
+  "recency (30) vs all history|zero_cycles": {
+   "n": 40,
+   "mean": 0.9,
+   "ci": [
+    0.35,
+    1.475
+   ],
+   "p": 0.0038498075096245186,
+   "wins": 18,
+   "losses": 5
+  },
+  "recency (30) vs all history|cap": {
+   "n": 40,
+   "mean": -0.06632936507936507,
+   "ci": [
+    -0.10410714285714287,
+    -0.02944444444444445
+   ],
+   "p": 0.0013499325033748313,
+   "wins": 6,
+   "losses": 30
+  },
+  "recency (30) vs all history|cap_shallow": {
+   "n": 40,
+   "mean": -0.10124999999999999,
+   "ci": [
+    -0.14625,
+    -0.057499999999999996
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 4,
+   "losses": 30
+  },
+  "recency (30) vs all history|cap_deep": {
+   "n": 40,
+   "mean": -0.036875,
+   "ci": [
+    -0.08499999999999999,
+    0.011125000000000001
+   ],
+   "p": 0.15934203289835508,
+   "wins": 9,
+   "losses": 14
+  },
+  "recency (30) vs all history|cover": {
+   "n": 40,
+   "mean": -0.01367063492063492,
+   "ci": [
+    -0.040674603174603176,
+    0.015000000000000005
+   ],
+   "p": 0.3719814009299535,
+   "wins": 10,
+   "losses": 13
+  },
+  "recency (30) vs all history|efficiency": {
+   "n": 40,
+   "mean": -0.09312822063692602,
+   "ci": [
+    -0.15220236564755946,
+    -0.03778007237430612
+   ],
+   "p": 0.0034498275086245686,
+   "wins": 11,
+   "losses": 27
+  },
+  "recency (30) vs all history|cap_big": {
+   "n": 40,
+   "mean": -0.05077380952380952,
+   "ci": [
+    -0.09277777777777776,
+    -0.011329365079365078
+   ],
+   "p": 0.019399030048497575,
+   "wins": 11,
+   "losses": 20
+  },
+  "recency (30) vs all history|retention_20": {
+   "n": 40,
+   "mean": 0.01191570881226053,
+   "ci": [
+    -0.037279693486590035,
+    0.061111111111111095
+   ],
+   "p": 0.647967601619919,
+   "wins": 20,
+   "losses": 19
+  },
+  "recency (30) vs all history|admitted_late": {
+   "n": 40,
+   "mean": -1.375,
+   "ci": [
+    -2.5,
+    -0.225
+   ],
+   "p": 0.02664866756662167,
+   "wins": 9,
+   "losses": 24
+  },
+  "recency (30) vs all history|cap_gain": {
+   "n": 40,
+   "mean": 0.027003968253968245,
+   "ci": [
+    -0.025992063492063504,
+    0.08089285714285714
+   ],
+   "p": 0.3403829808509575,
+   "wins": 19,
+   "losses": 20
+  },
+  "recency (30) vs all history|cover_gain": {
+   "n": 40,
+   "mean": -0.010279830322933767,
+   "ci": [
+    -0.046111111111111096,
+    0.023053503010399566
+   ],
+   "p": 0.6021198940052997,
+   "wins": 13,
+   "losses": 14
+  },
+  "recency (30) vs all history|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.015125000000000008,
+   "ci": [
+    -0.052749999999999984,
+    0.08700000000000001
+   ],
+   "p": 0.687815609219539,
+   "wins": 16,
+   "losses": 14
+  },
+  "recency (30) vs all history|evals_total": {
+   "n": 40,
+   "mean": 43997.175,
+   "ci": [
+    26034.0,
+    61698.125
+   ],
+   "p": 9.99950002499875e-05,
+   "wins": 31,
+   "losses": 9
+  },
+  "recency 100 vs all history|late_reach": {
+   "n": 40,
+   "mean": -1.735,
+   "ci": [
+    -2.9050000000000002,
+    -0.72
+   ],
+   "p": 0.0010499475026248687,
+   "wins": 11,
+   "losses": 29
+  },
+  "recency 100 vs all history|peak": {
+   "n": 40,
+   "mean": -1.0,
+   "ci": [
+    -1.975,
+    -0.175
+   ],
+   "p": 0.034698265086745665,
+   "wins": 12,
+   "losses": 19
+  },
+  "recency 100 vs all history|drop": {
+   "n": 40,
+   "mean": 0.9,
+   "ci": [
+    0.1,
+    1.85
+   ],
+   "p": 0.05289735513224339,
+   "wins": 20,
+   "losses": 11
+  },
+  "recency 100 vs all history|zero_cycles": {
+   "n": 40,
+   "mean": 0.375,
+   "ci": [
+    -0.175,
+    1.025
+   ],
+   "p": 0.28528573571321436,
+   "wins": 11,
+   "losses": 9
+  },
+  "recency 100 vs all history|cap": {
+   "n": 40,
+   "mean": -0.030873015873015875,
+   "ci": [
+    -0.07222222222222223,
+    0.011031746031746031
+   ],
+   "p": 0.17074146292685366,
+   "wins": 13,
+   "losses": 24
+  },
+  "recency 100 vs all history|cap_shallow": {
+   "n": 40,
+   "mean": -0.05249999999999999,
+   "ci": [
+    -0.10124999999999999,
+    -0.0024999999999999905
+   ],
+   "p": 0.05364731763411829,
+   "wins": 13,
+   "losses": 23
+  },
+  "recency 100 vs all history|cap_deep": {
+   "n": 40,
+   "mean": -0.013874999999999998,
+   "ci": [
+    -0.057999999999999996,
+    0.031125000000000003
+   ],
+   "p": 0.5810209489525524,
+   "wins": 11,
+   "losses": 14
+  },
+  "recency 100 vs all history|cover": {
+   "n": 40,
+   "mean": 0.01021825396825397,
+   "ci": [
+    -0.007678571428571426,
+    0.028888888888888888
+   ],
+   "p": 0.3033348332583371,
+   "wins": 9,
+   "losses": 5
+  },
+  "recency 100 vs all history|efficiency": {
+   "n": 40,
+   "mean": -0.07039475282144998,
+   "ci": [
+    -0.12649160526625414,
+    -0.014088484512077865
+   ],
+   "p": 0.021748912554372283,
+   "wins": 13,
+   "losses": 23
+  },
+  "recency 100 vs all history|cap_big": {
+   "n": 40,
+   "mean": -0.03343253968253969,
+   "ci": [
+    -0.07797619047619048,
+    0.01055555555555555
+   ],
+   "p": 0.16349182540872956,
+   "wins": 14,
+   "losses": 21
+  },
+  "recency 100 vs all history|retention_20": {
+   "n": 40,
+   "mean": 0.018084291187739448,
+   "ci": [
+    -0.030555555555555565,
+    0.06888888888888887
+   ],
+   "p": 0.4970751462426879,
+   "wins": 21,
+   "losses": 18
+  },
+  "recency 100 vs all history|admitted_late": {
+   "n": 40,
+   "mean": -2.1,
+   "ci": [
+    -3.275,
+    -0.95
+   ],
+   "p": 0.0010499475026248687,
+   "wins": 11,
+   "losses": 28
+  },
+  "recency 100 vs all history|cap_gain": {
+   "n": 40,
+   "mean": 0.028877941981390255,
+   "ci": [
+    -0.020010946907498644,
+    0.07720032840722496
+   ],
+   "p": 0.2680365981700915,
+   "wins": 21,
+   "losses": 16
+  },
+  "recency 100 vs all history|cover_gain": {
+   "n": 40,
+   "mean": 0.008053503010399567,
+   "ci": [
+    -0.011670771756978653,
+    0.02805350301039956
+   ],
+   "p": 0.45487725613719315,
+   "wins": 12,
+   "losses": 7
+  },
+  "recency 100 vs all history|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.01187499999999999,
+   "ci": [
+    -0.06399999999999999,
+    0.04000000000000001
+   ],
+   "p": 0.6868656567171642,
+   "wins": 15,
+   "losses": 16
+  },
+  "recency 100 vs all history|evals_total": {
+   "n": 40,
+   "mean": 5990.55,
+   "ci": [
+    -13139.65,
+    25925.9
+   ],
+   "p": 0.5588220588970552,
+   "wins": 21,
+   "losses": 19
+  },
+  "recency 300 vs all history|late_reach": {
+   "n": 40,
+   "mean": -0.3850000000000001,
+   "ci": [
+    -0.9799999999999999,
+    0.12999999999999984
+   ],
+   "p": 0.2039398030098495,
+   "wins": 11,
+   "losses": 16
+  },
+  "recency 300 vs all history|peak": {
+   "n": 40,
+   "mean": -0.125,
+   "ci": [
+    -0.525,
+    0.25
+   ],
+   "p": 0.6206189690515475,
+   "wins": 8,
+   "losses": 8
+  },
+  "recency 300 vs all history|drop": {
+   "n": 40,
+   "mean": 0.475,
+   "ci": [
+    0.1,
+    0.9
+   ],
+   "p": 0.029398530073496326,
+   "wins": 12,
+   "losses": 4
+  },
+  "recency 300 vs all history|zero_cycles": {
+   "n": 40,
+   "mean": 0.1,
+   "ci": [
+    -0.1,
+    0.325
+   ],
+   "p": 0.520173991300435,
+   "wins": 5,
+   "losses": 3
+  },
+  "recency 300 vs all history|cap": {
+   "n": 40,
+   "mean": -0.03232142857142857,
+   "ci": [
+    -0.06166666666666666,
+    -0.005654761904761897
+   ],
+   "p": 0.02919854007299635,
+   "wins": 10,
+   "losses": 18
+  },
+  "recency 300 vs all history|cap_shallow": {
+   "n": 40,
+   "mean": -0.0625,
+   "ci": [
+    -0.1025,
+    -0.02624999999999999
+   ],
+   "p": 0.0020998950052497373,
+   "wins": 7,
+   "losses": 18
+  },
+  "recency 300 vs all history|cap_deep": {
+   "n": 40,
+   "mean": -0.007874999999999997,
+   "ci": [
+    -0.034874999999999996,
+    0.017375
+   ],
+   "p": 0.6144192790360482,
+   "wins": 7,
+   "losses": 9
+  },
+  "recency 300 vs all history|cover": {
+   "n": 40,
+   "mean": 0.0033333333333333327,
+   "ci": [
+    -0.007777777777777775,
+    0.017222222222222222
+   ],
+   "p": 0.7490625468726564,
+   "wins": 2,
+   "losses": 3
+  },
+  "recency 300 vs all history|efficiency": {
+   "n": 40,
+   "mean": -0.07009941167444703,
+   "ci": [
+    -0.11704148158119083,
+    -0.026782313337527702
+   ],
+   "p": 0.004049797510124494,
+   "wins": 7,
+   "losses": 18
+  },
+  "recency 300 vs all history|cap_big": {
+   "n": 40,
+   "mean": -0.04154761904761904,
+   "ci": [
+    -0.07222222222222222,
+    -0.013095238095238094
+   ],
+   "p": 0.00814959252037398,
+   "wins": 8,
+   "losses": 23
+  },
+  "recency 300 vs all history|retention_20": {
+   "n": 40,
+   "mean": -0.006666666666666672,
+   "ci": [
+    -0.021666666666666667,
+    0.007777777777777775
+   ],
+   "p": 0.41802909854507275,
+   "wins": 13,
+   "losses": 17
+  },
+  "recency 300 vs all history|admitted_late": {
+   "n": 40,
+   "mean": -0.65,
+   "ci": [
+    -1.5,
+    0.15
+   ],
+   "p": 0.1592420378981051,
+   "wins": 12,
+   "losses": 19
+  },
+  "recency 300 vs all history|cap_gain": {
+   "n": 40,
+   "mean": -0.029543650793650796,
+   "ci": [
+    -0.0606547619047619,
+    -0.0012103174603174589
+   ],
+   "p": 0.05894705264736763,
+   "wins": 13,
+   "losses": 19
+  },
+  "recency 300 vs all history|cover_gain": {
+   "n": 40,
+   "mean": 0.0033333333333333327,
+   "ci": [
+    -0.007777777777777775,
+    0.017222222222222222
+   ],
+   "p": 0.7490625468726564,
+   "wins": 2,
+   "losses": 3
+  },
+  "recency 300 vs all history|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.010874999999999998,
+   "ci": [
+    -0.04075000000000001,
+    0.016125000000000007
+   ],
+   "p": 0.5081745912704365,
+   "wins": 10,
+   "losses": 10
+  },
+  "recency 300 vs all history|evals_total": {
+   "n": 40,
+   "mean": 351.725,
+   "ci": [
+    -6723.875,
+    8055.375
+   ],
+   "p": 0.9307034648267587,
+   "wins": 20,
+   "losses": 20
+  },
+  "recency 100 vs 30|late_reach": {
+   "n": 40,
+   "mean": -0.35,
+   "ci": [
+    -1.445,
+    0.6700000000000002
+   ],
+   "p": 0.5336733163341832,
+   "wins": 18,
+   "losses": 20
+  },
+  "recency 100 vs 30|peak": {
+   "n": 40,
+   "mean": -0.4,
+   "ci": [
+    -1.425,
+    0.6
+   ],
+   "p": 0.487775611219439,
+   "wins": 15,
+   "losses": 15
+  },
+  "recency 100 vs 30|drop": {
+   "n": 40,
+   "mean": -0.1,
+   "ci": [
+    -0.9,
+    0.675
+   ],
+   "p": 0.8586070696465177,
+   "wins": 15,
+   "losses": 15
+  },
+  "recency 100 vs 30|zero_cycles": {
+   "n": 40,
+   "mean": -0.525,
+   "ci": [
+    -1.05,
+    0.0
+   ],
+   "p": 0.07654617269136543,
+   "wins": 8,
+   "losses": 15
+  },
+  "recency 100 vs 30|cap": {
+   "n": 40,
+   "mean": 0.03545634920634921,
+   "ci": [
+    0.0032341269841269864,
+    0.0693452380952381
+   ],
+   "p": 0.05329733513324334,
+   "wins": 21,
+   "losses": 16
+  },
+  "recency 100 vs 30|cap_shallow": {
+   "n": 40,
+   "mean": 0.04875,
+   "ci": [
+    0.00625,
+    0.09375
+   ],
+   "p": 0.03984800759962002,
+   "wins": 21,
+   "losses": 11
+  },
+  "recency 100 vs 30|cap_deep": {
+   "n": 40,
+   "mean": 0.022999999999999996,
+   "ci": [
+    -0.024000000000000004,
+    0.07299999999999998
+   ],
+   "p": 0.3945302734863257,
+   "wins": 12,
+   "losses": 12
+  },
+  "recency 100 vs 30|cover": {
+   "n": 40,
+   "mean": 0.023888888888888887,
+   "ci": [
+    -0.004444444444444444,
+    0.050555555555555555
+   ],
+   "p": 0.10989450527473626,
+   "wins": 17,
+   "losses": 10
+  },
+  "recency 100 vs 30|efficiency": {
+   "n": 40,
+   "mean": 0.022733467815476045,
+   "ci": [
+    -0.031276852520711926,
+    0.0795262503859347
+   ],
+   "p": 0.4359282035898205,
+   "wins": 22,
+   "losses": 16
+  },
+  "recency 100 vs 30|cap_big": {
+   "n": 40,
+   "mean": 0.017341269841269834,
+   "ci": [
+    -0.02543650793650794,
+    0.06555555555555555
+   ],
+   "p": 0.4791760411979401,
+   "wins": 15,
+   "losses": 21
+  },
+  "recency 100 vs 30|retention_20": {
+   "n": 40,
+   "mean": 0.006168582375478918,
+   "ci": [
+    -0.035,
+    0.046724137931034464
+   ],
+   "p": 0.7770111494425279,
+   "wins": 19,
+   "losses": 19
+  },
+  "recency 100 vs 30|admitted_late": {
+   "n": 40,
+   "mean": -0.725,
+   "ci": [
+    -1.85,
+    0.35
+   ],
+   "p": 0.22943852807359633,
+   "wins": 18,
+   "losses": 19
+  },
+  "recency 100 vs 30|cap_gain": {
+   "n": 40,
+   "mean": 0.0018739737274220038,
+   "ci": [
+    -0.046666666666666655,
+    0.04819239189928844
+   ],
+   "p": 0.9474526273686316,
+   "wins": 20,
+   "losses": 17
+  },
+  "recency 100 vs 30|cover_gain": {
+   "n": 40,
+   "mean": 0.018333333333333333,
+   "ci": [
+    -0.014444444444444449,
+    0.05277777777777778
+   ],
+   "p": 0.3296335183240838,
+   "wins": 17,
+   "losses": 9
+  },
+  "recency 100 vs 30|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.027000000000000003,
+   "ci": [
+    -0.10900000000000001,
+    0.047
+   ],
+   "p": 0.5367731613419329,
+   "wins": 12,
+   "losses": 16
+  },
+  "recency 100 vs 30|evals_total": {
+   "n": 40,
+   "mean": -38006.625,
+   "ci": [
+    -56210.7,
+    -20754.55
+   ],
+   "p": 0.000199990000499975,
+   "wins": 12,
+   "losses": 28
+  },
+  "recency 300 vs 30|late_reach": {
+   "n": 40,
+   "mean": 1.0,
+   "ci": [
+    -0.38999999999999996,
+    2.54
+   ],
+   "p": 0.2007899605019749,
+   "wins": 24,
+   "losses": 14
+  },
+  "recency 300 vs 30|peak": {
+   "n": 40,
+   "mean": 0.475,
+   "ci": [
+    -0.675,
+    1.75
+   ],
+   "p": 0.5014749262536873,
+   "wins": 17,
+   "losses": 13
+  },
+  "recency 300 vs 30|drop": {
+   "n": 40,
+   "mean": -0.525,
+   "ci": [
+    -1.525,
+    0.45
+   ],
+   "p": 0.3467326633668317,
+   "wins": 10,
+   "losses": 21
+  },
+  "recency 300 vs 30|zero_cycles": {
+   "n": 40,
+   "mean": -0.8,
+   "ci": [
+    -1.4,
+    -0.2
+   ],
+   "p": 0.016699165041747913,
+   "wins": 7,
+   "losses": 18
+  },
+  "recency 300 vs 30|cap": {
+   "n": 40,
+   "mean": 0.03400793650793651,
+   "ci": [
+    -0.004325396825396826,
+    0.075
+   ],
+   "p": 0.10669466526673667,
+   "wins": 28,
+   "losses": 8
+  },
+  "recency 300 vs 30|cap_shallow": {
+   "n": 40,
+   "mean": 0.03874999999999999,
+   "ci": [
+    -0.008749999999999999,
+    0.08874999999999998
+   ],
+   "p": 0.14539273036348183,
+   "wins": 23,
+   "losses": 11
+  },
+  "recency 300 vs 30|cap_deep": {
+   "n": 40,
+   "mean": 0.028999999999999998,
+   "ci": [
+    -0.021000000000000005,
+    0.08299999999999999
+   ],
+   "p": 0.30903454827258636,
+   "wins": 14,
+   "losses": 8
+  },
+  "recency 300 vs 30|cover": {
+   "n": 40,
+   "mean": 0.01700396825396825,
+   "ci": [
+    -0.012996031746031755,
+    0.04545634920634921
+   ],
+   "p": 0.28603569821508923,
+   "wins": 13,
+   "losses": 9
+  },
+  "recency 300 vs 30|efficiency": {
+   "n": 40,
+   "mean": 0.023028808962479018,
+   "ci": [
+    -0.02702157402729486,
+    0.07839633190041015
+   ],
+   "p": 0.415929203539823,
+   "wins": 21,
+   "losses": 17
+  },
+  "recency 300 vs 30|cap_big": {
+   "n": 40,
+   "mean": 0.009226190476190476,
+   "ci": [
+    -0.0271031746031746,
+    0.04666666666666666
+   ],
+   "p": 0.6518174091295436,
+   "wins": 20,
+   "losses": 16
+  },
+  "recency 300 vs 30|retention_20": {
+   "n": 40,
+   "mean": -0.0185823754789272,
+   "ci": [
+    -0.065,
+    0.02888888888888889
+   ],
+   "p": 0.4512774361281936,
+   "wins": 19,
+   "losses": 21
+  },
+  "recency 300 vs 30|admitted_late": {
+   "n": 40,
+   "mean": 0.725,
+   "ci": [
+    -0.275,
+    1.75
+   ],
+   "p": 0.18524073796310184,
+   "wins": 18,
+   "losses": 12
+  },
+  "recency 300 vs 30|cap_gain": {
+   "n": 40,
+   "mean": -0.05654761904761905,
+   "ci": [
+    -0.1193253968253968,
+    0.003690476190476186
+   ],
+   "p": 0.0831958402079896,
+   "wins": 17,
+   "losses": 22
+  },
+  "recency 300 vs 30|cover_gain": {
+   "n": 40,
+   "mean": 0.013613163656267099,
+   "ci": [
+    -0.021662561576354687,
+    0.049724274767378215
+   ],
+   "p": 0.4837758112094395,
+   "wins": 14,
+   "losses": 12
+  },
+  "recency 300 vs 30|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.026000000000000006,
+   "ci": [
+    -0.10200000000000002,
+    0.045000000000000005
+   ],
+   "p": 0.5187740612969352,
+   "wins": 14,
+   "losses": 14
+  },
+  "recency 300 vs 30|evals_total": {
+   "n": 40,
+   "mean": -43645.45,
+   "ci": [
+    -60404.45,
+    -27418.1
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 7,
+   "losses": 33
+  },
+  "a fresher curriculum|late_reach": {
+   "n": 40,
+   "mean": -1.65,
+   "ci": [
+    -2.675,
+    -0.7300000000000002
+   ],
+   "p": 0.0015499225038748063,
+   "wins": 12,
+   "losses": 26
+  },
+  "a fresher curriculum|peak": {
+   "n": 40,
+   "mean": -0.75,
+   "ci": [
+    -1.725,
+    0.125
+   ],
+   "p": 0.13849307534623267,
+   "wins": 12,
+   "losses": 16
+  },
+  "a fresher curriculum|drop": {
+   "n": 40,
+   "mean": 1.1,
+   "ci": [
+    -0.1,
+    2.375
+   ],
+   "p": 0.09824508774561272,
+   "wins": 18,
+   "losses": 12
+  },
+  "a fresher curriculum|zero_cycles": {
+   "n": 40,
+   "mean": -1.05,
+   "ci": [
+    -1.725,
+    -0.525
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 0,
+   "losses": 16
+  },
+  "a fresher curriculum|cap": {
+   "n": 40,
+   "mean": 0.01444444444444444,
+   "ci": [
+    -0.018888888888888893,
+    0.04777777777777777
+   ],
+   "p": 0.4289285535723214,
+   "wins": 18,
+   "losses": 14
+  },
+  "a fresher curriculum|cap_shallow": {
+   "n": 40,
+   "mean": 0.07375000000000001,
+   "ci": [
+    0.026250000000000013,
+    0.12500000000000003
+   ],
+   "p": 0.005399730013499325,
+   "wins": 18,
+   "losses": 8
+  },
+  "a fresher curriculum|cap_deep": {
+   "n": 40,
+   "mean": -0.03299999999999999,
+   "ci": [
+    -0.07799999999999999,
+    0.011000000000000006
+   ],
+   "p": 0.1784910754462277,
+   "wins": 9,
+   "losses": 17
+  },
+  "a fresher curriculum|cover": {
+   "n": 40,
+   "mean": 0.03521825396825397,
+   "ci": [
+    0.006111111111111107,
+    0.06521825396825397
+   ],
+   "p": 0.025748712564371782,
+   "wins": 18,
+   "losses": 8
+  },
+  "a fresher curriculum|efficiency": {
+   "n": 40,
+   "mean": 0.03823421768838292,
+   "ci": [
+    -0.010876194392423896,
+    0.08828626327164907
+   ],
+   "p": 0.1382930853457327,
+   "wins": 21,
+   "losses": 15
+  },
+  "a fresher curriculum|cap_big": {
+   "n": 40,
+   "mean": 0.030555555555555558,
+   "ci": [
+    -0.008888888888888882,
+    0.06944444444444445
+   ],
+   "p": 0.15164241787910604,
+   "wins": 20,
+   "losses": 13
+  },
+  "a fresher curriculum|retention_20": {
+   "n": 40,
+   "mean": 0.009444444444444432,
+   "ci": [
+    -0.024444444444444456,
+    0.046111111111111096
+   ],
+   "p": 0.6386180690965452,
+   "wins": 16,
+   "losses": 17
+  },
+  "a fresher curriculum|admitted_late": {
+   "n": 40,
+   "mean": 0.125,
+   "ci": [
+    -1.175,
+    1.425
+   ],
+   "p": 0.8805559722013899,
+   "wins": 20,
+   "losses": 17
+  },
+  "a fresher curriculum|cap_gain": {
+   "n": 40,
+   "mean": 0.028084291187739453,
+   "ci": [
+    -0.018582375478927222,
+    0.07783524904214559
+   ],
+   "p": 0.26993650317484125,
+   "wins": 22,
+   "losses": 14
+  },
+  "a fresher curriculum|cover_gain": {
+   "n": 40,
+   "mean": 0.026137794198139018,
+   "ci": [
+    5.3366174055822364e-05,
+    0.05500000000000001
+   ],
+   "p": 0.07384630768461577,
+   "wins": 20,
+   "losses": 8
+  },
+  "a fresher curriculum|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.004999999999999985,
+   "ci": [
+    -0.061999999999999986,
+    0.05600000000000003
+   ],
+   "p": 0.896205189740513,
+   "wins": 13,
+   "losses": 19
+  },
+  "a fresher curriculum|evals_total": {
+   "n": 40,
+   "mean": -150017.7,
+   "ci": [
+    -167487.65,
+    -133900.0
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 0,
+   "losses": 40
+  },
+  "smooth recency, half-life ~100 programs|late_reach": {
+   "n": 40,
+   "mean": -0.26500000000000007,
+   "ci": [
+    -0.9350000000000002,
+    0.35999999999999993
+   ],
+   "p": 0.4488775561221939,
+   "wins": 18,
+   "losses": 20
+  },
+  "smooth recency, half-life ~100 programs|peak": {
+   "n": 40,
+   "mean": -0.2,
+   "ci": [
+    -1.0,
+    0.5
+   ],
+   "p": 0.6651667416629169,
+   "wins": 14,
+   "losses": 13
+  },
+  "smooth recency, half-life ~100 programs|drop": {
+   "n": 40,
+   "mean": 0.0,
+   "ci": [
+    -0.5,
+    0.5
+   ],
+   "p": 1.0,
+   "wins": 15,
+   "losses": 11
+  },
+  "smooth recency, half-life ~100 programs|zero_cycles": {
+   "n": 40,
+   "mean": 0.125,
+   "ci": [
+    -0.175,
+    0.45
+   ],
+   "p": 0.5471226438678066,
+   "wins": 10,
+   "losses": 8
+  },
+  "smooth recency, half-life ~100 programs|cap": {
+   "n": 40,
+   "mean": -0.004206349206349211,
+   "ci": [
+    -0.03777777777777778,
+    0.031904761904761894
+   ],
+   "p": 0.8296085195740213,
+   "wins": 13,
+   "losses": 19
+  },
+  "smooth recency, half-life ~100 programs|cap_shallow": {
+   "n": 40,
+   "mean": -0.028749999999999998,
+   "ci": [
+    -0.075,
+    0.02125000000000001
+   ],
+   "p": 0.28203589820508973,
+   "wins": 10,
+   "losses": 19
+  },
+  "smooth recency, half-life ~100 programs|cap_deep": {
+   "n": 40,
+   "mean": 0.015125000000000003,
+   "ci": [
+    -0.033,
+    0.058124999999999996
+   ],
+   "p": 0.5489225538723064,
+   "wins": 16,
+   "losses": 9
+  },
+  "smooth recency, half-life ~100 programs|cover": {
+   "n": 40,
+   "mean": 0.012083333333333331,
+   "ci": [
+    -0.017638888888888885,
+    0.043750000000000004
+   ],
+   "p": 0.4761261936903155,
+   "wins": 10,
+   "losses": 8
+  },
+  "smooth recency, half-life ~100 programs|efficiency": {
+   "n": 40,
+   "mean": -0.04079950185337557,
+   "ci": [
+    -0.09511331045956332,
+    0.014041183346523906
+   ],
+   "p": 0.16114194290285486,
+   "wins": 13,
+   "losses": 22
+  },
+  "smooth recency, half-life ~100 programs|cap_big": {
+   "n": 40,
+   "mean": 0.010337301587301586,
+   "ci": [
+    -0.02388888888888889,
+    0.044226190476190474
+   ],
+   "p": 0.5894705264736764,
+   "wins": 16,
+   "losses": 11
+  },
+  "smooth recency, half-life ~100 programs|retention_20": {
+   "n": 40,
+   "mean": -0.008582375478927219,
+   "ci": [
+    -0.05469348659003832,
+    0.039501915708812244
+   ],
+   "p": 0.736563171841408,
+   "wins": 14,
+   "losses": 20
+  },
+  "smooth recency, half-life ~100 programs|admitted_late": {
+   "n": 40,
+   "mean": -0.6,
+   "ci": [
+    -1.825,
+    0.625
+   ],
+   "p": 0.36953152342382883,
+   "wins": 17,
+   "losses": 21
+  },
+  "smooth recency, half-life ~100 programs|cap_gain": {
+   "n": 40,
+   "mean": -0.002233169129720864,
+   "ci": [
+    -0.040566502463054196,
+    0.03666666666666665
+   ],
+   "p": 0.912454377281136,
+   "wins": 15,
+   "losses": 20
+  },
+  "smooth recency, half-life ~100 programs|cover_gain": {
+   "n": 40,
+   "mean": 0.0055316091954023035,
+   "ci": [
+    -0.023381226053639837,
+    0.036111111111111115
+   ],
+   "p": 0.7566121693915304,
+   "wins": 11,
+   "losses": 12
+  },
+  "smooth recency, half-life ~100 programs|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.005125000000000004,
+   "ci": [
+    -0.049749999999999996,
+    0.05500000000000001
+   ],
+   "p": 0.8580570971451428,
+   "wins": 16,
+   "losses": 12
+  },
+  "smooth recency, half-life ~100 programs|evals_total": {
+   "n": 40,
+   "mean": -2986.775,
+   "ci": [
+    -17315.475,
+    12532.225
+   ],
+   "p": 0.7054647267636618,
+   "wins": 17,
+   "losses": 23
+  },
+  "smooth recency, half-life ~350 programs|late_reach": {
+   "n": 40,
+   "mean": -0.11000000000000018,
+   "ci": [
+    -0.5900000000000003,
+    0.3299999999999998
+   ],
+   "p": 0.6824658767061647,
+   "wins": 19,
+   "losses": 15
+  },
+  "smooth recency, half-life ~350 programs|peak": {
+   "n": 40,
+   "mean": -0.075,
+   "ci": [
+    -0.7,
+    0.4
+   ],
+   "p": 0.8988550572471377,
+   "wins": 13,
+   "losses": 8
+  },
+  "smooth recency, half-life ~350 programs|drop": {
+   "n": 40,
+   "mean": 0.275,
+   "ci": [
+    -0.075,
+    0.6
+   ],
+   "p": 0.16209189540522975,
+   "wins": 17,
+   "losses": 8
+  },
+  "smooth recency, half-life ~350 programs|zero_cycles": {
+   "n": 40,
+   "mean": 0.2,
+   "ci": [
+    0.0,
+    0.4
+   ],
+   "p": 0.09719514024298785,
+   "wins": 9,
+   "losses": 3
+  },
+  "smooth recency, half-life ~350 programs|cap": {
+   "n": 40,
+   "mean": 0.005892857142857139,
+   "ci": [
+    -0.020773809523809535,
+    0.034999999999999996
+   ],
+   "p": 0.7088645567721614,
+   "wins": 14,
+   "losses": 14
+  },
+  "smooth recency, half-life ~350 programs|cap_shallow": {
+   "n": 40,
+   "mean": 0.010000000000000004,
+   "ci": [
+    -0.025,
+    0.05
+   ],
+   "p": 0.6749662516874156,
+   "wins": 10,
+   "losses": 12
+  },
+  "smooth recency, half-life ~350 programs|cap_deep": {
+   "n": 40,
+   "mean": 0.0020000000000000026,
+   "ci": [
+    -0.033999999999999996,
+    0.033999999999999996
+   ],
+   "p": 0.9579521023948803,
+   "wins": 14,
+   "losses": 6
+  },
+  "smooth recency, half-life ~350 programs|cover": {
+   "n": 40,
+   "mean": -0.005019841269841265,
+   "ci": [
+    -0.025555555555555554,
+    0.015535714285714292
+   ],
+   "p": 0.6490175491225438,
+   "wins": 7,
+   "losses": 7
+  },
+  "smooth recency, half-life ~350 programs|efficiency": {
+   "n": 40,
+   "mean": 0.009095548774832195,
+   "ci": [
+    -0.021887012811141693,
+    0.040842339624508235
+   ],
+   "p": 0.5793210339483026,
+   "wins": 14,
+   "losses": 14
+  },
+  "smooth recency, half-life ~350 programs|cap_big": {
+   "n": 40,
+   "mean": 0.00755952380952381,
+   "ci": [
+    -0.024107142857142858,
+    0.04089285714285714
+   ],
+   "p": 0.6786160691965402,
+   "wins": 17,
+   "losses": 13
+  },
+  "smooth recency, half-life ~350 programs|retention_20": {
+   "n": 40,
+   "mean": 0.008888888888888882,
+   "ci": [
+    -0.02722222222222222,
+    0.04499999999999999
+   ],
+   "p": 0.6669666516674166,
+   "wins": 17,
+   "losses": 14
+  },
+  "smooth recency, half-life ~350 programs|admitted_late": {
+   "n": 40,
+   "mean": -0.525,
+   "ci": [
+    -1.45,
+    0.4
+   ],
+   "p": 0.31303434828258586,
+   "wins": 16,
+   "losses": 19
+  },
+  "smooth recency, half-life ~350 programs|cap_gain": {
+   "n": 40,
+   "mean": 8.82594417077047e-05,
+   "ci": [
+    -0.03268951833607007,
+    0.03277777777777776
+   ],
+   "p": 1.0,
+   "wins": 18,
+   "losses": 16
+  },
+  "smooth recency, half-life ~350 programs|cover_gain": {
+   "n": 40,
+   "mean": -0.016016009852216743,
+   "ci": [
+    -0.03434934318555007,
+    0.0024124247400109577
+   ],
+   "p": 0.10529473526323684,
+   "wins": 5,
+   "losses": 14
+  },
+  "smooth recency, half-life ~350 programs|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.011999999999999997,
+   "ci": [
+    -0.056999999999999995,
+    0.028000000000000008
+   ],
+   "p": 0.6386680665966702,
+   "wins": 14,
+   "losses": 11
+  },
+  "smooth recency, half-life ~350 programs|evals_total": {
+   "n": 40,
+   "mean": -1566.975,
+   "ci": [
+    -12661.775,
+    9070.15
+   ],
+   "p": 0.7909604519774012,
+   "wins": 20,
+   "losses": 20
+  },
+  "macros up to 24 steps|late_reach": {
+   "n": 40,
+   "mean": -0.025000000000000043,
+   "ci": [
+    -0.15,
+    0.05999999999999992
+   ],
+   "p": 1.0,
+   "wins": 2,
+   "losses": 1
+  },
+  "macros up to 24 steps|peak": {
+   "n": 40,
+   "mean": 0.0,
+   "ci": [
+    -0.2,
+    0.175
+   ],
+   "p": 1.0,
+   "wins": 2,
+   "losses": 1
+  },
+  "macros up to 24 steps|drop": {
+   "n": 40,
+   "mean": 0.075,
+   "ci": [
+    0.0,
+    0.2
+   ],
+   "p": 0.504074796260187,
+   "wins": 2,
+   "losses": 0
+  },
+  "macros up to 24 steps|zero_cycles": {
+   "n": 40,
+   "mean": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "p": 1.0,
+   "wins": 0,
+   "losses": 0
+  },
+  "macros up to 24 steps|cap": {
+   "n": 40,
+   "mean": 0.001111111111111112,
+   "ci": [
+    -0.0022222222222222214,
+    0.005555555555555555
+   ],
+   "p": 0.7437628118594071,
+   "wins": 2,
+   "losses": 1
+  },
+  "macros up to 24 steps|cap_shallow": {
+   "n": 40,
+   "mean": 0.0,
+   "ci": [
+    0.0,
+    0.0
+   ],
+   "p": 1.0,
+   "wins": 0,
+   "losses": 0
+  },
+  "macros up to 24 steps|cap_deep": {
+   "n": 40,
+   "mean": 0.002000000000000002,
+   "ci": [
+    -0.004,
+    0.010000000000000005
+   ],
+   "p": 0.7437628118594071,
+   "wins": 2,
+   "losses": 1
+  },
+  "macros up to 24 steps|cover": {
+   "n": 40,
+   "mean": 0.00222222222222222,
+   "ci": [
+    0.0,
+    0.00555555555555555
+   ],
+   "p": 0.503824808759562,
+   "wins": 2,
+   "losses": 0
+  },
+  "macros up to 24 steps|efficiency": {
+   "n": 40,
+   "mean": -0.00047204968944099534,
+   "ci": [
+    -0.003416149068322982,
+    0.001999999999999996
+   ],
+   "p": 1.0,
+   "wins": 1,
+   "losses": 1
+  },
+  "macros up to 24 steps|cap_big": {
+   "n": 40,
+   "mean": -0.000555555555555555,
+   "ci": [
+    -0.003333333333333334,
+    0.0016666666666666692
+   ],
+   "p": 1.0,
+   "wins": 1,
+   "losses": 1
+  },
+  "macros up to 24 steps|retention_20": {
+   "n": 40,
+   "mean": 0.0049999999999999975,
+   "ci": [
+    0.0005555555555555536,
+    0.01166666666666667
+   ],
+   "p": 0.12324383780810959,
+   "wins": 4,
+   "losses": 0
+  },
+  "macros up to 24 steps|admitted_late": {
+   "n": 40,
+   "mean": 0.0,
+   "ci": [
+    -0.225,
+    0.2
+   ],
+   "p": 1.0,
+   "wins": 4,
+   "losses": 3
+  },
+  "macros up to 24 steps|cap_gain": {
+   "n": 40,
+   "mean": 0.001111111111111112,
+   "ci": [
+    -0.0022222222222222214,
+    0.005555555555555555
+   ],
+   "p": 0.7437628118594071,
+   "wins": 2,
+   "losses": 1
+  },
+  "macros up to 24 steps|cover_gain": {
+   "n": 40,
+   "mean": 0.00222222222222222,
+   "ci": [
+    0.0,
+    0.00555555555555555
+   ],
+   "p": 0.503824808759562,
+   "wins": 2,
+   "losses": 0
+  },
+  "macros up to 24 steps|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.0020000000000000026,
+   "ci": [
+    -0.003999999999999999,
+    0.010000000000000005
+   ],
+   "p": 0.7437628118594071,
+   "wins": 2,
+   "losses": 1
+  },
+  "macros up to 24 steps|evals_total": {
+   "n": 40,
+   "mean": -640.125,
+   "ci": [
+    -1907.025,
+    461.15
+   ],
+   "p": 0.25563721813909307,
+   "wins": 1,
+   "losses": 8
+  },
+  "32 candidates a cycle|late_reach": {
+   "n": 40,
+   "mean": 0.16499999999999998,
+   "ci": [
+    -0.31499999999999995,
+    0.635
+   ],
+   "p": 0.5258737063146842,
+   "wins": 17,
+   "losses": 12
+  },
+  "32 candidates a cycle|peak": {
+   "n": 40,
+   "mean": 0.125,
+   "ci": [
+    -0.275,
+    0.5
+   ],
+   "p": 0.624768761561922,
+   "wins": 12,
+   "losses": 7
+  },
+  "32 candidates a cycle|drop": {
+   "n": 40,
+   "mean": 0.025,
+   "ci": [
+    -0.4,
+    0.45
+   ],
+   "p": 1.0,
+   "wins": 9,
+   "losses": 9
+  },
+  "32 candidates a cycle|zero_cycles": {
+   "n": 40,
+   "mean": -0.175,
+   "ci": [
+    -0.5,
+    0.15
+   ],
+   "p": 0.3952802359882006,
+   "wins": 3,
+   "losses": 7
+  },
+  "32 candidates a cycle|cap": {
+   "n": 40,
+   "mean": 0.014444444444444444,
+   "ci": [
+    -0.002222222222222219,
+    0.03277777777777777
+   ],
+   "p": 0.12939353032348383,
+   "wins": 14,
+   "losses": 8
+  },
+  "32 candidates a cycle|cap_shallow": {
+   "n": 40,
+   "mean": 0.00625,
+   "ci": [
+    -0.01,
+    0.025
+   ],
+   "p": 0.6099695015249238,
+   "wins": 7,
+   "losses": 5
+  },
+  "32 candidates a cycle|cap_deep": {
+   "n": 40,
+   "mean": 0.021,
+   "ci": [
+    -0.006999999999999997,
+    0.05
+   ],
+   "p": 0.1872406379681016,
+   "wins": 11,
+   "losses": 6
+  },
+  "32 candidates a cycle|cover": {
+   "n": 40,
+   "mean": 0.025773809523809525,
+   "ci": [
+    0.007996031746031746,
+    0.049444444444444444
+   ],
+   "p": 0.005949702514874256,
+   "wins": 10,
+   "losses": 3
+  },
+  "32 candidates a cycle|efficiency": {
+   "n": 40,
+   "mean": -0.0016893497969523463,
+   "ci": [
+    -0.022304671772603254,
+    0.020340646031242
+   ],
+   "p": 0.879506024698765,
+   "wins": 9,
+   "losses": 10
+  },
+  "32 candidates a cycle|cap_big": {
+   "n": 40,
+   "mean": 0.003333333333333336,
+   "ci": [
+    -0.01333333333333333,
+    0.020555555555555556
+   ],
+   "p": 0.7608619569021549,
+   "wins": 11,
+   "losses": 11
+  },
+  "32 candidates a cycle|retention_20": {
+   "n": 40,
+   "mean": 0.01333333333333333,
+   "ci": [
+    -0.006666666666666663,
+    0.03222222222222222
+   ],
+   "p": 0.21153942302884857,
+   "wins": 16,
+   "losses": 10
+  },
+  "32 candidates a cycle|admitted_late": {
+   "n": 40,
+   "mean": 3.125,
+   "ci": [
+    1.825,
+    4.55
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 27,
+   "losses": 5
+  },
+  "32 candidates a cycle|cap_gain": {
+   "n": 40,
+   "mean": 0.014195402298850569,
+   "ci": [
+    -0.006666666666666672,
+    0.0350574712643678
+   ],
+   "p": 0.20848957552122394,
+   "wins": 18,
+   "losses": 9
+  },
+  "32 candidates a cycle|cover_gain": {
+   "n": 40,
+   "mean": 0.020467296113847844,
+   "ci": [
+    0.0025129994526546283,
+    0.04444444444444444
+   ],
+   "p": 0.05349732513374331,
+   "wins": 9,
+   "losses": 4
+  },
+  "32 candidates a cycle|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.004000000000000001,
+   "ci": [
+    -0.033999999999999996,
+    0.04100000000000001
+   ],
+   "p": 0.8793560321983901,
+   "wins": 9,
+   "losses": 10
+  },
+  "32 candidates a cycle|evals_total": {
+   "n": 40,
+   "mean": -11648.675,
+   "ci": [
+    -20450.5,
+    -3307.175
+   ],
+   "p": 0.010549472526373681,
+   "wins": 11,
+   "losses": 26
+  },
+  "a slower world (1 routine a cycle)|late_reach": {
+   "n": 40,
+   "mean": 0.06499999999999981,
+   "ci": [
+    -1.33,
+    1.4699999999999998
+   ],
+   "p": 0.9376031198440078,
+   "wins": 19,
+   "losses": 20
+  },
+  "a slower world (1 routine a cycle)|peak": {
+   "n": 40,
+   "mean": 0.525,
+   "ci": [
+    -0.85,
+    1.8
+   ],
+   "p": 0.4753762311884406,
+   "wins": 18,
+   "losses": 17
+  },
+  "a slower world (1 routine a cycle)|drop": {
+   "n": 40,
+   "mean": 0.75,
+   "ci": [
+    -0.45,
+    1.9
+   ],
+   "p": 0.24758762061896905,
+   "wins": 19,
+   "losses": 15
+  },
+  "a slower world (1 routine a cycle)|zero_cycles": {
+   "n": 40,
+   "mean": 0.3,
+   "ci": [
+    -0.6,
+    1.125
+   ],
+   "p": 0.5583220838958052,
+   "wins": 13,
+   "losses": 10
+  },
+  "a slower world (1 routine a cycle)|cap": {
+   "n": 40,
+   "mean": -0.02382936507936508,
+   "ci": [
+    -0.1023611111111111,
+    0.05722222222222223
+   ],
+   "p": 0.5719214039298035,
+   "wins": 13,
+   "losses": 24
+  },
+  "a slower world (1 routine a cycle)|cap_shallow": {
+   "n": 40,
+   "mean": -0.0016666666666666622,
+   "ci": [
+    -0.09125,
+    0.08833333333333333
+   ],
+   "p": 0.9782010899455027,
+   "wins": 18,
+   "losses": 19
+  },
+  "a slower world (1 routine a cycle)|cap_deep": {
+   "n": 40,
+   "mean": -0.040999999999999995,
+   "ci": [
+    -0.128,
+    0.04700000000000001
+   ],
+   "p": 0.37988100594970253,
+   "wins": 14,
+   "losses": 20
+  },
+  "a slower world (1 routine a cycle)|cover": {
+   "n": 40,
+   "mean": 0.0012499999999999983,
+   "ci": [
+    -0.043611111111111114,
+    0.04722222222222223
+   ],
+   "p": 0.9620518974051298,
+   "wins": 14,
+   "losses": 20
+  },
+  "a slower world (1 routine a cycle)|efficiency": {
+   "n": 40,
+   "mean": 0.00891176406153187,
+   "ci": [
+    -0.07721657446870293,
+    0.09222936007920529
+   ],
+   "p": 0.8372581370931453,
+   "wins": 20,
+   "losses": 19
+  },
+  "a slower world (1 routine a cycle)|cap_big": {
+   "n": 40,
+   "mean": -0.0441765873015873,
+   "ci": [
+    -0.12584325396825397,
+    0.038928571428571423
+   ],
+   "p": 0.30843457827108645,
+   "wins": 16,
+   "losses": 21
+  },
+  "a slower world (1 routine a cycle)|retention_20": {
+   "n": 40,
+   "mean": 0.021056910569105684,
+   "ci": [
+    -0.025555555555555554,
+    0.0671680216802168
+   ],
+   "p": 0.3911304434778261,
+   "wins": 18,
+   "losses": 15
+  },
+  "a slower world (1 routine a cycle)|admitted_late": {
+   "n": 40,
+   "mean": -2.0,
+   "ci": [
+    -3.4,
+    -0.7
+   ],
+   "p": 0.007099645017749113,
+   "wins": 15,
+   "losses": 23
+  },
+  "a slower world (1 routine a cycle)|cap_gain": {
+   "n": 40,
+   "mean": -0.046485191637630666,
+   "ci": [
+    -0.16575929152148666,
+    0.07166666666666664
+   ],
+   "p": 0.45532723363831806,
+   "wins": 16,
+   "losses": 21
+  },
+  "a slower world (1 routine a cycle)|cover_gain": {
+   "n": 40,
+   "mean": 0.005044037940379405,
+   "ci": [
+    -0.05884485094850948,
+    0.07092140921409215
+   ],
+   "p": 0.8844557772111394,
+   "wins": 19,
+   "losses": 14
+  },
+  "a slower world (1 routine a cycle)|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.12699999999999997,
+   "ci": [
+    -0.267,
+    0.018000000000000013
+   ],
+   "p": 0.0968951552422379,
+   "wins": 14,
+   "losses": 21
+  },
+  "a slower world (1 routine a cycle)|evals_total": {
+   "n": 40,
+   "mean": -16067.975,
+   "ci": [
+    -44312.975,
+    11225.575
+   ],
+   "p": 0.2769361531923404,
+   "wins": 20,
+   "losses": 19
+  },
+  "a search that reads the task (conditioned - reference)|late_reach": {
+   "n": 40,
+   "mean": -1.235,
+   "ci": [
+    -2.37,
+    -0.21500000000000008
+   ],
+   "p": 0.02569871506424679,
+   "wins": 12,
+   "losses": 27
+  },
+  "a search that reads the task (conditioned - reference)|peak": {
+   "n": 40,
+   "mean": -1.15,
+   "ci": [
+    -2.425,
+    -0.05
+   ],
+   "p": 0.0704464776761162,
+   "wins": 14,
+   "losses": 16
+  },
+  "a search that reads the task (conditioned - reference)|drop": {
+   "n": 40,
+   "mean": 0.5,
+   "ci": [
+    -0.1,
+    1.1
+   ],
+   "p": 0.14374281285935703,
+   "wins": 21,
+   "losses": 10
+  },
+  "a search that reads the task (conditioned - reference)|zero_cycles": {
+   "n": 40,
+   "mean": -0.15,
+   "ci": [
+    -0.75,
+    0.325
+   ],
+   "p": 0.7366131693415329,
+   "wins": 8,
+   "losses": 8
+  },
+  "a search that reads the task (conditioned - reference)|cap": {
+   "n": 40,
+   "mean": 0.01644841269841269,
+   "ci": [
+    -0.019662698412698423,
+    0.05333333333333332
+   ],
+   "p": 0.39813009349532524,
+   "wins": 23,
+   "losses": 12
+  },
+  "a search that reads the task (conditioned - reference)|cap_shallow": {
+   "n": 40,
+   "mean": 0.0475,
+   "ci": [
+    0.011250000000000007,
+    0.08249999999999999
+   ],
+   "p": 0.0135993200339983,
+   "wins": 21,
+   "losses": 5
+  },
+  "a search that reads the task (conditioned - reference)|cap_deep": {
+   "n": 40,
+   "mean": -0.008999999999999994,
+   "ci": [
+    -0.06999999999999999,
+    0.051000000000000004
+   ],
+   "p": 0.7982600869956502,
+   "wins": 14,
+   "losses": 12
+  },
+  "a search that reads the task (conditioned - reference)|cover": {
+   "n": 40,
+   "mean": -0.03513888888888889,
+   "ci": [
+    -0.0748611111111111,
+    0.006527777777777783
+   ],
+   "p": 0.11159442027898606,
+   "wins": 12,
+   "losses": 17
+  },
+  "a search that reads the task (conditioned - reference)|efficiency": {
+   "n": 40,
+   "mean": 0.04462772921978893,
+   "ci": [
+    -0.0032539329071416224,
+    0.09173345359069031
+   ],
+   "p": 0.07494625268736563,
+   "wins": 22,
+   "losses": 14
+  },
+  "a search that reads the task (conditioned - reference)|cap_big": {
+   "n": 40,
+   "mean": -0.020555555555555566,
+   "ci": [
+    -0.07055555555555557,
+    0.02944444444444443
+   ],
+   "p": 0.4423278836058197,
+   "wins": 16,
+   "losses": 16
+  },
+  "a search that reads the task (conditioned - reference)|retention_20": {
+   "n": 40,
+   "mean": 0.012528735632183905,
+   "ci": [
+    -0.029386973180076624,
+    0.05505747126436781
+   ],
+   "p": 0.5772211389430528,
+   "wins": 18,
+   "losses": 18
+  },
+  "a search that reads the task (conditioned - reference)|admitted_late": {
+   "n": 40,
+   "mean": -1.6,
+   "ci": [
+    -2.775,
+    -0.35
+   ],
+   "p": 0.01974901254937253,
+   "wins": 10,
+   "losses": 27
+  },
+  "a search that reads the task (conditioned - reference)|cap_gain": {
+   "n": 40,
+   "mean": -0.0032450738916256286,
+   "ci": [
+    -0.04944444444444446,
+    0.04231048166392992
+   ],
+   "p": 0.9049547522623869,
+   "wins": 20,
+   "losses": 19
+  },
+  "a search that reads the task (conditioned - reference)|cover_gain": {
+   "n": 40,
+   "mean": -0.0024952107279693552,
+   "ci": [
+    -0.03416187739463602,
+    0.028888888888888874
+   ],
+   "p": 0.8945052747362632,
+   "wins": 16,
+   "losses": 13
+  },
+  "a search that reads the task (conditioned - reference)|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.036,
+   "ci": [
+    -0.10699999999999998,
+    0.03200000000000001
+   ],
+   "p": 0.33693315334233287,
+   "wins": 15,
+   "losses": 16
+  },
+  "a search that reads the task (conditioned - reference)|evals_total": {
+   "n": 40,
+   "mean": -59987.15,
+   "ci": [
+    -78616.7,
+    -40372.375
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 5,
+   "losses": 35
+  },
+  "... and tries only its best symbols (cond-topk - reference)|late_reach": {
+   "n": 80,
+   "mean": 1.4849999999999999,
+   "ci": [
+    0.7325,
+    2.3475
+   ],
+   "p": 0.000199990000499975,
+   "wins": 47,
+   "losses": 28
+  },
+  "... and tries only its best symbols (cond-topk - reference)|peak": {
+   "n": 80,
+   "mean": 1.7875,
+   "ci": [
+    1.0875,
+    2.5375
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 51,
+   "losses": 18
+  },
+  "... and tries only its best symbols (cond-topk - reference)|drop": {
+   "n": 80,
+   "mean": 0.4375,
+   "ci": [
+    0.0125,
+    0.8625
+   ],
+   "p": 0.05254737263136843,
+   "wins": 34,
+   "losses": 23
+  },
+  "... and tries only its best symbols (cond-topk - reference)|zero_cycles": {
+   "n": 80,
+   "mean": -0.025,
+   "ci": [
+    -0.2375,
+    0.2
+   ],
+   "p": 0.9151042447877606,
+   "wins": 15,
+   "losses": 21
+  },
+  "... and tries only its best symbols (cond-topk - reference)|cap": {
+   "n": 80,
+   "mean": 0.09000992063492064,
+   "ci": [
+    0.06499999999999999,
+    0.11694444444444445
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 57,
+   "losses": 15
+  },
+  "... and tries only its best symbols (cond-topk - reference)|cap_shallow": {
+   "n": 80,
+   "mean": 0.07062500000000001,
+   "ci": [
+    0.036875000000000005,
+    0.104375
+   ],
+   "p": 9.99950002499875e-05,
+   "wins": 48,
+   "losses": 16
+  },
+  "... and tries only its best symbols (cond-topk - reference)|cap_deep": {
+   "n": 80,
+   "mean": 0.106125,
+   "ci": [
+    0.068125,
+    0.14925
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 44,
+   "losses": 10
+  },
+  "... and tries only its best symbols (cond-topk - reference)|cover": {
+   "n": 80,
+   "mean": -0.04006944444444445,
+   "ci": [
+    -0.0675,
+    -0.013055555555555562
+   ],
+   "p": 0.006149692515374231,
+   "wins": 21,
+   "losses": 40
+  },
+  "... and tries only its best symbols (cond-topk - reference)|efficiency": {
+   "n": 80,
+   "mean": 0.08980758510876082,
+   "ci": [
+    0.05233620094870726,
+    0.1276595851962658
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 54,
+   "losses": 21
+  },
+  "... and tries only its best symbols (cond-topk - reference)|cap_big": {
+   "n": 80,
+   "mean": 0.04950396825396826,
+   "ci": [
+    0.01517857142857143,
+    0.08390873015873017
+   ],
+   "p": 0.004949752512374382,
+   "wins": 45,
+   "losses": 30
+  },
+  "... and tries only its best symbols (cond-topk - reference)|retention_20": {
+   "n": 80,
+   "mean": -0.002198470021745887,
+   "ci": [
+    -0.03142519674847262,
+    0.028461252200476333
+   ],
+   "p": 0.8922553872306385,
+   "wins": 35,
+   "losses": 41
+  },
+  "... and tries only its best symbols (cond-topk - reference)|admitted_late": {
+   "n": 80,
+   "mean": -1.0,
+   "ci": [
+    -1.9625,
+    -0.025
+   ],
+   "p": 0.04704764761761912,
+   "wins": 30,
+   "losses": 40
+  },
+  "... and tries only its best symbols (cond-topk - reference)|cap_gain": {
+   "n": 80,
+   "mean": -0.027301453238953242,
+   "ci": [
+    -0.06180555555555556,
+    0.006319578507078519
+   ],
+   "p": 0.1256437178141093,
+   "wins": 34,
+   "losses": 40
+  },
+  "... and tries only its best symbols (cond-topk - reference)|cover_gain": {
+   "n": 80,
+   "mean": -0.01919899425287357,
+   "ci": [
+    -0.04444444444444446,
+    0.004999999999999995
+   ],
+   "p": 0.14374281285935703,
+   "wins": 28,
+   "losses": 33
+  },
+  "... and tries only its best symbols (cond-topk - reference)|cap_deep_gain": {
+   "n": 80,
+   "mean": -0.042874999999999996,
+   "ci": [
+    -0.0915,
+    0.0055
+   ],
+   "p": 0.09324533773311335,
+   "wins": 30,
+   "losses": 37
+  },
+  "... and tries only its best symbols (cond-topk - reference)|evals_total": {
+   "n": 80,
+   "mean": -120258.8125,
+   "ci": [
+    -136288.725,
+    -103736.825
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 4,
+   "losses": 76
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|late_reach": {
+   "n": 40,
+   "mean": 2.46,
+   "ci": [
+    1.3399999999999999,
+    3.7299999999999995
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 29,
+   "losses": 6
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|peak": {
+   "n": 40,
+   "mean": 2.65,
+   "ci": [
+    1.5,
+    3.95
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 28,
+   "losses": 5
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|drop": {
+   "n": 40,
+   "mean": 0.15,
+   "ci": [
+    -0.5,
+    0.775
+   ],
+   "p": 0.7052147392630368,
+   "wins": 14,
+   "losses": 16
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|zero_cycles": {
+   "n": 40,
+   "mean": 0.1,
+   "ci": [
+    -0.4,
+    0.775
+   ],
+   "p": 0.8710564471776411,
+   "wins": 5,
+   "losses": 10
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|cap": {
+   "n": 40,
+   "mean": 0.060238095238095236,
+   "ci": [
+    0.026349206349206355,
+    0.09722222222222221
+   ],
+   "p": 0.0018499075046247689,
+   "wins": 20,
+   "losses": 11
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|cap_shallow": {
+   "n": 40,
+   "mean": 0.011250000000000001,
+   "ci": [
+    -0.024999999999999994,
+    0.04875
+   ],
+   "p": 0.6116194190290486,
+   "wins": 11,
+   "losses": 10
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|cap_deep": {
+   "n": 40,
+   "mean": 0.10124999999999999,
+   "ci": [
+    0.0445,
+    0.16499999999999998
+   ],
+   "p": 0.001399930003499825,
+   "wins": 19,
+   "losses": 6
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|cover": {
+   "n": 40,
+   "mean": -0.004444444444444445,
+   "ci": [
+    -0.02777777777777779,
+    0.025
+   ],
+   "p": 0.8183590820458977,
+   "wins": 6,
+   "losses": 16
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|efficiency": {
+   "n": 40,
+   "mean": 0.012383760573820745,
+   "ci": [
+    -0.026333100396241222,
+    0.05254199222437048
+   ],
+   "p": 0.5555222238888056,
+   "wins": 19,
+   "losses": 15
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|cap_big": {
+   "n": 40,
+   "mean": 0.061230158730158746,
+   "ci": [
+    0.027222222222222238,
+    0.09579365079365079
+   ],
+   "p": 0.001399930003499825,
+   "wins": 25,
+   "losses": 11
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|retention_20": {
+   "n": 40,
+   "mean": -0.026111111111111113,
+   "ci": [
+    -0.06388888888888888,
+    0.014444444444444435
+   ],
+   "p": 0.20913954302284885,
+   "wins": 13,
+   "losses": 23
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|admitted_late": {
+   "n": 40,
+   "mean": 0.75,
+   "ci": [
+    -0.475,
+    1.975
+   ],
+   "p": 0.2594370281485926,
+   "wins": 21,
+   "losses": 12
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|cap_gain": {
+   "n": 40,
+   "mean": -0.038401751505199776,
+   "ci": [
+    -0.08229064039408866,
+    0.005487137383689097
+   ],
+   "p": 0.0983450827458627,
+   "wins": 15,
+   "losses": 23
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|cover_gain": {
+   "n": 40,
+   "mean": -0.007777777777777772,
+   "ci": [
+    -0.04222222222222222,
+    0.02833333333333334
+   ],
+   "p": 0.6992650367481625,
+   "wins": 8,
+   "losses": 14
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.03675,
+   "ci": [
+    -0.10699999999999998,
+    0.03225
+   ],
+   "p": 0.32188390580470977,
+   "wins": 12,
+   "losses": 22
+  },
+  "pruning, given that it reads the task (cond-topk - conditioned)|evals_total": {
+   "n": 40,
+   "mean": -68043.15,
+   "ci": [
+    -89464.75,
+    -47989.35
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 8,
+   "losses": 32
+  },
+  "macros of macros (hier - reference)|late_reach": {
+   "n": 40,
+   "mean": 0.255,
+   "ci": [
+    -0.06000000000000003,
+    0.595
+   ],
+   "p": 0.15259237038148094,
+   "wins": 12,
+   "losses": 8
+  },
+  "macros of macros (hier - reference)|peak": {
+   "n": 40,
+   "mean": 0.2,
+   "ci": [
+    -0.05,
+    0.475
+   ],
+   "p": 0.21693915304234787,
+   "wins": 10,
+   "losses": 7
+  },
+  "macros of macros (hier - reference)|drop": {
+   "n": 40,
+   "mean": 0.175,
+   "ci": [
+    -0.225,
+    0.575
+   ],
+   "p": 0.4710764461776911,
+   "wins": 11,
+   "losses": 5
+  },
+  "macros of macros (hier - reference)|zero_cycles": {
+   "n": 40,
+   "mean": -0.1,
+   "ci": [
+    -0.425,
+    0.2
+   ],
+   "p": 0.6599670016499175,
+   "wins": 3,
+   "losses": 5
+  },
+  "macros of macros (hier - reference)|cap": {
+   "n": 40,
+   "mean": 0.000555555555555555,
+   "ci": [
+    -0.01277777777777778,
+    0.013888888888888881
+   ],
+   "p": 1.0,
+   "wins": 9,
+   "losses": 8
+  },
+  "macros of macros (hier - reference)|cap_shallow": {
+   "n": 40,
+   "mean": -0.004999999999999996,
+   "ci": [
+    -0.016249999999999994,
+    0.003750000000000009
+   ],
+   "p": 0.5161241937903105,
+   "wins": 3,
+   "losses": 4
+  },
+  "macros of macros (hier - reference)|cap_deep": {
+   "n": 40,
+   "mean": 0.005000000000000007,
+   "ci": [
+    -0.019999999999999993,
+    0.030000000000000006
+   ],
+   "p": 0.7644617769111545,
+   "wins": 9,
+   "losses": 6
+  },
+  "macros of macros (hier - reference)|cover": {
+   "n": 40,
+   "mean": 0.011111111111111112,
+   "ci": [
+    0.003333333333333334,
+    0.020555555555555556
+   ],
+   "p": 0.015099245037748113,
+   "wins": 7,
+   "losses": 0
+  },
+  "macros of macros (hier - reference)|efficiency": {
+   "n": 40,
+   "mean": -0.004717003513056145,
+   "ci": [
+    -0.02058364661654135,
+    0.011146164021164017
+   ],
+   "p": 0.5710714464276786,
+   "wins": 7,
+   "losses": 9
+  },
+  "macros of macros (hier - reference)|cap_big": {
+   "n": 40,
+   "mean": 0.0022222222222222227,
+   "ci": [
+    -0.0072222222222222245,
+    0.012777777777777773
+   ],
+   "p": 0.7611119444027798,
+   "wins": 8,
+   "losses": 8
+  },
+  "macros of macros (hier - reference)|retention_20": {
+   "n": 40,
+   "mean": 0.004999999999999996,
+   "ci": [
+    -0.00555555555555556,
+    0.01611111111111111
+   ],
+   "p": 0.42437878106094695,
+   "wins": 7,
+   "losses": 8
+  },
+  "macros of macros (hier - reference)|admitted_late": {
+   "n": 40,
+   "mean": 1.525,
+   "ci": [
+    0.65,
+    2.525
+   ],
+   "p": 0.0012999350032498376,
+   "wins": 17,
+   "losses": 4
+  },
+  "macros of macros (hier - reference)|cap_gain": {
+   "n": 40,
+   "mean": -0.004999999999999999,
+   "ci": [
+    -0.021111111111111115,
+    0.010555555555555563
+   ],
+   "p": 0.60021998900055,
+   "wins": 9,
+   "losses": 10
+  },
+  "macros of macros (hier - reference)|cover_gain": {
+   "n": 40,
+   "mean": 0.006111111111111113,
+   "ci": [
+    8.326672684688674e-18,
+    0.013333333333333327
+   ],
+   "p": 0.10819459027048647,
+   "wins": 6,
+   "losses": 1
+  },
+  "macros of macros (hier - reference)|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.013999999999999995,
+   "ci": [
+    -0.04099999999999999,
+    0.013000000000000001
+   ],
+   "p": 0.3586320683965802,
+   "wins": 6,
+   "losses": 9
+  },
+  "macros of macros (hier - reference)|evals_total": {
+   "n": 40,
+   "mean": -7905.275,
+   "ci": [
+    -15470.325,
+    -929.55
+   ],
+   "p": 0.040497975101244935,
+   "wins": 10,
+   "losses": 18
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|late_reach": {
+   "n": 40,
+   "mean": -0.18000000000000002,
+   "ci": [
+    -1.2600000000000002,
+    0.7399999999999999
+   ],
+   "p": 0.7619619019049048,
+   "wins": 11,
+   "losses": 14
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|peak": {
+   "n": 40,
+   "mean": -0.05,
+   "ci": [
+    -0.875,
+    0.6
+   ],
+   "p": 0.959902004899755,
+   "wins": 8,
+   "losses": 10
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|drop": {
+   "n": 40,
+   "mean": 0.025,
+   "ci": [
+    -0.675,
+    0.7
+   ],
+   "p": 1.0,
+   "wins": 9,
+   "losses": 6
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|zero_cycles": {
+   "n": 40,
+   "mean": -0.2,
+   "ci": [
+    -0.675,
+    0.15
+   ],
+   "p": 0.6024698765061747,
+   "wins": 4,
+   "losses": 5
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|cap": {
+   "n": 40,
+   "mean": -0.008670634920634917,
+   "ci": [
+    -0.025555555555555554,
+    0.007321428571428576
+   ],
+   "p": 0.3344332783360832,
+   "wins": 10,
+   "losses": 15
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|cap_shallow": {
+   "n": 40,
+   "mean": 0.002500000000000001,
+   "ci": [
+    -0.017499999999999995,
+    0.026249999999999996
+   ],
+   "p": 0.920153992300385,
+   "wins": 9,
+   "losses": 14
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|cap_deep": {
+   "n": 40,
+   "mean": -0.016999999999999994,
+   "ci": [
+    -0.056999999999999995,
+    0.01500000000000001
+   ],
+   "p": 0.4384280785960702,
+   "wins": 10,
+   "losses": 9
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|cover": {
+   "n": 40,
+   "mean": -0.0005555555555555528,
+   "ci": [
+    -0.010555555555555554,
+    0.011666666666666667
+   ],
+   "p": 1.0,
+   "wins": 4,
+   "losses": 6
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|efficiency": {
+   "n": 40,
+   "mean": 0.003868655395122611,
+   "ci": [
+    -0.021820000997043662,
+    0.032884515387644996
+   ],
+   "p": 0.7901104944752763,
+   "wins": 11,
+   "losses": 15
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|cap_big": {
+   "n": 40,
+   "mean": 0.002440476190476183,
+   "ci": [
+    -0.01434523809523811,
+    0.01966269841269841
+   ],
+   "p": 0.8068596570171491,
+   "wins": 14,
+   "losses": 14
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|retention_20": {
+   "n": 40,
+   "mean": -0.0027777777777777757,
+   "ci": [
+    -0.032777777777777774,
+    0.026111111111111113
+   ],
+   "p": 0.8849057547122644,
+   "wins": 16,
+   "losses": 12
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|admitted_late": {
+   "n": 40,
+   "mean": 2.225,
+   "ci": [
+    1.225,
+    3.275
+   ],
+   "p": 0.00024998750062496874,
+   "wins": 27,
+   "losses": 5
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|cap_gain": {
+   "n": 40,
+   "mean": 0.005218253968253967,
+   "ci": [
+    -0.014226190476190476,
+    0.024325396825396826
+   ],
+   "p": 0.623968801559922,
+   "wins": 13,
+   "losses": 14
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|cover_gain": {
+   "n": 40,
+   "mean": -0.004444444444444443,
+   "ci": [
+    -0.014444444444444444,
+    0.0072222222222222245
+   ],
+   "p": 0.5151742412879357,
+   "wins": 3,
+   "losses": 7
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.005000000000000009,
+   "ci": [
+    -0.03299999999999999,
+    0.040000000000000015
+   ],
+   "p": 0.8394080295985201,
+   "wins": 15,
+   "losses": 11
+  },
+  "macros of macros under pruning (cond-topk-hier - cond-topk)|evals_total": {
+   "n": 40,
+   "mean": 7045.2,
+   "ci": [
+    -7903.375,
+    22477.975
+   ],
+   "p": 0.392080395980201,
+   "wins": 19,
+   "losses": 15
+  },
+  "both together (cond-topk-hier - reference)|late_reach": {
+   "n": 40,
+   "mean": 1.0449999999999997,
+   "ci": [
+    0.26499999999999957,
+    1.8849999999999998
+   ],
+   "p": 0.014449277536123194,
+   "wins": 25,
+   "losses": 12
+  },
+  "both together (cond-topk-hier - reference)|peak": {
+   "n": 40,
+   "mean": 1.45,
+   "ci": [
+    0.65,
+    2.25
+   ],
+   "p": 0.00119994000299985,
+   "wins": 26,
+   "losses": 9
+  },
+  "both together (cond-topk-hier - reference)|drop": {
+   "n": 40,
+   "mean": 0.675,
+   "ci": [
+    -0.15,
+    1.525
+   ],
+   "p": 0.14464276786160693,
+   "wins": 22,
+   "losses": 10
+  },
+  "both together (cond-topk-hier - reference)|zero_cycles": {
+   "n": 40,
+   "mean": -0.25,
+   "ci": [
+    -0.7,
+    0.15
+   ],
+   "p": 0.36538173091345433,
+   "wins": 5,
+   "losses": 10
+  },
+  "both together (cond-topk-hier - reference)|cap": {
+   "n": 40,
+   "mean": 0.068015873015873,
+   "ci": [
+    0.03492063492063492,
+    0.10436507936507936
+   ],
+   "p": 0.0002999850007499625,
+   "wins": 25,
+   "losses": 13
+  },
+  "both together (cond-topk-hier - reference)|cap_shallow": {
+   "n": 40,
+   "mean": 0.061250000000000006,
+   "ci": [
+    0.013750000000000007,
+    0.10875000000000001
+   ],
+   "p": 0.019949002549872506,
+   "wins": 24,
+   "losses": 12
+  },
+  "both together (cond-topk-hier - reference)|cap_deep": {
+   "n": 40,
+   "mean": 0.07525000000000001,
+   "ci": [
+    0.03425000000000001,
+    0.11900000000000002
+   ],
+   "p": 0.000999950002499875,
+   "wins": 23,
+   "losses": 9
+  },
+  "both together (cond-topk-hier - reference)|cover": {
+   "n": 40,
+   "mean": -0.04013888888888889,
+   "ci": [
+    -0.08291666666666667,
+    0.004999999999999999
+   ],
+   "p": 0.08714564271786411,
+   "wins": 11,
+   "losses": 20
+  },
+  "both together (cond-topk-hier - reference)|efficiency": {
+   "n": 40,
+   "mean": 0.06088014518873228,
+   "ci": [
+    0.007062667994892189,
+    0.11331125327483263
+   ],
+   "p": 0.033548322583870804,
+   "wins": 26,
+   "losses": 13
+  },
+  "both together (cond-topk-hier - reference)|cap_big": {
+   "n": 40,
+   "mean": 0.04311507936507936,
+   "ci": [
+    -0.004107142857142858,
+    0.09144841269841268
+   ],
+   "p": 0.09214539273036348,
+   "wins": 24,
+   "losses": 14
+  },
+  "both together (cond-topk-hier - reference)|retention_20": {
+   "n": 40,
+   "mean": -0.016360153256704986,
+   "ci": [
+    -0.06494252873563218,
+    0.032528735632183906
+   ],
+   "p": 0.5149242537873107,
+   "wins": 18,
+   "losses": 20
+  },
+  "both together (cond-topk-hier - reference)|admitted_late": {
+   "n": 40,
+   "mean": 1.375,
+   "ci": [
+    -0.2,
+    2.925
+   ],
+   "p": 0.10624468776561172,
+   "wins": 23,
+   "losses": 12
+  },
+  "both together (cond-topk-hier - reference)|cap_gain": {
+   "n": 40,
+   "mean": -0.036428571428571435,
+   "ci": [
+    -0.08809523809523809,
+    0.013015873015873008
+   ],
+   "p": 0.17594120293985302,
+   "wins": 16,
+   "losses": 21
+  },
+  "both together (cond-topk-hier - reference)|cover_gain": {
+   "n": 40,
+   "mean": -0.01471743295019157,
+   "ci": [
+    -0.05138409961685823,
+    0.022504789272030652
+   ],
+   "p": 0.4619769011549423,
+   "wins": 15,
+   "losses": 14
+  },
+  "both together (cond-topk-hier - reference)|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.06774999999999998,
+   "ci": [
+    -0.14675,
+    0.00650000000000002
+   ],
+   "p": 0.09644517774111294,
+   "wins": 14,
+   "losses": 21
+  },
+  "both together (cond-topk-hier - reference)|evals_total": {
+   "n": 40,
+   "mean": -120985.1,
+   "ci": [
+    -141721.8,
+    -100259.0
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 1,
+   "losses": 39
+  },
+  "blind pruning (topk - reference)|late_reach": {
+   "n": 40,
+   "mean": -6.6049999999999995,
+   "ci": [
+    -8.245000000000001,
+    -5.105
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 2,
+   "losses": 38
+  },
+  "blind pruning (topk - reference)|peak": {
+   "n": 40,
+   "mean": -7.8,
+   "ci": [
+    -9.425,
+    -6.275
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 0,
+   "losses": 39
+  },
+  "blind pruning (topk - reference)|drop": {
+   "n": 40,
+   "mean": -0.85,
+   "ci": [
+    -1.45,
+    -0.225
+   ],
+   "p": 0.012099395030248488,
+   "wins": 8,
+   "losses": 21
+  },
+  "blind pruning (topk - reference)|zero_cycles": {
+   "n": 40,
+   "mean": -0.725,
+   "ci": [
+    -1.4,
+    -0.225
+   ],
+   "p": 0.006899655017249137,
+   "wins": 3,
+   "losses": 14
+  },
+  "blind pruning (topk - reference)|cap": {
+   "n": 40,
+   "mean": -0.2864484126984127,
+   "ci": [
+    -0.35845238095238097,
+    -0.21700396825396825
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 2,
+   "losses": 38
+  },
+  "blind pruning (topk - reference)|cap_shallow": {
+   "n": 40,
+   "mean": -0.32875,
+   "ci": [
+    -0.41,
+    -0.2475
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 3,
+   "losses": 37
+  },
+  "blind pruning (topk - reference)|cap_deep": {
+   "n": 40,
+   "mean": -0.252,
+   "ci": [
+    -0.335,
+    -0.16999999999999998
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 0,
+   "losses": 29
+  },
+  "blind pruning (topk - reference)|cover": {
+   "n": 40,
+   "mean": -0.07646825396825398,
+   "ci": [
+    -0.11944444444444444,
+    -0.03333333333333334
+   ],
+   "p": 0.0016499175041247937,
+   "wins": 8,
+   "losses": 25
+  },
+  "blind pruning (topk - reference)|efficiency": {
+   "n": 40,
+   "mean": -0.31330938618092846,
+   "ci": [
+    -0.39754279856261954,
+    -0.22762493956552712
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 5,
+   "losses": 35
+  },
+  "blind pruning (topk - reference)|cap_big": {
+   "n": 40,
+   "mean": -0.3616865079365079,
+   "ci": [
+    -0.44333333333333336,
+    -0.28115079365079365
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 2,
+   "losses": 37
+  },
+  "blind pruning (topk - reference)|retention_20": {
+   "n": 40,
+   "mean": -0.04166666666666667,
+   "ci": [
+    -0.06944444444444445,
+    -0.015555555555555548
+   ],
+   "p": 0.00439978001099945,
+   "wins": 10,
+   "losses": 20
+  },
+  "blind pruning (topk - reference)|admitted_late": {
+   "n": 40,
+   "mean": -4.275,
+   "ci": [
+    -5.975,
+    -2.575
+   ],
+   "p": 9.99950002499875e-05,
+   "wins": 9,
+   "losses": 31
+  },
+  "blind pruning (topk - reference)|cap_gain": {
+   "n": 40,
+   "mean": -0.029724274767378222,
+   "ci": [
+    -0.08305760810071156,
+    0.02499589490968801
+   ],
+   "p": 0.30453477326133693,
+   "wins": 20,
+   "losses": 19
+  },
+  "blind pruning (topk - reference)|cover_gain": {
+   "n": 40,
+   "mean": 0.01364668856048166,
+   "ci": [
+    -0.021837712096332784,
+    0.04975779967159277
+   ],
+   "p": 0.4822258887055647,
+   "wins": 19,
+   "losses": 12
+  },
+  "blind pruning (topk - reference)|cap_deep_gain": {
+   "n": 40,
+   "mean": -0.08099999999999999,
+   "ci": [
+    -0.153,
+    -0.005999999999999986
+   ],
+   "p": 0.039798010099495025,
+   "wins": 10,
+   "losses": 22
+  },
+  "blind pruning (topk - reference)|evals_total": {
+   "n": 40,
+   "mean": 69703.075,
+   "ci": [
+    37094.0,
+    104645.65
+   ],
+   "p": 0.00014999250037498125,
+   "wins": 29,
+   "losses": 11
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|late_reach": {
+   "n": 39,
+   "mean": -0.641025641025641,
+   "ci": [
+    -1.8461538461538463,
+    0.4717948717948718
+   ],
+   "p": 0.3133343332833358,
+   "wins": 11,
+   "losses": 24
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|peak": {
+   "n": 39,
+   "mean": -1.0,
+   "ci": [
+    -2.0,
+    -0.10256410256410256
+   ],
+   "p": 0.04299785010749463,
+   "wins": 8,
+   "losses": 22
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|drop": {
+   "n": 39,
+   "mean": -0.717948717948718,
+   "ci": [
+    -1.4615384615384615,
+    -0.02564102564102564
+   ],
+   "p": 0.06909654517274136,
+   "wins": 10,
+   "losses": 16
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|zero_cycles": {
+   "n": 39,
+   "mean": -0.3333333333333333,
+   "ci": [
+    -0.8717948717948718,
+    0.07692307692307693
+   ],
+   "p": 0.2375881205939703,
+   "wins": 6,
+   "losses": 7
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|cap": {
+   "n": 39,
+   "mean": -0.01174196174196174,
+   "ci": [
+    -0.03807488807488807,
+    0.016748066748066743
+   ],
+   "p": 0.4327783610819459,
+   "wins": 15,
+   "losses": 18
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|cap_shallow": {
+   "n": 39,
+   "mean": -0.001282051282051286,
+   "ci": [
+    -0.03974358974358975,
+    0.0346153846153846
+   ],
+   "p": 1.0,
+   "wins": 16,
+   "losses": 17
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|cap_deep": {
+   "n": 39,
+   "mean": -0.02166666666666666,
+   "ci": [
+    -0.06884615384615385,
+    0.030641025641025648
+   ],
+   "p": 0.4289285535723214,
+   "wins": 12,
+   "losses": 16
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|cover": {
+   "n": 39,
+   "mean": 0.0056980056980057,
+   "ci": [
+    -0.014245014245014245,
+    0.024501424501424503
+   ],
+   "p": 0.6127193640317984,
+   "wins": 13,
+   "losses": 9
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|efficiency": {
+   "n": 39,
+   "mean": 0.0022217249326075173,
+   "ci": [
+    -0.03735042704726059,
+    0.039341424640357094
+   ],
+   "p": 0.912354382280886,
+   "wins": 19,
+   "losses": 15
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|cap_big": {
+   "n": 39,
+   "mean": -0.006043956043956046,
+   "ci": [
+    -0.03396418396418397,
+    0.025071225071225077
+   ],
+   "p": 0.7213639318034099,
+   "wins": 12,
+   "losses": 18
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|retention_20": {
+   "n": 39,
+   "mean": 0.033873661459868344,
+   "ci": [
+    0.004813832400039291,
+    0.06261911779153158
+   ],
+   "p": 0.029048547572621368,
+   "wins": 25,
+   "losses": 12
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|admitted_late": {
+   "n": 39,
+   "mean": 0.1794871794871795,
+   "ci": [
+    -1.1282051282051282,
+    1.4871794871794872
+   ],
+   "p": 0.8218089095545222,
+   "wins": 17,
+   "losses": 16
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|cap_gain": {
+   "n": 39,
+   "mean": 0.025864875864875857,
+   "ci": [
+    -0.008892958892958904,
+    0.05982905982905981
+   ],
+   "p": 0.15724213789310534,
+   "wins": 25,
+   "losses": 12
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|cover_gain": {
+   "n": 39,
+   "mean": 0.021652421652421653,
+   "ci": [
+    0.0005698005698005699,
+    0.044444444444444446
+   ],
+   "p": 0.07259637018149093,
+   "wins": 17,
+   "losses": 6
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|cap_deep_gain": {
+   "n": 39,
+   "mean": 0.022435897435897436,
+   "ci": [
+    -0.04012820512820513,
+    0.08499999999999999
+   ],
+   "p": 0.5067746612669366,
+   "wins": 19,
+   "losses": 15
+  },
+  "a deeper search under pruning (cond-topk-deep - cond-topk)|evals_total": {
+   "n": 39,
+   "mean": 6551.615384615385,
+   "ci": [
+    -13992.02564102564,
+    27708.23076923077
+   ],
+   "p": 0.5648717564121793,
+   "wins": 21,
+   "losses": 18
+  },
+  "MDL admission (mdl - reference)|late_reach": {
+   "n": 40,
+   "mean": -1.2550000000000001,
+   "ci": [
+    -2.075,
+    -0.44000000000000006
+   ],
+   "p": 0.004749762511874406,
+   "wins": 8,
+   "losses": 28
+  },
+  "MDL admission (mdl - reference)|peak": {
+   "n": 40,
+   "mean": -0.85,
+   "ci": [
+    -1.6,
+    -0.15
+   ],
+   "p": 0.029398530073496326,
+   "wins": 7,
+   "losses": 19
+  },
+  "MDL admission (mdl - reference)|drop": {
+   "n": 40,
+   "mean": 0.375,
+   "ci": [
+    -0.425,
+    1.25
+   ],
+   "p": 0.4261786910654467,
+   "wins": 15,
+   "losses": 15
+  },
+  "MDL admission (mdl - reference)|zero_cycles": {
+   "n": 40,
+   "mean": 0.0,
+   "ci": [
+    -0.525,
+    0.525
+   ],
+   "p": 1.0,
+   "wins": 9,
+   "losses": 9
+  },
+  "MDL admission (mdl - reference)|cap": {
+   "n": 40,
+   "mean": -0.003650793650793649,
+   "ci": [
+    -0.048412698412698414,
+    0.039126984126984135
+   ],
+   "p": 0.8846057697115144,
+   "wins": 15,
+   "losses": 16
+  },
+  "MDL admission (mdl - reference)|cap_shallow": {
+   "n": 40,
+   "mean": 0.02125000000000001,
+   "ci": [
+    -0.027500000000000007,
+    0.07125000000000001
+   ],
+   "p": 0.447927603619819,
+   "wins": 16,
+   "losses": 12
+  },
+  "MDL admission (mdl - reference)|cap_deep": {
+   "n": 40,
+   "mean": -0.026000000000000002,
+   "ci": [
+    -0.08399999999999999,
+    0.033
+   ],
+   "p": 0.415729213539323,
+   "wins": 8,
+   "losses": 15
+  },
+  "MDL admission (mdl - reference)|cover": {
+   "n": 40,
+   "mean": 0.061329365079365074,
+   "ci": [
+    0.03222222222222222,
+    0.0922222222222222
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 23,
+   "losses": 4
+  },
+  "MDL admission (mdl - reference)|efficiency": {
+   "n": 40,
+   "mean": -0.006432654576768858,
+   "ci": [
+    -0.05708728938386363,
+    0.043153437922013774
+   ],
+   "p": 0.8050097495125244,
+   "wins": 16,
+   "losses": 18
+  },
+  "MDL admission (mdl - reference)|cap_big": {
+   "n": 40,
+   "mean": 0.004126984126984123,
+   "ci": [
+    -0.03833333333333333,
+    0.046349206349206334
+   ],
+   "p": 0.8594570271486426,
+   "wins": 17,
+   "losses": 17
+  },
+  "MDL admission (mdl - reference)|retention_20": {
+   "n": 40,
+   "mean": 0.024195402298850567,
+   "ci": [
+    -0.02000000000000001,
+    0.06999999999999999
+   ],
+   "p": 0.3169841507924604,
+   "wins": 21,
+   "losses": 15
+  },
+  "MDL admission (mdl - reference)|admitted_late": {
+   "n": 40,
+   "mean": 40.6,
+   "ci": [
+    30.875,
+    50.675
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 39,
+   "losses": 1
+  },
+  "MDL admission (mdl - reference)|cap_gain": {
+   "n": 40,
+   "mean": 0.033877941981390255,
+   "ci": [
+    -0.01668856048166393,
+    0.08611111111111111
+   ],
+   "p": 0.21023948802559872,
+   "wins": 20,
+   "losses": 14
+  },
+  "MDL admission (mdl - reference)|cover_gain": {
+   "n": 40,
+   "mean": -0.013115079365079375,
+   "ci": [
+    -0.045000000000000005,
+    0.01833333333333333
+   ],
+   "p": 0.43507824608769563,
+   "wins": 14,
+   "losses": 21
+  },
+  "MDL admission (mdl - reference)|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.008000000000000007,
+   "ci": [
+    -0.057999999999999996,
+    0.07800000000000001
+   ],
+   "p": 0.8444077796110194,
+   "wins": 13,
+   "losses": 13
+  },
+  "MDL admission (mdl - reference)|evals_total": {
+   "n": 40,
+   "mean": 8211.525,
+   "ci": [
+    -8185.625,
+    26370.55
+   ],
+   "p": 0.36788160591970404,
+   "wins": 19,
+   "losses": 21
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|late_reach": {
+   "n": 40,
+   "mean": -1.345,
+   "ci": [
+    -2.5100000000000002,
+    -0.2749999999999999
+   ],
+   "p": 0.020748962551872405,
+   "wins": 11,
+   "losses": 28
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|peak": {
+   "n": 40,
+   "mean": -1.225,
+   "ci": [
+    -2.225,
+    -0.3
+   ],
+   "p": 0.018749062546872655,
+   "wins": 9,
+   "losses": 23
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|drop": {
+   "n": 40,
+   "mean": -0.025,
+   "ci": [
+    -0.775,
+    0.7
+   ],
+   "p": 1.0,
+   "wins": 17,
+   "losses": 13
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|zero_cycles": {
+   "n": 40,
+   "mean": -0.225,
+   "ci": [
+    -0.625,
+    0.125
+   ],
+   "p": 0.33303334833258336,
+   "wins": 6,
+   "losses": 8
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|cap": {
+   "n": 40,
+   "mean": 0.0014484126984126982,
+   "ci": [
+    -0.037658730158730155,
+    0.042559523809523804
+   ],
+   "p": 0.9583020848957552,
+   "wins": 17,
+   "losses": 19
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|cap_shallow": {
+   "n": 40,
+   "mean": 0.006249999999999997,
+   "ci": [
+    -0.03500000000000001,
+    0.05
+   ],
+   "p": 0.8245087745612719,
+   "wins": 12,
+   "losses": 18
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|cap_deep": {
+   "n": 40,
+   "mean": -0.0029999999999999923,
+   "ci": [
+    -0.052000000000000005,
+    0.048000000000000015
+   ],
+   "p": 0.9410029498525073,
+   "wins": 16,
+   "losses": 17
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|cover": {
+   "n": 40,
+   "mean": 0.06422619047619048,
+   "ci": [
+    0.03533730158730159,
+    0.09490079365079365
+   ],
+   "p": 9.99950002499875e-05,
+   "wins": 22,
+   "losses": 1
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|efficiency": {
+   "n": 40,
+   "mean": -0.024344414152395515,
+   "ci": [
+    -0.0635016564507916,
+    0.018403946671277403
+   ],
+   "p": 0.2593370331483426,
+   "wins": 11,
+   "losses": 22
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|cap_big": {
+   "n": 40,
+   "mean": 0.008789682539682533,
+   "ci": [
+    -0.027777777777777807,
+    0.04712301587301586
+   ],
+   "p": 0.6784660766961652,
+   "wins": 19,
+   "losses": 18
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|retention_20": {
+   "n": 40,
+   "mean": 0.017969348659003827,
+   "ci": [
+    -0.020919540229885063,
+    0.054636015325670494
+   ],
+   "p": 0.3703814809259537,
+   "wins": 25,
+   "losses": 12
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|admitted_late": {
+   "n": 40,
+   "mean": 56.8,
+   "ci": [
+    43.625,
+    70.3
+   ],
+   "p": 4.999750012499375e-05,
+   "wins": 40,
+   "losses": 0
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|cap_gain": {
+   "n": 40,
+   "mean": 0.0410844280240832,
+   "ci": [
+    -5.336617405582722e-05,
+    0.08277777777777776
+   ],
+   "p": 0.063946802659867,
+   "wins": 26,
+   "losses": 14
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|cover_gain": {
+   "n": 40,
+   "mean": 0.014168719211822662,
+   "ci": [
+    -0.020000000000000004,
+    0.05333743842364532
+   ],
+   "p": 0.4841257937103145,
+   "wins": 15,
+   "losses": 12
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|cap_deep_gain": {
+   "n": 40,
+   "mean": 0.06472727272727273,
+   "ci": [
+    0.0077272727272727285,
+    0.121
+   ],
+   "p": 0.035248237588120596,
+   "wins": 25,
+   "losses": 12
+  },
+  "MDL admission under pruning (cond-topk-mdl - cond-topk)|evals_total": {
+   "n": 40,
+   "mean": 42039.175,
+   "ci": [
+    24056.95,
+    60505.55
+   ],
+   "p": 9.99950002499875e-05,
+   "wins": 32,
+   "losses": 8
+  },
+  "reference_over_time": {
+   "reference|train_reach": [
+    3.675,
+    5.3125,
+    6.125,
+    6.55,
+    7.1,
+    7.4125,
+    7.75,
+    8.225
+   ],
+   "reference|deployed_reach": [
+    3.7,
+    5.2,
+    4.85,
+    5.2,
+    4.75,
+    4.15,
+    4.85,
+    4.9
+   ],
+   "reference|cap": [
+    0.20894112862862863,
+    0.3260677083333333,
+    0.3565017361111111,
+    0.34996103862483174,
+    0.3493411246612466,
+    0.3323866233895304,
+    0.35564130615987327,
+    0.365625
+   ],
+   "reference|cap_shallow": [
+    0.45,
+    0.60875,
+    0.6066666666666667,
+    0.6011805555555555,
+    0.5601470588235294,
+    0.5499488304093567,
+    0.5688320707070706,
+    0.57375
+   ],
+   "reference|cap_deep": [
+    0.012125,
+    0.0985,
+    0.156,
+    0.15050000000000002,
+    0.1775,
+    0.1565,
+    0.18513636363636363,
+    0.197
+   ],
+   "reference|cover": [
+    0.3196971971971972,
+    0.3961892361111111,
+    0.4078360615079365,
+    0.39365395567981776,
+    0.3957960704607046,
+    0.3967974467393072,
+    0.40223113069934147,
+    0.41120039682539683
+   ],
+   "reference|macro_mass": [
+    0.06376000000000001,
+    0.2740075,
+    0.36624,
+    0.42803125,
+    0.47068125,
+    0.50529,
+    0.5339349999999999,
+    0.5574600000000001
+   ],
+   "reference|macro_share_all": [
+    0.05696375,
+    0.24593250000000003,
+    0.33121999999999996,
+    0.38580375,
+    0.42345749999999993,
+    0.45339875,
+    0.47966625,
+    0.50239125
+   ],
+   "reference|sealed": [
+    0.4354166666666667,
+    0.7581249999999999,
+    0.7122916666666667,
+    0.6716666666666666,
+    0.6637500000000001,
+    0.6397916666666666,
+    0.6614583333333333,
+    0.6697916666666667
+   ],
+   "reference|solved": [
+    20.44,
+    16.48,
+    13.897499999999999,
+    13.015,
+    12.965,
+    12.415000000000001,
+    12.33,
+    12.565000000000001
+   ],
+   "reference|library": [
+    2.0125,
+    6.75,
+    9.7625,
+    12.35,
+    14.6,
+    16.875,
+    19.075,
+    21.225
+   ],
+   "recency|train_reach": [
+    3.85,
+    5.85,
+    6.975,
+    7.575,
+    7.8,
+    8.0,
+    7.975,
+    7.925
+   ],
+   "recency|deployed_reach": [
+    3.55,
+    3.75,
+    3.85,
+    2.75,
+    2.55,
+    2.35,
+    2.55,
+    3.35
+   ],
+   "recency|cap": [
+    0.22686686686686688,
+    0.3279166666666667,
+    0.3267906746031746,
+    0.31245210727969347,
+    0.3390277777777778,
+    0.29886056450009935,
+    0.30125448028673835,
+    0.3443650793650793
+   ],
+   "recency|cap_shallow": [
+    0.47874999999999995,
+    0.5525,
+    0.5349999999999999,
+    0.5273611111111112,
+    0.476985294117647,
+    0.43986111111111115,
+    0.46749999999999997,
+    0.49874999999999997
+   ],
+   "recency|cap_deep": [
+    0.019,
+    0.14608333333333334,
+    0.157,
+    0.137,
+    0.219,
+    0.183,
+    0.166,
+    0.21812499999999999
+   ],
+   "recency|cover": [
+    0.32883883883883885,
+    0.4250520833333333,
+    0.432234623015873,
+    0.4112068965517241,
+    0.38708333333333333,
+    0.3983676207513417,
+    0.39598566308243727,
+    0.4015079365079365
+   ],
+   "recency|macro_mass": [
+    0.20421499999999998,
+    0.49980250000000004,
+    0.5195825000000001,
+    0.5944975,
+    0.62172,
+    0.624355,
+    0.6113775,
+    0.6074175
+   ],
+   "recency|macro_share_all": [
+    0.0613325,
+    0.256755,
+    0.344385,
+    0.40501,
+    0.43969,
+    0.46854500000000004,
+    0.491445,
+    0.5108625
+   ],
+   "recency|sealed": [
+    0.43,
+    0.6858333333333333,
+    0.5962500000000001,
+    0.585,
+    0.52125,
+    0.5020833333333333,
+    0.5258333333333334,
+    0.5316666666666666
+   ],
+   "recency|solved": [
+    20.8,
+    17.0,
+    14.344999999999999,
+    13.040000000000001,
+    11.45,
+    12.23,
+    11.635,
+    11.735
+   ],
+   "recency|library": [
+    1.95,
+    6.625,
+    9.475,
+    11.825,
+    13.625,
+    15.425,
+    17.55,
+    19.35
+   ],
+   "fresh|train_reach": [
+    3.625,
+    5.275,
+    5.9,
+    6.2,
+    6.25,
+    6.525,
+    6.5,
+    7.675
+   ],
+   "fresh|deployed_reach": [
+    3.5,
+    5.2,
+    5.75,
+    6.0,
+    5.2,
+    4.85,
+    5.65,
+    6.55
+   ],
+   "fresh|cap": [
+    0.20262762762762762,
+    0.33380208333333333,
+    0.37401537698412696,
+    0.3921455938697318,
+    0.38666666666666666,
+    0.4060365732458756,
+    0.41039426523297495,
+    0.4251388888888889
+   ],
+   "fresh|cap_shallow": [
+    0.43624999999999997,
+    0.6025,
+    0.64375,
+    0.6772222222222222,
+    0.610514705882353,
+    0.6308333333333334,
+    0.65125,
+    0.67375
+   ],
+   "fresh|cap_deep": [
+    0.009999999999999998,
+    0.11599999999999999,
+    0.154,
+    0.161,
+    0.199,
+    0.223,
+    0.215,
+    0.22200000000000003
+   ],
+   "fresh|cover": [
+    0.311061061061061,
+    0.3960416666666667,
+    0.42399057539682544,
+    0.42367816091954025,
+    0.4195833333333333,
+    0.41457662492546216,
+    0.4243727598566308,
+    0.4503968253968254
+   ],
+   "fresh|macro_mass": [
+    0.031127500000000002,
+    0.22413750000000002,
+    0.32930000000000004,
+    0.3930275,
+    0.4297375,
+    0.4577475,
+    0.484785,
+    0.511475
+   ],
+   "fresh|macro_share_all": [
+    0.026502500000000002,
+    0.1888925,
+    0.27892,
+    0.33728250000000004,
+    0.3738975,
+    0.40189,
+    0.42860249999999994,
+    0.4557575
+   ],
+   "fresh|sealed": [
+    0.4220833333333333,
+    0.7516666666666667,
+    0.7379166666666667,
+    0.7470833333333333,
+    0.7270833333333333,
+    0.7079166666666666,
+    0.7479166666666667,
+    0.7566666666666666
+   ],
+   "fresh|solved": [
+    21.22,
+    18.03,
+    17.055,
+    16.05,
+    15.809999999999999,
+    16.419999999999998,
+    15.825,
+    16.15
+   ],
+   "fresh|library": [
+    1.325,
+    5.65,
+    8.6,
+    11.3,
+    13.375,
+    16.15,
+    18.25,
+    20.325
+   ],
+   "world-slow|train_reach": [
+    3.5,
+    5.425,
+    6.575,
+    8.125,
+    8.725,
+    9.0,
+    9.325,
+    9.3
+   ],
+   "world-slow|deployed_reach": [
+    3.6,
+    5.3,
+    6.1,
+    6.45,
+    5.05,
+    5.05,
+    5.35,
+    5.4
+   ],
+   "world-slow|cap": [
+    0.21058278458503515,
+    0.33713541666666663,
+    0.394015376984127,
+    0.4284412671712924,
+    0.3888888888888889,
+    0.39168803418803416,
+    0.40001600102406554,
+    0.38686507936507936
+   ],
+   "world-slow|cap_shallow": [
+    0.45,
+    0.61,
+    0.6275000000000001,
+    0.6148611111111111,
+    0.5840441176470589,
+    0.6133333333333333,
+    0.6279166666666667,
+    0.5983333333333334
+   ],
+   "world-slow|cap_deep": [
+    0.011,
+    0.11400000000000002,
+    0.203,
+    0.275,
+    0.223,
+    0.21000000000000002,
+    0.21627272727272726,
+    0.21400000000000002
+   ],
+   "world-slow|cover": [
+    0.3329376788641605,
+    0.3825868055555556,
+    0.39789434523809525,
+    0.4108036632090458,
+    0.4230555555555555,
+    0.41557692307692307,
+    0.405634280593958,
+    0.4164285714285715
+   ],
+   "world-slow|macro_mass": [
+    0.08329,
+    0.30616,
+    0.40981499999999993,
+    0.47186000000000006,
+    0.511355,
+    0.5396099999999999,
+    0.5663125,
+    0.5862025
+   ],
+   "world-slow|macro_share_all": [
+    0.06433,
+    0.26454,
+    0.36143000000000003,
+    0.42090750000000005,
+    0.4564125,
+    0.48235,
+    0.509235,
+    0.5277275
+   ],
+   "world-slow|sealed": [
+    0.4216666666666667,
+    0.7358333333333333,
+    0.7525000000000001,
+    0.74625,
+    0.6791666666666667,
+    0.6758333333333334,
+    0.6995833333333333,
+    0.7125
+   ],
+   "world-slow|solved": [
+    20.15,
+    16.555,
+    15.334999999999999,
+    15.05,
+    13.25,
+    12.305,
+    12.175,
+    11.620000000000001
+   ],
+   "world-slow|library": [
+    2.425,
+    7.0,
+    10.725,
+    12.975,
+    15.025,
+    17.025,
+    18.55,
+    19.875
+   ],
+   "decay-100|train_reach": [
+    3.775,
+    5.925,
+    6.85,
+    7.375,
+    8.025,
+    8.45,
+    8.3,
+    9.325
+   ],
+   "decay-100|deployed_reach": [
+    3.75,
+    5.75,
+    5.4,
+    5.85,
+    4.6,
+    3.35,
+    3.95,
+    4.25
+   ],
+   "decay-100|cap": [
+    0.22725725725725726,
+    0.36291666666666667,
+    0.39343501984126983,
+    0.4038122605363984,
+    0.3995833333333333,
+    0.36714768435698664,
+    0.37336917562724015,
+    0.40648809523809526
+   ],
+   "decay-100|cap_shallow": [
+    0.48,
+    0.6287499999999999,
+    0.64125,
+    0.6559722222222223,
+    0.565735294117647,
+    0.5295833333333333,
+    0.54625,
+    0.57125
+   ],
+   "decay-100|cap_deep": [
+    0.02,
+    0.147,
+    0.19108333333333333,
+    0.199,
+    0.257,
+    0.23399999999999999,
+    0.23354545454545456,
+    0.270125
+   ],
+   "decay-100|cover": [
+    0.32994994994994997,
+    0.4304861111111111,
+    0.4423363095238095,
+    0.4211494252873563,
+    0.40805555555555556,
+    0.4085171934009143,
+    0.40473118279569886,
+    0.42726190476190473
+   ],
+   "decay-100|macro_mass": [
+    0.0866525,
+    0.3572275,
+    0.47135499999999997,
+    0.558325,
+    0.6067775,
+    0.6452549999999999,
+    0.6749025,
+    0.7053975
+   ],
+   "decay-100|macro_share_all": [
+    0.054112499999999994,
+    0.2496425,
+    0.3354475,
+    0.391045,
+    0.42688,
+    0.45466249999999997,
+    0.48165500000000006,
+    0.5060625
+   ],
+   "decay-100|sealed": [
+    0.4320833333333334,
+    0.7729166666666667,
+    0.7229166666666667,
+    0.69875,
+    0.6625,
+    0.6025,
+    0.6141666666666666,
+    0.6366666666666667
+   ],
+   "decay-100|solved": [
+    20.65,
+    17.32,
+    14.044999999999998,
+    13.575,
+    12.715,
+    12.235,
+    12.08,
+    13.434999999999999
+   ],
+   "decay-100|library": [
+    2.2,
+    7.15,
+    10.4,
+    13.175,
+    15.4,
+    17.55,
+    19.65,
+    21.475
+   ]
+  },
+  "associations": {
+   "macro_mass_t40|cap_shallow_t40": 0.2872878258187689,
+   "macro_mass_t40|late_sealed": 0.0278772684932514,
+   "cover_t40|cap_deep_t40": 0.07929656202522171,
+   "cover_t40|cap_t40": 0.1784434210156633,
+   "library_t40|cover_t40": 0.23479190457771906,
+   "admitted_late|late_reach": 0.008471681976177746,
+   "zero_cycles|late_reach": -0.09105617323663254,
+   "peak|drop": 0.29748213327027545
+  }
+ }
+}
