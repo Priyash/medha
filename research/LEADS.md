@@ -2219,3 +2219,29 @@ programs (`mdl_admission`) on top of the prefix-closed search, alone and with th
 saves evaluations but solves nothing new would then be admitted. Deployed pass minus cond-topk (0.511, 0.578, 0.711): prefix + mdl
 -0.02, +0.11, -0.02 (mean +0.02); prefix + hier + mdl -0.09, -0.02, -0.15 (mean -0.09), against +0.05 for prefix + hier without it. No
 study; the two configs (`search_prefix` + `mdl_admission`, with and without `hier_mining`) are not kept as arms.
+
+
+### Pre-registered confirmation of the token-space miner (13 Dec; written before it is run, and before the 40-seed discovery study has finished)
+
+Why now and not after: the token-space miner (`cond-topk-prefix-hier`) is the one realistic arm that moved on every one of six pilot
+seeds in the world with the irreducibility filter (hier minus the prefix arm: +0.000 +0.089 +0.022 +0.023 +0.023 +0.067) and on
+three of three in the world without it. Those seeds are inside the discovery study's seeds 0-39, which I looked at while building
+the arm, so that study can only be exploratory. A confirmation on seeds the arm was never built on costs a free runner hour and
+is the only thing that could turn the pilot into a claim, so I fix it now. It does not depend on what the 40-seed study shows
+(if that study finds nothing, this run is simply a second look at nothing).
+
+Design. `study=diagnose`, seeds 60-99 (40), 40 cycles, arms cond-topk-prefix-hier and cond-topk-prefix; cond-topk and reference on
+the same seeds are already stored (the earlier confirmation). Judged with `scripts/diagnose_oracle.py results/diagnose --seeds 60 99`,
+paired by seed, deployed pass at cycle 40 on the 45 held-out tasks of the cycle-40 world, bootstrap 95% CI:
+
+- H1. cond-topk-prefix-hier - cond-topk >= +0.04, CI excluding 0. Belief 45% (pilot +0.052, standard error 0.028 over 6 seeds, and
+  an arm picked because it looked best will regress).
+- H2. cond-topk-prefix-hier - cond-topk-prefix >= +0.03, CI excluding 0. Belief 45% (pilot +0.037, standard error 0.014).
+- H3. Total evaluations of the hier arm no more than 10% above cond-topk's (mean over seeds). Belief 90% (pilot ratio 0.945; the
+  prefix arm's is 0.941).
+
+What the outcomes mean. All three hold: on fresh seeds, a prefix-closed search with composition mining in token space beats
+cond-topk by at least +0.04 at matched compute, and the token-space miner is what carries it over the prefix search; it becomes the
+default of every later arm, and what I claim is that lift, a LEVEL like the cond-topk lift, not compounding (the 80-cycle result
+says nothing compounds, and the world control above says even perfect proposals only hold a level). H1 holds and H2 fails: the
+prefix-closed search with the flat miner is as good and the token-space miner adds nothing. H1 fails: the pilot was selection.

@@ -19,7 +19,7 @@ and the anchored miner (chunks that start where a program starts and stop where 
   cond-topk-prefix-hier        ... token-space mining that counts a cut macro as the macro (a + b whole)
   cond-topk-prefix-oracle-propose  the ceiling of any miner: the true routines go through the loop's own gate, uncharged
 Deployed pass at the last cycle (`cap`), paired by seed with cond-topk on the seeds of the window; the pre-registered
-readings Q1-Q6, P1-P4, D1-D6, E1-E5 and N1-N8 are evaluated mechanically (LEADS.md, "The oracle study", "Prefix-closed
+readings Q1-Q6, P1-P4, D1-D6, E1-E5, N1-N8 and H1-H3 are evaluated mechanically (LEADS.md, "The oracle study", "Prefix-closed
 search", "Anchored mining", "Composition mining"). Everything else is reported as it comes.
 """
 
@@ -189,6 +189,16 @@ def judge(arms: dict) -> dict:
     if p["prefix-norm-hier - prefix-hier"]["cap"]:
         v["N8: canonical-form mining adds >= +0.03 on top of the token-space miner (CI excluding 0)"] = \
             lift("prefix-norm-hier - prefix-hier", 0.03)
+    # H-series (13 Dec, LEADS.md "Pre-registered confirmation of the token-space miner"): judged on fresh seeds (60-99), never on
+    # the seeds the arm was built on.
+    if p["prefix-hier - cond-topk"]["cap"]:
+        v["H1: the token-space miner lifts deployed pass by >= +0.04 over cond-topk (CI excluding 0)"] = \
+            lift("prefix-hier - cond-topk", 0.04)
+        v["H2: ... and by >= +0.03 over the prefix-closed search with the flat miner (CI excluding 0)"] = \
+            lift("prefix-hier - prefix", 0.03)
+        ev, base = p["prefix-hier - cond-topk"]["evals_total"], own(arms, BASE, "evals_total")
+        if ev and base:
+            v["H3: ... for no more than 10% more evaluations than cond-topk"] = bool(ev["mean"] <= 0.10 * base["mean"])
     gains = [(a, res["own_gain"][a]) for a in (PFX, NORM, ANORM, HIER, NHIER) if res["own_gain"].get(a)]
     if gains:
         v["N7: some realistic arm compounds: its own cycle-20 -> 40 change >= +0.05 (CI excluding 0)"] = \

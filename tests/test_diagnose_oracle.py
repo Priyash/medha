@@ -153,3 +153,20 @@ def test_the_ceiling_of_any_miner_and_the_realistic_ones_n1_to_n8():
     assert round(res["gap_closed"]["cond-topk-prefix-anchored-norm"], 2) == 0.5
     text = "\n".join(do.report(res, 0, 39))
     assert "share of the gap to perfect proposals closed" in text and "| cond-topk-prefix-oracle-propose |" in text
+
+
+def test_the_confirmation_readings_of_the_token_space_miner_h1_to_h3():
+    def runs_of(hier40, hier_evals):
+        out = []
+        for s in range(8):
+            out += [_run("cond-topk", s, 0.4, 0.5, 0.4, evals=1000), _run("cond-topk-prefix", s, 0.5, 0.52, 0.4, evals=1000),
+                    _run("cond-topk-prefix-hier", s, 0.5, hier40, 0.5, evals=hier_evals)]
+        return out
+    # +0.1 over cond-topk (H1), +0.08 over the prefix arm (H2), 5% more evaluations (H3)
+    v = {k[:2]: ok for k, ok in do.judge(_arms(runs_of(0.6, 1050)))["verdicts"].items() if k[0] == "H"}
+    assert v == {"H1": True, "H2": True, "H3": True}
+    # 30% more evaluations fails H3 alone; a lift of +0.02 fails H1 and H2
+    v = {k[:2]: ok for k, ok in do.judge(_arms(runs_of(0.6, 1300)))["verdicts"].items() if k[0] == "H"}
+    assert v == {"H1": True, "H2": True, "H3": False}
+    v = {k[:2]: ok for k, ok in do.judge(_arms(runs_of(0.52, 1000)))["verdicts"].items() if k[0] == "H"}
+    assert v == {"H1": False, "H2": False, "H3": True}
