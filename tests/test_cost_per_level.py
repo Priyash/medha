@@ -118,3 +118,46 @@ def test_the_command_prints_the_contrasts_it_is_asked_for(tmp_path, capsys):
     saved = json.loads((tmp_path / "o.json").read_text())
     assert [a["arm"] for a in saved["arms"]] == ["big", "small"] and saved["contrasts"][0]["a"] == "big"
     assert len(res) == 2
+
+
+def world(seed, f, per=5000.0, cycles=40, noise=0.0):
+    """A synthetic run whose level is f(cumulative evaluations) (plus noise), spending `per` evaluations a cycle."""
+    import random
+    rng = random.Random(seed)
+    reach, evals, total = [], [], 0.0
+    for _ in range(cycles):
+        total += per
+        evals.append(total)
+        reach.append(max(0.0, f(total) + noise * rng.gauss(0, 1)))
+    return {"arm": "x", "seed": seed, "reach": reach, "diag": {"series": [{"evals": e} for e in evals]}}
+
+
+def test_a_world_with_a_ceiling_is_called_bounded_when_the_early_data_already_bend():
+    # level = 14 E / (E + 30000): the E. coli "hyperbolic" form. The first half of the run sees most of the bend.
+    runs = [world(s, lambda e: 14 * e / (e + 30000.0), noise=0.15) for s in range(8)]
+    w = cpl.wiser_test(runs)
+    assert w["verdict"] == "BOUNDED" and w["rmse"]["hyperbola"] < 0.5 * min(w["rmse"]["power"], w["rmse"]["log"], w["rmse"]["line"])
+    assert 13.0 < w["at_10x"]["hyperbola"] < 15.0       # the fitted law has an asymptote (14, up to the noise) and keeps it
+    assert w["at_10x"]["hyperbola"] < w["at_10x"]["line"]
+
+
+def test_a_world_that_keeps_climbing_is_never_called_bounded():
+    # a straight line can always be mimicked by a very distant asymptote, so the honest verdict is "undecided", never "bounded"
+    for f in (lambda e: e / 8000.0, lambda e: 2.0 * math.log1p(e / 5000.0), lambda e: (1e-4 * e + 1) ** 0.55 - 1):
+        runs = [world(s, f, noise=0.15) for s in range(8)]
+        w = cpl.wiser_test(runs)
+        assert w["verdict"] != "BOUNDED"
+        assert w["rmse"][w["best_unbounded"]] <= w["rmse"]["hyperbola"] * 1.15
+
+
+def test_the_fit_needs_enough_seeds_and_cycles_and_the_command_prints_it(tmp_path, capsys):
+    assert cpl.wiser_test([world(s, lambda e: e / 8000.0) for s in range(2)]) is None
+    assert cpl.wiser_test([world(s, lambda e: e / 8000.0, cycles=10) for s in range(6)]) is None
+    d = tmp_path / "w"
+    d.mkdir()
+    for s in range(6):
+        (d / f"s{s}.json").write_text(json.dumps({**world(s, lambda e: 14 * e / (e + 30000.0), noise=0.1), "arm": "w"}))
+    res = cpl.main([str(tmp_path), "--arms", "w", "--fit", "--json", str(tmp_path / "o.json")])
+    out = capsys.readouterr().out
+    assert "held-out RMSE" in out and "BOUNDED" in out and "levels at 2x / 10x" in out
+    assert res[0]["wiser"]["verdict"] == "BOUNDED" and json.loads((tmp_path / "o.json").read_text())["arms"][0]["wiser"]

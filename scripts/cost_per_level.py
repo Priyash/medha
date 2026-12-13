@@ -15,6 +15,12 @@ slope of ln(cost per level) against the level (per level; positive = rising), wi
 and the number of levels over which the price doubles, and the horizon: the level up to which the price stays within
 3x of its second-window value (a wall shows as a short horizon even when the early price was flat).
 
+A second, independent test of "unbounded" borrowed from the long-term evolution experiment (Wiser, Ribeck & Lenski, Science
+2013; Lenski et al. 2015): fit a BOUNDED law (hyperbola, level -> asymptote) and UNBOUNDED laws (power law, logarithm,
+line) to the first half of the run and ask which predicts the second half. The E. coli fitness trajectory was
+decelerating at every point, and only the unbounded power law predicted what came later. `--fit` does the same for the
+level against cumulative evaluations; the split and the rule are fixed in research/UNBOUNDED.md before the confirmation.
+
 Honest limits, printed with the result: (1) the evaluations are all search evaluations of the run (learning and the
 fixed measurement tasks; the measurement part is the same every cycle, so it scales every arm alike); (2) `reach` is
 capped by the run's `max_depth`: a run at the cap has stopped for the world's reason, not its own, and is reported;
@@ -135,6 +141,95 @@ def boot_slope(runs: list[dict], width: int, seed: int = 0):
     return vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals))]
 
 
+def mean_curve(runs: list[dict]) -> tuple[list[float], list[float]]:
+    """Mean level and mean cumulative evaluations at the end of each cycle, over the runs."""
+    cs = [curves(m) for m in runs]
+    n = min(len(c[0]) for c in cs)
+    return [mean([c[0][i] for c in cs]) for i in range(n)], [mean([c[1][i] for c in cs]) for i in range(n)]
+
+
+def _fit_1d(us, ys):
+    """Least-squares a in y = a u (closed form); returns (a, sum of squared error)."""
+    uu = sum(u * u for u in us)
+    a = sum(u * y for u, y in zip(us, ys)) / uu if uu > 0 else 0.0
+    return a, sum((y - a * u) ** 2 for u, y in zip(us, ys))
+
+
+def _grid(lo: float, hi: float, n: int) -> list[float]:
+    return [math.exp(math.log(lo) + (math.log(hi) - math.log(lo)) * i / (n - 1)) for i in range(n)]
+
+
+def fit_models(es: list[float], ls: list[float]) -> dict:
+    """Fit the four laws to (cumulative evaluations, level) by least squares. Each returns a function E -> level.
+    hyperbola  L = a E / (E + b)           BOUNDED (asymptote a)
+    power law  L = (c E + 1)^p - 1, 0<p<=1  unbounded, decelerating (Wiser et al.'s form, started from level 0)
+    logarithm  L = a ln(1 + E / b)          unbounded, slower than any power
+    line       L = a E                      unbounded, constant price"""
+    top = max(es) if es else 1.0
+    out = {}
+    best = None
+    for b in _grid(top * 1e-3, top * 30, 80):
+        a, sse = _fit_1d([e / (e + b) for e in es], ls)
+        if best is None or sse < best[0]:
+            best = (sse, a, b)
+    out["hyperbola"] = (lambda a, b: lambda e: a * e / (e + b))(best[1], best[2])
+    best = None
+    for p in [0.05 * k for k in range(1, 21)]:
+        for c in _grid(1e-2 / top, 1e3 / top, 80):
+            sse = sum(((c * e + 1) ** p - 1 - l) ** 2 for e, l in zip(es, ls))
+            if best is None or sse < best[0]:
+                best = (sse, p, c)
+    out["power"] = (lambda p, c: lambda e: (c * e + 1) ** p - 1)(best[1], best[2])
+    best = None
+    for b in _grid(top * 1e-3, top * 30, 80):
+        a, sse = _fit_1d([math.log1p(e / b) for e in es], ls)
+        if best is None or sse < best[0]:
+            best = (sse, a, b)
+    out["log"] = (lambda a, b: lambda e: a * math.log1p(e / b))(best[1], best[2])
+    a, _ = _fit_1d(es, ls)
+    out["line"] = lambda e, a=a: a * e
+    return out
+
+
+def wiser_test(runs: list[dict], split: float = 0.5, boots: int = 300, seed: int = 3) -> dict | None:
+    """Fit on the first `split` of the cycles, predict the rest (Wiser et al. 2013). Reports each law's held-out RMSE, the
+    best unbounded law against the hyperbola, a bootstrap interval over seeds for (hyperbola RMSE - best unbounded RMSE),
+    and each law's level at 2x and 10x the run's compute (extrapolations: the model's, not data)."""
+    if len(runs) < 3:
+        return None
+    ls, es = mean_curve(runs)
+    k = int(len(ls) * split)
+    if k < 6 or len(ls) - k < 6:
+        return None
+
+    def heldout(lv, ev):
+        fits = fit_models(ev[:k], lv[:k])
+        return {n: math.sqrt(mean([(f(e) - l) ** 2 for e, l in zip(ev[k:], lv[k:])])) for n, f in fits.items()}, fits
+
+    rm, fits = heldout(ls, es)
+    best_unb = min(("power", "log", "line"), key=lambda n: rm[n])
+    diffs, rng = [], random.Random(seed)
+    for _ in range(boots):
+        pick = [runs[rng.randrange(len(runs))] for _ in runs]
+        bl, be = mean_curve(pick)
+        r, _f = heldout(bl, be)
+        diffs.append(r["hyperbola"] - min(r["power"], r["log"], r["line"]))
+    diffs.sort()
+    lo, hi = diffs[int(0.025 * len(diffs))], diffs[int(0.975 * len(diffs))]
+    gain = (rm["hyperbola"] - rm[best_unb]) / max(rm["hyperbola"], 1e-9)
+    if gain > 0.10 and lo > 0:
+        verdict = "UNBOUNDED"
+    elif gain < -0.10 and hi < 0:
+        verdict = "BOUNDED"
+    else:
+        verdict = "UNDECIDED"
+    top = es[-1]
+    return {"split_cycle": k, "rmse": rm, "best_unbounded": best_unb, "gain": gain, "diff_lo": lo, "diff_hi": hi,
+            "verdict": verdict, "final_level": ls[-1],
+            "at_2x": {n: f(2 * top) for n, f in fit_models(es, ls).items()},
+            "at_10x": {n: f(10 * top) for n, f in fit_models(es, ls).items()}}
+
+
 def contrast(a: list[dict], b: list[dict], width: int, boots: int = BOOT, seed: int = 1) -> dict | None:
     """Paired by seed, A minus B: the difference of final levels, and of the slopes of ln(price) on level, each with a
     bootstrap 95% interval over the seeds both arms have. A positive level difference means A climbed higher."""
@@ -161,7 +256,7 @@ def contrast(a: list[dict], b: list[dict], width: int, boots: int = BOOT, seed: 
             "slope_hi": q(sl, 0.975) if len(sl) > boots // 2 else None}
 
 
-def report(arm: str, runs: list[dict], width: int, max_depth: int | None) -> dict:
+def report(arm: str, runs: list[dict], width: int, max_depth: int | None, fit: bool = False) -> dict:
     rows = window_stats(runs, width)
     s = slope(rows)
     lo, hi = boot_slope(runs, width)
@@ -190,6 +285,19 @@ def report(arm: str, runs: list[dict], width: int, max_depth: int | None) -> dic
         print(f"  {stalled} of {len(rows) - 1} later windows gained less than {FLOOR} levels: their price is only bounded"
               f" from below, so a slope across them describes the stall as much as the cost")
     print(f"  class (research/UNBOUNDED.md section 4): {cls}")
+    if fit:
+        w = wiser_test(runs)
+        out["wiser"] = w
+        if w is None:
+            print("  bounded-vs-unbounded fit: too few seeds or cycles")
+        else:
+            r = w["rmse"]
+            print(f"  fit on cycles 1-{w['split_cycle']}, predict the rest: held-out RMSE (levels) hyperbola {r['hyperbola']:.2f}"
+                  f" | power {r['power']:.2f} | log {r['log']:.2f} | line {r['line']:.2f}")
+            print(f"  -> {w['verdict']} (best unbounded law: {w['best_unbounded']}, {100 * w['gain']:+.0f}% RMSE vs the hyperbola,"
+                  f" interval of the difference [{w['diff_lo']:+.2f}, {w['diff_hi']:+.2f}])")
+            print("  levels at 2x / 10x this run's compute, by law (extrapolation): "
+                  + "; ".join(f"{n} {w['at_2x'][n]:.0f} / {w['at_10x'][n]:.0f}" for n in ("hyperbola", "power", "log", "line")))
     if max_depth is not None:
         at_cap = sum(f >= max_depth for f in finals)
         if at_cap:
@@ -206,6 +314,7 @@ def main(argv=None):
     ap.add_argument("--max-depth", type=int, default=None, help="the runs' depth cap, to flag runs that hit it")
     ap.add_argument("--contrast", nargs="*", default=[], metavar="A:B",
                     help="pairs 'A:B' of arms (A minus B, paired by seed): final level and slope differences")
+    ap.add_argument("--fit", action="store_true", help="bounded-vs-unbounded fit on the first half, predict the second")
     ap.add_argument("--json", default=None, help="write the numbers here")
     args = ap.parse_args(argv)
     res, loaded = [], {}
@@ -215,7 +324,7 @@ def main(argv=None):
             print(f"\n{arm}: no runs in {args.folder} for seeds {args.seeds}", file=sys.stderr)
             continue
         loaded[arm] = runs
-        res.append(report(arm, runs, args.window, args.max_depth))
+        res.append(report(arm, runs, args.window, args.max_depth, args.fit))
     cons = []
     for pair in args.contrast:
         a, _, b = pair.partition(":")
