@@ -73,6 +73,13 @@ ARMS = {
     #   that is a shortage of solved programs, more of them should lift what the miners find. Not compute-matched on purpose.
     "cond-topk-tasks2": {"conditioned_policy": True, "search_topk": 12, "train_per_cycle": 48},
     "cond-topk-tasks4": {"conditioned_policy": True, "search_topk": 12, "train_per_cycle": 96},
+    #   ...but the miner only ever sees the last `symbolic_window` (60) certified programs and the policy the last
+    #   `search_window` (30), so extra solves push older ones out instead of adding to what is mined (first pilots of
+    #   tasks4: no gain on seeds 0-1). win4 gives both four times the memory at the reference's supply (no extra
+    #   evaluations); tasks4-win4 gives four times the supply AND four times the memory.
+    "cond-topk-win4": {"conditioned_policy": True, "search_topk": 12, "symbolic_window": 240, "search_window": 120},
+    "cond-topk-tasks4-win4": {"conditioned_policy": True, "search_topk": 12, "train_per_cycle": 96,
+                              "symbolic_window": 240, "search_window": 120},
     #   ORACLES (diagnostic, never candidates): cond-topk, with the library also handed the world's true routines read
     #   off the generator. How far would perfect discovery lift the best search we have? (A 13 Dec reading of the 40-cycle
     #   runs: the final library holds ~2 of the world's 83 routines and none of the newest 19, while a library of the true

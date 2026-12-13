@@ -2359,3 +2359,16 @@ If tasks4 gains nothing, more solved programs are not what the miners lack, and 
 volume does not move (the next move would be to mine the tasks themselves, not their solutions). If it gains, the lever is
 cheaper supply per evaluation (more tasks at a smaller wake budget; relabelling the failed searches' explored programs), and I would
 test that at matched evaluations.
+
+### Correction before the supply pilots are read (13 Dec, 06:10 UTC): the windows cap what extra solves can add
+
+First pilots: tasks4 on seeds 0 and 1 gives 0.422 and 0.444 against the stored cond-topk's 0.511 and 0.578 (3.6x the
+evaluations), tasks2 on seed 0 gives 0.600. Seed noise alone is about +-0.07 (45 test tasks), so these say little, but they are
+not what "more solves lift the miners" predicts. Reading the code before reading more into them: the miner mines only the last
+`symbolic_window` = 60 certified programs and the bigram policy is refit on the last `search_window` = 30, so a cycle with 4x the
+solves pushes older programs out of both windows instead of adding to what they see. The supply test above is confounded by the
+windows. Two more diagnostic arms, same seeds (0-2), registered now: `cond-topk-win4` (windows x4, supply as the reference: no extra
+evaluations) and `cond-topk-tasks4-win4` (supply x4 and windows x4).
+Beliefs: win4 lifts deployed pass by >= +0.03 on average: 30%. tasks4-win4 by >= +0.05: 45%; its library holds >= 2x the
+whole true routines of cond-topk's: 35%. If win4 alone lifts, a longer memory is a free lever (zero evaluations) and I confirm it on
+fresh seeds; if only tasks4-win4 lifts, supply matters and costs evaluations, so the next step is cheaper supply at matched evaluations.
