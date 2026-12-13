@@ -1870,3 +1870,68 @@ CI. My beliefs, and what each outcome would send me to do:
 
 None of this is a result until it is read; the oracle arms are upper bounds, and a library that does not help even when
 perfect says something different from one that does.
+
+#### Update to the oracle study, before launching (13 Dec): a search bench, and what it says about Q2
+
+While the runs queued I built a bench of the SEARCH alone (`scripts/searchbench.py`, ~4 s per seed and variant, tested): the
+world at age 20 or 40, the PERFECT library (every primitive and every true routine: 69 and 109 symbols), the channel's
+policies fit on 200 teacher-solved tasks (each decomposed optimally into library symbols), then 72 fresh held-out tasks per
+seed (depths 2, 4, ..., 20), searched at budget 600. Eight seeds, 576 tasks per cell:
+
+| search (perfect library) | age 20, budget 600 | age 40, budget 600 | age 40, budget 2400 |
+|---|---|---|---|
+| bigram only (the reference's) | 0.632 | 0.556 | 0.705 |
+| cond-topk | 0.684 | 0.677 | 0.785 |
+| cond-topk, prefix-closed (below) | 0.734 | 0.747 | 0.830 |
+
+Two readings. (1) With the library perfect and the policy trained on teacher programs cond-topk passes 0.68 at budget 600,
+where the system with its own library passes 0.49 (seeds 0-39): so I now give Q2 (oracle-all - cond-topk >= +0.15) about
+40%, not the 25% written above (the loop's policy is trained on the system's own solves, which are easier and fewer than
+the teacher's, so the loop's number should be lower than the bench's). Q1, Q3-Q6 stay as written. (2) Even with the
+perfect library 25% of tasks fail at budget 600 and 4x the budget gives only +0.08-0.10: the search is binding too. The
+hardest depth is 6 (0.22-0.48 in every variant): read off the generator, a depth-6 task is mostly two or three RANDOM
+primitives followed by the first steps of the newest routine (the task filter rejects routine-only prefixes that collapse to
+something shorter, so the irreducible ones are those with random leading primitives). Which primitives those are carries
+~4.5 bits each that nothing can predict; at budget 600 a search can afford ~600 candidates. That part is the world, not the
+system.
+
+### Prefix-closed search (13 Dec; the mechanism, a bench result, a local pilot that did not carry over, predictions)
+
+A task is cut at its depth, so nearly every task ends part-way through a routine, and until now the search had to spell
+that last piece out in primitives. Applying a macro runs its steps one after another anyway. `TopKSearch(prefix=True)` also
+compares each state on the way with the goal (equality tests only: no extra evaluation, same count), so the first j steps
+of any library macro are candidates too; a hit is returned as `macro~j`, which the channel resolves to the macro's first
+j steps (code, steps, reuse credit to the macro, the policy learns the macro, the miner sees primitive steps). It is
+off unless a config sets `search_prefix` (needs `search_topk`); older arms are untouched. Tests: `tests/test_prefix_search.py`.
+
+What I know before running it in the loop:
+- Bench, perfect library, cond-topk: +0.050 (age 20) and +0.070 (age 40) at budget 600; the bigram search gains +0.07 and +0.16.
+- A first try at "the miner should not spend a slot on a prefix of a macro the library has" was wrong and I removed it
+  before it ran: a routine is a prefix of every routine built on it (a + b), and those ancestors are needed as symbols in
+  the middle of a program, where only the end is prefix-closed. The test I wrote for it failed on exactly that.
+- Local loop pilot, 6 seeds (0-5), `cond-topk-prefix` vs the stored cond-topk, deployed pass at cycle 40: +0.000, +0.067,
+  +0.044, -0.044, +0.022, -0.022; mean +0.011, 3 wins / 2 losses / 1 tie. Late reach fell on 4 of 6. Not evidence (6 seeds,
+  not paired by design, no verdicts) but it moves my prior: on the system's own library the mechanism does very little.
+  The bench says why it should: a macro helps at the end of a task only if it is ALIGNED to the routine the task is cut
+  in, and the system's library holds ~2 of the world's 83 routines (whole), none of the newest.
+
+Two more arms in the same study (`study=diagnose`, seeds 0-39, 40 cycles, paired with the stored cond-topk):
+`cond-topk-prefix` (the system's own library) and `cond-topk-prefix-oracle-all` (the whole hierarchy, the ceiling of
+search + knowledge together). Scored by `scripts/diagnose_oracle.py` (P1-P4 added, tested). Beliefs:
+
+- P1. cond-topk-prefix - cond-topk >= +0.03 in deployed pass, CI excluding 0: 15%.
+- P2. cond-topk-prefix-oracle-all - cond-topk-oracle-all >= +0.03, CI excluding 0: 55%.
+- P3. cond-topk-prefix-oracle-all - cond-topk >= +0.20, CI excluding 0: 30%.
+- P4. prefix closure gains more with the aligned library than with the system's own (second difference's CI excluding 0): 65%.
+
+What each outcome sends me to do (before the data, so I cannot bend it later). If P3 holds the ceiling of knowledge +
+search is large and the lever is DISCOVERY of the world's routines (an aligned miner; I have a design, below). If P3 fails
+with Q2 also failing, the library is not the bottleneck and the search is: more search ideas on the bench. If P1 holds,
+prefix-closed search becomes the default of every later arm.
+
+Design of the discovery lever, to build on the bench while these run (not claimed yet): programs are concatenations of
+routines from the START, cut at the end, so (i) a routine's start is a program's start or the end of an earlier routine,
+and (ii) a routine ends where the continuations after the same prefix scatter (successor variety, Harris 1955), not where
+a count merely falls (truncation also lowers counts: terminations must be told from different continuations). A miner
+that proposes anchored program prefixes up to such branching points, peeling known macros off the front so later
+routines are anchored too, should propose true routines where the present miner proposes chunks that span two.

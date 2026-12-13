@@ -67,3 +67,26 @@ def test_only_the_seeds_of_the_window_count_and_the_files(tmp_path):
     assert round(res["pairs"]["all - cond-topk"]["cap"]["mean"], 3) == 0.3 and res["pairs"]["all - cond-topk"]["cap"]["n"] == 4
     assert "oracle study" in (tmp_path / "out" / "oracle.md").read_text()
     assert dr.load(folder)["cond-topk"][60]["arm"] == "cond-topk"
+
+
+def test_the_prefix_readings_p1_to_p4():
+    runs = []
+    for s in range(8):
+        runs += [_run("cond-topk", s, 0.4, 0.4, 0.4), _run("cond-topk-oracle-all", s, 0.6, 0.6, 1.0),
+                 _run("cond-topk-prefix", s, 0.5, 0.5, 0.4),
+                 _run("cond-topk-prefix-oracle-all", s, 0.9, 0.9, 1.0)]
+    res = do.judge(_arms(runs))
+    v = {k[:2]: ok for k, ok in res["verdicts"].items() if k[0] == "P"}
+    # +0.1 on the own library (P1), +0.3 on the whole hierarchy (P2), +0.5 over cond-topk (P3), and the gain is larger
+    # where the library is aligned: 0.3 - 0.1 = +0.2 (P4)
+    assert v == {"P1": True, "P2": True, "P3": True, "P4": True}
+    assert round(res["aligned_extra"]["mean"], 3) == 0.2
+    # and when prefix closure adds nothing anywhere none of them hold
+    runs = []
+    for s in range(8):
+        runs += [_run("cond-topk", s, 0.4, 0.4, 0.4), _run("cond-topk-oracle-all", s, 0.55, 0.55, 1.0),
+                 _run("cond-topk-prefix", s, 0.4, 0.4, 0.4), _run("cond-topk-prefix-oracle-all", s, 0.55, 0.55, 1.0)]
+    v = {k[:2]: ok for k, ok in do.judge(_arms(runs))["verdicts"].items() if k[0] == "P"}
+    assert v == {"P1": False, "P2": False, "P3": False, "P4": False}
+    text = "\n".join(do.report(do.judge(_arms(runs)), 0, 39))
+    assert "| cond-topk-prefix-oracle-all |" in text and "prefix - cond-topk" in text

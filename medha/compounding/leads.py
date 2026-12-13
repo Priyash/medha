@@ -82,6 +82,15 @@ ARMS = {
     "cond-topk-oracle-all": {"conditioned_policy": True, "search_topk": 12, "oracle_window": 1000, "library_max": 256},
     "cond-topk-oracle-all-free": {"conditioned_policy": True, "search_topk": 12, "oracle_window": 1000,
                                   "library_max": 256, "search_topk_fee": 0.0},
+    #   PREFIX-CLOSED SEARCH (13 Dec). A task is cut at its depth, so nearly every task ends part-way through a routine, and the
+    #   search had to spell that last piece out in primitives. Applying a macro runs its steps one after another anyway; this
+    #   arm also compares each state on the way with the goal, at no evaluation, so the first j steps of any macro are
+    #   candidates too. A bench of the search alone (perfect library, policy fit on teacher programs, 8 seeds) is where it
+    #   came from; this is the same search in the loop with the system's own library.
+    "cond-topk-prefix": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True},
+    #   the ceiling of that direction: prefix-closed search with the perfect library (diagnostic, like the oracles above)
+    "cond-topk-prefix-oracle-all": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                    "oracle_window": 1000, "library_max": 256},
     "none": {"symbolic_mining": False, "search_learn": False, "search_wake_mult": 1},
 }
 

@@ -25,7 +25,11 @@ import random
 from itertools import pairwise
 
 from .abduction import _key
+from .depth import run_bounded
 from .policy_search import GuidedSearch
+from .symbolic import parse_step
+
+PREFIX_SEP = "~"       # `macro~j` names the first j steps of a macro: the partial use the search found for free
 
 
 def _subseq(y, x) -> bool:
@@ -218,9 +222,25 @@ class TopKSearch(ConditionedSearch):
     knows anything every symbol is novel, so the early search is the exhaustive one."""
 
     def __init__(self, depth: int, budget: int, policy, conditioned: ConditionedPolicy | None, k: int = 12,
-                 fee: float = 0.1, beta: float = 1.0, keep: int = 24):
+                 fee: float = 0.1, beta: float = 1.0, keep: int = 24, prefix: bool = False):
         super().__init__(depth, budget, policy, conditioned, beta, keep)
-        self.k, self.fee = k, fee
+        self.k, self.fee, self.prefix = k, fee, prefix
+
+    def _apply_prefix(self, sym, state, goal):
+        """Apply a macro and look at every state on the way. Returns (outputs, j): j > 0 if the first j steps of the macro
+        (j < its length) already give the goal. The states are computed anyway, so this costs one evaluation like any
+        other application: the same steps run, and only equality tests are added."""
+        self.evals += 1
+        try:
+            steps = [parse_step(n) for n in sym.body]
+            cur = [list(x) for x in state]
+            for j, st in enumerate(steps, 1):
+                cur = [run_bounded((st,), xs) for xs in cur]
+                if j < len(steps) and tuple(tuple(x) for x in cur) == goal:
+                    return None, j
+            return _key(cur), 0
+        except Exception:  # noqa: BLE001 - a macro that fails on an input is just not applicable
+            return None, 0
 
     def solve(self, examples, symbols):
         start, goal = _key([x for x, _ in examples]), _key([y for _, y in examples])
@@ -261,7 +281,12 @@ class TopKSearch(ConditionedSearch):
                 if spent >= self.budget:
                     break
                 spent += 1
-                out = self._apply(symbols[i], state)
+                if self.prefix and len(symbols[i].body) > 1:
+                    out, cut = self._apply_prefix(symbols[i], state, goal)
+                    if cut:
+                        return prog + (f"{names[i]}{PREFIX_SEP}{cut}",)
+                else:
+                    out = self._apply(symbols[i], state)
                 if out is None or out in seen:
                     continue
                 if out == goal:

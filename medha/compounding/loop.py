@@ -103,6 +103,10 @@ class Config:
     # library does not make every expansion dearer; the ranking costs search_topk_fee evaluations per symbol. 0 = all.
     search_topk: int = 0
     search_topk_fee: float = 0.1
+    # Prefix-closed application (13 Dec): applying a macro also tests every prefix of it against the goal. The states are
+    # computed on the way, so it costs no evaluation. A task is cut at its depth, so most end part-way through a routine.
+    # Needs search_topk > 0 (it lives in TopKSearch).
+    search_prefix: bool = False
     # The LLM composes the DSL's primitives (defined helpers in its prompt) instead of writing raw Python
     llm_primitives: bool = False
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
@@ -167,7 +171,7 @@ class CACRun:
             from .search_channel import SearchChannel
             self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window,
                                          conditioned=cfg.conditioned_policy, seed=seed, decay=cfg.search_decay,
-                                         topk=cfg.search_topk, topk_fee=cfg.search_topk_fee)
+                                         topk=cfg.search_topk, topk_fee=cfg.search_topk_fee, prefix=cfg.search_prefix)
             if fp is None:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)
