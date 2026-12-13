@@ -383,6 +383,110 @@ the first.
    (`ladder-w1-hier-prefix`), and the same with macros up to 128 steps (`ladder-w1-hier-prefix-long`).
 4. No change to L1 to L7 or to the section 7c statistics. These are additions; none replaces a registered statistic.
 
+## 10. Results: the version-1 ladder pilot (exploratory; seeds 0-2, 40 cycles; 13 Dec, 08:50 to 09:25 UTC)
+
+Run locally on the registered arms, plus the arms below, before the confirmation. Three seeds an arm: no claim rests on
+this section. Depth numbers here are the version-1 labels, which overstate the true depth (section 11).
+
+| arm | final level, seeds 0 / 1 / 2 | mean | macros (longest, steps) | evaluations (k) |
+|---|---|---|---|---|
+| ladder-w1 (plain loop) | 23 / 17 / 22 | 20.7 | 9, 3, 8 (12, 10, 12) | 318 / 513 / 421 |
+| ladder-w1-nk (no library) | 4 / 4 / 4 | 4.0 | none | about 723 |
+| iid-cond-topk (no structure) | 4 / 4 / 4 | 4.0 | none | 760 to 803 |
+| ladder-w2 | 18 / 18 / 20 | 18.7 | 9 to 15 (12) | 366 / 468 / 385 |
+| ladder-w1-prefix (prefix-closed search) | 23 / 17 / 18 | 19.3 | 10, 3, 5 (12, 10, 11) | 255 / 503 / 472 |
+| **ladder-w1-hier (macros of macros)** | **30 / 36 / 35** | **33.7** | 12, 9, 11 (23, 21, 21) | 238 / 243 / 243 |
+| ladder-w1-hier-prefix | 26 / 36 / 25 | 29.0 | 12, 10, 13 (19, 21, 28) | 179 / 230 / 344 |
+| ladder-w1-hier-prefix-long (macros up to 128 steps) | 26 / 36 / not finished | | | identical to the line above on seeds 0 and 1 |
+
+What the instrument says (`scripts/cost_per_level.py`, seeds 0 to 2):
+
+- **The library is what climbs.** Without it the loop sits at depth 4 on the ladder and on the iid control alike, after 720
+  to 800 thousand evaluations; with it, a ladder is climbed 4 to 5 levels per 5 cycles at 3 to 11 thousand evaluations a
+  level. (The no-library arm and the iid arm are the same loop; the difference is only that one world has structure.)
+- **The plain loop meets a wall.** Mean level by window: 4.0, 8.3, 12.3, 15.7, 19.0, 20.3, 20.7, 20.7. The price per level
+  rises from about 10k to 1.6 million evaluations at the end (slope of ln price +0.306 per level, 95% interval [+0.188,
+  +0.664], doubling every 2.3 levels; the later windows gain almost nothing, so that slope describes the stall as much as the
+  cost). Class RISING. The price stayed within 3x of its second window only up to level 19.
+- **The wall's mechanism (one seed read in detail, seed 1).** The certified depth-17 program is a 10-step macro followed by
+  three primitives, 13 steps in all, and it appears in 12 certified programs. Flat mining admits a chunk of at most 12 steps
+  (`macro_max_len`), search composes at most 4 symbols, and the chunk that would make the next macro is 13 steps long, so it
+  can never be admitted: the run stalls with a library of three macros that are all prefixes of the same thing. Seeds
+  0 and 2 stall at 23 and 22 for the same reason with 12-step macros.
+- **Macros of macros remove it.** Mean level by window, 3 seeds: 4.0, 8.3, 12.3, 15.7, 20.7, 25.0, 30.0, 33.7; the price per
+  level was 10.2, 9.3, 5.5, 9.7, 3.1, 6.7, 4.4, 10.8 thousand evaluations, never above 3x its second window's price. Slope
+  of ln price -0.004 [-0.039, +0.015]: class FLAT by the section 4 rule. Paired against the plain loop: final level +13.0 [+7.0,
+  +19.0], slope -0.310 [-0.702, -0.173]. The longest macro was 21 to 23 steps, so the 32-step cap of the hierarchy was not
+  reached (which is why a 128-step variant gave identical numbers on seeds 0 and 1).
+- **Prefix-closed search does nothing alone and nothing on top.** Without hierarchy: -1.3 levels against the plain loop
+  [-4, 0]. On top of the hierarchy: -4.7 [-10, 0] against hierarchy alone (seed 2 stalled at 18 for twelve cycles and then
+  climbed to 25 with a 28-step macro; the other two are 26 and 36). The line of section 7b ("-prefix ... lift the wall")
+  is not supported.
+- **Width costs levels.** `ladder-w2` (plain) ends at 18.7 against 20.7 for w1, slope +0.276 [+0.236, +0.402].
+- **Bounded or unbounded (held-out fit, section 9.1).** Hierarchy: UNBOUNDED, but only after I widened the power-law family
+  to include accelerating curves (p up to 2) because the first fit, with p at most 1, left the line best by 9% and the
+  verdict UNDECIDED; the pilot's level against evaluations is convex (the price per level fell from about 10k to 3 to 5k as the
+  library compounded, then rose again to 10.8k in the last window). With the wider family the power law cuts the held-out error by
+  41% against the hyperbola, interval of the difference [+0.41, +3.37], 3 seeds. The plain loop and hierarchy-with-prefix: UNDECIDED. The
+  family was changed after seeing this pilot (commit d7fd90e) and the confirmation uses the changed family.
+
+**Two honesty problems found in this pilot (both fixed before any confirmation run).**
+1. *The depth label overstated the depth.* Greedy deletion of single steps from a version-1 lineage, on 300 inputs, gave
+   the shortest equivalent length found (an upper bound on the true minimum): label 6: 4 to 6; 10: 8 to 9; 17: 12 to 15; 24:
+   13 to 19; 40: 23 to 29; 60: 32 to 44; 96: 43 to 63. So "level 34" in the table above is about level 21 to 25 in steps. The
+   direction of every conclusion above survives (the comparisons are between arms in the same world), but no absolute depth
+   in this section should be quoted. Version 2 of the world (section 11) removes it.
+2. *A one-lineage ladder is incremental, not transferable, compounding.* In `ladder-w1` one solution serves every task of its
+   depth, so reusing the previous solution is the whole of what is learnt. It shows that the loop can compound and where the
+   cap is; it does not show transfer between different tasks, and it says nothing about worlds with branching structure. The
+   width arms ask a part of that; the cut world, where macros of macros were already tested and did nothing (the 12 Dec
+   hierarchy confirmation, +0.012 [-0.024, +0.051]), asks the rest.
+
+## 11. Amendment (13 Dec, 09:40 UTC): ladder version 2, the arms and the predictions M1 to M10, written after the version-1 pilot and before any version-2 run was read
+
+**What changed from section 7b/7c, and why.**
+1. *World.* Version 2 keeps a lineage step only if deleting any one step of the extended chain, the new one included,
+   changes the output on at least 2 of 60 inputs (and keeps the old 5-step window check and viability checks). Every prefix is
+   checked when it is made, so a depth-d task is d steps none of which can be dropped. Checked on the committed code:
+   greedy single-step reduction on 300 other inputs removes nothing from 8 lineages (grammar seeds 0, 1, 5, 100, 110, 119) at depths 30, 60, 96. A depth label
+   now means a depth. L1 to L7 and section 7c are unchanged in their wording and are judged in this world; the pilot above
+   makes me expect L1, L2 (plain arms) and L7's threshold to behave differently from when I wrote them, and that is reported
+   as it comes, not re-registered.
+2. *Arms (15; section 7c's 9 plus 6).* New: `ladder-w1-hier-prefix`, `ladder-w1-hier-long` (macros up to 128 steps; in this world a macro that
+   reaches depth 32 has about 32 steps, so the 32-step cap binds just where runs get to), `ladder-w1-cap24` (the plain loop with flat macros up to 24 steps:
+   does the wall move with the cap?), and `ladder-w2-hier`, `ladder-w4-hier`, `ladder-w8-hier` (what width costs once the wall is gone).
+   `ladder-w1-hier-prefix-long` was dropped (identical to `-prefix` on two seeds).
+3. *Instrument.* `--fit` (section 9.1) with the power law allowed to accelerate (p up to 2).
+4. *Confirmation.* Tag `confirm2`, seeds 100 to 119 (fresh), 40 cycles, depth cap 96, 15 arms, window 5. The workflow's default
+   arms and contrasts are updated to match (`.github/workflows/ladder.yml`).
+
+**The headline claim, and the conditions under which I will make it** (all required; fixed now):
+(a) `ladder-w1-hier` minus `ladder-w1-nk`: final level at least +15, interval above 0 (compounding comes from the library);
+(b) `ladder-w1-hier` is class FLAT (slope interval's upper end at most +0.05, mean final level at least 12) and its mean final level is at least 25;
+(c) its held-out fit is not BOUNDED;
+(d) `iid-cond-topk` ends at a mean level of at most 5 and is not FLAT (the result needs structure in the world).
+If all four hold the sentence I will write is: "in a world whose tasks form a cumulative ladder, the loop with macros of macros kept the
+price per level flat over levels 1 to N (slope [a, b]) in 20 seeds, with no ceiling inside the range and nothing comparable without the library
+or without the structure." It will not say the loop is unbounded, and it will not be extended to worlds without a ladder. If any of (a) to (d) fails the headline is not made.
+
+**Predictions** (probabilities are my belief now, before the version-2 pilot is read; judged on the confirmation):
+| id | statement | P |
+|---|---|---|
+| M1 | `ladder-w1-hier` minus `ladder-w1` final level at least +6, interval above 0 | 80% |
+| M2 | `ladder-w1-hier` class FLAT | 50% |
+| M3 | (a) above | 90% |
+| M4 | (b)'s second half: `ladder-w1-hier` mean final level at least 25 | 55% |
+| M5 | `ladder-w1-cap24` minus `ladder-w1`: at least +3, interval above 0 (the wall moves with the cap) | 65% |
+| M6 | `ladder-w4-hier` slope minus `ladder-w1-hier` slope above 0, interval above 0; and `ladder-w8-hier` final level below `ladder-w1-hier`'s with the interval below 0 | 60% |
+| M7 | `ladder-w1-hier` fit verdict not BOUNDED / UNBOUNDED | 90% / 35% |
+| M8 | `ladder-w1-hier-prefix` minus `ladder-w1-hier`: interval includes 0 or is below | 75% |
+| M9 | `ladder-w1-hier-long` minus `ladder-w1-hier` at least +2, interval above 0 (the 32-step hierarchy cap binds) | 45% |
+| M10 | `ladder-w2-hier`, `ladder-w4-hier`, `ladder-w8-hier` class FLAT | 40% / 25% / 10% |
+
+Contrasts reported (paired by seed): hier-w1 minus plain-w1; hier-w1 minus nk-w1; plain-w1 minus nk-w1; plain-w1 minus iid;
+prefix-w1 minus plain-w1; cap24 minus plain-w1; hier-w1 minus cap24; hier-long minus hier; hier-prefix minus hier; w2, w4, w8 minus w1 (plain);
+w2-hier, w4-hier, w8-hier minus w1-hier; w4 minus w4-nk; w4-hier minus w4-nk.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/

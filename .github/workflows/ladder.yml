@@ -1,23 +1,23 @@
-# The ladder study (research/UNBOUNDED.md, section 7b): does the price of a level stay flat when the world is a fixed set of
+# The ladder study (research/UNBOUNDED.md, sections 7b and 11): does the price of a level stay flat when the world is a fixed set of
 # hidden programs and depth is the only thing that grows? Each arm runs the real CAC loop with no LLM
 # (scripts/diagnose_leads.py), at many seeds, on GitHub's runners (free for a public repo). The report is
 # scripts/cost_per_level.py: price per level, its slope with a bootstrap interval, the pre-registered class, and the
 # contrasts paired by seed. It has its own concurrency group and its own results branch, so it never queues behind or
 # replaces a run of the `leads` workflow, and never races it for the `lead-results` branch.
 #   tag     the study's folder on `ladder-results` (letters, digits and dashes); runs with the same tag merge by arm
-#   seeds   seeds per arm, seed_start the first (confirmation: fresh seeds 100-119; the pilot used 0-2)
+#   seeds   seeds per arm, seed_start the first (confirmation: fresh seeds 100-119; the pilots used 0-2)
 #   cycles  40 is the registered length; 80 is the long extension (exploratory)
 name: ladder
 on:
   workflow_dispatch:
     inputs:
-      tag: {description: "folder of this study on ladder-results", default: "confirm"}
+      tag: {description: "folder of this study on ladder-results", default: "confirm2"}
       seeds: {description: "seeds per arm (<= 120)", default: "20"}
       seed_start: {description: "first seed", default: "100"}
       cycles: {description: "cycles per run (<= 80)", default: "40"}
       arms:
         description: "JSON list of arms to run"
-        default: '["ladder-w1", "ladder-w1-nk", "iid-cond-topk", "ladder-w2", "ladder-w4", "ladder-w8", "ladder-w4-nk", "ladder-w1-prefix", "ladder-w1-hier"]'
+        default: '["ladder-w1", "ladder-w1-nk", "iid-cond-topk", "ladder-w2", "ladder-w4", "ladder-w8", "ladder-w4-nk", "ladder-w1-prefix", "ladder-w1-hier", "ladder-w1-hier-prefix", "ladder-w1-hier-long", "ladder-w1-cap24", "ladder-w2-hier", "ladder-w4-hier", "ladder-w8-hier"]'
 permissions:
   contents: write
 concurrency:
@@ -114,9 +114,13 @@ jobs:
           for d in artifacts/*/; do cp -r "$d"* "$D"/ 2>/dev/null || true; done
           mkdir -p "$D/report"
           ARMS=$(cd "$D" && ls -d */ | grep -v '^report/$' | tr -d / | tr '\n' ' ')
-          python scripts/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 \
-            --contrast ladder-w1:ladder-w1-nk ladder-w4:ladder-w4-nk ladder-w1:iid-cond-topk ladder-w1-prefix:ladder-w1 \
-                       ladder-w1-hier:ladder-w1 ladder-w2:ladder-w1 ladder-w4:ladder-w1 ladder-w8:ladder-w1 \
+          python scripts/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit \
+            --contrast ladder-w1-hier:ladder-w1-nk ladder-w1-hier:ladder-w1 ladder-w1:ladder-w1-nk ladder-w1:iid-cond-topk \
+                       ladder-w1-prefix:ladder-w1 ladder-w1-cap24:ladder-w1 ladder-w1-hier:ladder-w1-cap24 \
+                       ladder-w1-hier-long:ladder-w1-hier ladder-w1-hier-prefix:ladder-w1-hier \
+                       ladder-w2:ladder-w1 ladder-w4:ladder-w1 ladder-w8:ladder-w1 ladder-w4:ladder-w4-nk \
+                       ladder-w2-hier:ladder-w1-hier ladder-w4-hier:ladder-w1-hier ladder-w8-hier:ladder-w1-hier \
+                       ladder-w4-hier:ladder-w4-nk \
             --json "$D/report/cost_per_level.json" | tee "$D/report/report.txt"
           { echo '```'; cat "$D/report/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Push to ladder-results (an orphan branch holding only results, never workflow files; every tag kept)
