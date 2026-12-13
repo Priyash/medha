@@ -2213,3 +2213,9 @@ climb because the next rung is never on the table, not because it is refused. Th
 symbols writes for the training tasks it solves, and those programs hold the first 4 to 13 steps of a routine; a longer
 continuation is visible only if some task reaches it and is solved. That is a hypothesis about supply, and I do not have the
 experiment that separates it from alternatives; the perfect-proposal arm says only what is possible, not how to get there.
+
+One more thing I tried on the ladder and dropped (13 Dec, local, seeds 0-2, 40 cycles, not evidence): admission by compression of held-out
+programs (`mdl_admission`) on top of the prefix-closed search, alone and with the token-space miner, on the thought that a rung that
+saves evaluations but solves nothing new would then be admitted. Deployed pass minus cond-topk (0.511, 0.578, 0.711): prefix + mdl
+-0.02, +0.11, -0.02 (mean +0.02); prefix + hier + mdl -0.09, -0.02, -0.15 (mean -0.09), against +0.05 for prefix + hier without it. No
+study; the two configs (`search_prefix` + `mdl_admission`, with and without `hier_mining`) are not kept as arms.
