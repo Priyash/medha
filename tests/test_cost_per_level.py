@@ -161,3 +161,13 @@ def test_the_fit_needs_enough_seeds_and_cycles_and_the_command_prints_it(tmp_pat
     out = capsys.readouterr().out
     assert "held-out RMSE" in out and "BOUNDED" in out and "levels at 2x / 10x" in out
     assert res[0]["wiser"]["verdict"] == "BOUNDED" and json.loads((tmp_path / "o.json").read_text())["arms"][0]["wiser"]
+
+
+def test_a_world_whose_price_falls_as_it_climbs_is_called_unbounded_and_not_bounded():
+    # level = (c E + 1)^p - 1 with p > 1: a library that makes each level cheaper than the last (the first hierarchy pilot's
+    # shape). No ceiling can fit it better than an accelerating law, and the verdict says so.
+    for p, c in ((1.5, 2e-5), (1.8, 1e-5)):
+        runs = [world(s, lambda e: (c * e + 1) ** p - 1, noise=0.15) for s in range(8)]
+        w = cpl.wiser_test(runs)
+        assert w["verdict"] == "UNBOUNDED" and w["best_unbounded"] == "power"
+        assert w["rmse"]["power"] < 0.5 * w["rmse"]["hyperbola"] and w["diff_lo"] > 0

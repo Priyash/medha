@@ -162,7 +162,9 @@ def _grid(lo: float, hi: float, n: int) -> list[float]:
 def fit_models(es: list[float], ls: list[float]) -> dict:
     """Fit the four laws to (cumulative evaluations, level) by least squares. Each returns a function E -> level.
     hyperbola  L = a E / (E + b)           BOUNDED (asymptote a)
-    power law  L = (c E + 1)^p - 1, 0<p<=1  unbounded, decelerating (Wiser et al.'s form, started from level 0)
+    power law  L = (c E + 1)^p - 1, 0<p<=2  unbounded: p < 1 decelerating (the form Wiser et al. found for fitness), p > 1
+                                            accelerating (a price that falls as the library compounds; added 13 Dec after the
+                                            first hierarchy pilot, whose level-against-compute curve was convex)
     logarithm  L = a ln(1 + E / b)          unbounded, slower than any power
     line       L = a E                      unbounded, constant price"""
     top = max(es) if es else 1.0
@@ -174,7 +176,7 @@ def fit_models(es: list[float], ls: list[float]) -> dict:
             best = (sse, a, b)
     out["hyperbola"] = (lambda a, b: lambda e: a * e / (e + b))(best[1], best[2])
     best = None
-    for p in [0.05 * k for k in range(1, 21)]:
+    for p in [0.05 * k for k in range(1, 41)]:
         for c in _grid(1e-2 / top, 1e3 / top, 80):
             sse = sum(((c * e + 1) ** p - 1 - l) ** 2 for e, l in zip(es, ls))
             if best is None or sse < best[0]:
