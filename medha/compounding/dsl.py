@@ -99,12 +99,18 @@ class TaskGenerator:
 
     def __init__(self, seed: int, n_examples: int = 4, n_tests: int = 8, grammar: str = "iid",
                  grammar_seed: int = 0, n_routines: int = 8, p_primitive: float = 0.2,
-                 irreducible: bool = False, depth_cap: int = 4, growth: str = "compose"):
+                 irreducible: bool = False, depth_cap: int = 4, growth: str = "compose", whole: bool = False):
         """irreducible: accept a task of depth d only if no program of fewer steps computes the same function
             (checked exactly up to `depth_cap` steps with depth.FunctionTable; deeper tasks are guaranteed only to
             need more than `depth_cap`). Every task then records meta["min_depth"]. Off by default, so the Stage 1
             streams stay exactly as pre-registered.
-        growth: "compose" (default) or "truncate", the pre-9-Dec rule kept only to reproduce old runs."""
+        growth: "compose" (default) or "truncate", the pre-9-Dec rule kept only to reproduce old runs.
+        whole: (13 Dec, the whole-routine world; research/UNBOUNDED.md) a task is a concatenation of COMPLETE routines
+            whose lengths add up to exactly the depth asked for, never one cut part-way through. The default (cut) world
+            shows most routines only by their first steps; this one shows each routine whole, so it separates "the
+            system cannot see a routine's structure" from "the system cannot absorb what it sees". A lone primitive
+            fills a gap no routine fits (always at a remaining depth of 1, and with probability `p_primitive` between
+            routines, as in the cut world). Off by default: every earlier stream is unchanged."""
         if grammar not in ("iid", "latent", "growing"):
             raise ValueError("grammar must be 'iid', 'latent' or 'growing'")
         if growth not in ("compose", "truncate"):
@@ -113,6 +119,7 @@ class TaskGenerator:
         self.seed, self.n_examples, self.n_tests, self.grammar = seed, n_examples, n_tests, grammar
         self.count, self.p_primitive = 0, p_primitive
         self.irreducible, self.depth_cap, self.growth = irreducible, depth_cap, growth
+        self.whole = whole
         self._table = None
         g = random.Random(10_000 + grammar_seed)
         self._grammar_rng = g
@@ -172,6 +179,8 @@ class TaskGenerator:
         if self.grammar == "iid":
             return tuple(self._step() for _ in range(depth))
         # "latent" and "growing" both build tasks from the routines
+        if self.whole:
+            return self._steps_whole(depth)
         out: list = []
         while len(out) < depth:
             if self.rng.random() < self.p_primitive:
@@ -179,6 +188,23 @@ class TaskGenerator:
             else:
                 out.extend(self.rng.choices(self.routines, self.weights)[0])
         return tuple(out[:depth])
+
+    def _steps_whole(self, depth: int) -> tuple:
+        """Whole-routine task of exactly `depth` steps: draw routines (the same weights as the cut world) among those
+        short enough to fit what is left, and a lone primitive with probability p_primitive or when only one step is
+        left. A routine is never cut."""
+        out: list = []
+        while len(out) < depth:
+            left = depth - len(out)
+            if left == 1 or self.rng.random() < self.p_primitive:
+                out.append(self._step())
+                continue
+            fit = [(r, w) for r, w in zip(self.routines, self.weights) if len(r) <= left]
+            if not fit:
+                out.append(self._step())
+                continue
+            out.extend(self.rng.choices([r for r, _ in fit], [w for _, w in fit])[0])
+        return tuple(out)
 
     def _input(self) -> list[int]:
         return [self.rng.randint(0, 9) for _ in range(self.rng.randint(5, 8))]

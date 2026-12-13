@@ -143,6 +143,9 @@ class Config:
     # Routines the growing world adds per cycle (the default, 2, is what every study so far used). Fewer is a slower
     # world: the diagnosis of 12 Dec asks whether the plateau is the world outrunning what the library absorbs.
     world_grow: int = 2
+    # The whole-routine world (13 Dec, dsl.TaskGenerator(whole=True); research/UNBOUNDED.md): a task is a concatenation of
+    # complete routines, never one cut part-way. False (the default) is the cut world every earlier study used.
+    world_whole: bool = False
     # Keeping the picture of what is mastered current (12 Dec diagnosis). The curriculum trains at the first depth
     # below the band's top and the one under it, so the rate of every shallower depth only gets older: when the world
     # moves, `reach` keeps reporting depths the system can no longer solve, and cycles go to training there at ~0
@@ -177,6 +180,8 @@ class CACRun:
         # one hidden grammar per seed, shared by the train, validation and sealed streams
         world = {"grammar": cfg.grammar, "grammar_seed": seed, "irreducible": cfg.irreducible,
                  "depth_cap": cfg.depth_cap}
+        if cfg.world_whole:     # only when set, so every earlier world is built exactly as before
+            world["whole"] = True
         self.train = TaskGenerator(1000 * seed + 1, **world)
         self.valid = TaskGenerator(1000 * seed + 2, **world)
         self.sealed = TaskGenerator(1000 * seed + 3, **world)

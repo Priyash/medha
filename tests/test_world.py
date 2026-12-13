@@ -154,3 +154,46 @@ def test_deep_square_chains_never_crash_printing_and_prompts_abbreviate_only_the
     edge = 10 ** 4299                                      # 4,300 digits: printable before, so shown as before
     assert shown_list([edge]) == str([edge])
     assert shown_list([7, big, -big]) == f"[7, <{len(str(big))}-digit integer>, <-{len(str(big))}-digit integer>]"
+
+
+def _filler(steps, routines):
+    """Steps of `steps` that no tiling by whole routines can cover: the fewest lone primitives that complete it."""
+    n = len(steps)
+    best = [0] + [10 ** 9] * n
+    for i in range(n):
+        if best[i] >= 10 ** 9:
+            continue
+        best[i + 1] = min(best[i + 1], best[i] + 1)                    # a lone primitive
+        for r in routines:
+            if steps[i:i + len(r)] == tuple(r):
+                best[i + len(r)] = min(best[i + len(r)], best[i])      # a whole routine
+    return best[n]
+
+
+def test_the_whole_world_shows_complete_routines_at_exactly_the_depth_asked():
+    """13 Dec: whole=True builds a task from complete routines whose lengths sum to the depth. A lone primitive appears
+    only to fill a single remaining step (or a gap no routine fits), so a tiling needs at most a couple."""
+    whole = TaskGenerator(7, grammar="growing", grammar_seed=2, whole=True, p_primitive=0.0)
+    cut = TaskGenerator(7, grammar="growing", grammar_seed=2, whole=False, p_primitive=0.0)
+    for _ in range(12):
+        whole.grow(), cut.grow()
+    assert whole.routines == cut.routines                  # the same world; only how it is shown differs
+    fill_whole = fill_cut = 0
+    for depth in (4, 9, 15, 22, 30):
+        for _ in range(6):
+            t, u = whole.task(depth), cut.task(depth)
+            assert t.depth == u.depth == depth
+            fill_whole += _filler(t.steps, whole.routines)
+            fill_cut += _filler(u.steps, cut.routines)
+    assert fill_whole <= 30                                # at most a filler a task on average
+    # (a cut task is not far from tileable either: a routine is a + b, so its first steps are the whole routine a.
+    # What the cut world hides is the tail of the newest routine, which no tiling by older routines can cover.)
+    assert fill_cut >= fill_whole
+
+
+def test_the_whole_world_is_off_by_default_and_changes_no_earlier_stream():
+    a = TaskGenerator(3, grammar="growing", grammar_seed=1)
+    b = TaskGenerator(3, grammar="growing", grammar_seed=1, whole=False)
+    for _ in range(3):
+        a.grow(), b.grow()
+    assert [str(s) for s in a.task(9).steps] == [str(s) for s in b.task(9).steps]

@@ -1,0 +1,192 @@
+# Unbounded self-improvement: what can be tested, what the literature shows, and the pre-registered test
+
+Started 13 Dec 2026 (07:50 UTC), in answer to: "check more research paper including alpha proof or other established
+research and try to build yourself a research work which will prove this self evolving unbounded intelligence".
+
+This file is the design, written BEFORE the results it predicts. Sections 1-6 and the predictions in 7 were committed
+before the whole-world pilot (7) had produced a number. Results are appended below the line at the end, never edited
+into the earlier sections.
+
+## 1. What can honestly be claimed
+
+"Unbounded" is a statement about a limit, so no finite run can prove it. Every system below was shown to improve for
+as long as it was run; none was shown to improve forever, and none is claimed to. What a finite experiment CAN
+measure is the **price of a level**: how much compute the next level costs, as the level rises.
+
+- If what the system has learned makes the next level cheaper than it would otherwise be, but the price still rises
+  without bound, the system has a **finite horizon at any fixed compute budget** (the budget reaches level n where the
+  price of n exceeds it). It can still be useful, and it is the usual case (below).
+- If the price stays flat over the whole tested range, the system is **compounding** there: a fixed per-round budget
+  keeps buying a level per round. That is the strongest statement a finite run supports, and it is a statement about a
+  (system, world) pair, never about the system alone.
+- A claim about "intelligence" or about an LLM does not follow from either. The toy world has an exact verifier and a
+  hidden hierarchy; real domains have neither for free. What follows is a measured horizon and a list of the
+  ingredients that moved it.
+
+## 2. What the established systems show (primary sources read 13 Dec; paraphrased)
+
+| system | verifier | where tasks come from | what accumulates | evidence on the price of a level |
+|---|---|---|---|---|
+| AlphaZero on Hex (Jones 2021) | win/loss, exact | self-play | policy/value net | compute to reach a given strength rises exponentially in the strength and again in board size; about 7x per board-size step for perfect play |
+| AlphaProof (Nature 2025; DeepMind 2024) | Lean kernel, exact | a Gemini model auto-formalizes about a million informal problems into Lean; at test time the system generates and learns from millions of variants of the target | policy net trained by RL, plus per-problem test-time RL | the hardest competition problems took up to three days each; both combinatorics problems were not solved |
+| AlphaGeometry (Nature 2024) | symbolic deduction engine, exact | 100 million synthetic theorems and proofs, no human demonstrations | language model trained on the synthetic data | 25 of 30 olympiad problems; AlphaGeometry 2 reaches 84% on 25 years of problems |
+| AlphaEvolve (2025) | automated evaluators with a score | LLM proposes code edits; evolutionary database | best programs found | gains where a machine-gradable score exists (4x4 complex matrices in 48 multiplications) |
+| STP, self-play theorem proving (Dong and Ma 2025) | Lean / Isabelle, exact | a conjecturer trained on conjectures "barely provable" by the current prover | prover and conjecturer | doubled LeanWorkbook from 13.2% to 28.5% at 51.3B tokens; 98.5% of the compute of plain expert iteration produced no proof |
+| Absolute Zero Reasoner (2025) | a code executor | one model proposes and solves its own code-reasoning tasks | the one model | best among "zero-data" models at the scale tried; no claim beyond it |
+| Darwin Godel Machine (2025) | benchmark scores | the agent edits its own code; an archive keeps every variant | an archive of agents | SWE-bench 20% to 50%, Polyglot 14.2% to 30.7% in 80 iterations; it beats baselines without self-modification and without the archive; the foundation model stays frozen |
+| DreamCoder / Stitch / LILO | exact on examples | wake: real tasks; sleep: dreams from the library | a library of abstractions plus a neural search policy | library learning pays, but the search cost rises with the library; Stitch compresses 1,000 to 10,000 times faster than DreamCoder; one LLM synthesis round costs about as much as 48 CPU-hours of DreamCoder search |
+| POET / Enhanced POET | agent's score | environments are generated and paired with agents; stepping stones transfer | environment-agent pairs | the original lacked a universal progress measure and had a limited problem space |
+| OOPS (Schmidhuber 2002/04) | quickly checkable solutions | an ordered problem sequence | the earlier solutions, as a prefix that reshapes the search | bias-optimal incremental search; reuse sped search up about 1000 times in its experiments |
+
+Three general results that bound all of the above:
+
+- **Self-improvement cannot create information the system does not already have** (the sharpening analysis, Huang et
+  al. 2024). The information in a self-improving loop comes from the verifier and from the world's tasks; search
+  turns it into knowledge. Whether the conversion keeps pace is the whole question.
+- **The generation-verification gap governs how much a model can improve itself** (Song et al. 2024); a verifier
+  that is exact and cheap, as here, is the best case.
+- **Replace versus accumulate** (Gerstgrasser et al. 2024): training each generation on only the previous generation's
+  output degrades; accumulating the earlier data does not. A library and a policy refit must accumulate.
+
+And the one result that says when growth is exponential rather than bounded: a 2026 theory of self-play theorem
+proving shows that if the graph of theorems is well connected (an isoperimetric condition) and each iteration's
+training error is small enough, the set of theorems the prover can prove grows exponentially with the iterations,
+with an exact verifier assumed. So whether a loop compounds is a property of the **structure of the world**, not
+only of the learner. (Read through a summariser from the first part of a very long page; the statement of the
+theorem is the paper's own introduction.)
+
+What the table does not contain is a system whose price per level stays flat for ever. The honest reading of
+the literature is: sustained improvement, at a price that usually rises, in domains with an exact verifier and
+structure to reuse.
+
+## 3. The four ingredients the successful systems share, and where this loop stands
+
+1. **An exact verifier.** Medha's toy world: the hidden program is executed, no model judges. Present.
+2. **Tasks near the frontier, paced by the learner.** The band curriculum (solve rate between 0.1 and 0.6). Present.
+3. **Amplify, then distil.** Search at a larger budget than the deployed one finds solutions; the certified ones refit
+   the policy and mine the library (the AlphaZero / expert-iteration pattern). Present (the 2x wake margin, the
+   conditioned policy with hindsight relabels and dreams, the symbolic library).
+4. **Structure the learner can reach.** Each new skill must be near what is already known, and visible. In this world
+   the new routines are compositions a + b of known ones, but a task shows a routine only up to the depth it is cut at
+   (the cut world). Partly present: the 13 Dec oracle studies found the learner's library holds 2.3 whole routines of
+   86 at the end of a run.
+
+Missing, compared with the systems above: abstractions with parameters (DreamCoder's lambdas; here macros are
+straight-line), a learner that generates its own novel tasks (AZR, STP; here the world supplies novelty), and
+re-verification of what was learnt on tasks it did not train on is present only as the held-out capability test.
+
+## 4. The test
+
+**Level and price.** For a run, level(c) is the running maximum of `reach` (the deepest depth mastered at the top of the
+band by recent verified attempts) after cycle c, and E(c) the cumulative search evaluations. For a window of 5
+cycles: price = mean over seeds of (evaluations spent) / mean over seeds of (levels gained), charged at least 0.05
+levels a window. `scripts/cost_per_level.py` computes the table, the slope of ln(price) on the level (per level;
+positive means the price rises) and a bootstrap 95% interval over seeds. Price doubles every ln2 / slope levels.
+
+**Pre-registered classification of an (arm, world) family** (N seeds, 40 cycles):
+
+- FLAT: the upper end of the slope's 95% interval is at most +0.05 per level (price doubling no faster than every 14
+  levels) and the final mean level is at least 12.
+- RISING: the lower end of the interval is above +0.05.
+- INCONCLUSIVE: otherwise. A family where most seeds end at the depth cap (32) is reported as capped, not FLAT.
+
+**Compounding contrast.** The same world with the library switched off (`whole-cond-topk-nk`: same search, same
+policy, same compute, no macros). Compounding from accumulated knowledge means the final level of the library arm
+exceeds the no-library arm's by at least 4 levels, paired by seed, with the interval above 0.
+
+**Keeping up** (secondary). Deployed pass at a fixed budget (600) on tasks of the world as it then is, from the
+existing capability snapshots, against the world's age. FLAT keeping-up means no fall from age 10 to age 40.
+
+**What the test cannot do.** It cannot show the price stays flat beyond the levels reached; it cannot separate "the
+loop compounds" from "the world has a cap" if runs hit the depth cap; and a slope from 8 windows of one family is a
+description, not a law.
+
+## 5. Worlds
+
+- **cut** (the world every earlier study used): a task is a concatenation of routine draws, cut at the depth asked for.
+- **whole** (new, `dsl.TaskGenerator(whole=True)`): the same routines and weights, but a task is made of complete
+  routines whose lengths add up to exactly the depth asked for. A lone primitive fills a gap no routine fits. It
+  is the positive control: if the price is flat anywhere, it should be here, and a rising price here points at the
+  loop and not at what the world hides.
+- **growth rate g** (`world_grow`): routines added per cycle, 1, 2 (the default) or 4. The theory in 2 predicts a
+  threshold: the loop can only compound while it absorbs routines at least as fast as the world adds them.
+
+## 6. Evidence before any new run: the price of a level in the cut world (stored runs, seeds 0-39)
+
+`python scripts/cost_per_level.py <runs> --arms ... --seeds 0 39 --window 5`
+
+| arm | levels reached | k-evals per level, first window | last window | ln(price) slope per level (95% CI) | price doubles every |
+|---|---|---|---|---|---|
+| reference | 11.8 | 16.6 | 159 | +0.267 [+0.143, +0.467] | 2.6 levels |
+| cond-topk (40 seeds) | 13.2 | 11.0 | 139 | +0.222 [+0.123, +0.374] | 3.1 |
+| cond-topk (all 80 stored seeds) | 12.2 | 10.8 | 160 | +0.232 [+0.144, +0.351] | 3.0 |
+| no-policy | 8.7 | 43.2 | 402 | +0.463 [+0.307, +0.712] | 1.5 |
+| no-knowledge (no library) | 4.0 | 18.7 | 2,236 | stalls: no gain after cycle 5 | |
+| world-slow (1 routine a cycle) | 12.3 | 18.4 | 152 | +0.201 [+0.070, +0.379] | 3.4 |
+| cond-topk-oracle-all (perfect library) | 13.1 | 8.4 | 100 | +0.186 [+0.086, +0.342] | 3.7 |
+| cond-topk-oracle6 (library of the last 6 cycles' routines) | 13.3 | 9.2 | 64 | +0.097 [+0.017, +0.212] | 7.2 |
+| cond-topk-hier | 13.2 | 11.0 | 146 | +0.234 [+0.127, +0.407] | 3.0 |
+| cond-topk-mdl | 12.0 | 11.2 | 144 | +0.249 [+0.109, +0.466] | 2.8 |
+
+Reading: in the cut world every arm has a RISING price (its interval is above +0.05); the library and the policy
+bend the curve (without the library the system stalls at level 4) but do not flatten it. The shape is the classic
+one: in AlphaZero strength grows with the logarithm of compute, so the price of a unit of strength rises
+exponentially. Handing the system a perfect library does not flatten it either (+0.186), and a slower world barely
+helps (+0.201): in this world the library's content and the world's speed are not what bends the price; what the
+search must do with a library of that size is. (Descriptive; these arms were not pre-registered for this test.)
+
+## 7. Pre-registered predictions for the whole-world study (written before any whole-world run finished)
+
+Arms (all with the whole world, 40 cycles, depth cap 32, the other settings those of the cut-world `cond-topk`):
+`whole-cond-topk` (g = 2), `-g1`, `-g4`, `-nk` (no library), `-prefix`, `-hier`.
+Pilot: seeds 0-2, exploratory, no verdicts; its job is to see whether anything is broken and to freeze the
+confirmation. Confirmation: fresh seeds 100-119, the arms the pilot leaves standing, the classification of 4.
+
+My probabilities, before the pilot:
+
+| prediction | P |
+|---|---|
+| W1. whole-cond-topk (g=2): slope at least 0.08 lower than the cut world's cond-topk (0.232), i.e. at most 0.15 | 65% |
+| W2. FLAT by the rule of 4: g=1 / g=2 / g=4 | 30% / 20% / 5% |
+| W3. the library matters here too: final level of whole-cond-topk minus whole-cond-topk-nk at least +4 levels (paired) | 90% |
+| W4. the slope rises with the world's speed: slope(g1) < slope(g2) < slope(g4) | 70% |
+| W5. prefix-closed search and macros of macros each change the slope by less than 0.05 either way | 60% |
+| W6. the whole world makes NO difference (slope at least 0.20, as in the cut world) | 25% |
+
+What each outcome would mean:
+
+- **W2 FLAT at g=1 or 2**: the positive control passes. The loop's machinery compounds when each routine is shown whole
+  at the pace it can absorb; the cut world's finite horizon is then a consequence of what the cut hides, and the next
+  lever is a mechanism that gets the learner to see whole structure (asking for deeper tasks, or composing
+  hypotheses from parts), measured with the same instrument.
+- **RISING in the whole world, any g**: the loop's own machinery has a finite horizon in this task family even with the
+  structure fully visible. Then the candidates are, in order of what the cut-world oracle studies suggest: the cost of
+  searching a growing library (cond-topk prunes to 12 symbols a position), the 12-step macro cap, the library's
+  eviction of old building blocks that later routines reuse (a new routine is a + b with b drawn from ALL routines,
+  so an old macro can be needed again), and the 4-symbol search depth. The follow-up is to switch each off in turn
+  with `library_max`, `macro_max_len`, `hier_mining` and `search_depth`.
+- **W6 true**: visibility is not the limit, which would contradict the oracle studies' reading of the cut world.
+
+## 8. Rules for the study
+
+- Pilot results are exploratory. A claim needs the confirmation, with the arms, seeds and rule fixed before it runs.
+- Compute is compared as search evaluations (the per-cycle budgets are the arms' own, identical across arms except
+  where an arm's name says otherwise); wall-clock is reported beside it, since a long macro applied twice can make a
+  huge integer (the 12 Dec seed-61 case) and evaluations do not see that.
+- No result is described as a proof of unbounded improvement. The strongest sentence the test can support is "the
+  price per level stayed flat (interval above) over levels a to b in world W".
+
+## Sources (read 13 Dec 2026; claims above are paraphrased from these)
+
+- AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/
+- AlphaGeometry: Trinh et al., Nature 625, 2024, https://deepmind.google/blog/alphageometry-an-olympiad-level-ai-system-for-geometry/ ; AlphaGeometry 2, https://arxiv.org/abs/2502.03544
+- AlphaEvolve: Novikov et al. 2025, https://arxiv.org/abs/2506.13131 ; https://deepmind.google/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/
+- Scaling Scaling Laws with Board Games (Jones 2021), https://arxiv.org/abs/2104.03113 ; Neumann and Gros, https://arxiv.org/abs/2210.00849
+- STP: Dong and Ma 2025, https://arxiv.org/abs/2502.00212 ; a theory of self-play theorem proving, https://arxiv.org/abs/2606.01861
+- Absolute Zero: Zhao et al. 2025, https://arxiv.org/abs/2505.03335
+- Darwin Godel Machine: Zhang et al., ICLR 2026, https://arxiv.org/abs/2505.22954
+- DreamCoder: Ellis et al., https://arxiv.org/abs/2006.08381 ; Stitch, https://arxiv.org/abs/2211.16605 ; LILO, https://arxiv.org/abs/2310.19791
+- POET: https://arxiv.org/abs/1901.01753 ; Enhanced POET: https://arxiv.org/abs/2003.08536
+- OOPS: Schmidhuber, https://arxiv.org/abs/cs/0207097
+- Open-endedness: Hughes et al. 2024, https://arxiv.org/abs/2406.04268
+- Self-improvement limits: Mind the Gap, https://arxiv.org/abs/2412.02674 ; the sharpening mechanism, https://arxiv.org/abs/2412.01951 ; replace versus accumulate, https://arxiv.org/abs/2404.01413

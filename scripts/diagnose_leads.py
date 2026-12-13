@@ -110,7 +110,7 @@ class DiagRun(CACRun):
         if self._tests is None:
             cfg = self.cfg
             gen = TaskGenerator(1000 * self.seed + 6, grammar="growing", grammar_seed=self.seed,
-                                irreducible=cfg.irreducible, depth_cap=cfg.depth_cap)
+                                irreducible=cfg.irreducible, depth_cap=cfg.depth_cap, whole=cfg.world_whole)
             gen.MAX_TRIES = TEST_TRIES
             grown, self._tests = 0, {}
             for age in sorted(set(self.snaps) | set(self.dsnaps)):   # the world of cycle `age` has been grown age - 1 times

@@ -160,6 +160,21 @@ ARMS = {
     "cond-topk-prefix-oracle-all": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
                                     "oracle_window": 1000, "library_max": 256},
     "none": {"symbolic_mining": False, "search_learn": False, "search_wake_mult": 1},
+    #   THE WHOLE-ROUTINE WORLD (13 Dec; research/UNBOUNDED.md). Every task is a concatenation of COMPLETE routines, never one
+    #   cut part-way (dsl.TaskGenerator(whole=True)); everything else about the world is as before. It is the positive control
+    #   of the cost-per-level test: if the loop's price per level stays flat even here, the cut world's rising price is what
+    #   hiding most of every routine costs; if it rises here too, the limit is in the loop's own machinery.
+    #   whole-cond-topk(-g1/-g4)   the confirmed lever, in a world that adds 2 (1, 4) routines a cycle
+    #   whole-cond-topk-nk         ... with no library (the compute-matched control: same search, same policy, no macros)
+    #   whole-cond-topk-prefix     ... with prefix-closed search;  whole-cond-topk-hier  ... with macros of macros
+    "whole-cond-topk": {"conditioned_policy": True, "search_topk": 12, "world_whole": True},
+    "whole-cond-topk-g1": {"conditioned_policy": True, "search_topk": 12, "world_whole": True, "world_grow": 1},
+    "whole-cond-topk-g4": {"conditioned_policy": True, "search_topk": 12, "world_whole": True, "world_grow": 4},
+    "whole-cond-topk-nk": {"conditioned_policy": True, "search_topk": 12, "world_whole": True,
+                           "symbolic_mining": False},
+    "whole-cond-topk-prefix": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                               "world_whole": True},
+    "whole-cond-topk-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "world_whole": True},
 }
 
 
