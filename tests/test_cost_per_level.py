@@ -200,3 +200,32 @@ def test_retention_is_the_share_of_audited_tasks_the_last_audit_solved():
     assert ret["n"] == 1 and abs(ret["all"] - 0.75) < 1e-9
     assert abs(ret["shallow_half"] - 0.5) < 1e-9 and abs(ret["deep_half"] - 1.0) < 1e-9
     assert cpl.retention([run(1, lambda k: 500.0)]) is None          # no audit, nothing to report
+
+
+def test_a_contrast_also_reports_the_paired_difference_in_what_the_last_audit_solves(tmp_path, capsys):
+    def audited(seed, solved, arm="x"):
+        r = run(seed, lambda k: 500.0, arm=arm)
+        r["diag"]["series"][9]["audit"] = {"1": [10, 10], "9": [10, 10]}                       # an earlier audit does not count
+        r["diag"]["series"][19]["audit"] = {"1": [solved, 10], "9": [solved, 10]}
+        return r
+    keep = [audited(s, 10) for s in range(6)]
+    lose = [audited(s, 2) for s in range(6)]
+    c = cpl.contrast(keep, lose, 5)
+    assert abs(c["retention_diff"] - 0.8) < 1e-9 and abs(c["retention_lo"] - 0.8) < 1e-9 and abs(c["retention_hi"] - 0.8) < 1e-9
+    # one arm never audited, or fewer than three seeds audited in both: no retention difference, and nothing else moves
+    plain = [run(s, lambda k: 500.0) for s in range(6)]
+    c2 = cpl.contrast(keep, plain, 5)
+    assert c2["retention_diff"] is None and c2["retention_lo"] is None and c2["level_diff"] == 0.0
+    assert cpl.contrast(keep[:3] + plain[3:], keep, 5)["retention_diff"] is not None      # 3 audited seeds in both are enough
+    assert cpl.contrast(keep[:2] + plain[2:], keep, 5)["retention_diff"] is None
+    # the level and slope intervals are the same with and without the audits (the retention has its own random stream)
+    c3 = cpl.contrast([dict(r, diag={"series": [{"evals": x["evals"]} for x in r["diag"]["series"]]}) for r in keep], plain, 5)
+    assert (c3["level_lo"], c3["level_hi"], c3["slope_lo"], c3["slope_hi"]) == (c2["level_lo"], c2["level_hi"], c2["slope_lo"], c2["slope_hi"])
+    # the command prints it
+    for arm, solved in (("keep", 10), ("lose", 2)):
+        d = tmp_path / arm
+        d.mkdir()
+        for s in range(4):
+            (d / f"s{s}.json").write_text(json.dumps(audited(s, solved, arm)))
+    cpl.main([str(tmp_path), "--arms", "keep", "lose", "--seeds", "0", "3", "--contrast", "keep:lose"])
+    assert "last audit +0.80 [+0.80, +0.80]" in capsys.readouterr().out

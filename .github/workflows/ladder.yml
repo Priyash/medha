@@ -6,7 +6,8 @@
 # replaces a run of the `leads` workflow, and never races it for the `lead-results` branch.
 #   tag     the study's folder on `ladder-results` (letters, digits and dashes); runs with the same tag merge by arm
 #   seeds   seeds per arm, seed_start the first (confirmation: fresh seeds 100-119; the pilots used 0-2)
-#   cycles  40 is the registered length of confirm2 (sections 7 to 11); 100 that of confirm3 (section 14, retirement); up to 200
+#   cycles  40 is the registered length of confirm2 (sections 7 to 11); 100 that of confirm3 (section 14, retirement); 140 that of
+#           confirm4 (section 16, finishing a routine with one step; seeds 120-139); up to 200
 name: ladder
 on:
   workflow_dispatch:
@@ -126,12 +127,17 @@ jobs:
                        ladder-w1-hier-retire:ladder-w1-nk-audit ladder-w1-hier-retire:iid-hier-retire \
                        ladder-w4-hier-retire:ladder-w4-hier-audit ladder-w4-hier-retire:ladder-w1-hier-retire \
                        ladder-w1-hier-audit:ladder-w1-nk-audit \
+                       ladder-w1-hier-finish-new:ladder-w1-hier-audit256 ladder-w1-hier-finish-new:ladder-w1-hier-retire \
+                       ladder-w1-hier-finish-new:ladder-w1-hier-finish256 ladder-w1-hier-finish256:ladder-w1-hier-audit256 \
+                       ladder-w1-hier-finish-new:iid-hier-finish-new ladder-w4-hier-finish-new:ladder-w4-hier-audit256 \
+                       ladder-w1-hier-audit256:ladder-w1-hier-audit \
             --json "$D/report/cost_per_level.json" | tee "$D/report/report.txt"
           # the same study charged in what the runs spent (search plus the admission tests) and in primitive steps (section 13)
           for U in total steps; do
             python scripts/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit --compute $U \
               --contrast ladder-w1-hier-retire:ladder-w1-hier-audit ladder-w4-hier-retire:ladder-w4-hier-audit \
                          ladder-w1-hier-retire:ladder-w1-nk-audit \
+                         ladder-w1-hier-finish-new:ladder-w1-hier-audit256 ladder-w1-hier-finish-new:ladder-w1-hier-retire \
               --json "$D/report/cost_per_level_$U.json" > "$D/report/report_$U.txt" || true
           done
           { echo '```'; cat "$D/report/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

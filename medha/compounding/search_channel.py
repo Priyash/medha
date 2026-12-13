@@ -47,7 +47,8 @@ def step_symbols() -> list[Symbol]:
 class SearchChannel:
     def __init__(self, depth: int = 4, budget: int = 600, window: int = 30, conditioned: bool = False,
                  dreams_per_refit: int = 300, hindsight_cap: int = 3000, seed: int = 0, decay: float = 0.0,
-                 topk: int = 0, topk_fee: float = 0.1, prefix: bool = False):
+                 topk: int = 0, topk_fee: float = 0.1, prefix: bool = False, finish: bool = False,
+                 newest_first: bool = False):
         """window: the policy is refit on only the last `window` certified programs (tracking, CAC-R C3):
         a short window held the frontier ~7 generations longer and roughly halved the compute growth needed
         to keep it flat (research_notes/Unbounded.md). 0 = every certified program. With a symbolic library
@@ -62,6 +63,13 @@ class SearchChannel:
         if prefix and not topk:
             raise ValueError("prefix-closed search lives in TopKSearch: set topk > 0")
         self.prefix = prefix
+        # finish: a routine's child is also tried against every primitive (conditioned.TopKSearch._finish), charged
+        if finish and not topk:
+            raise ValueError("finishing a routine with one step lives in TopKSearch: set topk > 0")
+        self.finish = finish
+        if newest_first and not topk:
+            raise ValueError("newest-first order lives in TopKSearch: set topk > 0")
+        self.newest_first = newest_first
         self.base = step_symbols()
         self.steps = {s.name: s for s in self.base}
         self.policy = BigramPolicy()
@@ -128,7 +136,7 @@ class SearchChannel:
         if self.topk:
             from .conditioned import TopKSearch
             return TopKSearch(self.depth, budget or self.budget, self.policy, self.cond, k=self.topk, fee=self.topk_fee,
-                              prefix=self.prefix)
+                              prefix=self.prefix, finish=self.finish, newest_first=self.newest_first)
         if self.cond is not None:
             from .conditioned import ConditionedSearch
             return ConditionedSearch(self.depth, budget or self.budget, self.policy, self.cond)

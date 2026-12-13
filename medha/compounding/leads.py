@@ -239,6 +239,34 @@ ARMS = {
                              "grammar": "ladder", "ladder_width": 4, "max_depth": 96, "audit_every": 10},
     "ladder-w1-nk-audit": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder", "max_depth": 96,
                            "symbolic_mining": False, "audit_every": 10},
+    # FINISHING A ROUTINE WITH ONE STEP (13 Dec; exploratory, not part of confirm3). Retirement keeps the price flat by forgetting the
+    # lower rungs (retention 0.12 at the end, section 13). `search_finish` is the other way to pay less for a big library: the child of a
+    # macro is also tried against every primitive (charged), so a task one step past a routine costs about 7 n evaluations, not n squared.
+    "ladder-w1-hier-finish": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                              "grammar": "ladder", "max_depth": 96, "search_finish": True, "audit_every": 10},
+    # the first finishing runs (two seeds, 160 cycles) kept every level (the audit solved all of it) and stalled at depth 68 to 71 with
+    # exactly 64 macros: the library's own cap (`library_max`), which evicts the least used. These two lift it; the second also scans newest first.
+    "ladder-w1-hier-finish256": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                 "grammar": "ladder", "max_depth": 96, "search_finish": True, "library_max": 256,
+                                 "audit_every": 10},
+    "ladder-w1-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                  "grammar": "ladder", "max_depth": 96, "search_finish": True, "search_newest_first": True,
+                                  "library_max": 256, "audit_every": 10},
+    "ladder-w1-hier-finish-retire": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                     "grammar": "ladder", "max_depth": 96, "search_finish": True, "retire_after": 8,
+                                     "audit_every": 10},
+    # the arms that only `confirm4` adds (research/UNBOUNDED.md section 16): the finishing arm's matched control (the same library cap of 256,
+    # no finishing step, no newest-first order), the negative control with the finishing step on, and four lineages with it on
+    "ladder-w1-hier-audit256": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                "grammar": "ladder", "max_depth": 96, "library_max": 256, "audit_every": 10},
+    "ladder-w4-hier-audit256": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                "grammar": "ladder", "ladder_width": 4, "max_depth": 96, "library_max": 256, "audit_every": 10},
+    "iid-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                            "grammar": "iid", "max_depth": 96, "search_finish": True, "search_newest_first": True,
+                            "library_max": 256, "audit_every": 10},
+    "ladder-w4-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                  "grammar": "ladder", "ladder_width": 4, "max_depth": 96, "search_finish": True,
+                                  "search_newest_first": True, "library_max": 256, "audit_every": 10},
     # a longer world (exploratory): 160 steps, and macros long enough to span it
     "ladder160-w1-hier-retire": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 320,
                                  "grammar": "ladder", "ladder_len": 160, "max_depth": 160, "retire_after": 8,

@@ -222,9 +222,32 @@ class TopKSearch(ConditionedSearch):
     knows anything every symbol is novel, so the early search is the exhaustive one."""
 
     def __init__(self, depth: int, budget: int, policy, conditioned: ConditionedPolicy | None, k: int = 12,
-                 fee: float = 0.1, beta: float = 1.0, keep: int = 24, prefix: bool = False):
+                 fee: float = 0.1, beta: float = 1.0, keep: int = 24, prefix: bool = False, finish: bool = False,
+                 newest_first: bool = False):
         super().__init__(depth, budget, policy, conditioned, beta, keep)
-        self.k, self.fee, self.prefix = k, fee, prefix
+        self.k, self.fee, self.prefix, self.finish, self.newest_first = k, fee, prefix, finish, newest_first
+
+    def _finish(self, state, goal, prims):
+        """'A routine, then one step': is the goal one primitive away from the state a routine (a macro) just reached?
+
+        Without this, the child of a macro waits in the queue behind every cheaper node, and what a task that is one step past a
+        routine costs grows with the square of the library (research/UNBOUNDED.md section 13). Here every primitive is tried on the
+        FIRST example only (a 1/E share of an application each, charged as one lump), and the survivors on all of them (one evaluation
+        each, through `_apply`). Nothing is free: a library of n macros costs n x (that lump + 1) evaluations, in place of n squared.
+        Returns the name of the primitive that finishes the task, or None."""
+        charge = max(1, round(len(prims) / max(len(state), 1)))
+        self.evals += charge
+        self.step_evals += charge
+        x0, y0 = state[0], goal[0]
+        for s in prims:
+            try:
+                if tuple(s.fn(list(x0))) != y0:
+                    continue
+            except Exception:  # noqa: BLE001 - a primitive that fails on an input is just not applicable
+                continue
+            if self._apply(s, state) == goal:
+                return s.name
+        return None
 
     def _apply_prefix(self, sym, state, goal):
         """Apply a macro and look at every state on the way. Returns (outputs, j): j > 0 if the first j steps of the macro
@@ -252,6 +275,7 @@ class TopKSearch(ConditionedSearch):
         cond = self.conditioned if self.conditioned is not None and self.conditioned.trained else None
         known = None if cond is not None else {s for c in self.policy.counts.values() for s in c}
         alpha = self.policy.alpha
+        prims = [s for s in symbols if len(s.body) == 1 and s.body[0] == s.name] if self.finish else ()
         heap, seen = [(0.0, 0, start, ())], {start}
         while heap and spent < self.budget:
             cost, _, state, prog = heapq.heappop(heap)
@@ -271,7 +295,9 @@ class TopKSearch(ConditionedSearch):
                 novel = [i for i, nm in enumerate(names) if nm not in known]
             if self.k < n:
                 order = sorted(range(n), key=steps.__getitem__)
-                chosen = list(dict.fromkeys(order[:self.k] + novel))
+                # newest_first: the symbols the policy has no data on are applied newest macro first (the library lists them
+                # oldest first), so with `finish` the routine a task most likely extends is tried before the budget runs out
+                chosen = list(dict.fromkeys(order[:self.k] + (novel[::-1] if self.newest_first else novel)))
             else:
                 chosen = list(range(n))
             if len(chosen) < n:             # the ranking only costs anything once it has pruned something
@@ -292,6 +318,12 @@ class TopKSearch(ConditionedSearch):
                     continue
                 if out == goal:
                     return prog + (names[i],)
+                if self.finish and not prog and len(symbols[i].body) > 1 and spent < self.budget:
+                    before = self.evals
+                    done = self._finish(out, goal, prims)
+                    spent += self.evals - before
+                    if done is not None:
+                        return prog + (names[i], done)
                 seen.add(out)
                 tick += 1
                 heapq.heappush(heap, (cost + max(steps[i], 0.0), tick, out, prog + (names[i],)))

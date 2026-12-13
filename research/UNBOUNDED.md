@@ -671,6 +671,105 @@ before the probabilities above were written; the audit's shape (16 depths, 2 tas
 units were added after confirm2 started, and the registered price stays the search evaluations of section 4. The world is version 2 (`ladder_len` defaults to 96, so nothing about the world changed).
 The policy of the study is unchanged from section 11: every contrast is paired, every interval is a bootstrap over seeds, and every failure is reported.
 
+## 15. Keeping every rung: finishing a routine with one step (13 Dec, written 12:50 UTC; two design iterations on the same two seeds, 0 and 1; exploratory, not registered)
+
+**Why.** Retirement (section 13) keeps the price flat by forgetting: at the end of the two retirement pilots the library solved 0.12 of the audited tasks (0.34 averaged over the audits). Section 13's
+diagnosis says the cost is not the library's size as such but what the search does with it: the child of a macro waits behind every cheaper node, so a task one step past a routine costs about n squared
+evaluations in a library of n macros (35, 53, 58 and 170 evaluations for 1, 2, 4 and 8 macros). In this world the next level is "the newest routine plus one primitive". If that one step can be found without
+queuing, a library of n macros costs about n to scan and nothing has to be thrown away.
+
+**The mechanism** (`search_finish`; `conditioned.TopKSearch._finish`; off unless asked for). When the search applies a macro to the task's inputs at the root, it also asks whether some single primitive takes the
+result to the goal. The 23 primitives are tried on the first example only and charged as 23 single-example applications, that is 23 / 4 rounded = **6 evaluations a macro** (an evaluation applies one symbol to all 4 examples), and a
+primitive that survives on the first example is applied to all of them (one evaluation each, as always). A library of n macros costs about 7 n evaluations to scan at the root; nothing is free, the instrument counts
+every evaluation. Nothing else in the search changes. It is a stronger search, and it is a search that knows the shape of this world (a level is the previous level plus one step): in a world whose levels add two or more
+steps it would find nothing the old search does not. Section 12's rule applies: a change in the search is a different arm family, and these arms are never compared with the confirm2 or confirm3 arms without saying so.
+
+**Iteration 1: `ladder-w1-hier-finish` (library cap 64, oldest first; seeds 0 and 1, 160 cycles).** The price (search evaluations a level, windows of five cycles, mean of the two seeds) was 5 to 17 thousand up to level 50,
+31 thousand at level 59 and 29 thousand at level 67, and then the climb crawled: levels at cycles 100 / 140 / 160 were 68 / 71 / 71 and 66 / 70 / 70, and the window at level 70 cost 107 thousand a level. Both runs ended with
+exactly 64 macros, which is `library_max`, the library's own cap (when it is full it evicts the least used macro). Everything learnt was kept: the audits solved 0.95 and 0.97 of the fresh tasks on average (worst audit 0.88
+and 0.94; the last audit 1.00 on both). By the registered rule of section 4 the class is RISING (+0.081 per level, doubling every 8.6 levels; 9 of the 31 later windows gained under 0.05 levels), because of the crawl.
+Search evaluations 2.24 and 2.12 million; admission tests 4.4 and 4.2 times that.
+
+**Iteration 2: `ladder-w1-hier-finish-new` (same seeds, 160 cycles).** Two changes at once, both made after seeing the crawl at 64 macros: `library_max` 256, and `search_newest_first` (the macros the policy has no data on,
+which is most of them, are applied newest first). The order is justified by the arithmetic of the lump, not by the crawl: a root scan of n macros costs about 7 n evaluations, which passes the budget of 600 at about 85
+macros, and beyond that an oldest-first scan runs out of budget before it reaches the newest routine, the one a frontier task extends. The two changes were not separated on these seeds: the cap alone may have caused the
+crawl at 64 macros (below 85 macros the order should not matter). `ladder-w1-hier-finish256`, in the study registered in section 16, separates them.
+Result: levels at cycles 100 / 140 / 160 were 70 / 88 / 96 and 62 / 82 / 92; the library kept 93 and 87 macros; search evaluations 1.75 and 1.81 million, admission tests 4.5 times that; **the last audit solved 1.00 of the
+fresh tasks on both seeds** (mean over the audits 0.98 and 0.98; worst audit 0.88 and 0.94). Price: 5 to 19 thousand a level over the windows at levels 8 to 52 and 19 to 52 thousand over the windows at levels 53 to 94;
+the medians are 12.8 and 26.4 thousand, **a factor of 2.1**. The registered rule gives FLAT, slope +0.016 per level (price doubling every 42 levels; the interval [+0.014, +0.019] is a bootstrap over two seeds and means
+nothing). In the two other units of section 13: with the admission tests counted the slope is +0.013 and the medians differ by a factor of 1.5; in primitive steps the slope is +0.042 and the medians differ by a factor of 6.0
+(a program of depth d costs d steps to run, so the cost in steps has to rise with depth).
+
+**Retirement on the same two seeds** (section 13): levels at cycles 100 / 140 were 71 / 96 and 70 / 96; the library ended with 1 and 2 macros; the last audit solved 0.12 on both (mean 0.34); window prices were 7 to 20 thousand
+at levels 8 to 52 and 14 to 23 thousand at levels 53 to 94 (medians 13.6 and 19.0 thousand, a factor of 1.4). So the two ways of keeping the price down trade differently. Retirement is faster (depth 96 at cycles 133 and 137;
+the finishing arm was 8 and 14 levels short of the end at cycle 140) and flatter (1.4 against 2.1), and keeps almost nothing; finishing keeps everything, is slower, and its price over the top of the climb is about twice its price
+over the middle. An arm that combines the two (`ladder-w1-hier-finish-retire`) exists and has not been run.
+
+**What this does and does not show.** Two seeds, two design iterations made on them (the cap and the order were found by looking), one world. It shows that in this world the price per level over 90 levels and the retention of
+what was learnt were not a trade that had to be made: a library of about 90 macros, scanned at about 7 evaluations a macro, kept the price within a factor of about 2 of its early value and solved every audited task at the last audit.
+It does not show that the price stays flat past depth 96, that the lookup survives a world whose levels are not one step apart, that a library of several hundred macros fits in a budget of 600 evaluations (7 n reaches 600 at about 85
+macros, so the order of the scan is what keeps the frontier cheap), or anything about unbounded improvement. The next section registers the test on fresh seeds.
+
+## 16. Registration of `confirm4`: finishing a routine with one step, 20 fresh seeds (120 to 139), 140 cycles (written 12:50 UTC, before any confirm4 job has started)
+
+**Order of events.** Section 15's two design iterations were made on seeds 0 and 1 and read before this section was written; the finishing arms have not run on any other seed. `confirm3` (section 14) was dispatched at
+11:53 UTC and had not finished when this was written: nothing from it has been read, nothing below depends on it, and its retirement arm is repeated here on the new seeds. Seeds 120 to 139 are fresh for every arm, the controls
+included; they build 96-step ladders (checked before dispatch, for both generator offsets). The code is the code of the commit this section is in, and the whole suite passes on it.
+
+**The study.** Workflow `ladder`, tag `confirm4`, seeds 120 to 139, **140 cycles** (the pilots were at 88 and 82 at cycle 140, so most runs should not reach the world's end; one of the two did at 160), window 5, depth cap 96,
+`--max-depth 96 --fit`, every comparison paired by seed. Eight arms:
+
+| arm | what it is |
+|---|---|
+| `ladder-w1-hier-finish-new` | the finishing arm: macros of macros (128 steps), library cap 256, a macro's child is also tried against every primitive (6 evaluations a macro, charged), macros without policy data applied newest first; no retirement |
+| `ladder-w1-hier-audit256` | its control: the same without the finishing step and without the order (library cap 256, audit on) |
+| `ladder-w1-hier-finish256` | finishing with the cap lifted and the old order (oldest first): separates the step from the order |
+| `ladder-w1-hier-audit` | confirm3's control (library cap 64), repeated: the cap should never bind in it |
+| `ladder-w1-hier-retire` | confirm3's retirement arm, repeated on the new seeds |
+| `ladder-w4-hier-finish-new`, `ladder-w4-hier-audit256` | four lineages, with and without the finishing step (and its order) |
+| `iid-hier-finish-new` | negative control: random programs, nothing to reuse |
+
+The headline pair (`finish-new` against `audit256`) differs in two settings that belong together, the finishing step and the order in which the library is scanned; the arm `finish256` makes each of the two a pair on its own
+(`finish256` minus `audit256` is the step alone, `finish-new` minus `finish256` the order alone), and `tests/test_finish.py` checks every one of these differences on the full configurations. All arms audit every 10 cycles as in
+section 14 (16 depths, 2 fresh tasks each, budget 600, not charged). The report prints, for each pair, the paired difference of what the last audit solved with a bootstrap interval (added to the instrument in this commit, with a
+test, before any confirm4 job; it has its own random stream, so no earlier interval moves). Reports in the three units of section 14; search evaluations is the registered price.
+
+**The headline claim, and the conditions under which I will make it** (all required; fixed now):
+(a'') `ladder-w1-hier-finish-new` minus `ladder-w1-hier-audit256`: final level at least +20, interval above 0;
+(b'') `ladder-w1-hier-finish-new` is class FLAT in search evaluations (slope interval's upper end at most +0.05, mean final level at least 12) and its mean final level is at least 75;
+(c'') its held-out fit is not BOUNDED;
+(d'') its last audit solves at least 0.9 of the audited tasks (the mean over seeds);
+(e'') `iid-hier-finish-new` ends at a mean level of at most 5 and is not FLAT.
+If all five hold, the sentence I will write is: "in a 96-step cumulative ladder, the loop with macros of macros, a library that is never pruned and a charged one-step finishing lookup kept the price per level in search
+evaluations flat by the section 4 rule (slope [a, b]) over levels 1 to N in 20 seeds, while solving F of the fresh tasks at every depth it had passed; the same loop without the lookup reached mean level M, and retirement of unused
+macros kept the price flat by keeping only G of what it had learnt. The price per level over the top third of the climb was X times the price over the middle third (and Y times counting the admission tests)." The sentence will
+add that the rule's upper bound of +0.05 also passes a price that grows linearly with the level (section 12), that the lookup assumes each level is the previous one plus one step, and that nothing is shown about unbounded
+improvement (the world ends at 96, and one world is one world). If any of (a'') to (e'') fails the headline is not made and I will not re-run an arm to rescue it.
+
+**Predictions** (my probabilities now; judged on the confirmation, failures reported):
+
+| id | statement | P |
+|---|---|---|
+| F1 | (a''): `finish-new` minus `audit256`, final level at least +20, interval above 0 | 90% |
+| F2 | (b''): `finish-new` class FLAT in search evaluations / its mean final level at least 75 | 70% / 80% |
+| F3 | (c''): `finish-new`'s held-out fit is not BOUNDED | 90% |
+| F4 | (d''): `finish-new`'s last audit solves at least 0.9 | 90% |
+| F5 | `finish-new` minus `retire`, last audit: at least +0.5, interval above 0 | 95% |
+| F6 | `finish-new` minus `retire`, final level: interval below 0 (retirement is faster at 140 cycles) | 85% |
+| F7 | `finish-new`'s median price over windows at levels above 52 is between 1.5 and 6 times its median over windows at levels 8 to 52 | 75% |
+| F8 | `finish-new` minus `finish256`, final level at least +5, interval above 0 (the newest-first order is needed once the library passes about 85 macros) | 55% |
+| F9 | (e''): `iid-hier-finish-new` at most 5 and not FLAT | 90% |
+| F10 | `ladder-w4-hier-finish-new` minus `ladder-w4-hier-audit256`, final level at least +5, interval above 0 | 70% |
+| F11 | the cap never binds in the control: `ladder-w1-hier-audit` and `ladder-w1-hier-audit256` end within 1 level of each other, and the library of `ladder-w1-hier-audit` holds fewer than 64 macros at the end | 85% |
+| F12 | `retire` minus `ladder-w1-hier-audit`, final level at least +10, interval above 0 (section 14's R1, on new seeds) | 90% |
+| F13 | `finish-new`'s class under the `total` unit is FLAT | 70% |
+
+**Forking paths, disclosed.** The finishing step, its charge (6 evaluations a macro: 23 primitives on one example of four), the library cap of 256 and the newest-first order were chosen on seeds 0 and 1 in two iterations, the
+second after seeing the first crawl at 64 macros, and the two changes of the second iteration were made together (hence `finish256`); `cycles` = 140 was chosen after seeing the pilots' levels at cycle 140; the order of the macros
+without policy data (newest first) was not compared with any order but oldest first; the library cap was tried at 64 and 256 and nothing else; no retirement window was tried with the finishing step (`ladder-w1-hier-finish-retire`
+exists and is not in this study); the control for the four-lineage world is the one with the cap of 256 (`ladder-w4-hier-audit256`), chosen over confirm3's cap-64 control so that the pair differs only in the lookup and its order.
+The headline's thresholds (+20, 75, 0.9) were set with the pilots' numbers in view. The world is unchanged from section 14. If confirm3 finishes before confirm4 does, I will read it; nothing registered here changes with it.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/

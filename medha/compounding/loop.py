@@ -107,6 +107,13 @@ class Config:
     # computed on the way, so it costs no evaluation. A task is cut at its depth, so most end part-way through a routine.
     # Needs search_topk > 0 (it lives in TopKSearch).
     search_prefix: bool = False
+    # Finish a routine with one step (13 Dec, conditioned.TopKSearch._finish): the child of a macro is also tried against
+    # every primitive, charged at a 1/E share of an application each, so a task one step past a routine costs about n x 7
+    # evaluations in a library of n macros instead of growing with n squared. Needs search_topk > 0.
+    search_finish: bool = False
+    # Newest first (13 Dec): the symbols the policy has no data on (most macros) are applied newest first, not oldest first. With
+    # `search_finish` a library of n macros costs 7 n evaluations to scan; the routine a task extends is usually the newest. Needs topk.
+    search_newest_first: bool = False
     # Anchored mining (13 Dec, symbolic.mine_anchored): propose chunks that start where a program starts (or where a known macro
     # ends) and stop where the continuations scatter, instead of the substrings that save the most description length.
     # Token-space mining keeps only candidates whose parts stick together (symbolic.mine_token_chunks, assoc): lift >= this; 0 = off
@@ -219,7 +226,8 @@ class CACRun:
             from .search_channel import SearchChannel
             self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window,
                                          conditioned=cfg.conditioned_policy, seed=seed, decay=cfg.search_decay,
-                                         topk=cfg.search_topk, topk_fee=cfg.search_topk_fee, prefix=cfg.search_prefix)
+                                         topk=cfg.search_topk, topk_fee=cfg.search_topk_fee, prefix=cfg.search_prefix,
+                                         finish=cfg.search_finish, newest_first=cfg.search_newest_first)
             if fp is None:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)

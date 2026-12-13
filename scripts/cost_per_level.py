@@ -88,6 +88,15 @@ def retention(runs: list[dict]) -> dict | None:
     return {"n": len(allf), "all": mean(allf), "shallow_half": mean(lo_f), "deep_half": mean(hi_f)}
 
 
+def last_audit_fraction(m: dict) -> float | None:
+    """One run's last audit: the share of its fresh tasks the library solved (None if the run never audited)."""
+    audits = [x["audit"] for x in m["diag"]["series"] if x.get("audit")]
+    if not audits:
+        return None
+    solved, tried = sum(v[0] for v in audits[-1].values()), sum(v[1] for v in audits[-1].values())
+    return solved / tried if tried else None
+
+
 def curves(m: dict) -> tuple[list[float], list[float]]:
     """(running-maximum reach, cumulative evaluations) at the end of each cycle."""
     reach, evals = m["reach"], spend(m)
@@ -290,10 +299,22 @@ def contrast(a: list[dict], b: list[dict], width: int, boots: int = BOOT, seed: 
     sl.sort()
     q = lambda xs, f: xs[min(len(xs) - 1, int(f * len(xs)))]  # noqa: E731
     su, sv = slope(window_stats([x for x, _ in pairs], width)), slope(window_stats([y for _, y in pairs], width))
+    # what the last audit still solves (13 Dec, section 16): the paired difference over the seeds both arms audited. Its own
+    # random stream, so the intervals above are exactly what they were before this was added.
+    ra = {k: last_audit_fraction(sa[k]) for k in common}
+    rb = {k: last_audit_fraction(sb[k]) for k in common}
+    both = [k for k in common if ra[k] is not None and rb[k] is not None]
+    rd = rlo = rhi = None
+    if len(both) >= 3:
+        d = [ra[k] - rb[k] for k in both]
+        rr = random.Random(seed + 7)
+        bs = sorted(mean([d[rr.randrange(len(d))] for _ in d]) for _ in range(boots))
+        rd, rlo, rhi = mean(d), q(bs, 0.025), q(bs, 0.975)
     return {"n": len(common), "level_diff": mean(dl), "level_lo": q(lv, 0.025), "level_hi": q(lv, 0.975),
             "slope_diff": (su - sv) if su is not None and sv is not None else None,
             "slope_lo": q(sl, 0.025) if len(sl) > boots // 2 else None,
-            "slope_hi": q(sl, 0.975) if len(sl) > boots // 2 else None}
+            "slope_hi": q(sl, 0.975) if len(sl) > boots // 2 else None,
+            "retention_diff": rd, "retention_lo": rlo, "retention_hi": rhi}
 
 
 def report(arm: str, runs: list[dict], width: int, max_depth: int | None, fit: bool = False) -> dict:
@@ -385,8 +406,10 @@ def main(argv=None):
         cons.append({"a": a, "b": b, **c})
         sl = ("" if c["slope_diff"] is None else
               f"; slope {c['slope_diff']:+.3f}" + ("" if c["slope_lo"] is None else f" [{c['slope_lo']:+.3f}, {c['slope_hi']:+.3f}]"))
+        rt = ("" if c["retention_diff"] is None else
+              f"; last audit {c['retention_diff']:+.2f} [{c['retention_lo']:+.2f}, {c['retention_hi']:+.2f}]")
         print(f"\n{a} minus {b} ({c['n']} seeds, paired): final level {c['level_diff']:+.2f} "
-              f"[{c['level_lo']:+.2f}, {c['level_hi']:+.2f}]{sl}")
+              f"[{c['level_lo']:+.2f}, {c['level_hi']:+.2f}]{sl}{rt}")
     if args.json:
         Path(args.json).write_text(json.dumps({"arms": res, "contrasts": cons}, indent=1))
     return res
