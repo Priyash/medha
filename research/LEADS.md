@@ -2251,8 +2251,9 @@ prefix-closed search with the flat miner is as good and the token-space miner ad
 
 The open-ended preset caps the curriculum at 32 steps (`max_depth = 32`) and the generator caps a routine at 24 (`grow(max_len=24)`), so the
 deepest task there is is 32 steps, and `reach`, the deepest depth the sealed probe solves, cannot pass it. The best runs are already
-near it at cycle 40: reach at the last cycle is 25 and 28 for perfect proposals (one seed of the world with the filter, two of the world
-without), 24 for the token-space miner and 23 for the plain loop on the seed where it does best, against 15-17 on the weaker seeds. So the
-40-cycle numbers cannot say whether a better learner would keep rising, and the 80-cycle runs only test the weaker arms. A claim
+near it at cycle 40: on seed 2, the seed that is easiest for every arm, reach at the last cycle is 23 for the plain loop, 24 for the
+token-space miner, 25 for perfect proposals and, in the world without the filter, 28 for perfect proposals; on seeds 0 and 1 it is
+13-19 for every arm. So the 40-cycle numbers cannot say whether a better learner would keep rising on the easy seeds, and the
+80-cycle runs only test the weaker arms. A claim
 of unbounded improvement in this world would first need a world whose caps move with the learner (routine and task length not bounded by
 a constant), and a test that the per-cycle compute stays fixed while the depth grows. That is a build, not a run, and I have not done it.
