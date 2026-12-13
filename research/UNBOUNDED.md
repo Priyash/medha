@@ -217,6 +217,66 @@ Reading the outcomes:
   the next step is the ablation of 7.
 - L4 false (iid climbs): the instrument or the loop is crediting something that is not reuse; stop and find it.
 
+### 7c. What the confirmation reports (fixed before it runs; 13 Dec, 08:34 UTC)
+
+One mechanical run happened before this was written: a 10-cycle `ladder-w1` run on seed 0, to see that the loop runs on a
+ladder at all; I printed its per-cycle series (reach 7 and 2 macros at cycle 10, about 89 k evaluations). Seed 0 is not in
+the confirmation. The whole-world pilot (seeds 0-2) is described in 7b and reported in its results
+section. Nothing from seeds 100-119 has been run.
+
+Confirmation: GitHub workflow `ladder` (tag `confirm`), arms `ladder-w1`, `ladder-w1-nk`, `iid-cond-topk`, `ladder-w2`,
+`ladder-w4`, `ladder-w8`, `ladder-w4-nk`, `ladder-w1-prefix`, `ladder-w1-hier`; seeds 100-119 (20 per arm); 40 cycles; depth cap
+96; window 5. The numbers come from `scripts/cost_per_level.py --max-depth 96` with the contrasts below, paired by seed.
+Seeds 0-2 (local pilot) are exploration and are not pooled with the confirmation.
+
+| prediction | the statistic that decides it | true if |
+|---|---|---|
+| L1 | final level of `ladder-w1`, mean over seeds | at least 20 |
+| L2 | class of each of w1, w2, w4, w8 (section 4 rule, cap 96) | FLAT |
+| L3 | `ladder-w1` minus `ladder-w1-nk`, final level, paired | difference at least 8 and its 95% interval above 0 |
+| L4 | `iid-cond-topk` final level and class | mean level at most 5 and class not FLAT |
+| L5 | `ladder-w1-prefix` minus `ladder-w1`, final level, paired | difference at least 4 and its interval above 0 |
+| L6 | `ladder-w8` minus `ladder-w1`, slope of ln(price), paired | difference above 0 and its interval above 0 |
+| L7 | horizon of `ladder-w1` (3x rule) | not "never exceeded" (the price does leave 3x of its second window) |
+
+`ladder-w2`, `ladder-w4-nk`, `ladder-w1-hier` and the other contrasts the report prints are exploratory. A class of CAPPED
+(most seeds at depth 96) is reported as capped. If more than half of a family's later windows gain less than 0.05 levels the
+report says the run stalled; its slope is then a description of the stall (the price of a stalled level is only
+bounded from below), and the class stays INCONCLUSIVE unless the interval says RISING.
+
+### 7d. Results: the whole-world pilot (exploratory; 3 seeds, 40 cycles; seeds 0-2 per arm; 13 Dec)
+
+`python scripts/cost_per_level.py /tmp/whole_flat --arms <the six> --seeds 0 2 --max-depth 32`. With 3 seeds the bootstrap
+intervals are wide and the slope of a stalled family describes the stall (most later windows gain less than the 0.05
+floor), so no class is called; every arm is INCONCLUSIVE by the rule. What can be said is in the levels.
+
+| arm | final level per seed | mean | library size per seed | evaluations (k) per seed |
+|---|---|---|---|---|
+| whole-cond-topk | 8, 7, 9 | 8.0 | 15, 12, 16 | 693, 617, 622 |
+| whole-cond-topk-nk (no library) | 4, 4, 4 | 4.0 | 0, 0, 0 | 790, 771, 817 |
+| whole-cond-topk-g1 (1 routine a cycle) | 6, 6, 17 | 9.7 | 14, 11, 18 | 679, 634, 616 |
+| whole-cond-topk-g4 (4 a cycle) | 6, 7, 11 | 8.0 | 11, 12, 22 | 628, 587, 542 |
+| whole-cond-topk-prefix | 6, 7, 10 | 7.7 | 12, 15, 13 | 636, 612, 678 |
+| whole-cond-topk-hier | 6, 7, 9 | 7.3 | 11, 14, 20 | 685, 598, 646 |
+
+Against the section 7 predictions (each is judged on 3 seeds, so none is settled):
+
+- **W1** (the whole world's price rises at least 0.08 per level slower than the cut world's 0.232): not supported. The
+  slope of `whole-cond-topk` is +0.567 [-1.47, +1.21], and the family reaches level 8, not 13. The whole world is harder,
+  not easier, for this loop; I had the direction wrong.
+- **W2** (FLAT at g = 1, 2, 4): no family is FLAT.
+- **W3** (the library matters, at least +4 levels over `-nk`): met on these seeds, +4.00 [+3.00, +5.00] paired. The library is
+  what climbs at all: without it every seed stops at 4 and stays there for 35 cycles.
+- **W4** (slope g1 < g2 < g4): not supported (+0.03, +0.57, +0.13); the final levels do not order either (9.7, 8.0, 8.0),
+  and one g1 seed reached 17, which says the seeds differ more than the arms.
+- **W5** (prefix-closed search or hier change the slope by under 0.05): the differences are +0.63 and +0.84 with intervals
+  that include 0 (wide); not settled, no sign of a level gain (-0.33, -0.67).
+- **W6** (the whole world makes no difference, slope at least 0.20): the slope is above 0.20 but its interval spans 0.
+
+What this changes: one of the two reasons I gave for the whole world, that it removes what the cut world hides, is wrong
+(the whole world hides nothing and is harder). The other, that the width of a level (distinct structures to absorb) is
+the load, is untested here, and the ladder tests it by fixing the width.
+
 ## 8. Rules for the study
 
 - Pilot results are exploratory. A claim needs the confirmation, with the arms, seeds and rule fixed before it runs.
