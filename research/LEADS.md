@@ -2305,3 +2305,41 @@ policy; with prefix-closed search the bench says it is not needed, so I am not b
 
 Limits: 8 seeds and one world age; the teacher is the world's true decomposition, not the loop's own programs; the bench says
 nothing yet about the system's own, unaligned library (on 6 pilot seeds prefix-closed search added +0.015 there).
+
+
+## The token-space miner on fresh seeds: NOT confirmed (13 Dec; seeds 60-99, 40 cycles, run locally; registered at 401cf6a)
+
+The three readings registered before the run, scored by `scripts/diagnose_oracle.py <dir> --seeds 60 99`:
+
+| reading | registered belief | result |
+|---|---|---|
+| H1: prefix-hier - cond-topk >= +0.04 in deployed pass, CI excluding 0 | 45% | does NOT hold: +0.012 [-0.024, +0.051], 19 wins / 18 losses |
+| H2: prefix-hier - prefix >= +0.03, CI excluding 0 | 45% | does NOT hold: +0.012 [-0.024, +0.047], 14 / 16 |
+| H3: prefix-hier uses <= 10% more evaluations than cond-topk | 90% | holds: -21 thousand [-42, -1] (-3%) |
+
+Levels (mean of 40 seeds; deployed pass, cover): cond-topk 0.424, 0.367; prefix 0.423, 0.358; prefix-hier 0.436, 0.351. Also on
+these seeds: prefix - cond-topk -0.001 [-0.037, +0.032] (P1: does not hold, as I expected at 15%); nobody compounds (own change
+20 -> 40: +0.013, -0.014, +0.000; N7 does not hold).
+
+The pilot's +0.052 (seeds 0-5) did not survive. Per seed, hier - cond-topk was 0.000, +0.178, +0.067 on seeds 0-2, the seeds the
+arm was designed on, and -0.022, +0.045, +0.045 on seeds 3-5 (mean +0.023), which played no part in its design; on 40 fresh seeds it
+is +0.012. The CI allows a lift of up to +0.05 and a loss of 0.02: this study cannot tell a small effect from none. A winner's
+curse on three design seeds is the plain reading.
+
+How it was run. GitHub's queue was blocked for hours behind one slow job of another study, so the 80 runs (81 with a check) ran
+here on 2 cores, 03:10-05:54 UTC, with the code frozen at 401cf6a (documents and the bench script changed meanwhile, nothing the runs
+import). Local Python is 3.13, GitHub's 3.12, so before trusting the pairing I re-ran the stored cond-topk on seed 60: every field
+except wall-clock matched the stored GitHub run exactly. The baseline is the stored GitHub cond-topk of seeds 60-99. All 81 jobs
+finished with code 0; no seed was dropped.
+
+Cost not seen by "evaluations": median wall-clock of hier is 1.02x that of prefix (187 s against 178 s), but seed 61 took 2,138 s against
+135 s (15.9x). Evaluations count programs tried, not their length, and that seed's token-space library held square-heavy macros
+whose compositions build numbers of up to the 2^20-bit bound before `run_bounded` stops them. Any compute-matched claim for a
+library of long macros needs steps executed or seconds, not only evaluations.
+
+What this closes. Every realistic arm built for discovery in this round is now inert or unreplicated: canonical-form mining,
+anchored mining, composition mining, the association filter, the ladder-speed knobs, mdl admission on the prefix arms, and now
+the token-space miner. The one realistic lever that survived a fresh-seed pre-registered confirmation is cond-topk (+0.103 on
+these same seeds, earlier). The gap that remains is the oracle's: perfect proposals through the loop's own gate (+0.26 on 3 pilot
+seeds with prefix-closed search) are not matched by anything the loop can build from its own solved programs. The discovery study
+on GitHub (running) re-tests hier and the norm arms on seeds 0-39 for the record, exploratory only.
