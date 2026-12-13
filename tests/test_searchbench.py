@@ -28,3 +28,23 @@ def test_a_tiny_bench_run_gives_a_pass_rate_for_every_variant():
     assert set(rows) == {("plain", 300), ("prefix", 300)} and nsym > 23
     for v in rows.values():
         assert len(v) >= 6 and all(isinstance(ok, bool) for _, ok, _ in v)
+
+
+def test_the_primitives_teacher_writes_every_training_program_in_primitives_only(monkeypatch):
+    seen = []
+    orig = sb.SearchChannel.record
+
+    def spy(self, prog, task):
+        seen.append(tuple(prog))
+        return orig(self, prog, task)
+
+    monkeypatch.setattr(sb.SearchChannel, "record", spy)
+    kinds = {"plain": {"cond": True, "topk": 12}}
+    prims = set(sb.PRIMS)
+    monkeypatch.setattr(sb, "TEACHER", "primitives")
+    sb.run(0, 6, 18, 1, (300,), kinds)
+    assert seen and all(n in prims for p in seen for n in p)
+    seen.clear()
+    monkeypatch.setattr(sb, "TEACHER", "optimal")                   # the default: macros are used when the teacher may
+    sb.run(0, 6, 18, 1, (300,), kinds)
+    assert any(n not in prims for p in seen for n in p)

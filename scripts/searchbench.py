@@ -24,6 +24,8 @@ from medha.compounding.symbolic import macro_name
 from diagnose_leads import DEPTHS, TEST_TRIES
 
 cfg = lead_config("reference", 40)
+import os
+TEACHER = os.environ.get("TEACHER", "optimal")
 PRIMS = [str(Step(op, a)) for op in sorted(PRIMITIVES) for a in PRIMITIVES[op][0]]
 
 
@@ -119,9 +121,14 @@ def run(seed, age, n_train, per_depth, budgets, kinds):
     for label, kind in kinds.items():
         gen_test, gen_train, ch, bodies = build(seed, age, n_train, kind)
         train = tasks_of(gen_train, max(1, n_train // len(DEPTHS)))
-        for t in train:
+        prim_bodies = {s: (s,) for s in PRIMS}
+        for i, t in enumerate(train):
             dec = decompose_prefix if kind.get("prefix") else decompose
-            ch.record(dec(tuple(str(s) for s in t.steps), bodies), t)
+            # TEACHER: "optimal" (default) writes each training program in the library's macros; "primitives" writes the
+            # same programs in primitives only (what the loop's policy sees of every program found before a macro
+            # existed); "mixed" does the first for every second task
+            use = prim_bodies if (TEACHER == "primitives" or (TEACHER == "mixed" and i % 2)) else bodies
+            ch.record(dec(tuple(str(s) for s in t.steps), use), t)
         ch.refit()
         test = tasks_of(gen_test, per_depth)
         for b in budgets:

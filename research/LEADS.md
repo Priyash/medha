@@ -2257,3 +2257,51 @@ token-space miner, 25 for perfect proposals and, in the world without the filter
 80-cycle runs only test the weaker arms. A claim
 of unbounded improvement in this world would first need a world whose caps move with the learner (routine and task length not bounded by
 a constant), and a test that the per-cycle compute stays fixed while the depth grows. That is a build, not a run, and I have not done it.
+
+
+## The oracle study, read (13 Dec; run 49041999330, commit 0c3d101, seeds 0-39, 40 cycles, paired with the stored cond-topk)
+
+Exploratory: no verdict beyond the readings registered above. The arms are diagnostic upper bounds, not candidates.
+
+| reading | registered belief | result |
+|---|---|---|
+| Q1: oracle-all writes >= 90% of test tasks in <= 4 symbols | 99% | holds (cover 0.959) |
+| Q2: oracle-all - cond-topk >= +0.15 in deployed pass | 25%, then 40% after the search bench | does NOT hold: +0.077 [+0.025, +0.131] |
+| Q3: oracle6 - cond-topk >= +0.05 | 15% | does not hold: +0.039 [-0.021, +0.099] |
+| Q4: oracle-all - oracle6 >= +0.05 | 60% | does not hold: +0.037 [-0.007, +0.081] |
+| Q5: oracle-all-free - oracle-all >= +0.03 | 55% | does not hold: +0.005 [-0.014, +0.024] |
+| Q6: no compounding in any oracle arm (own change 20 -> 40 <= +0.05) | 85% | holds: -0.037, -0.037, -0.029, -0.054 |
+
+Levels, mean over 40 seeds (deployed pass; cover; efficiency = pass among the tasks the library writes in <= 4 symbols; library size):
+cond-topk 0.487, 0.376, 0.715, 20 symbols; oracle6 0.527, 0.616, 0.645, 30; oracle-all 0.564, 0.959, 0.585, 95; oracle-all-free
+0.569, 0.959, 0.590, 94. Evaluations are the same in all four (600-619 thousand). Deep tasks (depth >= 10): 0.347, 0.454, 0.524, 0.528.
+At 4x the budget: 0.542, 0.578, 0.630, 0.642.
+
+What it says. (1) Handing the loop the whole true hierarchy raises what the library can write by +0.58 and what the search
+finds by +0.077; of the tasks the library can write, the search finds 58% (72% with the system's own small library). (2) Free
+ranking does nothing (+0.005), so it is not the price of looking a macro up. (3) Nothing compounds even with a perfect library
+(Q6): the own change after cycle 20 is negative in all four arms. (4) Two of my beliefs were wrong in the same direction (Q4,
+Q5: I expected the library and the ranking to matter more).
+
+### A bench that explains Q2: a policy that has only seen primitives does not use the library (13 Dec, exploratory)
+
+`scripts/searchbench.py` now takes `TEACHER` (tested): the policies are fit on the same 200 training tasks of each seed, written
+(a) in the library's macros (the bench's default), (b) in primitives only, or (c) macros for every second task. Perfect library,
+age 40, budget 600, seeds 0-7, the same 576 held-out tasks in every cell:
+
+| policy trained on programs written | cond-topk | cond-topk + prefix-closed |
+|---|---|---|
+| in the library's macros | 0.682 | 0.750 |
+| half in macros, half in primitives | 0.637 | 0.753 |
+| in primitives only | 0.476 | 0.747 |
+
+Reading: with the old search the same perfect library is worth 0.68 or 0.48 depending on how the policy's training programs
+were written, so a library the policy has never seen used is close to dead weight (the loop's own oracle-all arm, 0.564, sits
+between the two: its policy learns macros only from the programs it finds with them). The prefix-closed search does not depend on
+it (0.747-0.753): it tests every prefix of every macro it applies against the goal, so a task cut in the middle of a routine is
+found by equality, not by ranking. That predicts P2 and P3 in the running discovery study (prefix + oracle-all against oracle-all
+and against cond-topk). I had thought of the DreamCoder step of rewriting solved programs in the new library before refitting the
+policy; with prefix-closed search the bench says it is not needed, so I am not building it.
+
+Limits: 8 seeds and one world age; the teacher is the world's true decomposition, not the loop's own programs; the bench says
+nothing yet about the system's own, unaligned library (on 6 pilot seeds prefix-closed search added +0.015 there).
