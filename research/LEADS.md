@@ -2245,3 +2245,14 @@ cond-topk by at least +0.04 at matched compute, and the token-space miner is wha
 default of every later arm, and what I claim is that lift, a LEVEL like the cond-topk lift, not compounding (the 80-cycle result
 says nothing compounds, and the world control above says even perfect proposals only hold a level). H1 holds and H2 fails: the
 prefix-closed search with the flat miner is as good and the token-space miner adds nothing. H1 fails: the pilot was selection.
+
+
+### A limit of this world for any claim about "without bound" (13 Dec; read off the pilots above, 3 seeds each)
+
+The open-ended preset caps the curriculum at 32 steps (`max_depth = 32`) and the generator caps a routine at 24 (`grow(max_len=24)`), so the
+deepest task there is is 32 steps, and `reach`, the deepest depth the sealed probe solves, cannot pass it. The best runs are already
+near it at cycle 40: reach at the last cycle is 25 and 28 for perfect proposals (one seed of the world with the filter, two of the world
+without), 24 for the token-space miner and 23 for the plain loop on the seed where it does best, against 15-17 on the weaker seeds. So the
+40-cycle numbers cannot say whether a better learner would keep rising, and the 80-cycle runs only test the weaker arms. A claim
+of unbounded improvement in this world would first need a world whose caps move with the learner (routine and task length not bounded by
+a constant), and a test that the per-cycle compute stays fixed while the depth grows. That is a build, not a run, and I have not done it.
