@@ -229,6 +229,23 @@ def test_no_five_steps_of_a_ladder_are_shorter_than_they_look():
             assert all(outs), seed
 
 
+def test_every_step_of_a_ladder_does_work():
+    """13 Dec, version 2: deleting any one step of any prefix changes what the program does, so a task labelled depth d is
+    d steps deep and not fewer. Version 1 labelled a depth-96 task 96 when its shortest equivalent program had 43 to 63
+    steps (a later take or dedupe can leave an earlier step with nothing to do). Checked on 150 inputs the builder never
+    saw, at the depths the study reports."""
+    import random
+    from medha.compounding.depth import run_fast
+    g = random.Random(99)
+    fresh = [[g.randint(0, 9) for _ in range(g.randint(5, 8))] for _ in range(150)]
+    for seed in (0, 7):
+        p = TaskGenerator(1, grammar="ladder", grammar_seed=seed, ladder_width=1).lineages[0]
+        for d in (12, 30, 60, 96):
+            full = [tuple(run_fast(p[:d], xs)) for xs in fresh]
+            for i in range(d):
+                assert [tuple(run_fast(p[:i] + p[i + 1:d], xs)) for xs in fresh] != full, (seed, d, i)
+
+
 def test_the_ladder_is_off_unless_asked_and_its_width_changes_no_other_world():
     a = TaskGenerator(3, grammar="growing", grammar_seed=1)
     b = TaskGenerator(3, grammar="growing", grammar_seed=1, ladder_width=5)
@@ -250,7 +267,12 @@ def test_the_ladder_arms_are_what_the_study_says_they_are(tmp_path):
     assert lead_config("ladder-w1-prefix", 4).search_prefix and lead_config("ladder-w1-hier", 4).hier_mining
     both = lead_config("ladder-w1-hier-prefix", 4)
     assert both.hier_mining and both.search_prefix and both.hier_max_steps == 32
-    assert lead_config("ladder-w1-hier-prefix-long", 4).hier_max_steps == 128
+    long_ = lead_config("ladder-w1-hier-long", 4)
+    assert long_.hier_mining and not long_.search_prefix and long_.hier_max_steps == 128
+    assert lead_config("ladder-w1-cap24", 4).macro_max_len == 24 and lead_config("ladder-w1", 4).macro_max_len == 12
+    for w in (2, 4, 8):
+        h = lead_config(f"ladder-w{w}-hier", 4)
+        assert (h.grammar, h.ladder_width, h.hier_mining, h.hier_max_steps) == ("ladder", w, True, 32)
     assert lead_config("iid-cond-topk", 4).grammar == "iid"
     run = CACRun(lead_config("ladder-w2", 4), "cac", 5, tmp_path, backend=NullBackend())
     lineages = run.train.lineages

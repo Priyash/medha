@@ -195,13 +195,25 @@ ARMS = {
                          "max_depth": 96},
     "ladder-w1-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "ladder",
                        "max_depth": 96},
-    # The two ways the cap can be lifted, together (13 Dec, after the first ladder runs stalled at depth 17-23 with macros of at
-    # most 12 steps and 4 symbols to a program): macros of macros, and search that tests every prefix of every macro it
-    # applies. `-long` also lets a macro be 128 steps instead of 32.
+    # What lifted the wall (13 Dec, after the first ladder runs stalled at depth 17-23 with flat macros of at most 12 steps and
+    # 4 symbols to a program; research/UNBOUNDED.md section 10). In the version-1 world, 3 seeds: macros of macros reached 30,
+    # 36 and 35 at a flat price; prefix-closed search alone stopped at 23, 17 and 18, and added nothing on top of the hierarchy
+    # (26, 36, 18). In version 2 every depth is a real step, so a macro that reaches depth 32 has about 32 steps and the 32-step
+    # cap of the hierarchy binds just where the runs get to: `-long` lifts it to 128. `cap24` is the plain loop with its flat
+    # macros allowed 24 steps (does the wall move with the cap?). The `-hier` width arms ask what a wider ladder costs once the
+    # wall is gone.
     "ladder-w1-hier-prefix": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "search_prefix": True,
                               "grammar": "ladder", "max_depth": 96},
-    "ladder-w1-hier-prefix-long": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "search_prefix": True,
-                                   "hier_max_steps": 128, "grammar": "ladder", "max_depth": 96},
+    "ladder-w1-hier-long": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                            "grammar": "ladder", "max_depth": 96},
+    "ladder-w1-cap24": {"conditioned_policy": True, "search_topk": 12, "macro_max_len": 24, "grammar": "ladder",
+                        "max_depth": 96},
+    "ladder-w2-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "ladder",
+                       "ladder_width": 2, "max_depth": 96},
+    "ladder-w4-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "ladder",
+                       "ladder_width": 4, "max_depth": 96},
+    "ladder-w8-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "ladder",
+                       "ladder_width": 8, "max_depth": 96},
     "iid-cond-topk": {"conditioned_policy": True, "search_topk": 12, "grammar": "iid", "max_depth": 96},
 }
 

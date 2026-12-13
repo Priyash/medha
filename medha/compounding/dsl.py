@@ -138,36 +138,80 @@ class TaskGenerator:
     LADDER_LEN = 96
     LADDER_WINDOW = 5           # every run of this many consecutive steps is as short as it looks (depth.FunctionTable)
     LADDER_STALL = 300          # consecutive refused steps before the ladder backs up (a dead end: every extension collapses)
+    LADDER_LIVE = 2             # deleting any one step must change the chain's output on this many of the 60 probe inputs
+
+    _LADDER_CACHE: dict = {}    # seed -> lineage: a lineage is a function of its seed alone, so streams and runs in a process share it
 
     def _lineage(self, seed: int) -> tuple:
-        """One ladder: LADDER_LEN steps grown one at a time. A step is kept only if (1) the last LADDER_WINDOW steps do not
-        collapse into a shorter program (sort.sort, add(1).add(2) ...), so every prefix is as deep as its length up to
-        the depth table's cap, (2) on 60 fixed random inputs the prefix's output is non-empty on 95% and takes at least
-        12 values (it can still be told apart), and (3) no value reaches 2**200 (a long chain of squares would make the
-        evaluation, not the search, the cost). A chain that reaches a dead end (a bottleneck such as take(2) after which
-        every step collapses; 2 seeds in 3 did within 100 steps) backs up one to four steps and tries again.
-        Deterministic in `seed`, so every stream of a grammar seed shares it."""
-        from .depth import run_fast, table
+        """One ladder: LADDER_LEN steps grown one at a time, every one of which does work (version 2, 13 Dec).
+        A step is kept only if
+          (1) the last LADDER_WINDOW steps do not collapse into a shorter program (sort.sort, add(1).add(2) ...;
+              depth.FunctionTable),
+          (2) on 60 fixed random inputs the chain's output is non-empty on 95% and takes at least 12 values (it can
+              still be told apart), and no value reaches 2**200 (a long chain of squares would make the evaluation, not
+              the search, the cost), and
+          (3) deleting ANY ONE step of the extended chain, the new one included, changes the output on at least
+              LADDER_LIVE of the 60 inputs. This is what version 1 lacked: its depth label overstated the length of the
+              shortest equivalent program by about 1.3x at depth 24 and 2x at depth 96, because a later step (take, a
+              dedupe, a sort) can leave an earlier one with nothing to do. Because every prefix is checked when it is
+              made, a task of depth d is a chain of d steps none of which can be dropped.
+        A chain that reaches a dead end backs up (1 to 4 steps, twice as many after each failure to make progress, up to
+        64) and tries again. Deterministic in `seed`, so every stream of a grammar seed shares it."""
+        if seed in TaskGenerator._LADDER_CACHE:
+            return TaskGenerator._LADDER_CACHE[seed]
+        from .depth import FAST, table
         g = random.Random(seed)
         probes = [[g.randint(0, 9) for _ in range(g.randint(5, 8))] for _ in range(60)]
-        tab, steps, stall = table(max(self.LADDER_WINDOW, self.depth_cap)), [], 0
+        tab = table(self.LADDER_WINDOW)
+        steps: list = []
+        states = [[list(xs)] for xs in probes]          # states[p][i]: input p after the first i steps
+        stall, best, back = 0, 0, 4
         for _ in range(400_000):
             if len(steps) >= self.LADDER_LEN:
-                return tuple(steps)
+                TaskGenerator._LADDER_CACHE[seed] = out = tuple(steps)
+                return out
             if stall >= self.LADDER_STALL:
-                del steps[-g.randint(1, min(4, len(steps))):]
-                stall = 0
-            cand = steps + [self._step(g)]
-            window = tuple(cand[-self.LADDER_WINDOW:])
+                k = g.randint(1, min(back, len(steps)))
+                del steps[-k:]
+                for st in states:
+                    del st[-k:]
+                stall, back = 0, min(back * 2, 64)
+            n, c = len(steps), self._step(g)
+            window = tuple((steps + [c])[-self.LADDER_WINDOW:])
             if tab.lower_bound(window) < len(window):
                 stall += 1
                 continue
-            outs = [tuple(run_fast(cand, xs)) for xs in probes]
-            if (sum(1 for o in outs if o) < 0.95 * len(outs) or len(set(outs)) < 12
-                    or max((abs(v) for o in outs for v in o), default=0) >= 2 ** 200):
+            new = [FAST[c.op](st[n], c.k) for st in states]
+            if (sum(1 for o in new if o) < 0.95 * len(new) or len(set(map(tuple, new))) < 12
+                    or max((abs(v) for o in new for v in o), default=0) >= 2 ** 200):
                 stall += 1
                 continue
-            steps, stall = cand, 0
+            live = True
+            for j in range(n, -1, -1):                    # j = n deletes the new step
+                changed = 0
+                for st, out in zip(states, new):
+                    xs = st[n]
+                    if j < n:
+                        xs = st[j]
+                        for s in steps[j + 1:]:
+                            xs = FAST[s.op](xs, s.k)
+                        xs = FAST[c.op](xs, c.k)
+                    if xs != out:
+                        changed += 1
+                        if changed >= self.LADDER_LIVE:
+                            break
+                if changed < self.LADDER_LIVE:
+                    live = False
+                    break
+            if not live:
+                stall += 1
+                continue
+            steps.append(c)
+            for st, o in zip(states, new):
+                st.append(o)
+            stall = 0
+            if len(steps) > best:
+                best, back = len(steps), 4
         raise RuntimeError(f"no ladder of {self.LADDER_LEN} steps for seed {seed}")
 
     def grow(self, n: int = 2, max_len: int = 24, tries: int = 64) -> list:
