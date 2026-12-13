@@ -792,7 +792,8 @@ The registered text said the control "stalled at mean level M". It did not stall
 price doubling every 24 levels), because that rule passes any slope up to +0.05. What retirement changed is how fast the price rises: the windowed price (search evaluations a level) went from 10.4 thousand at level 7.5 to
 **18.3 thousand at level 73.7** with retirement (median over the windows above level 52 divided by the median over the windows at levels 8 to 52: 1.12) and from 10.4 thousand to **49.0 thousand at level 56.9** without it
 (ratio 1.97); in primitive steps the control's class is RISING (+0.065 [+0.061, +0.071]) and the retirement arm's FLAT (+0.026 [+0.024, +0.028]). The registered top-third over middle-third ratio of the price is 1.08 (search)
-and 1.02 (counting the admission tests). Retirement is what makes the climb flat; it is not what makes it climb: the library effect, `ladder-w1-hier-audit` minus `ladder-w1-nk-audit`, is +52.90 [+51.15, +54.75] levels.
+and 1.02 (counting the admission tests). Retirement is what makes the climb flat; it is not what makes it climb: the library effect, `ladder-w1-hier-audit` minus `ladder-w1-nk-audit`, is +52.90 [+51.15, +54.75] levels. Window sensitivity (exploratory, on the stored data): windows of 3 and of 10 cycles instead of 5 give the same classes and nearly the same slopes
+(retirement +0.006 [+0.005, +0.007] and +0.006 [+0.004, +0.008]; control +0.027 [+0.024, +0.032] and +0.030 [+0.025, +0.036]).
 
 **Everything else the registration asked for** (`scripts/judge_ladder.py` reads each line; all fourteen statements are true, and the probabilities I gave them add up to 11.4, so I expected about eleven):
 
