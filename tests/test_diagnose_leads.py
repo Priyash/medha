@@ -214,7 +214,6 @@ def test_the_curriculum_refresh_is_off_by_default_and_retests_just_below_the_fro
 
 
 def test_a_decayed_policy_fades_old_programs_without_dropping_them(tmp_path):
-    import dataclasses
 
     from medha.compounding.backends import NullBackend
     from medha.compounding.leads import lead_config

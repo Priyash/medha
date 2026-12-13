@@ -100,3 +100,36 @@ def test_it_is_off_unless_asked_and_the_arms_differ_from_cond_topk_only_there():
     assert oracle == {"search_prefix", "oracle_window", "library_max"}
     assert "search_prefix" not in ARMS["cond-topk"] and "search_prefix" not in ARMS["reference"]
 
+
+
+def test_admission_counts_a_macro_used_only_through_its_prefix():
+    """13 Dec: the loop's own admission counted `name in program`, so a candidate the prefix-closed search used only as
+    `name~j` was 'never used' and rejected whatever it did for the validation tasks (the true routines solved more
+    validation tasks in 120 of 228 probes and passed in 4)."""
+    from medha.compounding.symbolic import SearchAdmission
+    ch = SearchChannel(1, 5_000, 0, prefix=True, topk=12)
+    name = macro_name(BODY)
+
+    class T:                      # a task: its examples (and no hidden tests)
+        def __init__(self, k):
+            self.examples, self.tests = _examples(BODY[:k]), []
+
+    tasks = [T(2), T(3)]          # both end part-way through the 4-step macro
+    adm = SearchAdmission(ch)
+    base = adm.baseline(tasks)
+    d = adm.decide(name, ch.make_symbol(name, BODY), tasks, base)
+    assert d.evidence["solved"] > base[0] and d.evidence["uses"] == d.evidence["solved"] > 0
+    assert d.admitted
+
+
+def test_token_space_mining_counts_a_cut_macro_as_the_macro_so_it_proposes_a_whole_composition():
+    """The world composes whole routines and cuts tasks part-way through the last: a program ends in `b~j`. Counted as
+    different tokens, (a, b~1) and (a, b~2) split the evidence and the chunk proposed ends part-way through b."""
+    from medha.compounding.symbolic import mine_token_chunks
+    bodies = {"a": ("sort", "square"), "b": ("add(1)", "mul(2)", "reverse"), "b~1": ("add(1)",),
+              "b~2": ("add(1)", "mul(2)")}
+    progs = [("a", "b~1"), ("a", "b~2"), ("a", "b~2"), ("a", "b")]
+    raw = mine_token_chunks(progs, bodies, k=3, max_steps=32)
+    merged = mine_token_chunks([tuple(base_name(t) for t in p) for p in progs], bodies, k=3, max_steps=32)
+    assert merged == [("sort", "square", "add(1)", "mul(2)", "reverse")]
+    assert ("sort", "square", "add(1)", "mul(2)", "reverse") not in raw or raw[0] != merged[0]

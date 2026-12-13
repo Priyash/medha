@@ -107,6 +107,25 @@ class Config:
     # computed on the way, so it costs no evaluation. A task is cut at its depth, so most end part-way through a routine.
     # Needs search_topk > 0 (it lives in TopKSearch).
     search_prefix: bool = False
+    # Anchored mining (13 Dec, symbolic.mine_anchored): propose chunks that start where a program starts (or where a known macro
+    # ends) and stop where the continuations scatter, instead of the substrings that save the most description length.
+    anchored_mining: bool = False
+    mine_min_count: int = 3             # anchored mining: programs a boundary needs behind it
+    # Composition mining (13 Dec, symbolic.mine_compositions): candidates a + b of macros the library has (a among the
+    # `compose_recent` newest), tried on the training tasks the search failed on, prefix-closed. A routine of the world is a
+    # + b of older ones, so what the system cannot write yet is often a composition of what it can. The tests are charged
+    # to the arm's evaluations.
+    compose_mining: bool = False
+    # DIAGNOSTIC ONLY (13 Dec): the miner is perfect. Each sleep the world's true routines born in the last
+    # `oracle_propose` cycles that the library lacks are put to the loop's own admission as candidates (not added: the
+    # gate decides), and what that costs is not charged. oracle_window hands the library the answer; this hands the
+    # MINER the answer and leaves admission, retention and the search as they are: the ceiling of any miner.
+    oracle_propose: int = 0
+    # Mining over programs in a canonical form (13 Dec, symbolic.normalize_program): the program the search returns is the
+    # first it met, one of the orderings that compute the same function, so n-gram support is split over equivalents.
+    normalize_programs: bool = False
+    compose_recent: int = 6
+    compose_hits: int = 2
     # The LLM composes the DSL's primitives (defined helpers in its prompt) instead of writing raw Python
     llm_primitives: bool = False
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
@@ -303,26 +322,62 @@ class CACRun:
     def _symbolic_sleep(self, c: int, validation) -> tuple[int, list, int]:
         """Mine the search's certified programs (symbolic.mine_chunks) and admit by the search (cac) or admit
         all (everything). Returns (admitted, decisions, symbol evaluations spent on admission)."""
-        from .symbolic import expand, heldout_gain, macro_code, macro_name, mine_chunks, mine_token_chunks
+        from .symbolic import (expand, heldout_gain, macro_code, macro_name, mine_anchored, mine_chunks,
+                               mine_token_chunks, normalize_program)
         ch = self.channel
         recent = ch.certified[-self.cfg.symbolic_window:]
         progs = [expand(p, ch.bodies) for p in recent]
+        if self.cfg.normalize_programs and self._table is not None:
+            progs = [normalize_program(p, self._table) for p in progs]
         mined, heldout = progs[-2::-2], progs[::-1][::2]   # interleaved halves: mine one, judge on the other
         known = [m.body for m in ch.macros.values()]
-        chunks = mine_chunks(mined, k=self.cfg.mine_k, max_len=self.cfg.macro_max_len, known=known,
-                             table=self._table)
+        if self.cfg.anchored_mining:
+            chunks = mine_anchored(progs, k=self.cfg.mine_k, max_len=self.cfg.hier_max_steps, known=known,
+                                   table=self._table, min_count=self.cfg.mine_min_count)
+        else:
+            chunks = mine_chunks(mined, k=self.cfg.mine_k, max_len=self.cfg.macro_max_len, known=known,
+                                 table=self._table)
         if self.cfg.hier_mining:   # compositions of macros: absorption of concepts of any depth
             token_progs = list(recent)[-2::-2]
-            for c in mine_token_chunks(token_progs, ch.bodies, k=self.cfg.mine_k, max_steps=self.cfg.hier_max_steps,
-                                       known=known + chunks, table=self._table):
-                if c not in chunks:
-                    chunks.append(c)
-        evals0, admitted, decisions = self.sym_admission.evals, 0, []
+            if self.cfg.search_prefix:
+                # `b~j` is a task cut j steps into the macro b: the evidence is for b whole (the world composes whole
+                # routines: a new one is a + b), so count the pair (a, b) whatever j was, not (a, b~5) and (a, b~7)
+                from .search_channel import base_name
+                token_progs = [tuple(base_name(t) for t in p) for p in token_progs]
+            for chunk in mine_token_chunks(token_progs, ch.bodies, k=self.cfg.mine_k, max_steps=self.cfg.hier_max_steps,
+                                           known=known + chunks, table=self._table):
+                if chunk not in chunks:
+                    chunks.append(chunk)
+        evals0 = self.sym_admission.evals       # what this sleep spends, composition tests included
+        if self.cfg.compose_mining and getattr(self, "_failed", None):
+            from .symbolic import mine_compositions
+            by_age = sorted(ch.macros.items(), key=lambda kv: -(self.library.entries[kv[0]].cycle
+                                                                if kv[0] in self.library.entries else 0))
+            parents = [(n, m.body) for n, m in by_age[:self.cfg.compose_recent]]
+            others = [(n, m.body) for n, m in ch.macros.items()]
+            extra, spent = mine_compositions([t.examples for t in self._failed], parents, others, k=self.cfg.mine_k,
+                                             min_hits=self.cfg.compose_hits, known=known + chunks)
+            self.sym_admission.evals += spent
+            self._composition_evals = spent
+            self._composed = [tuple(c) for c in extra]        # what the composition step put on the table (for the trace)
+            chunks += [c for c in extra if c not in chunks]
+        free = set()
+        if self.cfg.oracle_propose > 0:
+            for r in self.train.routines[-self.cfg.oracle_propose * self.cfg.world_grow:]:
+                chunk = tuple(str(x) for x in r)
+                if chunk not in chunks and macro_name(chunk) not in self.library.entries:
+                    chunks.append(chunk)
+                    free.add(chunk)
+        admitted, decisions = 0, []
+        spent_baseline = self.sym_admission.evals
         baseline = self.sym_admission.baseline(validation) if self.arm == "cac" and chunks else None
+        if free and all(c in free for c in chunks):     # only the oracle's candidates: its baseline is not charged either
+            self.sym_admission.evals = spent_baseline
         for chunk in chunks:
             name = macro_name(chunk)
             if name in self.library.entries:
                 continue
+            spent_before = self.sym_admission.evals
             if self.arm == "cac":
                 d = self.sym_admission.decide(name, ch.make_symbol(name, chunk), validation, baseline,
                                               heldout_gain(chunk, heldout) if self.cfg.mdl_admission else 0.0)
@@ -336,6 +391,8 @@ class CACRun:
                 admitted += 1
                 if self.arm == "cac":   # the next candidate must improve on the library including this one
                     baseline = self.sym_admission.baseline(validation)
+            if chunk in free:           # a candidate the oracle proposed is not charged to the arm
+                self.sym_admission.evals = spent_before
         for n in list(ch.macros):      # pruned library entries leave the search too
             if n not in self.library.entries:
                 ch.remove_macro(n)
@@ -440,6 +497,7 @@ class CACRun:
         for d, r in rates_now.items():
             self._best_rate[d] = max(self._best_rate.get(d, 0.0), r)
         admitted, decisions, admission_tokens, admission_evals = 0, [], 0, 0
+        self._failed = failed
         gate = self._structure_gate()
         validation = None
         if (self.arm in ("cac", "everything") and self.sym_admission is not None and self.channel.certified

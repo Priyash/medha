@@ -7,7 +7,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-import pytest
 
 from medha.compounding.expert import model_reach, selfteach_verdict
 

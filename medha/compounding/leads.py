@@ -88,6 +88,44 @@ ARMS = {
     #   candidates too. A bench of the search alone (perfect library, policy fit on teacher programs, 8 seeds) is where it
     #   came from; this is the same search in the loop with the system's own library.
     "cond-topk-prefix": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True},
+    #   ANCHORED MINING (13 Dec): the miner proposes chunks that start where a program starts (or a known macro ends) and stop
+    #   where the continuations scatter, so they are aligned to the routines. Alone, and with the prefix-closed search it is
+    #   built to feed (a bench of the miner alone: 300 true programs, 4 rounds, held-out tasks writable in <= 4 symbols:
+    #   flat 0.79, anchored 0.63 with the plain search and 0.94 with the prefix-closed one).
+    "cond-topk-anchored": {"conditioned_policy": True, "search_topk": 12, "anchored_mining": True},
+    "cond-topk-prefix-anchored": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                  "anchored_mining": True},
+    #   COMPOSITION MINING (13 Dec): the world grows by composition, so what the system cannot write yet is often a + b of two
+    #   macros it has. Candidates a + b (a among the 6 newest macros) are tried on the training tasks the search failed on,
+    #   prefix-closed, charged to the arm's evaluations, and go through the same admission as mined chunks.
+    "cond-topk-compose": {"conditioned_policy": True, "search_topk": 12, "compose_mining": True},
+    "cond-topk-prefix-compose": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                 "compose_mining": True},
+    #   NORMAL FORM (13 Dec): the search returns the first program it meets, one of the orderings that compute the same
+    #   function; mining over programs rewritten to the table's canonical form stops one routine's support from being split
+    "cond-topk-norm": {"conditioned_policy": True, "search_topk": 12, "normalize_programs": True},
+    "cond-topk-prefix-norm": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                              "normalize_programs": True},
+    "cond-topk-prefix-anchored-norm": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                       "anchored_mining": True, "normalize_programs": True},
+    #   HIERARCHICAL MINING UNDER THE PREFIX-CLOSED SEARCH (13 Dec): the world composes whole routines (a new one is a + b of
+    #   older ones) and a task is cut part-way through the last, so a certified program ends in `b~j`. Token-space mining
+    #   (the old hier arms, "inert at reach 6") counted (a, b~5) and (a, b~7) as different pairs; here they are one pair
+    #   and the chunk it proposes is a + b whole.
+    "cond-topk-prefix-hier": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True, "hier_mining": True},
+    "cond-topk-prefix-norm-hier": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                   "hier_mining": True, "normalize_programs": True},
+    #   LADDER SPEED (13 Dec): the anchored arm's libraries hold prefixes of routines up to 13 steps at cycle 40, the frontier is
+    #   at 14-20 and the whole routines are 21-24; more candidates and a longer memory per sleep
+    "cond-topk-prefix-anchored-norm-k16": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                           "anchored_mining": True, "normalize_programs": True, "mine_k": 16},
+    "cond-topk-prefix-anchored-norm-w120": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                            "anchored_mining": True, "normalize_programs": True, "mine_k": 16,
+                                            "symbolic_window": 120},
+    #   the ceiling of any MINER (diagnostic): every routine of the last 6 cycles is put to the loop's own admission each
+    #   sleep, uncharged; nothing is added without passing the gate
+    "cond-topk-prefix-oracle-propose": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                        "oracle_propose": 6},
     #   the ceiling of that direction: prefix-closed search with the perfect library (diagnostic, like the oracles above)
     "cond-topk-prefix-oracle-all": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
                                     "oracle_window": 1000, "library_max": 256},

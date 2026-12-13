@@ -9,9 +9,18 @@ cond-topk, with the library also handed the world's true routines read off the g
 and, from the same study, the prefix-closed search (applying a macro also tests every prefix of it against the goal):
   cond-topk-prefix             cond-topk with the prefix-closed search and the system's own library
   cond-topk-prefix-oracle-all  the same with the whole hierarchy handed over (the ceiling of that direction)
+and the anchored miner (chunks that start where a program starts and stop where continuations scatter):
+  cond-topk-anchored           cond-topk with the anchored miner and the plain search
+  cond-topk-prefix-anchored    the anchored miner feeding the prefix-closed search
+  cond-topk-compose            candidates a + b of macros the library has, tried on the tasks the search failed on
+  cond-topk-prefix-compose     ... feeding the prefix-closed search
+  cond-topk-prefix-norm        the prefix-closed search, mining over programs in canonical form
+  cond-topk-prefix-anchored-norm   ... with the anchored miner
+  cond-topk-prefix-hier        ... token-space mining that counts a cut macro as the macro (a + b whole)
+  cond-topk-prefix-oracle-propose  the ceiling of any miner: the true routines go through the loop's own gate, uncharged
 Deployed pass at the last cycle (`cap`), paired by seed with cond-topk on the seeds of the window; the pre-registered
-readings Q1-Q6 and P1-P4 are evaluated mechanically (LEADS.md, "The oracle study", "Prefix-closed search"). Everything
-else is reported as it comes.
+readings Q1-Q6, P1-P4, D1-D6, E1-E5 and N1-N8 are evaluated mechanically (LEADS.md, "The oracle study", "Prefix-closed
+search", "Anchored mining", "Composition mining"). Everything else is reported as it comes.
 """
 
 import argparse
@@ -25,10 +34,24 @@ from ablate_report import bootstrap_ci  # noqa: E402
 
 BASE, A6, ALL, FREE = "cond-topk", "cond-topk-oracle6", "cond-topk-oracle-all", "cond-topk-oracle-all-free"
 PFX, PFXALL = "cond-topk-prefix", "cond-topk-prefix-oracle-all"
-ARMS = (BASE, A6, ALL, FREE, PFX, PFXALL)
+ANCH, PANCH = "cond-topk-anchored", "cond-topk-prefix-anchored"
+COMP, PCOMP = "cond-topk-compose", "cond-topk-prefix-compose"
+NORM, ANORM = "cond-topk-prefix-norm", "cond-topk-prefix-anchored-norm"
+HIER, PROP = "cond-topk-prefix-hier", "cond-topk-prefix-oracle-propose"
+NHIER = "cond-topk-prefix-norm-hier"
+ARMS = (BASE, A6, ALL, FREE, PFX, PFXALL, ANCH, PANCH, COMP, PCOMP, NORM, ANORM, HIER, NHIER, PROP)
 PAIRS = {"oracle6 - cond-topk": (A6, BASE), "all - cond-topk": (ALL, BASE), "all - oracle6": (ALL, A6),
          "free - all": (FREE, ALL), "prefix - cond-topk": (PFX, BASE), "prefix-all - all": (PFXALL, ALL),
-         "prefix-all - cond-topk": (PFXALL, BASE)}
+         "prefix-all - cond-topk": (PFXALL, BASE), "anchored - cond-topk": (ANCH, BASE),
+         "prefix-anchored - cond-topk": (PANCH, BASE), "prefix-anchored - prefix": (PANCH, PFX),
+         "prefix-anchored - anchored": (PANCH, ANCH), "compose - cond-topk": (COMP, BASE),
+         "prefix-compose - cond-topk": (PCOMP, BASE), "prefix-compose - prefix": (PCOMP, PFX),
+         "prefix-compose - prefix-anchored": (PCOMP, PANCH), "prefix-norm - prefix": (NORM, PFX),
+         "prefix-norm - cond-topk": (NORM, BASE), "prefix-anchored-norm - prefix-norm": (ANORM, NORM),
+         "prefix-anchored-norm - cond-topk": (ANORM, BASE), "prefix-hier - prefix": (HIER, PFX),
+         "prefix-hier - cond-topk": (HIER, BASE), "oracle-propose - cond-topk": (PROP, BASE),
+         "oracle-propose - prefix": (PROP, PFX), "prefix-norm-hier - prefix-hier": (NHIER, HIER),
+         "prefix-norm-hier - cond-topk": (NHIER, BASE)}
 KEYS = ("cap", "cap_shallow", "cap_deep", "cover", "efficiency", "evals_total", "cap_big")
 mean = dr.mean
 
@@ -64,7 +87,8 @@ def judge(arms: dict) -> dict:
            "cover": {a: own(arms, a, "cover") for a in ARMS},
            "cap": {a: own(arms, a, "cap") for a in ARMS},
            "own_gain": {a: own(arms, a, "cap_gain") for a in ARMS},
-           "aligned_extra": second_difference(arms, PFXALL, ALL, PFX, BASE)}
+           "aligned_extra": second_difference(arms, PFXALL, ALL, PFX, BASE),
+           "synergy": second_difference(arms, PANCH, ANCH, PFX, BASE)}
     p, v = res["pairs"], {}
 
     def lift(name, bound):
@@ -100,6 +124,75 @@ def judge(arms: dict) -> dict:
     if ae:
         v["P4: prefix closure gains more where the library is aligned to the routines (whole hierarchy) than on the "
           "system's own (CI of the second difference excluding 0)"] = bool(ae["mean"] > 0 and ae["ci"][0] > 0)
+    if p["anchored - cond-topk"]["cap"]:
+        v["D1: the anchored miner alone (plain search) lifts deployed pass by >= +0.03 (CI excluding 0)"] = \
+            lift("anchored - cond-topk", 0.03)
+    if p["prefix-anchored - cond-topk"]["cap"]:
+        v["D2: the anchored miner feeding the prefix-closed search lifts it by >= +0.08 (CI excluding 0)"] = \
+            lift("prefix-anchored - cond-topk", 0.08)
+    if p["prefix-anchored - prefix"]["cap"]:
+        v["D3: ... and beats the prefix-closed search with the flat miner by >= +0.05 (CI excluding 0)"] = \
+            lift("prefix-anchored - prefix", 0.05)
+    sy = res["synergy"]
+    if sy:
+        v["D4: the two together gain more than either alone: prefix closure helps more with the anchored miner "
+          "(second difference's CI excluding 0)"] = bool(sy["mean"] > 0 and sy["ci"][0] > 0)
+    pg = res["own_gain"].get(PANCH)
+    if pg:
+        v["D5: the candidate compounds: its own cycle-20 -> 40 change >= +0.05 (CI excluding 0)"] = \
+            bool(pg["mean"] >= 0.05 and pg["ci"][0] > 0)
+    if p["prefix-anchored - cond-topk"]["cap"] and p["prefix-all - cond-topk"]["cap"]:
+        v["D6: the candidate gets at least half of the way to the ceiling (prefix-closed search + the whole hierarchy)"] = \
+            bool(p["prefix-anchored - cond-topk"]["cap"]["mean"] >= 0.5 * p["prefix-all - cond-topk"]["cap"]["mean"] > 0)
+    if p["compose - cond-topk"]["cap"]:
+        v["E1: composition mining alone (plain search) lifts deployed pass by >= +0.03 (CI excluding 0)"] = \
+            lift("compose - cond-topk", 0.03)
+    if p["prefix-compose - cond-topk"]["cap"]:
+        v["E2: composition mining feeding the prefix-closed search lifts it by >= +0.05 (CI excluding 0)"] = \
+            lift("prefix-compose - cond-topk", 0.05)
+    if p["prefix-compose - prefix-anchored"]["cap"]:
+        v["E3: ... and beats the anchored miner with the same search by >= +0.03 (CI excluding 0)"] = \
+            lift("prefix-compose - prefix-anchored", 0.03)
+    if p["prefix-compose - prefix"]["cap"]:
+        v["E4: ... and beats the flat miner with the same search by >= +0.03 (CI excluding 0)"] = \
+            lift("prefix-compose - prefix", 0.03)
+    cg = res["own_gain"].get(PCOMP)
+    if cg:
+        v["E5: the composition candidate compounds: its own cycle-20 -> 40 change >= +0.05 (CI excluding 0)"] = \
+            bool(cg["mean"] >= 0.05 and cg["ci"][0] > 0)
+    # N-series (13 Dec, LEADS.md "Registered before the combined study"): the ceiling of any miner, and how much of the way each
+    # realistic miner gets. gap = what perfect proposals through the loop's own gate add to cond-topk.
+    gap = p["oracle-propose - cond-topk"]["cap"]
+    if gap:
+        v["N1: perfect proposals (the true routines through the loop's own gate) lift deployed pass by >= +0.15 (CI excluding 0)"] = \
+            lift("oracle-propose - cond-topk", 0.15)
+    if p["prefix - cond-topk"]["cap"]:
+        v["N2: the prefix-closed search with the fixed gate lifts deployed pass by >= +0.03 (CI excluding 0)"] = \
+            lift("prefix - cond-topk", 0.03)
+    if p["prefix-norm - prefix"]["cap"]:
+        v["N3: mining over canonical-form programs lifts it by >= +0.03 more (CI excluding 0)"] = \
+            lift("prefix-norm - prefix", 0.03)
+    if p["prefix-anchored-norm - prefix-norm"]["cap"]:
+        v["N4: the anchored miner on canonical-form programs lifts it by >= +0.03 more (CI excluding 0)"] = \
+            lift("prefix-anchored-norm - prefix-norm", 0.03)
+    if gap and gap["mean"] > 0:
+        closed = {a: p[f"{n}"]["cap"]["mean"] / gap["mean"] for a, n in ((NORM, "prefix-norm - cond-topk"),
+                  (ANORM, "prefix-anchored-norm - cond-topk"), (HIER, "prefix-hier - cond-topk"),
+                  (NHIER, "prefix-norm-hier - cond-topk"), (PFX, "prefix - cond-topk")) if p[n]["cap"]}
+        res["gap_closed"] = closed
+        if closed:
+            v["N5: some realistic miner closes at least a quarter of the gap to perfect proposals"] = \
+                bool(max(closed.values()) >= 0.25)
+    if p["prefix-hier - prefix"]["cap"]:
+        v["N6: token-space mining with prefix tokens merged lifts deployed pass by >= +0.03 over the flat miner (CI excluding 0)"] = \
+            lift("prefix-hier - prefix", 0.03)
+    if p["prefix-norm-hier - prefix-hier"]["cap"]:
+        v["N8: canonical-form mining adds >= +0.03 on top of the token-space miner (CI excluding 0)"] = \
+            lift("prefix-norm-hier - prefix-hier", 0.03)
+    gains = [(a, res["own_gain"][a]) for a in (PFX, NORM, ANORM, HIER, NHIER) if res["own_gain"].get(a)]
+    if gains:
+        v["N7: some realistic arm compounds: its own cycle-20 -> 40 change >= +0.05 (CI excluding 0)"] = \
+            bool(any(g["mean"] >= 0.05 and g["ci"][0] > 0 for _, g in gains))
     res["verdicts"] = v
     return res
 
@@ -129,6 +222,11 @@ def report(res: dict, first: int, last: int) -> list[str]:
                 f"{_fmt(p['evals_total'], 1000, 0)}"]
     if res.get("aligned_extra"):
         out += [f"- (prefix-all - all) - (prefix - cond-topk), deployed pass: {_fmt(res['aligned_extra'])}"]
+    if res.get("gap_closed"):
+        out += ["- share of the gap to perfect proposals closed (mean lift / perfect-proposal lift): "
+                + ", ".join(f"{a} {x:+.2f}" for a, x in res["gap_closed"].items())]
+    if res.get("synergy"):
+        out += [f"- (prefix-anchored - anchored) - (prefix - cond-topk), deployed pass: {_fmt(res['synergy'])}"]
     return out
 
 

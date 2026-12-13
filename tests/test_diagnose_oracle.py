@@ -90,3 +90,66 @@ def test_the_prefix_readings_p1_to_p4():
     assert v == {"P1": False, "P2": False, "P3": False, "P4": False}
     text = "\n".join(do.report(do.judge(_arms(runs)), 0, 39))
     assert "| cond-topk-prefix-oracle-all |" in text and "prefix - cond-topk" in text
+
+
+def test_the_anchored_miner_readings_d1_to_d6():
+    runs = []
+    for s in range(8):
+        runs += [_run("cond-topk", s, 0.4, 0.5, 0.4), _run("cond-topk-prefix-oracle-all", s, 0.8, 0.8, 1.0),
+                 _run("cond-topk-prefix", s, 0.5, 0.5, 0.4), _run("cond-topk-anchored", s, 0.5, 0.5, 0.4),
+                 _run("cond-topk-prefix-anchored", s, 0.5, 0.7, 0.8)]
+    res = do.judge(_arms(runs))
+    v = {k[:2]: ok for k, ok in res["verdicts"].items() if k[0] == "D"}
+    # anchored alone +0.0 (D1 fails), prefix-anchored +0.2 over cond-topk (D2) and +0.2 over prefix (D3), synergy:
+    # (0.7 - 0.5) - (0.5 - 0.5) = +0.2 (D4), own change +0.2 (D5), half of the ceiling (0.2 >= 0.5 * 0.3 = 0.15) (D6)
+    assert v == {"D1": False, "D2": True, "D3": True, "D4": True, "D5": True, "D6": True}
+    assert round(res["synergy"]["mean"], 3) == 0.2
+    text = "\n".join(do.report(res, 0, 39))
+    assert "| cond-topk-prefix-anchored |" in text and "- prefix-anchored - cond-topk: deployed pass" in text
+    assert "(prefix-anchored - anchored) - (prefix - cond-topk), deployed pass: +0.200" in text
+
+
+def test_the_composition_mining_readings_e1_to_e5():
+    def runs_of(compose20, compose40, prefix_compose40):
+        out = []
+        for s in range(8):
+            out += [_run("cond-topk", s, 0.4, 0.5, 0.4), _run("cond-topk-prefix", s, 0.5, 0.5, 0.4),
+                    _run("cond-topk-prefix-anchored", s, 0.5, 0.6, 0.5), _run("cond-topk-compose", s, compose20, compose40, 0.5),
+                    _run("cond-topk-prefix-compose", s, 0.5, prefix_compose40, 0.9)]
+        return out
+    # compose alone +0.1 over cond-topk (E1), prefix-compose +0.4 over it (E2), +0.3 over prefix-anchored (E3), +0.4 over
+    # prefix (E4), and its own cycle-20 -> 40 change is +0.4 (E5)
+    res = do.judge(_arms(runs_of(0.5, 0.6, 0.9)))
+    v = {k[:2]: ok for k, ok in res["verdicts"].items() if k[0] == "E"}
+    assert v == {"E1": True, "E2": True, "E3": True, "E4": True, "E5": True}
+    # composition that changes nothing fails every reading
+    res = do.judge(_arms(runs_of(0.5, 0.5, 0.5)))
+    v = {k[:2]: ok for k, ok in res["verdicts"].items() if k[0] == "E"}
+    assert v == {"E1": False, "E2": False, "E3": False, "E4": False, "E5": False}
+    text = "\n".join(do.report(res, 0, 39))
+    assert "| cond-topk-prefix-compose |" in text and "- prefix-compose - cond-topk: deployed pass" in text
+
+
+def _n_runs(norm_hier40):
+    runs = []
+    for s in range(8):
+        runs += [_run("cond-topk", s, 0.4, 0.5, 0.4), _run("cond-topk-prefix", s, 0.5, 0.5, 0.4),
+                 _run("cond-topk-prefix-norm", s, 0.5, 0.6, 0.5), _run("cond-topk-prefix-anchored-norm", s, 0.5, 0.7, 0.6),
+                 _run("cond-topk-prefix-hier", s, 0.5, 0.5, 0.4), _run("cond-topk-prefix-norm-hier", s, 0.5, norm_hier40, 0.5),
+                 _run("cond-topk-prefix-oracle-propose", s, 0.8, 0.9, 1.0)]
+    return runs
+
+
+def test_the_ceiling_of_any_miner_and_the_realistic_ones_n1_to_n8():
+    res = do.judge(_arms(_n_runs(0.6)))
+    v = {k[:2]: ok for k, ok in res["verdicts"].items() if k[0] == "N"}
+    # perfect proposals +0.4 over cond-topk (N1); prefix +0.0 (N2 fails); norm +0.1 over prefix (N3); anchored-norm +0.1 over
+    # norm (N4); the best realistic arm is +0.2 over cond-topk of a 0.4 gap = 0.5 (N5); hier +0.0 over prefix (N6 fails);
+    # norm-hier +0.1 over hier (N8); the anchored-norm arm's own change is +0.2 (N7)
+    assert v == {"N1": True, "N2": False, "N3": True, "N4": True, "N5": True, "N6": False, "N7": True, "N8": True}
+    # canonical form that adds nothing to the token-space miner fails N8 alone
+    v0 = {k[:2]: ok for k, ok in do.judge(_arms(_n_runs(0.5)))["verdicts"].items() if k[0] == "N"}
+    assert v0["N8"] is False and v0["N1"] is True
+    assert round(res["gap_closed"]["cond-topk-prefix-anchored-norm"], 2) == 0.5
+    text = "\n".join(do.report(res, 0, 39))
+    assert "share of the gap to perfect proposals closed" in text and "| cond-topk-prefix-oracle-propose |" in text
