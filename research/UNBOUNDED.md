@@ -167,6 +167,56 @@ What each outcome would mean:
   with `library_max`, `macro_max_len`, `hier_mining` and `search_depth`.
 - **W6 true**: visibility is not the limit, which would contradict the oracle studies' reading of the cut world.
 
+## 7b. The ladder (added 13 Dec, 08:30 UTC, after a one-seed look at the whole-world pilot and before any ladder run)
+
+Order of events, so the predictions can be weighed: the section 7 predictions were committed (ae825d8) before any
+whole-world run finished. Then I looked at the first two finished runs (seed 0 only, exploratory): `whole-cond-topk`
+sat at reach 4-6 for the whole run (the cut world's `cond-topk` reaches about 13), `whole-cond-topk-nk` stayed at 4.
+That is the opposite of W1/W2. The reading I take from it, before the other seeds are in: the whole world is not an
+easier world. A depth-d task is built from whichever whole routines fit exactly, so at one depth there are many
+different tilings and few repeats, while in the cut world a depth-d task is a prefix of the newest lineage, so the same
+few structures come back every cycle and can be mined. What the loop has to absorb per level is the number of DIFFERENT
+structures the level contains (its width), not how much of each it sees. The whole world is therefore not the positive
+control I said it was.
+
+The positive control that follows from that reading is a world whose width is fixed and set by me and whose depth is
+unbounded within the run: the **ladder**. `w` hidden programs ("lineages") of 96 steps each, grown so that every run
+of 5 consecutive steps is as short as it looks and every prefix keeps a varied, non-empty output; a task of depth d is
+the first d steps of one lineage, chosen uniformly. Nothing grows. Depth d + 1 is depth d plus one step, so what the
+system learns at one depth is exactly what the next needs. If any world lets this loop's price per level stay flat, it
+is this one at w = 1.
+
+Two limits are set by constants of the loop, not by the world, and the test must not mistake them for failure of
+compounding: the search writes at most 4 symbols and a mined macro has at most 12 steps, so a flat library reaches
+about depth 48 (and only if its macros end where the tasks end; prefix-closed search removes that proviso), and macros
+of macros are capped at 32 steps. A literally unbounded ladder needs recursion without a cap. So the ladder measures
+the price up to the architecture's wall, and the **horizon** statistic (the level up to which the price stays within
+3x of its second-window value) reports where the wall is.
+
+Arms (cond-topk settings, 40 cycles, depth cap 96): `ladder-w1`, `-w2`, `-w4`, `-w8`; controls `ladder-w1-nk` and
+`ladder-w4-nk` (no library); `ladder-w1-prefix`; and the negative control `iid-cond-topk` (every task a fresh random
+program: there is nothing to reuse, so nothing can compound). Pilot seeds 0-2, exploratory; confirmation on fresh seeds
+with the rule of section 4.
+
+| prediction (my probability, written before any ladder run) | P |
+|---|---|
+| L1. ladder-w1 ends at a mean level of at least 20 | 70% |
+| L2. FLAT by the rule of 4: w1 / w2 / w4 / w8 | 40% / 35% / 25% / 10% |
+| L3. the library is what climbs the ladder: final level of ladder-w1 minus ladder-w1-nk at least 8 | 90% |
+| L4. iid-cond-topk ends at level 5 or below and is not FLAT (nothing to reuse) | 95% |
+| L5. prefix-closed search adds at least 4 levels to ladder-w1 | 55% |
+| L6. the price rises with width: slope(w8) > slope(w1) | 80% |
+| L7. ladder-w1 hits a wall: its horizon is shorter than the levels it reaches | 60% |
+
+Reading the outcomes:
+
+- L2 true for w1 and w2 but not w8: compounding in depth holds while the width stays within what the loop absorbs; the
+  price of a level is then a function of width, which is the quantity to improve (and the cut world's width grows by
+  two routines a cycle, which would explain its rising price).
+- L2 false for w1: the loop cannot compound even on the easiest ladder, so its machinery, not its world, is the limit;
+  the next step is the ablation of 7.
+- L4 false (iid climbs): the instrument or the loop is crediting something that is not reuse; stop and find it.
+
 ## 8. Rules for the study
 
 - Pilot results are exploratory. A claim needs the confirmation, with the arms, seeds and rule fixed before it runs.

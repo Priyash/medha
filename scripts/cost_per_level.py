@@ -12,7 +12,8 @@ and its compute as the cumulative search evaluations. For a window of cycles,
 the system learns compounds, this stays flat as the level rises: each rung costs about what the last one did. If it
 rises, the system is paying more and more per level, and a fixed compute budget has a ceiling. The summary is the
 slope of ln(cost per level) against the level (per level; positive = rising), with a bootstrap interval over seeds
-and the number of levels over which the price doubles.
+and the number of levels over which the price doubles, and the horizon: the level up to which the price stays within
+3x of its second-window value (a wall shows as a short horizon even when the early price was flat).
 
 Honest limits, printed with the result: (1) the evaluations are all search evaluations of the run (learning and the
 fixed measurement tasks; the measurement part is the same every cycle, so it scales every arm alike); (2) `reach` is
@@ -94,6 +95,19 @@ def slope(rows: list[dict], skip_first: bool = True) -> float | None:
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
 
 
+def horizon(rows: list[dict], factor: float = 3.0) -> float | None:
+    """The level at the end of the last window before the price first exceeds `factor` times the second window's price
+    (the first window starts from nothing, so it is not the reference). None if the price never does: the run's price
+    stayed within `factor` of that reference for as long as it ran."""
+    if len(rows) < 3:
+        return None
+    ref = price(rows[1])
+    for i in range(2, len(rows)):
+        if price(rows[i]) > factor * ref:
+            return rows[i - 1]["level"]
+    return None
+
+
 def boot_slope(runs: list[dict], width: int, seed: int = 0):
     rng = random.Random(seed)
     vals = []
@@ -119,14 +133,18 @@ def report(arm: str, runs: list[dict], width: int, max_depth: int | None) -> dic
         capped = f"  [floor {FLOOR}]" if r["gain"] < FLOOR else ""
         print(f"  {r['cycles'][0]:>3}-{r['cycles'][1]:<4} {r['level']:6.1f} {r['gain']:7.2f} {r['spend'] / 1e3:9.1f}"
               f" {price(r) / 1e3:14.1f}{capped}")
+    h3 = horizon(rows)
     out = {"arm": arm, "n": len(runs), "final_level": mean(finals), "slope": s, "slope_lo": lo, "slope_hi": hi,
-           "rows": rows}
+           "horizon3": h3, "rows": rows}
     if s is None:
         print("  slope: not defined (fewer than 3 windows with a spread of levels)")
     else:
         dbl = math.log(2) / s if s > 1e-9 else float("inf")
         ci = "" if lo is None else f"  95% CI [{lo:+.3f}, {hi:+.3f}]"
         print(f"  ln(price) slope per level: {s:+.3f}{ci}   price doubles every {dbl:.1f} levels")
+    if len(rows) >= 3:
+        print("  price stays within 3x of its second-window value up to level "
+              + (f"{h3:.1f}" if h3 is not None else f"{rows[-1]['level']:.1f} (never exceeded 3x: the whole run)"))
     if max_depth is not None:
         at_cap = sum(f >= max_depth for f in finals)
         if at_cap:
