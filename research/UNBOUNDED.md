@@ -770,6 +770,14 @@ without policy data (newest first) was not compared with any order but oldest fi
 exists and is not in this study); the control for the four-lineage world is the one with the cap of 256 (`ladder-w4-hier-audit256`), chosen over confirm3's cap-64 control so that the pair differs only in the lookup and its order.
 The headline's thresholds (+20, 75, 0.9) were set with the pilots' numbers in view. The world is unchanged from section 14. If confirm3 finishes before confirm4 does, I will read it; nothing registered here changes with it.
 
+## 16b. The reading rules as code (13 Dec, 13:05 UTC; before confirm3 or confirm4 was read)
+
+`scripts/judge_ladder.py` states every condition and prediction of sections 14 and 16 as a line of code and prints TRUE, FALSE or MISSING with the numbers behind it; it was committed before either study
+was read, and is tested on made-up reports (`tests/test_judge_ladder.py`). Where the registration's words left a choice the code makes it as follows, so the choice is on record before the data: F7 compares
+the median price of the windows at levels above 52 with that of the windows at levels 8 to 52 (the first window skipped, as in the registered slope) and also prints the ratio with the top windows cut at level 94;
+F11 is TRUE when the two controls end within 1 level of each other and the cap-64 control holds fewer than 64 macros on average at the end (the maximum over seeds is printed beside it); R7 uses the paired difference
+of the mean final levels; R9 uses the mean library size at the end of cycle 100; a statement whose data are missing is MISSING, never TRUE, and a missing headline condition means the headline is not made.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/

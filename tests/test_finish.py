@@ -73,9 +73,9 @@ def test_it_only_exists_with_the_pruned_search_and_is_off_everywhere_it_was_not_
         SearchChannel(4, 600, 30, conditioned=True, topk=0, finish=True)
     on = [a for a in ARMS if lead_config(a, 4).search_finish]
     assert on == ["ladder-w1-hier-finish", "ladder-w1-hier-finish256", "ladder-w1-hier-finish-new", "ladder-w1-hier-finish-retire",
-                  "iid-hier-finish-new", "ladder-w4-hier-finish-new"]
+                  "iid-hier-finish-new", "ladder-w4-hier-finish-new", "ladder160-w1-hier-finish-new"]
     assert [a for a in ARMS if lead_config(a, 4).search_newest_first] == ["ladder-w1-hier-finish-new", "iid-hier-finish-new",
-                                                                           "ladder-w4-hier-finish-new"]
+                                                                           "ladder-w4-hier-finish-new", "ladder160-w1-hier-finish-new"]
     with pytest.raises(ValueError):
         SearchChannel(4, 600, 30, conditioned=True, topk=0, newest_first=True)
 
@@ -129,3 +129,10 @@ def test_the_confirm4_pairs_differ_in_exactly_the_settings_section_16_says():
     for a in ("ladder-w1-hier-finish-new", "ladder-w1-hier-audit256", "ladder-w1-hier-finish256", "ladder-w1-hier-audit",
               "ladder-w1-hier-retire", "ladder-w4-hier-finish-new", "ladder-w4-hier-audit256", "iid-hier-finish-new"):
         assert lead_config(a, 4).audit_every == 10
+
+
+def test_the_longer_world_arm_is_the_finishing_arm_in_a_160_step_world():
+    def diff(a, b):
+        ca, cb = asdict(lead_config(a, 4)), asdict(lead_config(b, 4))
+        return {k for k in ca if ca[k] != cb[k]}
+    assert diff("ladder160-w1-hier-finish-new", "ladder-w1-hier-finish-new") == {"hier_max_steps", "ladder_len", "max_depth"}

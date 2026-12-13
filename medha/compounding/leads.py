@@ -271,6 +271,9 @@ ARMS = {
     "ladder160-w1-hier-retire": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 320,
                                  "grammar": "ladder", "ladder_len": 160, "max_depth": 160, "retire_after": 8,
                                  "audit_every": 10},
+    "ladder160-w1-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 320,
+                                     "grammar": "ladder", "ladder_len": 160, "max_depth": 160, "search_finish": True,
+                                     "search_newest_first": True, "library_max": 256, "audit_every": 10},
     "iid-cond-topk": {"conditioned_policy": True, "search_topk": 12, "grammar": "iid", "max_depth": 96},
     # the negative control with the whole mechanism on: macros of macros in a world with no structure to reuse
     "iid-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "iid", "max_depth": 96},
