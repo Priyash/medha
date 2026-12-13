@@ -2418,8 +2418,8 @@ themselves (the unsolved ones) rather than their solutions. Neither is built; th
 The question: why do the four leads not compound, and is there a mechanism that makes the loop improve without bound?
 
 Established, each by a pre-registered test on fresh seeds:
-1. cond-topk is a real lift: +0.103 [+0.067, +0.142] in deployed pass at a fixed budget, with 15% fewer evaluations (seeds 60-99). It is a
-   level: its own change after cycle 20 is +0.013.
+1. cond-topk is a real lift over the reference system: +0.103 [+0.067, +0.142] in deployed pass at a fixed budget, with 15% fewer
+   evaluations (seeds 60-99). It is a level: its own change after cycle 20 is +0.013.
 2. Nothing compounds. Over 40 seeds the mean reach of cond-topk grows 0.40 depth a cycle (cycles 5-10), then 0.24, 0.14, 0.05: the
    curve flattens (the oracle arms too: 11.3 at cycle 40 for oracle-all against 10.4). At 80 cycles the lift is still a level.
 3. The token-space miner, the only realistic arm that moved in a 6-seed pilot, did not replicate: +0.012 [-0.024, +0.051] on 40 fresh seeds.
@@ -2430,15 +2430,16 @@ Exploratory (no verdicts), and consistent with each other:
 5. A perfect library alone is worth little to the old search (+0.077 over 40 seeds): a policy that never saw macros used does not try
    them. Prefix-closed search removes that dependence in the bench (0.75 whatever the policy was trained on), so only with it does
    discovery pay.
-6. It is not the gate (72% of true routines pass it; the next rung of a known prefix passes 22-68%), not the search budget, not the run
-   length (80 cycles), not the generator's random leading primitives (the reducible-world control shows the same gap, +0.24).
+6. It is not the gate (72% of true routines pass it; the next rung of a known prefix passes 22-68%), not the search (the same search
+   gets +0.26 once it is handed the routines), not the run length (80 cycles), not the generator's random leading primitives (the reducible-world control shows the same gap, +0.24).
 7. It is not the number of solved programs: four times the training tasks, shown whole to a miner with four times the window, cost 3.6x
    the evaluations and moved neither pass (-0.04, three seeds) nor the count of whole routines (2.3 to 3.7 of 86). What limits the miners
    is what a solved program shows, the first 4-13 steps of the newest routines, not how many there are.
 8. Canonical-form, anchored, composition and association-filtered mining, a faster ladder and mdl admission on the prefix arms are
    inert; the token-space miner is, to within +-0.04, no better than none.
-9. At the model level (Qwen3-4B students, one training seed, 96 judged tasks): the full system 0.562 against 0.135 for the base; removing each lead
-   lowers it by 0.04-0.15 (the policy lead most, then knowledge), but none survives Holm correction over the four.
+9. At the model level (Qwen3-4B students, one training seed, 96 judged tasks): the full system 0.562 against 0.135 for the base; removing the
+   policy, knowledge or amplification lead lowers it by 0.15, 0.10 and 0.04, and adding the recency lead raises it by 0.05, but no
+   lead survives Holm correction over the four.
 
 Not established, anywhere: improvement without bound, or compounding. This world cannot show it in any case: a routine is capped at
 24 steps and a task at 32, and the best 40-cycle runs already reach 23-28 on the easiest seeds (note above).
