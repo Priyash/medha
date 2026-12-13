@@ -2190,3 +2190,26 @@ in canonical form (`library_vs_truth`, NORMALIZE=1; whole routines of 86):
 So the discovery gap belongs to the loop. A search that writes programs of 4 symbols shows the miner prefixes of routines and
 almost never a routine whole, in a world with and without random leads. What the hier arm does (compose a + b of macros the
 library has) is the only thing so far that moves in both worlds, and it is the arm the 40-seed study tests next to the others.
+
+
+### Is the gate the brake on the ladder? (13 Dec; seed 0, 40 cycles, one run per arm; a description with `RUNGS=1 scripts/discovery_trace.py`)
+
+The libraries hold prefixes of routines, 9 to 13 steps at most, and not the routines. If the loop's own admission were refusing the
+next piece, a better miner would not help. So at every sleep, for each of the 12 newest true routines, I took the longest macro the
+library holds that does what a prefix of the routine does (equivalence checked on 112 inputs), extended that prefix by 3 steps, by 6
+steps, or to the whole routine, and put each candidate through the loop's own gate (same validation tasks, search and baseline;
+nothing added, nothing charged). About 1,100 candidates per arm over 38 sleeps.
+
+| arm | extended by 3 steps | by 6 steps | the whole routine |
+|---|---|---|---|
+| cond-topk-prefix | 35% pass (n=368) | 49% (n=373) | 68% (n=432); solves 10.6 vs 9.8 of 16 validation tasks, used in 75% |
+| cond-topk-prefix-hier | 30% (n=311) | 22% (n=365) | 51% (n=432); solves 10.5 vs 9.1 of 16, used in 58% |
+
+Reading it: the gate lets a good share of what a miner would have to propose through, and more of the longer candidates than of
+the shorter ones (a longer macro saves more evaluations and is used more), so a miner that proposed the next piece would be
+rewarded; the arms' own sleeps proposed 296 (prefix) and 382 (hier) candidates of which 2 and 6 were whole routines. The ladder does not
+climb because the next rung is never on the table, not because it is refused. That is also why more candidates per sleep
+(`mine_k` 16) changed nothing: the miners already return fewer than 8. What the miners can see is limited to what a search of 4
+symbols writes for the training tasks it solves, and those programs hold the first 4 to 13 steps of a routine; a longer
+continuation is visible only if some task reaches it and is solved. That is a hypothesis about supply, and I do not have the
+experiment that separates it from alternatives; the perfect-proposal arm says only what is possible, not how to get there.

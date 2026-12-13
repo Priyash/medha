@@ -115,6 +115,8 @@ class TraceRun(CACRun):
                         self.removed_at[k] = c
         if os.environ.get("ADMISSION") and validation is not None and self.sym_admission is not None:
             row["probe"] = self._admission_probe(c, validation, routines)
+        if os.environ.get("RUNGS") and validation is not None and self.sym_admission is not None:
+            row["rungs"] = self._rung_probe(c, validation, routines)
         self.trace.append(row)
         return out
 
@@ -133,6 +135,38 @@ class TraceRun(CACRun):
                         "base_evals": d.evidence["base_evals"], "evals": d.evidence["evals"], "uses": d.evidence["uses"]})
         self.sym_admission.evals = spent
         return res
+
+    def _rung_probe(self, c, validation, routines):
+        """Is the gate what stops the ladder? For each of the 12 newest true routines, find the longest macro the library holds
+        that does what a prefix of the routine does, and put that prefix extended by 3 and by 6 steps (and the routine whole)
+        through the loop's own admission. Nothing is added and nothing is charged. A rung the gate refuses is a rung the
+        miner could propose all day without effect; one it accepts is a rung the miner never proposed."""
+        from medha.compounding.symbolic import _same_function
+        ch, spent = self.channel, self.sym_admission.evals
+        baseline = self.sym_admission.baseline(validation)
+        have = [tuple(str(x) for x in m.body) for m in ch.macros.values() if len(m.body) >= 4]
+        out = []
+        for k in range(len(routines) - 1, max(-1, len(routines) - 13), -1):
+            r = routines[k]
+            base = 0
+            for m in sorted(have, key=len, reverse=True):
+                if len(m) < len(r) and _same_function(m, r[:len(m)]):
+                    base = len(m)
+                    break
+            for label, n in (("+3", base + 3), ("+6", base + 6), ("whole", len(r))):
+                if n > len(r) or (label != "whole" and n >= len(r)) or n < 4:
+                    continue
+                chunk = r[:n]
+                name = macro_name(chunk)
+                if name in self.library.entries:
+                    continue
+                d = self.sym_admission.decide(name, ch.make_symbol(name, chunk), validation, baseline, 0.0)
+                out.append({"k": k, "born": self.born(k, c), "have": base, "rung": label, "len": n, "of": len(r),
+                            "admitted": bool(d.admitted), "reason": d.reason, "base_solved": d.evidence["base_solved"],
+                            "solved": d.evidence["solved"], "base_evals": d.evidence["base_evals"],
+                            "evals": d.evidence["evals"], "uses": d.evidence["uses"]})
+        self.sym_admission.evals = spent
+        return out
 
 
 def summary(run: TraceRun, cycles: int) -> dict:
@@ -184,6 +218,21 @@ def main():
         print("  composition: candidates", sum(t["composed"] for t in run.trace), "admitted",
               sum(t["composed_admitted"] for t in run.trace), "evals", sum(t["composition_evals"] for t in run.trace),
               "| failed training tasks per sleep", round(sum(t["failed"] for t in run.trace) / len(run.trace), 1))
+    rungs = [q for t in run.trace for q in t.get("rungs", [])]
+    if rungs:
+        print(f"  RUNG PROBE: {len(rungs)} candidates over {len(run.trace)} sleeps (the library's longest prefix-equivalent macro of a "
+              "routine, extended by 3 or 6 steps, or the routine whole), through the loop's own gate")
+        for label in ("+3", "+6", "whole"):
+            qs = [q for q in rungs if q["rung"] == label]
+            if not qs:
+                continue
+            why: dict = {}
+            for q in qs:
+                why[q["reason"]] = why.get(q["reason"], 0) + 1
+            print(f"    {label:5s} n={len(qs):3d}  pass {sum(q['admitted'] for q in qs) / len(qs):5.1%}  "
+                  f"solved {sum(q['solved'] for q in qs) / len(qs):5.2f} vs {sum(q['base_solved'] for q in qs) / len(qs):5.2f}  "
+                  f"evals {sum(q['evals'] for q in qs) / len(qs):6.0f} vs {sum(q['base_evals'] for q in qs) / len(qs):6.0f}  "
+                  f"used {sum(q['uses'] > 0 for q in qs) / len(qs):5.1%}  mean length {sum(q['len'] for q in qs) / len(qs):4.1f}  {why}")
     probes = [q for t in run.trace for q in t.get("probe", [])]
     if probes:
         n = len(probes)
