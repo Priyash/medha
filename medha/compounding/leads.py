@@ -115,6 +115,20 @@ ARMS = {
     "cond-topk-prefix-hier": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True, "hier_mining": True},
     "cond-topk-prefix-norm-hier": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
                                    "hier_mining": True, "normalize_programs": True},
+    #   WORLD-FEATURE CONTROL (13 Dec): the generator's tasks are accepted only if irreducible (no program of fewer steps
+    #   computes them, up to the depth table's cap), and that filter selects draws that begin with two or three RANDOM
+    #   primitives, which no routine macro can anchor on. These arms switch the filter off (everything else unchanged) to ask
+    #   how much of the discovery gap belongs to that feature of the world and how much to the loop.
+    "cond-topk-reducible": {"conditioned_policy": True, "search_topk": 12, "irreducible": False},
+    "cond-topk-prefix-reducible": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True, "irreducible": False},
+    "cond-topk-prefix-hier-reducible": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                        "hier_mining": True, "irreducible": False},
+    "cond-topk-prefix-oracle-propose-reducible": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                                  "oracle_propose": 6, "irreducible": False},
+    #   ... and only the pairs that stick together (lift >= 2 against the chance of two routines standing next to each other):
+    #   tasks are concatenations of routine draws, so adjacent routines are frequent pairs that are not routines
+    "cond-topk-prefix-hier-assoc": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
+                                    "hier_mining": True, "hier_assoc": 2.0},
     #   LADDER SPEED (13 Dec): the anchored arm's libraries hold prefixes of routines up to 13 steps at cycle 40, the frontier is
     #   at 14-20 and the whole routines are 21-24; more candidates and a longer memory per sleep
     "cond-topk-prefix-anchored-norm-k16": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,

@@ -109,6 +109,8 @@ class Config:
     search_prefix: bool = False
     # Anchored mining (13 Dec, symbolic.mine_anchored): propose chunks that start where a program starts (or where a known macro
     # ends) and stop where the continuations scatter, instead of the substrings that save the most description length.
+    # Token-space mining keeps only candidates whose parts stick together (symbolic.mine_token_chunks, assoc): lift >= this; 0 = off
+    hier_assoc: float = 0.0
     anchored_mining: bool = False
     mine_min_count: int = 3             # anchored mining: programs a boundary needs behind it
     # Composition mining (13 Dec, symbolic.mine_compositions): candidates a + b of macros the library has (a among the
@@ -345,7 +347,7 @@ class CACRun:
                 from .search_channel import base_name
                 token_progs = [tuple(base_name(t) for t in p) for p in token_progs]
             for chunk in mine_token_chunks(token_progs, ch.bodies, k=self.cfg.mine_k, max_steps=self.cfg.hier_max_steps,
-                                           known=known + chunks, table=self._table):
+                                           known=known + chunks, table=self._table, assoc=self.cfg.hier_assoc):
                 if chunk not in chunks:
                     chunks.append(chunk)
         evals0 = self.sym_admission.evals       # what this sleep spends, composition tests included

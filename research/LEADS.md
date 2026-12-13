@@ -2133,3 +2133,60 @@ the ablated students solve 1-3 of the 27-55 theirs leave uncovered. It is the th
 am not starting them without a yes (free on Kaggle, about 3.7 GPU-hours per seed). Together with the toy-world result above
 (nothing compounds; the lift is a level), the honest position at both levels is the same: the leads help, no lead is shown to
 make the system improve itself without bound.
+
+
+### A control for the world, not the loop (13 Dec; local, 3 seeds, 40 cycles; written before it is run)
+
+Two hypotheses I tried this morning and dropped, so they are not tried again. (i) The association filter on the token-space miner
+(`hier_assoc`, keep a candidate only if its parts meet at least twice as often as chance, WordPiece's count(ab) / (count(a)
+count(b)) in place of BPE's count(ab)) changes nothing: in a traced 14-cycle run of seed 0 the miner had 0-9 candidates per sleep
+(37 over 12 sleeps), nearly all with a lift well above 2, and the filter altered the chosen set at 1 sleep of 12; the two pilot
+seeds that ran were identical to the arm without it, so I stopped them. Chance adjacency of two routines is not what limits that
+miner; its supply is. (The code and a test are in; no study uses it.) (ii) A deep re-solve of failed tasks was tried on 9 Dec
+(4x budget, +0.36 [-1.52, +2.04]) and I do not repeat it.
+
+The question this control asks. The generator accepts a task only if it is irreducible (no program of fewer steps, up to the depth
+table's cap of 5, computes it). Among up to 400 candidate draws it keeps the one with the highest lower bound on its minimum
+depth, and the draws that win are mostly those that begin with two or three RANDOM primitives (p_primitive = 0.2 per draw), because
+a pure routine prefix is often reducible. That is where "most tasks start with random primitives" comes from, and it is a property
+of my world's filter, not of the loop: no macro of a routine can be anchored at the start of such a task, a search has to find the
+random lead (23^2 to 23^3 sequences) before any macro helps, and a start-anchored miner (anchored, composition) cannot see
+routines at all. Four arms switch the filter off and change nothing else: cond-topk-reducible, cond-topk-prefix-reducible,
+cond-topk-prefix-hier-reducible, cond-topk-prefix-oracle-propose-reducible. The benchmark changes with the world, so levels are
+NOT comparable with the studies above; only differences inside this world are, and with 3 seeds nothing here is a verdict.
+
+What I expect, written now (descriptions of three seeds, so these are rough):
+- R1. The gap between perfect proposals and the prefix arm is smaller than in the irreducible world (about +0.24 there): below
+  +0.15 here: 55%.
+- R2. The token-space miner adds >= +0.05 over the prefix arm (it was +0.04 there): 40%.
+- R3. The prefix arm holds at least 3x as many whole routines at cycle 40 as in the irreducible world (3.3 of 86): 50%.
+- R4. Some realistic arm's own cycle-20 -> 40 change is >= +0.05: 20%.
+If R1 and R3 both hold, a good part of the discovery gap is the world's random leads and the loop is closer to working than the
+studies above say, and the right next step is the same study in this world with 40 seeds. If neither holds, the gap is the
+loop's own (proposal supply from programs a 4-symbol search can write), and the world is not what blocks it.
+
+Result of the control (13 Dec, local, seeds 0-2, 40 cycles, one run per arm and seed; a description, not a verdict). Deployed pass at
+cycle 40, with the difference to cond-topk of the same world in brackets, and the library read against the world's true routines
+in canonical form (`library_vs_truth`, NORMALIZE=1; whole routines of 86):
+
+| arm (world without the irreducibility filter) | seed 0 | seed 1 | seed 2 | mean difference | library | whole routines | newest 20 held |
+|---|---|---|---|---|---|---|---|
+| cond-topk | 0.511 | 0.733 | 0.689 | 0 | 16.7 | 3.3 | 0.0 |
+| cond-topk-prefix | 0.533 (+0.022) | 0.778 (+0.044) | 0.733 (+0.044) | +0.037 | 18.0 | 2.7 | 0.3 |
+| cond-topk-prefix-hier | 0.778 (+0.267) | 0.800 (+0.067) | 0.711 (+0.022) | +0.119 | 26.0 | 2.0 | 0.3 |
+| cond-topk-prefix-oracle-propose | 0.911 (+0.400) | 0.822 (+0.089) | 0.911 (+0.222) | +0.237 | 33.7 | 31.7 | 9.0 |
+
+- R1 fails. The gap between perfect proposals and the plain loop is +0.24 here, as in the world with the filter (+0.26), and
+  +0.20 over the prefix arm: the random leading primitives of my generator are not what separates the realistic miners from the
+  perfect one.
+- R3 fails. The prefix arm holds 2.7 whole routines of 86 at cycle 40 (3.3 with the filter), 0.3 of the newest 20: the miners
+  do not find whole routines in this world either.
+- R2 holds on three seeds: the token-space miner is +0.081 over the prefix arm (+0.244, +0.022, -0.022; one seed carries it).
+  Against the same loop without it, +0.119, about half of the gap here, against about a fifth in the world with the filter.
+- R4 fails. Own change 20 -> 40: cond-topk -0.089, prefix -0.081, hier +0.007, perfect proposals -0.030. Even the perfect miner
+  does not RISE: it holds a high level while the world deepens (its late reach is 19.8-27.2 steps against 11.8-24.6 for the plain
+  loop). A level held against a growing world is the most these arms show, and "improves without bound" would need more.
+
+So the discovery gap belongs to the loop. A search that writes programs of 4 symbols shows the miner prefixes of routines and
+almost never a routine whole, in a world with and without random leads. What the hier arm does (compose a + b of macros the
+library has) is the only thing so far that moves in both worlds, and it is the arm the 40-seed study tests next to the others.

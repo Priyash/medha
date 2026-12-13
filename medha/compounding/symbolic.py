@@ -44,15 +44,27 @@ def expand(program, macros: dict) -> tuple[str, ...]:
 
 
 def mine_token_chunks(programs, bodies: dict, k: int = 8, max_tokens: int = 4, max_steps: int = 32,
-                      known=(), table=None) -> list[tuple]:
+                      known=(), table=None, assoc: float = 0.0) -> list[tuple]:
     """Hierarchical mining: repeated chunks of certified programs in TOKEN space (macro names kept), so a new macro
     can be a composition of existing macros of any primitive length up to `max_steps`. Flat mining (mine_chunks
     over primitive steps, at most 12) could never absorb a concept longer than 12 steps, and token depth grows
     with concept depth unless macros compose (the simulator's absorption threshold). Returns primitive-step chunks
-    (expanded, normal form where the depth table knows a shorter one) of candidates that contain a macro."""
+    (expanded, normal form where the depth table knows a shorter one) of candidates that contain a macro.
+
+    assoc > 0 (13 Dec): keep a candidate only if its parts stick together: for every split into a left and a right part, the
+    candidate occurs at least `assoc` times as often as the parts would meet by chance (the WordPiece score count(ab) /
+    (count(a) count(b)) where BPE counts count(ab)). The programs are concatenations of routines drawn independently, so two
+    routines that merely often stand next to each other have lift ~1 and a routine that is a + b has lift >> 1."""
     counts: Counter = Counter()
+    occ: Counter = Counter()            # every n-gram of 1..max_tokens tokens, counted at each position (for the lift)
+    slots = 0
     for p in programs:
         seen = set()
+        slots += len(p)
+        if assoc > 0:
+            for n in range(1, min(max_tokens, len(p)) + 1):
+                for i in range(len(p) - n + 1):
+                    occ[tuple(p[i:i + n])] += 1
         for n in range(2, min(max_tokens, len(p)) + 1):
             for i in range(len(p) - n + 1):
                 c = tuple(p[i:i + n])
@@ -71,6 +83,8 @@ def mine_token_chunks(programs, bodies: dict, k: int = 8, max_tokens: int = 4, m
             short = table.min_depth([parse_step(s) for s in steps])
             if short is not None and short < len(steps):
                 continue
+        if assoc > 0 and any(occ[c] * slots < assoc * occ[c[:j]] * occ[c[j:]] for j in range(1, len(c))):
+            continue
         gain = n * (len(c) - 1) - len(c)          # in tokens: what the search saves
         if gain > 0:
             scored.append((gain, len(steps), steps))
