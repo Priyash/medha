@@ -1935,3 +1935,171 @@ and (ii) a routine ends where the continuations after the same prefix scatter (s
 a count merely falls (truncation also lowers counts: terminations must be told from different continuations). A miner
 that proposes anchored program prefixes up to such branching points, peeling known macros off the front so later
 routines are anchored too, should propose true routines where the present miner proposes chunks that span two.
+
+
+### Result of the 80-cycle run (13 Dec; judged by code against H1-H5 above, run 49032591190, commit b3b5761)
+
+`study=diagnose-long`, reference / cond-topk / cond-topk-mdl, seeds 100-139 (40 each), 80 cycles. g1 and g2 are the growth
+on the fixed worlds of cycles 20 and 40 from the system of cycle 40 to 60 and from 60 to 80; A = g2 - g1.
+
+| arm | g1 | g2 | A | deployed pass at 80 | library at 40 / 60 / 80 |
+|---|---|---|---|---|---|
+| reference | +0.029 [+0.013, +0.048] | +0.005 [-0.004, +0.015] | -0.024 [-0.041, -0.008] | 0.369 | 20.3 / 25.7 / 30.4 |
+| cond-topk | +0.028 [+0.003, +0.052] | -0.003 [-0.020, +0.016] | -0.031 [-0.064, +0.007] | 0.470 | 19.4 / 25.2 / 30.5 |
+| cond-topk-mdl | +0.021 [+0.003, +0.039] | +0.023 [+0.006, +0.041] | +0.002 [-0.026, +0.031] | 0.435 | 58.3 / 62.2 / 63.4 |
+
+Paired with the reference at cycle 80: cond-topk +0.101 [+0.062, +0.144] (31 wins, 6 losses), cond-topk-mdl +0.066
+[+0.021, +0.110] (29 / 9). Readings: H1 holds, H2 holds, H4 holds (no arm speeds up; the reference and cond-topk slow down),
+H5 holds (+0.101 against the bar of +0.05), and H3 fails as registered: mdl's g2 is above zero but its L exceeds the
+reference's by only +0.011 [-0.022, +0.037].
+
+Where I was wrong: I expected every arm to have saturated by the last block, and the reference's g1 to be +0.01 to +0.02
+(it was +0.029). cond-topk-mdl does not saturate: +0.021 and then +0.023 per twenty cycles, CI excluding zero both times,
+constant rather than accelerating. It is the first arm in this study that keeps growing on a fixed world at twice the
+horizon, and the confound I wrote down is there: 38 of its 40 seeds sit at the 64-macro cap by cycle 80, so I cannot tell
+a pruning-limited steady state from real growth until the cap-256 control (K1-K4) runs. What does not change: nothing
+compounds, and the design's lift (cond-topk +0.10) is the same size at cycle 80 as at 40: a level, not a rate.
+
+
+### Where the loop loses the world's structure (13 Dec: a trace, a bug it exposed, a finding about programs, a ceiling)
+
+The question from the 12-13 Dec diagnosis was: with a perfect library the search passes 0.68 at budget 600, the system with
+its own library passes 0.49, and its library holds about 2 of the world's 83 routines. Why does it not find the others? I
+instrumented one run at a time (`scripts/discovery_trace.py`, which only reads the loop) and asked, for every true routine:
+is it in the programs the miner is given, was it proposed, admitted, kept? `ADMISSION=1` also puts the six newest true
+routines the library lacks through the loop's own admission at every sleep (nothing added, nothing charged).
+
+What it showed (seed 0, 40 cycles, one run per arm: a description, not a result):
+
+- The world's routines are long: 17-22 steps on average. The miner is given the last 60 certified programs; at least 3 of
+  them hold a routine whole for 0% of the routines younger than 20 cycles and for 5% of the older ones. The first four steps
+  of a routine are common (90% of the older ones), but no miner ever proposed a prefix of 5 or more steps of any routine.
+- cond-topk: 296 candidates over 40 sleeps, 8 of them whole routines, 16 admitted; 229 rejected as "neither extends the
+  search nor compresses held-out programs", 51 as "the search solves fewer validation tasks with it". Admission judges each
+  candidate on 16 validation tasks.
+- Probe, plain search: the true routines pass the loop's own gate in 6 of 228 cases (2.6%) and the search solves 9.90 against
+  10.00 of 16 validation tasks with them. That is right: a 20-step macro is useless to a search that must end exactly on the
+  goal when most tasks are cut at a depth below 20.
+- Probe, prefix-closed search: with the true routine the search solved MORE validation tasks in 120 of 228 cases (mean +2.9
+  when more) and used fewer evaluations in 187. 4 of those 120 were admitted.
+
+The bug. `SearchAdmission.decide` counted `name in program`, and the prefix-closed search returns `name~j` for a macro used up
+to its j-th step. So a candidate used only through its prefixes was "never used" and could not pass, however much it helped.
+Counting `name` and `name~j` fixes it (a regression test fails on the old line and passes on the new one). After the fix the
+true routines pass the gate in 165 of 228 cases (72%), used in 78%. Older arms never produce a `~`, so their stored numbers are
+unchanged. What it does and does not change: I had read the 6-seed pilot of `cond-topk-prefix` as "the mechanism does very
+little on the system's own library" before I knew of the bug, so I reran it with the fix. 5 of the 6 seeds come out exactly
+the same (the loop's own proposals are short chunks used whole, not through prefixes) and one changes by +0.02. Deployed pass
+minus cond-topk, seeds 0-5: +0.000 +0.089 +0.044 -0.044 +0.022 -0.022, mean +0.015. The bug mattered for a miner that finds
+long macros, not for that pilot.
+
+A finding about the programs themselves. The program the search returns is the first one it meets that fits the examples and
+the hidden tests, not the program the task was made from. Of 62 certified programs at cycles 10, 20, 30 and 40, none was
+textually the task's hidden program, and 18 of the 24 at cycles 30 and 40 were shorter: `cumsum mul(3) cumsum mul(3)` and
+`cumsum mul(3) mul(3) cumsum` compute the same function (mul commutes with cumsum) and the search returns either. Mining
+n-grams over such programs spreads one routine's support over its orderings.
+
+The remedy (`symbolic.normalize_program`, config `normalize_programs`): rewrite each program, window by window (up to the 5
+steps of the depth table), to the table's witness for its behaviour: the lexicographically least of the shortest programs that
+compute the same function. A rewrite is made only if the two windows also agree on 112 more inputs (the table's 30 probe lists
+are enough to find candidates and not to trust them: 2 of 150 random programs came out computing something else before that
+check). Never longer, same function, idempotent: `tests/test_normalize_program.py`. It uses the depth table the loop already
+builds, which is knowledge of the DSL's algebra; I will say so wherever a result with it is quoted.
+
+Reading the libraries against the truth, seeds 0-2 (`scripts/library_vs_truth.py`; a macro is looked up by its name among all
+the pieces of the world's routines, raw or in canonical form; "other" = it is no single piece of one routine):
+
+| arm | macros | whole routines | prefixes | interior | suffix | other | newest 20 routines held |
+|---|---|---|---|---|---|---|---|
+| cond-topk-prefix | 18.0 | 3.3 | 0.7 | 1.3 | 0.3 | 12.3 | 0.3 |
+| cond-topk-prefix-norm | 17.3 | 5.3 | 3.3 | 4.0 | 0.3 | 4.3 | 0.7 |
+| cond-topk-prefix-anchored-norm | 23.7 | 6.3 | 9.0 | 1.7 | 0.3 | 6.3 | 0.7 |
+| cond-topk-prefix-hier | 28.7 | 3.0 | 0.7 | 1.7 | 0.3 | 23.0 | 0.3 |
+| cond-topk-prefix-oracle-propose | 29 | 22.7 | | | | | 7 |
+
+Two cautions on that table. "Other" is not "useless": tasks are concatenations of routine draws, so a chunk spanning two
+routines that often follow each other can compress real tasks, and the hier arm, which has the most of them, is the best
+realistic arm in the pilots below. And "other" is inflated for the arms without canonical form: the library stores a macro's
+name, not its steps, so a macro that is a routine piece written in another order is not recognised (neither its raw text nor
+its canonical form is that macro's text). The drop from 12.3 to 4.3 is an upper bound on what the canonical form repaired, not
+a measurement of it. What holds either way: the newest routines (born in cycles 31-40) are held whole at 0.3-0.7 of 20 by every
+realistic arm, against 7 for the arm that is handed them, and the longest macros of the anchored arm are prefixes of 9-13
+steps, against routines of 21-24.
+
+The composition miner (`mine_compositions`, arms `-compose`) is inert: on seed 1 it put 0 candidates on the table in 40
+sleeps and spent 26,574 evaluations to do it, and the run came out identical to cond-topk-prefix. The reason is the
+generator's: most tasks start with two or three RANDOM primitives, so a candidate that begins where a program begins (a + b)
+cannot hit them. I drop those arms from the study and say so below.
+
+A pre-existing bug found on the way: in `_symbolic_sleep` the hierarchical miner's loop variable (`for c in ...`) overwrote the
+cycle number, so a macro admitted after that loop was stored with a chunk where its cycle belongs. It touched only arms with
+`hier_mining`, and no stored study has one. Renamed.
+
+
+### Registered before the discovery study (13 Dec; written before the run is dispatched)
+
+Pilots so far, local, deployed pass at cycle 40 with the difference to the stored cond-topk in brackets (cond-topk on seeds
+0-5: 0.511, 0.578, 0.711, 0.689, 0.222, 0.511). Seeds 0-5 are inside the study's seeds 0-39 and I looked at them while I built
+these arms, so they are where I looked, not evidence; the study below is exploratory too, and nothing is claimed from it
+without a pre-registered confirmation on fresh seeds (60-99), as for the cond-topk lift.
+
+| arm | seed 0 | seed 1 | seed 2 | seed 3 | seed 4 | seed 5 | mean difference |
+|---|---|---|---|---|---|---|---|
+| cond-topk-prefix (gate fixed) | 0.511 (+0.000) | 0.667 (+0.089) | 0.756 (+0.044) | 0.644 (-0.044) | 0.244 (+0.022) | 0.489 (-0.022) | +0.015 |
+| cond-topk-prefix-hier | 0.511 (+0.000) | 0.756 (+0.178) | 0.778 (+0.067) | 0.667 (-0.022) | 0.267 (+0.044) | 0.556 (+0.044) | +0.052 |
+| cond-topk-prefix-norm (3 seeds) | 0.533 (+0.022) | 0.778 (+0.200) | 0.644 (-0.067) | | | | +0.052 |
+| cond-topk-prefix-anchored-norm (3 seeds) | 0.533 (+0.022) | 0.511 (-0.067) | 0.756 (+0.044) | | | | +0.000 |
+| cond-topk-prefix-oracle-propose (3 seeds) | 0.956 (+0.444) | 0.867 (+0.289) | 0.756 (+0.044) | | | | +0.259 |
+
+The last row is the number of the day. If a MINER were perfect (every routine born in the last 6 cycles put to the loop's own
+admission at each sleep, uncharged; nothing is added without passing the gate), the same loop, policy, search and gate reach
+0.96, 0.87 and 0.76 on the first three seeds. Its library holds 22.7 whole routines of the world's 86 at the end (7 of the newest
+20), against 0 to 3 for every realistic arm. So between about 0.5 and about 0.9 the gap is discovery. It is not the gate (after
+the fix 72% of the true routines pass it), not the search (the prefix-closed search gets there with the right library), and, from
+the 80-cycle run, not a matter of running longer. The arm is a diagnostic, not a design: its proposals come from the world's
+generator.
+
+The token-space miner is the only realistic arm that moved on all six seeds (hier minus prefix: +0.000 +0.089 +0.022 +0.023
++0.023 +0.067, mean +0.037; all six ran the final code, and seeds 3-5 played no part in designing the arm). It counts a cut macro `b~j` as `b` and proposes `a + b`
+whole, which is what the world does (a new routine is a + b of older ones) and what my first hierarchical arms of 9 Dec, which
+counted `b~5` and `b~7` as different tokens, could not do. Its library is mostly chunks that are no piece of a single routine (23 of 29), and
+since tasks are concatenations of routine draws, some of those are real structure of the task stream and some are chance
+adjacency; I have not separated them and do not claim to know which dominate.
+
+Two things I changed on the way, stated so they are not found later. (1) The ladder-speed variants of the anchored arm
+(`-k16`, `-w120`: more candidates per sleep, a longer window) did nothing on seed 0 (k16 is identical to its base: the miner
+returns fewer than 8 candidates anyway) and were stopped. (2) `cond-topk-prefix-norm-hier` (canonical-form programs for the flat
+miner and the token-space miner on top) was written after the pilots above and only smoke-tested (10 cycles, no crash); it is
+in the study with a reading of its own (N8), and its seeds 0-2 are not a pilot.
+
+The study. `study=diagnose`, seeds 0-39, 40 cycles, the 7 arms below, paired with the stored cond-topk by seed (and, for P2 and
+P4, with `cond-topk-oracle-all` from the oracle study that is running now), scored by `scripts/diagnose_oracle.py` (N1-N8
+added, tested): cond-topk-prefix, cond-topk-prefix-norm, cond-topk-prefix-anchored-norm, cond-topk-prefix-hier,
+cond-topk-prefix-norm-hier, cond-topk-prefix-oracle-propose, cond-topk-prefix-oracle-all. NOT run, so not judged: D1-D6 (the
+anchored miner without canonical form: its pilots, run before the gate fix, were -0.06 and +0.03 against cond-topk) and E1-E5 (the composition arms,
+which are inert, above). Q3 and Q5 are judged from the oracle study that is already running.
+
+Readings. A reading holds if the paired mean difference in deployed pass at cycle 40 meets its bound and its bootstrap 95% CI
+excludes 0. My beliefs, written now from the pilots above, which are not evidence:
+
+- N1. Perfect proposals lift deployed pass by >= +0.15 over cond-topk: 75%. The pilot says +0.26, but one of its three seeds had
+  no headroom and seeds with a high base cannot gain.
+- N2 (= P1). The prefix-closed search with the fixed gate lifts it by >= +0.03: 15% as registered; the pilot says +0.015.
+- N3. Mining canonical-form programs adds >= +0.03 to the prefix arm (norm - prefix): 20%. The pilot says +0.007 on 3 seeds.
+- N4. The anchored miner adds >= +0.03 on top of canonical form (anchored-norm - norm): 10%. The pilot says -0.05 on 3 seeds.
+- N5. Some realistic arm closes at least a quarter of the gap (its lift over cond-topk / N1's lift >= 0.25): 30%. Hier is the
+  candidate: +0.052 of +0.26 is 0.20 in the pilots.
+- N6. The token-space miner adds >= +0.03 to the prefix arm (hier - prefix): 55%. Six seeds say +0.037 with a standard error
+  of 0.014, three of them (3-5) not used in the arm's design, so about even odds that 40 seeds clear +0.03 with the CI above 0.
+- N7. Some realistic arm compounds (its own cycle-20 -> 40 change >= +0.05, CI excluding 0): 8%.
+- N8. Canonical form adds >= +0.03 to the token-space miner (norm-hier - hier): 25%.
+- P2: 55%, P3: raised from 30% to 65% (the oracle-propose result says the ceiling is high), P4: 65%, as registered.
+
+What each outcome sends me to do, before I see them. N1 holds and N5 fails for every arm: the lever is a better miner and
+nothing else, and what I build next proposes whole routines (an association score for merging tokens, as WordPiece uses where
+BPE counts, so that a + b that always go together is told from two routines that were drawn next to each other; mining at
+every offset instead of at the start, because tasks begin with random primitives). Both are hypotheses and neither is built.
+N5 holds for an arm: that arm goes to a pre-registered confirmation on seeds 60-99 and an 80-cycle run before I claim anything.
+N6 holds: the token-space miner becomes the default for later arms. N1 fails: the pilot seeds misled me and the gap is
+elsewhere; the bench is the instrument then. Whatever holds, nothing here is a claim of compounding unless N7 holds and fresh
+seeds agree, and with the 80-cycle result above (nothing compounds; cond-topk's lift is a level) I expect it not to.
