@@ -2382,3 +2382,32 @@ win4 as built scored -0.111 on all three seeds against the stored cond-topk, eac
 reference admitted 16, 26, 23); tasks4-win4 on seed 0 +0.022. The clean pair, registered now before it runs:
 `cond-topk-mwin4` (miner window 240, nothing else) and `cond-topk-tasks4-mwin4` (supply x4, miner window 240). Beliefs: mwin4
 >= +0.03 on average 25%; tasks4-mwin4 >= +0.05 35%. Same reading rules as above (diagnostic; three seeds; not evidence).
+
+### Supply and window pilots, read (13 Dec; local, seeds 0-2, 40 cycles; diagnostic, not evidence)
+
+Deployed pass at cycle 40 by seed (0, 1, 2), paired with the stored cond-topk; mean evaluations; whole true routines in the final
+library (of 86; `scripts/library_vs_truth.py`):
+
+| arm | pass | mean diff | evaluations (k) | whole routines |
+|---|---|---|---|---|
+| cond-topk (stored) | 0.511 0.578 0.711 | - | 517 | 2.3 |
+| tasks2 (24 -> 48 training tasks a cycle) | 0.600 0.622 0.578 | +0.000 | 984 | 2.7 |
+| tasks4 (-> 96) | 0.422 0.444 0.689 | -0.081 | 1841 | 3.3 |
+| mwin4 (miner window 60 -> 240) | 0.533 0.533 0.689 | -0.015 | 536 | 2.3 |
+| tasks4-mwin4 (both) | 0.444 0.578 0.644 | -0.044 | 1887 | 3.7 |
+| win4 as built (miner 240, policy all -> 120; confounded) | 0.400 0.467 0.600 | -0.111 | 533 | - |
+| tasks4-win4 as built (confounded) | 0.533 0.400 0.533 | -0.111 | 1939 | - |
+
+Against my beliefs: tasks4 >= +0.05 (55%) did not happen (-0.081); tasks4-mwin4 >= +0.05 (35%) did not happen (-0.044) and it
+holds 3.7 whole routines against 2.3 (1.6x, not the 2x I asked for; the 3.3 I quoted as cond-topk's was the prefix arm's number,
+the stored cond-topk's is 2.3); own change 20 -> 40 >= +0.05 (20%): tasks2 +0.104 and mwin4 +0.059 on three seeds whose per-seed
+values run from -0.11 to +0.33, which is noise (the stored cond-topk's own change is +0.037 on these three seeds and -0.037 over
+all forty), so I do not count it.
+
+Reading. Four times the solved programs, shown whole to a miner with four times the memory, cost 3.6x the evaluations and did not
+move pass, and moved the library by about one more whole routine in 86. So the rung probe's "supply" was not a shortage of
+programs: it is what the programs show. A solved task is cut part-way into a routine, behind random leading primitives, so
+what it can teach is the next few steps of the newest routines and not the routines; more of the same programs show the same
+steps more often. The window is a recency filter as much as a memory (win4 as built, which also shortened the policy's, did worst).
+What would move discovery is information the solved programs do not carry: deeper tasks the system cannot yet solve, or the tasks
+themselves (the unsolved ones) rather than their solutions. Neither is built; the oracle arms are what they would be worth.
