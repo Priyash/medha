@@ -248,6 +248,9 @@ def test_the_ladder_arms_are_what_the_study_says_they_are(tmp_path):
     assert not lead_config("ladder-w1-nk", 4).symbolic_mining and lead_config("ladder-w1-nk", 4).ladder_width == 1
     assert not lead_config("ladder-w4-nk", 4).symbolic_mining and lead_config("ladder-w4-nk", 4).ladder_width == 4
     assert lead_config("ladder-w1-prefix", 4).search_prefix and lead_config("ladder-w1-hier", 4).hier_mining
+    both = lead_config("ladder-w1-hier-prefix", 4)
+    assert both.hier_mining and both.search_prefix and both.hier_max_steps == 32
+    assert lead_config("ladder-w1-hier-prefix-long", 4).hier_max_steps == 128
     assert lead_config("iid-cond-topk", 4).grammar == "iid"
     run = CACRun(lead_config("ladder-w2", 4), "cac", 5, tmp_path, backend=NullBackend())
     lineages = run.train.lineages

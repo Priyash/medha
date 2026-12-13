@@ -195,6 +195,13 @@ ARMS = {
                          "max_depth": 96},
     "ladder-w1-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "ladder",
                        "max_depth": 96},
+    # The two ways the cap can be lifted, together (13 Dec, after the first ladder runs stalled at depth 17-23 with macros of at
+    # most 12 steps and 4 symbols to a program): macros of macros, and search that tests every prefix of every macro it
+    # applies. `-long` also lets a macro be 128 steps instead of 32.
+    "ladder-w1-hier-prefix": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "search_prefix": True,
+                              "grammar": "ladder", "max_depth": 96},
+    "ladder-w1-hier-prefix-long": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "search_prefix": True,
+                                   "hier_max_steps": 128, "grammar": "ladder", "max_depth": 96},
     "iid-cond-topk": {"conditioned_policy": True, "search_topk": 12, "grammar": "iid", "max_depth": 96},
 }
 
