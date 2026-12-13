@@ -231,6 +231,7 @@ class TopKSearch(ConditionedSearch):
         (j < its length) already give the goal. The states are computed anyway, so this costs one evaluation like any
         other application: the same steps run, and only equality tests are added."""
         self.evals += 1
+        self.step_evals += len(sym.body)
         try:
             steps = [parse_step(n) for n in sym.body]
             cur = [list(x) for x in state]

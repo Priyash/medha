@@ -67,6 +67,7 @@ class SearchChannel:
         self.policy = BigramPolicy()
         self.certified: list[tuple] = []
         self.evals = 0
+        self.step_evals = 0     # the primitive steps those evaluations ran (a macro is one evaluation, many steps)
         self.macros: dict[str, Symbol] = {}
         # every macro body this channel ever had, by name: certified programs keep the names of macros that may
         # later be pruned, and expanding them must still give primitive steps
@@ -138,6 +139,7 @@ class SearchChannel:
         s = self.searcher(budget)
         p = s.solve(task.examples, self.symbols())
         self.evals += s.evals
+        self.step_evals += getattr(s, "step_evals", 0)
         if p is None and learn and self.cond is not None:
             from .conditioned import trajectories
             fns = {sym.name: sym.fn for sym in self.symbols()}

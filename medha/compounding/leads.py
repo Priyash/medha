@@ -214,6 +214,35 @@ ARMS = {
                        "ladder_width": 4, "max_depth": 96},
     "ladder-w8-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "ladder",
                        "ladder_width": 8, "max_depth": 96},
+    # RETIREMENT (13 Dec; research/UNBOUNDED.md sections 13 and 14). The 160-cycle run of `ladder-w1-hier-long` climbed at a constant
+    # price to depth 51 and then stalled for 30 cycles, with 27 macros of which 25 had not been used for 20 cycles: the search
+    # tries the whole hierarchy and the evaluations a frontier task needs grow with its square (35 with the newest macro alone,
+    # over 2,400 with all). `retire_after` N drops a macro no certified training program has used for N cycles. Every arm audits
+    # what the library still solves (`audit_every`), because retiring costs the shallow depths nobody trains any more.
+    # `ladder-w1-retire` (no macros of macros) asks whether retiring alone lifts the 12-step wall: it should not.
+    "ladder-w1-hier-retire": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                              "grammar": "ladder", "max_depth": 96, "retire_after": 8, "audit_every": 10},
+    "ladder-w1-hier-retire4": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                               "grammar": "ladder", "max_depth": 96, "retire_after": 4, "audit_every": 10},
+    "ladder-w1-hier-retire16": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                "grammar": "ladder", "max_depth": 96, "retire_after": 16, "audit_every": 10},
+    "ladder-w1-retire": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder", "max_depth": 96,
+                         "retire_after": 8, "audit_every": 10},
+    "ladder-w4-hier-retire": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                              "grammar": "ladder", "ladder_width": 4, "max_depth": 96, "retire_after": 8, "audit_every": 10},
+    "iid-hier-retire": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "iid", "max_depth": 96,
+                        "retire_after": 8, "audit_every": 10},
+    # the controls that audit but never retire (the `-hier-long` and `-w4-hier` arms above, with the audit on, and no library)
+    "ladder-w1-hier-audit": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                             "grammar": "ladder", "max_depth": 96, "audit_every": 10},
+    "ladder-w4-hier-audit": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                             "grammar": "ladder", "ladder_width": 4, "max_depth": 96, "audit_every": 10},
+    "ladder-w1-nk-audit": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder", "max_depth": 96,
+                           "symbolic_mining": False, "audit_every": 10},
+    # a longer world (exploratory): 160 steps, and macros long enough to span it
+    "ladder160-w1-hier-retire": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 320,
+                                 "grammar": "ladder", "ladder_len": 160, "max_depth": 160, "retire_after": 8,
+                                 "audit_every": 10},
     "iid-cond-topk": {"conditioned_policy": True, "search_topk": 12, "grammar": "iid", "max_depth": 96},
     # the negative control with the whole mechanism on: macros of macros in a world with no structure to reuse
     "iid-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "iid", "max_depth": 96},

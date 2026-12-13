@@ -100,7 +100,9 @@ class DiagRun(CACRun):
         self.series.append({"c": c, "rate": {d: round(v, 3) for d, v in self._rate().items() if d <= near},
                             "library": r["library"], "macros": r["macros"], "admitted": r["admitted"],
                             "train_solved": r["train_solved"], "sealed": r["sealed_solve_rate"], "probe": r["probe"],
-                            "evals": r["search_evals"]})
+                            "evals": r["search_evals"], "steps": r.get("search_steps", 0),
+                            "admission_evals": r.get("admission_evals", 0), "retired": len(r.get("retired", [])),
+                            "audit": r.get("audit", {})})
         if self.channel is not None and (c in self.snaps or c in self.dsnaps):
             self.capability += self._capability(c, self.snaps if c in self.snaps else (c,))
             self.policy_series.append({"c": c, **self._policy_after_refit})
@@ -110,6 +112,8 @@ class DiagRun(CACRun):
         if self._tests is None:
             cfg = self.cfg
             extra = {"ladder_width": cfg.ladder_width} if cfg.grammar == "ladder" else {}
+            if cfg.grammar == "ladder" and cfg.ladder_len:
+                extra["ladder_len"] = cfg.ladder_len
             gen = TaskGenerator(1000 * self.seed + 6, grammar=cfg.grammar, grammar_seed=self.seed,
                                 irreducible=cfg.irreducible, depth_cap=cfg.depth_cap, whole=cfg.world_whole, **extra)
             gen.MAX_TRIES = TEST_TRIES

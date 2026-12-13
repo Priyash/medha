@@ -37,6 +37,10 @@ import sys
 from pathlib import Path
 
 FLOOR = 0.05          # levels a window is charged for at least
+# What a level is charged in. "search": the search channel's evaluations (the registered measure, UNBOUNDED.md section 4).
+# "total": those plus the evaluations of the admission tests (13 Dec: 7-28k a cycle, as much as the search itself). "steps":
+# the primitive steps the search ran (a macro is one evaluation and many steps). The last two exist only in runs made after 13 Dec.
+COMPUTE = "search"
 BOOT = 2000
 mean = lambda xs: sum(xs) / len(xs) if xs else float("nan")  # noqa: E731
 
@@ -50,9 +54,43 @@ def load_runs(folder: Path, arm: str, lo: int, hi: int) -> list[dict]:
     return runs
 
 
+def spend(m: dict) -> list[float]:
+    """Cumulative compute at the end of each cycle, in the unit COMPUTE names."""
+    series = m["diag"]["series"]
+    if COMPUTE == "steps":
+        return [float(x.get("steps", 0)) for x in series]
+    out, adm = [], 0
+    for x in series:
+        adm += x.get("admission_evals", 0) if COMPUTE == "total" else 0
+        out.append(float(x["evals"] + adm))
+    return out
+
+
+def retention(runs: list[dict]) -> dict | None:
+    """What the library still solves (Config.audit_every): each run's last audit, fresh tasks at depths spread over 1..reach.
+    Returns the mean fraction solved, overall and in the shallower and the deeper half of the audited depths, or None."""
+    allf, lo_f, hi_f = [], [], []
+    for m in runs:
+        audits = [x["audit"] for x in m["diag"]["series"] if x.get("audit")]
+        if not audits:
+            continue
+        a = {int(d): v for d, v in audits[-1].items()}
+        depths = sorted(a)
+        half = depths[len(depths) // 2]
+        solved, tried = sum(v[0] for v in a.values()), sum(v[1] for v in a.values())
+        lo = [a[d] for d in depths if d < half] or [[0, 0]]
+        hi = [a[d] for d in depths if d >= half]
+        allf.append(solved / tried)
+        lo_f.append(sum(v[0] for v in lo) / max(1, sum(v[1] for v in lo)))
+        hi_f.append(sum(v[0] for v in hi) / max(1, sum(v[1] for v in hi)))
+    if not allf:
+        return None
+    return {"n": len(allf), "all": mean(allf), "shallow_half": mean(lo_f), "deep_half": mean(hi_f)}
+
+
 def curves(m: dict) -> tuple[list[float], list[float]]:
     """(running-maximum reach, cumulative evaluations) at the end of each cycle."""
-    reach, evals = m["reach"], [s["evals"] for s in m["diag"]["series"]]
+    reach, evals = m["reach"], spend(m)
     n = min(len(reach), len(evals))
     level, top = [], 0
     for r in reach[:n]:
@@ -300,6 +338,11 @@ def report(arm: str, runs: list[dict], width: int, max_depth: int | None, fit: b
                   f" interval of the difference [{w['diff_lo']:+.2f}, {w['diff_hi']:+.2f}])")
             print("  levels at 2x / 10x this run's compute, by law (extrapolation): "
                   + "; ".join(f"{n} {w['at_2x'][n]:.0f} / {w['at_10x'][n]:.0f}" for n in ("hyperbola", "power", "log", "line")))
+    ret = retention(runs)
+    out["retention"] = ret
+    if ret is not None:
+        print(f"  retention audit (last audit of {ret['n']} runs, fresh tasks over depths 1..reach): solves {ret['all']:.2f} of them"
+              f"  [shallower half {ret['shallow_half']:.2f}, deeper half {ret['deep_half']:.2f}]")
     if max_depth is not None:
         at_cap = sum(f >= max_depth for f in finals)
         if at_cap:
@@ -317,8 +360,12 @@ def main(argv=None):
     ap.add_argument("--contrast", nargs="*", default=[], metavar="A:B",
                     help="pairs 'A:B' of arms (A minus B, paired by seed): final level and slope differences")
     ap.add_argument("--fit", action="store_true", help="bounded-vs-unbounded fit on the first half, predict the second")
+    ap.add_argument("--compute", choices=("search", "total", "steps"), default="search",
+                    help="what a level is charged in: search evaluations (registered), plus admission tests, or primitive steps")
     ap.add_argument("--json", default=None, help="write the numbers here")
     args = ap.parse_args(argv)
+    global COMPUTE
+    COMPUTE = args.compute
     res, loaded = [], {}
     for arm in args.arms:
         runs = load_runs(Path(args.folder), arm, *args.seeds)

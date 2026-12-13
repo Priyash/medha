@@ -171,3 +171,32 @@ def test_a_world_whose_price_falls_as_it_climbs_is_called_unbounded_and_not_boun
         w = cpl.wiser_test(runs)
         assert w["verdict"] == "UNBOUNDED" and w["best_unbounded"] == "power"
         assert w["rmse"]["power"] < 0.5 * w["rmse"]["hyperbola"] and w["diff_lo"] > 0
+
+
+def test_the_compute_unit_can_include_the_admission_tests_or_count_primitive_steps():
+    r = run(0, lambda k: 500.0)
+    for s in r["diag"]["series"]:
+        s["admission_evals"], s["steps"] = 10.0, 3.0 * s["evals"]
+    last = r["diag"]["series"][-1]["evals"]
+    try:
+        cpl.COMPUTE = "total"            # the admission tests are compute too: 10 a cycle, 40 cycles
+        assert abs(cpl.curves(r)[1][-1] - (last + 400.0)) < 1e-9
+        cpl.COMPUTE = "steps"
+        assert abs(cpl.curves(r)[1][-1] - 3.0 * last) < 1e-9
+        cpl.COMPUTE = "search"           # the registered measure, and the default
+        assert abs(cpl.curves(r)[1][-1] - last) < 1e-9
+        old = run(1, lambda k: 500.0)    # a run made before 13 Dec has neither field: it must not fail
+        cpl.COMPUTE = "total"
+        assert abs(cpl.curves(old)[1][-1] - old["diag"]["series"][-1]["evals"]) < 1e-9
+    finally:
+        cpl.COMPUTE = "search"
+
+
+def test_retention_is_the_share_of_audited_tasks_the_last_audit_solved():
+    r = run(0, lambda k: 500.0)
+    r["diag"]["series"][9]["audit"] = {"1": [2, 2], "5": [2, 2], "9": [2, 2], "10": [2, 2]}
+    r["diag"]["series"][19]["audit"] = {"1": [2, 2], "5": [0, 2], "9": [2, 2], "10": [2, 2]}     # the last one counts
+    ret = cpl.retention([r])
+    assert ret["n"] == 1 and abs(ret["all"] - 0.75) < 1e-9
+    assert abs(ret["shallow_half"] - 0.5) < 1e-9 and abs(ret["deep_half"] - 1.0) < 1e-9
+    assert cpl.retention([run(1, lambda k: 500.0)]) is None          # no audit, nothing to report

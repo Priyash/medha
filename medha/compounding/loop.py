@@ -149,6 +149,18 @@ class Config:
     # The ladder world (13 Dec, grammar="ladder"): this many fixed hidden programs, a task being the first `depth` steps of
     # one. Nothing grows, so the depth the learner can reach is limited only by what it learns.
     ladder_width: int = 1
+    ladder_len: int = 0                 # steps in each lineage (0 = the default, 96); a seed that cannot build that many raises
+    # Retirement (13 Dec; research/UNBOUNDED.md sections 13 and 14). A macro the search no longer uses is one more application at every
+    # node it expands, and the best-first order tries the hierarchy cheapest-first, so the evaluations a frontier task needs
+    # grow with the square of the library: at depth 52 with 27 macros, 25 of them unused for 20 cycles, 35 evaluations with the
+    # newest alone and over 2,400 with all of them. A macro that no certified training program has used for `retire_after`
+    # cycles leaves the library, and so the search. 0 (the default) never retires: every study before 13 Dec.
+    retire_after: int = 0
+    # The price of retiring is what the system can no longer solve. Every `audit_every` cycles (and at the last one),
+    # `audit_per` fresh tasks at each of up to 16 depths spread over 1..reach are solved with the library as it stands.
+    # Evaluation only: never trained on, and its evaluations are not charged to the run. 0 = off.
+    audit_every: int = 0
+    audit_per: int = 2
     # Keeping the picture of what is mastered current (12 Dec diagnosis). The curriculum trains at the first depth
     # below the band's top and the one under it, so the rate of every shallower depth only gets older: when the world
     # moves, `reach` keeps reporting depths the system can no longer solve, and cycles go to training there at ~0
@@ -187,11 +199,16 @@ class CACRun:
             world["whole"] = True
         if cfg.grammar == "ladder":
             world["ladder_width"] = cfg.ladder_width
+            if cfg.ladder_len:      # only when set, so the default world is built exactly as before
+                world["ladder_len"] = cfg.ladder_len
         self.train = TaskGenerator(1000 * seed + 1, **world)
         self.valid = TaskGenerator(1000 * seed + 2, **world)
         self.sealed = TaskGenerator(1000 * seed + 3, **world)
         # its own stream, so adding the probe never changes which sealed tasks Stage 1 sees
         self.probe = TaskGenerator(1000 * seed + 4, **world)
+        self.audit = TaskGenerator(1000 * seed + 5, **world) if cfg.audit_every else None
+        self._last_used: dict[str, int] = {}     # macro -> the last cycle a certified training program used it
+        self._cycle_now = 0
         if cfg.grammar == "growing":
             for _ in range(cfg.world_offset):
                 for gen in (self.train, self.valid, self.sealed, self.probe):
@@ -279,6 +296,8 @@ class CACRun:
         for n in used:
             if n in self.library.entries:
                 self.library.entries[n].uses += 1
+            if learn:       # a training hit keeps a macro alive; an evaluation hit (sealed, probe, audit) never does
+                self._last_used[n] = self._cycle_now
         return Attempt(True, 0, 0, code, used, tuple(str(st) for st in self.channel.steps_of(prog)))
 
     def _resolve(self, c: int, failed) -> int:
@@ -410,6 +429,42 @@ class CACRun:
                 ch.remove_macro(n)
         return admitted, decisions, self.sym_admission.evals - evals0
 
+    def _retire(self, c: int) -> list[str]:
+        """Retire the macros no certified training program has used for `retire_after` cycles (Config.retire_after). A macro
+        is as old as the cycle it was admitted until a program uses it. Its body stays in the channel's `bodies`, so the
+        certified programs that name it can still be expanded and mined."""
+        cfg, ch = self.cfg, self.channel
+        if cfg.retire_after <= 0 or ch is None or self.arm == "frozen":
+            return []
+        gone = []
+        for name in list(ch.macros):
+            entry = self.library.entries.get(name)
+            born = entry.cycle if entry is not None else c
+            if c - max(born, self._last_used.get(name, born)) > cfg.retire_after:
+                self.library.remove(name, c)
+                ch.remove_macro(name)
+                gone.append(name)
+        return gone
+
+    def _audit(self, reach: int) -> dict:
+        """What the library as it stands still solves (Config.audit_every): fresh tasks at up to 16 depths spread over
+        1..reach, solved at the normal budget and verified like any other. Not charged, not learnt from."""
+        if self.audit is None or self.channel is None or reach < 1:
+            return {}
+        ch = self.channel
+        n = min(16, reach)
+        depths = sorted({max(1, round(1 + i * (reach - 1) / max(n - 1, 1))) for i in range(n)})
+        evals, steps = ch.evals, ch.step_evals
+        out: dict = {}
+        for d in depths:
+            for task in self.audit.batch([d] * self.cfg.audit_per):
+                prog = ch.solve(task, None, learn=False)
+                ok = prog is not None and self.executor.verify(ch.code(prog), task.examples + task.tests).ok
+                s = out.setdefault(str(d), [0, 0])
+                s[0], s[1] = s[0] + int(ok), s[1] + 1
+        ch.evals, ch.step_evals = evals, steps
+        return out
+
     def _attempts(self, tasks, samples: int, sequential: bool = False, learn: bool = True,
                   budget: int | None = None):
         """Yield (task, attempt) in task order. The symbolic channel goes first (it depends only on the policy
@@ -463,6 +518,7 @@ class CACRun:
 
     # ------------------------------------------------------------------ one cycle
     def cycle(self, c: int) -> dict:
+        self._cycle_now = c
         t0, tokens = time.time(), 0
         solved = 0
         rejected_before = dict(self.solver.rejections)
@@ -544,6 +600,7 @@ class CACRun:
                     if self.channel is not None:
                         self.channel.add_macro(name, self._chunk_of_helper(name, src))
         resolved = self._resolve(c, failed)
+        retired = self._retire(c)
         samples = self.cfg.samples
         if self.arm in MATCHED:  # spend what cac spent on sleep as extra sealed samples
             ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
@@ -568,6 +625,8 @@ class CACRun:
             reused += bool(at.solved and at.used)
         reach = self.reach()
         probe, probe_tokens = self._probe(reach)
+        audit = self._audit(reach) if self.cfg.audit_every and (c % self.cfg.audit_every == 0
+                                                               or c == self.cfg.cycles) else {}
         depths = {d for d, _ in cost_at_depth}
         slope = _ols([d for d, _ in cost_at_depth], [c for _, c in cost_at_depth]) if len(depths) >= 2 else None
         self._best_reach = max(self._best_reach, reach)
@@ -586,6 +645,8 @@ class CACRun:
                "decisions": decisions, "structure_gate": gate, "wake_samples": wake,
                "search_evals": self.channel.evals if self.channel else 0,
                "search_solved_total": self._search_hits,
+               "search_steps": self.channel.step_evals if self.channel else 0,
+               "retired": retired, "audit": audit,
                "verified_bits": round(bits, 3), "novel_bits": round(novel, 3), "depth_cost_slope": slope,
                "reach": reach,
                "probe": probe, "probe_tokens": probe_tokens,

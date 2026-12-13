@@ -488,6 +488,189 @@ Contrasts reported (paired by seed): hier-w1 minus plain-w1; hier-w1 minus nk-w1
 prefix-w1 minus plain-w1; cap24 minus plain-w1; hier-w1 minus cap24; hier-long minus hier; hier-prefix minus hier; w2, w4, w8 minus w1 (plain);
 w2-hier, w4-hier, w8-hier minus w1-hier; w4 minus w4-nk; w4-hier minus w4-nk.
 
+## 12. Results: the registered version-2 confirmation (`confirm2`: 20 fresh seeds, 100 to 119, 40 cycles, depth cap 96; read 13 Dec, 11:40 UTC)
+
+GitHub run 49099311193, 16 arms, each in two seed halves; numbers from `scripts/cost_per_level.py --max-depth 96 --fit` on the
+orphan branch `ladder-results` (`results/confirm2/report/`). Every comparison is paired by seed. This is the study section 11 registered,
+so it is judged against section 11 as written, including where I was wrong.
+
+| arm | final level (mean of 20) | class (section 4) | slope of ln price per level [95%] | held-out fit |
+|---|---|---|---|---|
+| ladder-w1-nk (no library) | 4.0 | stalled from cycle 6 | not defined | BOUNDED |
+| iid-cond-topk and iid-hier (no structure) | 4.0 (identical records) | RISING (stall: see below) | +2.91 [+0.42, +5.12] | UNDECIDED |
+| ladder-w1 (plain loop) | 15.35 | RISING | +0.456 [+0.379, +0.583] | BOUNDED |
+| ladder-w1-prefix | 15.15 | RISING | +0.550 [+0.475, +0.662] | UNDECIDED |
+| ladder-w1-cap24 (flat macros up to 24 steps) | 24.35 | RISING | +0.077 [+0.057, +0.105] | UNDECIDED |
+| **ladder-w1-hier (macros of macros, 32 steps)** | **26.45** | **INCONCLUSIVE** | **+0.047 [+0.036, +0.065]** | UNDECIDED |
+| ladder-w1-hier-long (macros of macros, 128 steps) | 27.05 | FLAT | +0.040 [+0.033, +0.047] | UNDECIDED |
+| ladder-w1-hier-prefix | 22.50 | RISING | +0.114 [+0.077, +0.170] | UNDECIDED |
+| ladder-w2 / ladder-w2-hier | 14.30 / 22.50 | RISING / RISING | +0.544 / +0.065 | BOUNDED / UNBOUNDED |
+| ladder-w4 / ladder-w4-hier | 12.60 / 15.55 | RISING / INCONCLUSIVE | +0.264 / +0.079 | UNBOUNDED / UNBOUNDED |
+| ladder-w8 / ladder-w8-hier | 8.35 / 8.85 | INCONCLUSIVE / INCONCLUSIVE | +0.116 / +0.129 | UNBOUNDED / UNBOUNDED |
+
+Paired contrasts (final level, mean difference [95% interval]): `ladder-w1-hier` minus `ladder-w1-nk` **+22.45 [+21.10, +23.45]**;
+minus `ladder-w1` +11.10 [+9.80, +12.15]; minus `ladder-w1-cap24` +2.10 [+0.45, +4.00]; `ladder-w1` minus `ladder-w1-nk` +11.35 [+10.70, +12.10];
+`ladder-w1-cap24` minus `ladder-w1` +9.00 [+7.60, +10.20]; `ladder-w1-hier-long` minus `ladder-w1-hier` +0.60 [+0.00, +1.70];
+`ladder-w1-hier-prefix` minus `ladder-w1-hier` -3.95 [-5.95, -2.00]; `ladder-w1-prefix` minus `ladder-w1` -0.20 [-1.00, +0.55];
+width, plain loop: w2 -1.05 [-1.80, -0.30], w4 -2.75 [-3.65, -1.80], w8 -7.00 [-7.95, -6.05]; width, with hierarchy: w2 -3.95 [-5.55, -2.25],
+w4 -10.90 [-12.10, -9.70], w8 -17.60 [-19.00, -16.05].
+
+**The headline of section 11 is not made.** Condition (a) holds (+22.45, interval above 0). (c) holds (the fit says UNDECIDED, not BOUNDED).
+(d) holds (both iid arms end at 4.0 and are not FLAT). **(b) fails**: `ladder-w1-hier` is INCONCLUSIVE, not FLAT. Its slope interval
+is [+0.036, +0.065] and the rule asks for an upper end of at most +0.05; the mean final level (26.45) clears the 25 that (b) also asks for.
+The rule was written before the run, and it says that if any of (a) to (d) fails the headline is not made. It is not made.
+
+What the near miss does and does not mean. The price of a level in `ladder-w1-hier` went from about 8.7 thousand evaluations (cycles 1 to 5) to 21.8
+thousand (cycles 36 to 40) and never left 3x of its second window's price, which is slow growth (it would double every 14.7 levels), over 22 levels.
+That is not the same as flat and not the same as a wall. `ladder-w1-hier-long` (128-step macros) is FLAT by the rule (+0.040 [+0.033, +0.047]), but it was
+not the headline arm and I am not allowed to pick the arm after seeing the result; it is reported here as exploratory, with M9 below (its edge over
+`ladder-w1-hier` is +0.60 [+0.00, +1.70], under the +2 I predicted). One more caution on the rule itself: over levels 10 to 50 a price growing in proportion to the level has a slope of ln price
+of +0.037 (FLAT territory), as its 1.5th power +0.056 and as its square +0.075 (RISING or INCONCLUSIVE). So FLAT
+admits a price that grows linearly with the level, and the classes separate roughly exponential from slower growth, and no more.
+
+**Section 7c (L1 to L7), judged as written: 3 of 7.** L1 false (`ladder-w1` ends at 15.35, not 20: the version-2 world is harder than the version-1 labels suggested,
+as section 11 warned). L2 false (none of w1, w2, w4, w8 is FLAT: RISING, RISING, RISING, INCONCLUSIVE). L3 true (+11.35 [+10.70, +12.10]). L4 true (iid ends at 4.0,
+not FLAT). L5 false (prefix-closed search: -0.20 [-1.00, +0.55]). L6 false (the slope of w8 minus the slope of w1 is -0.340 [-0.521, -0.203]: width did not
+raise the slope; it lowered the level, -7.00, and the plain w1 arm's slope is high because it stalls). L7 true (`ladder-w1` leaves 3x of its second window at level 13.25).
+
+**Section 11 (M1 to M11): 7 of 12 statements true** (M7 and M6 have two parts). M1 true (+11.10 [+9.80, +12.15], predicted at least +6). M2 false (INCONCLUSIVE; 50%).
+M3 true (+22.45; 90%). M4 true (26.45; 55%). M5 true (+9.00 [+7.60, +10.20]: the plain loop's wall moves with the macro cap; 65%). M6 false (the hierarchy's slope at w4 minus w1
+is +0.032 [-0.005, +0.066], interval includes 0, although `ladder-w8-hier` is below `ladder-w1-hier` by -17.60 [-19.00, -16.05]; 60%). M7: not BOUNDED true (UNDECIDED; 90%),
+UNBOUNDED false (35%). M8 true (-3.95 [-5.95, -2.00]: prefix-closed search with hierarchy is worse, not better; 75%). M9 false (+0.60 [+0.00, +1.70]; 45%).
+M10 false for all three (w2-hier RISING, w4-hier and w8-hier INCONCLUSIVE; 40/25/10%). M11 true (iid-hier ends at 4.0, not FLAT; 90%).
+
+**Two things in the table need explaining so they are not over-read.**
+1. *The iid arms are RISING with a slope of +2.9.* They creep from 3.1 to 4.0 and stop; the price per level rises about a hundredfold across less than one level, which the slope
+   reports as +2.9, so the number describes the stall (the report flags it). `iid-hier` equals `iid-cond-topk` record for record: with no structure no macro of macros is ever mined.
+   Both are what a negative control should be: no growth beyond 4.0.
+2. *The fit verdict is nearly uninformative at 40 cycles.* For `ladder-w1-hier` the best unbounded law (log) beats the hyperbola by 18% on held-out error, with an interval of
+   [-0.61, +1.12] levels; that is UNDECIDED. Where the verdict says UNBOUNDED (w2-hier, w4, w4-hier, w8, w8-hier) the arms are still climbing steadily at cycle 20, and a power law extrapolates the next 20 cycles
+   better than a hyperbola does; that is a statement about the next 20 cycles, not about a ceiling.
+
+**Reading.** In this world, with this loop: the library is what climbs (+11 levels plain, +22 with macros of macros, against no library); the plain loop's wall is a cap (12-step macros;
+24 steps lifts it by 9 levels); macros of macros remove the cap and leave a slowly rising price over 26 levels; and width is expensive (each doubling of the number of lineages costs
+about 4 to 7 final levels with the hierarchy on). Nothing here shows a price that stays flat past level 30. The next
+section is about what happens past level 30, which this study could not see because every run stopped at 40 cycles.
+
+## 13. The second wall: the library's own size (13 Dec, written 11:50 UTC; a one-seed diagnosis, a fix tried on that seed, two from-scratch pilots; none of it registered)
+
+**What was seen.** The 160-cycle run of `ladder-w1-hier-long` (seed 0, ladder version 2) climbed at about 3 levels per 5 cycles and a flat 15 to 22
+thousand evaluations a level to depth 51 (cycle 84), then made no progress for 31 cycles (depth 52 at cycle 115, 55 at cycle 160). The price of a level
+over the last two 40-cycle blocks was about 135 thousand and 700 thousand evaluations. This is not the 12-step wall of section 10 (the macros there were
+capped; these were not: the library held a 53-step macro) and it is beyond what confirm2 could see (40 cycles, level 26).
+
+**Diagnosis (one seed; the live run was stopped at cycle 88 and probed; every number below is that one state).**
+- The library held 27 macros. Their functional depths (the lineage step count each computes, on 12 inputs) were 4, 7, 9, 11, 12, 15, 18, 21, 24, 26, 29, 32, 35, 36, 37,
+  38, 39, 40, 41, 43, 45, 46, 49, 50, 51, plus two side macros (9 and 12 steps) that are no prefix of the lineage. Past about 15 steps a macro's body carries two
+  redundant steps (a 53-step body computes depth 51).
+- In the last 60 certified programs 25 of the 27 macros appeared in none. Two (52 and 53 steps) appeared 13 and 47 times; the programs were 1 or 2 symbols long.
+  The stall was not a lack of learning signal at the frontier: the loop was solving 11 to 13 of its 24 training tasks a cycle and re-certifying the same two macros.
+- Eight fresh depth-52 tasks, budget 600 evaluations, 12 symbols tried per node: **0 of 8 with the whole library**; also 0 of 8 at budget 2,400, at 40 symbols a node,
+  and with every symbol tried; 8 of 8 only at budget 6,000 with every symbol tried (4,336 evaluations on average). The same tasks with the library cut to its n largest macros:
+
+| macros kept | 1 | 2 | 4 | 8 | 12 | 27 (all) | 0 |
+|---|---|---|---|---|---|---|---|
+| depth-52 tasks solved of 8 (budget 600) | 8 | 8 | 8 | 8 | 3 | 0 | 0 |
+| mean evaluations | 35 | 53 | 58 | 170 | 581 (budget-bound) | 600 (budget-bound; also unsolved at 2,400) | 600 |
+
+- The reading: a node's children are all the library's symbols, and best-first search tries cheaper paths first. The frontier task is the newest macro plus one
+  new primitive; the new primitive is the one step the policy has never seen, so its path is the most expensive one, and every cheaper path through the other
+  macros is expanded before it. The evaluations a frontier task needs therefore grow with the library at least as fast as the square (n expansions of about
+  n + 23 applications each); the five points above (35, 53, 58, 170, then budget-bound) are consistent with that and I did not fit a law. This is the utility
+  problem of speed-up learning (Minton, Artificial Intelligence 42, 1990, on PRODIGY: the cost of using learned macros, as they become numerous, can outweigh what
+  they save; his system tracked each learned rule's utility and filtered out the inefficient or redundant ones, as a 1991 review of his book describes it).
+- One consequence for every earlier result: the 12-step wall of section 10 hid this one, and a world where the learner needs few macros (a short ladder, the cut world)
+  never reached it.
+
+**The fix tried, in the same live process, from cycle 89 (exploratory; the window of 8 cycles was chosen after seeing the stall).** A macro that no certified
+*training* program used for 8 cycles is retired: taken out of the library and out of the search (its body stays, so a program that names it still expands). At cycle 97
+the library went from 27 macros to 1. Depth 52 was reached at cycle 98 and depth 96, the end of this world, at cycle 156: 45 levels in 59 cycles, 793 thousand
+evaluations, **17.6 thousand evaluations a level**, the price of the first 50. Nothing else changed.
+
+**What it costs: forgetting.** The library at the end held one macro (97 steps). Fresh tasks at 16 depths, 4 each, budget 600: depths 2 and 4 (solved by search alone)
+and 96 (the macro itself) were solved; every depth between 6 and 94 was not: 12 of 64. The system climbs the ladder and leaves the rungs behind it. Prefix-closed search
+does not repair it here (a library cut to its single largest macro, prefix search on, solved depths 25, 50, 51, 52 and not 10, 40, 53, because a macro body is a canonical
+re-writing of the lineage and the states along it are not the lineage's own intermediate states).
+
+**Two from-scratch pilots of the built-in switch (`ladder-w1-hier-retire`; seeds 0 and 1; 160 cycles; exploratory; run 11:22 to 11:42 UTC; code as committed with this section).**
+Both climbed the whole 96-step world: depth 96 at cycle 133 (seed 0) and 137 (seed 1), after 1.56 and 1.54 million search evaluations (16.3 and 16.0 thousand a level).
+Price per level in search evaluations, 5-cycle windows over the climb: between 6.6 and 24.8 thousand, drifting up slowly (slope of ln price +0.006 per level, doubling
+every 110 levels; two seeds, so the bootstrap interval is not meaningful); never above 3x its second window's price. Counting the admission tests as well (below): +0.008;
+counting primitive steps: +0.022 (a program of d steps costs d primitive steps to run once, so this price must grow with the level; it grows about in proportion to it).
+Retention, audited every 10 cycles on fresh tasks at 16 depths spread over 1 to the current level, 2 tasks each: 1.00 at cycle 10, 0.83 and 0.79 at cycle 20, 0.44 and 0.56 at
+cycle 40, about 0.2 from cycle 100 to 130, and **0.12 at the end on both seeds (depth 1 and depth 96 solved, the 14 depths between them not)**. The library held 1 and 2 macros at the end;
+44 and 45 macros had been retired by the end of the climb (46 and 49 by cycle 160). Two seeds, one setting of the retirement window.
+
+**Where the compute goes (a finding about the instrument).** The registered price counts the search evaluations of the learning loop. The admission tests, which decide
+whether a mined macro enters the library, are not in that count, and they cost 5.7 and 5.8 times as much as the search over the same climb (8.9 million against 1.56 million).
+So the registered price understates what a level costs. From now on every report prints three prices: search evaluations (the registered one), search plus admission
+(`--compute total`), and primitive steps applied (`--compute steps`). The headline below is stated for the registered measure and must also be stated for `total`.
+
+**What this section does and does not show.** It shows that a loop whose price per level rises without bound at depth 51 can be made to climb a 96-step ladder at a roughly
+constant price per level by removing macros that stopped earning their place in the library. It does not show the price stays flat beyond 96 (the world ends there), it does
+not show the fix works on another seed or setting (one seed diagnosed, two seeds run), and it shows a cost the headline cannot hide: what was learned at the lower rungs is
+not kept. It does not show unbounded improvement; "unbounded" cannot be shown by any finite run.
+
+## 14. Registration of `confirm3`: use-based retirement, 20 fresh seeds, 100 cycles (written 11:53 UTC, before any confirm3 job has started)
+
+**Order of events, so the predictions can be weighed.** (1) The retirement rule and its window of 8 cycles were derived from the stall of one seed (seed 0, local;
+section 13). (2) Two from-scratch pilots of the built-in switch (seeds 0 and 1, `ladder-w1-hier-retire`, 160 cycles) were run and read before this section was written; their
+results are in section 13 and are why several probabilities below are high. (3) The instrument gained `--compute` (search / total / steps) and the retention audit after
+the confirm2 run began; confirm2 itself was read at 11:36 UTC (section 12) and its headline was not made. (4) Seeds 100 to 119: no arm with retirement has run on them. The arms
+without retirement ran on them in confirm2; the `-audit` controls below are the same loop with the audit switched on, and one check was made before dispatch: `ladder-w1-hier-audit`
+on seed 100, 40 cycles, local, reproduces the stored confirm2 run of `ladder-w1-hier-long` on seed 100 exactly (levels, evaluations, library sizes, every per-cycle record that
+the audit does not add). The audit is observational.
+
+**The study.** GitHub workflow `ladder`, tag `confirm3`, seeds 100 to 119 (20 per arm), 100 cycles, window 5, depth cap 96, `scripts/cost_per_level.py --max-depth 96 --fit`, every
+comparison paired by seed. The cycle count is chosen so that runs do not reach the world's end (the pilots were at 70 and 71 at cycle 100): windows after the cap are floor-dominated
+and would make the class CAPPED. Nine arms. The pairs that carry the headline differ in exactly one setting, which `tests/test_retire.py` checks on the full configurations: `-retire` against `-audit` (retirement), `-retire4` and
+`-retire16` against `-audit` (the window), `ladder-w4-hier-retire` against `ladder-w4-hier-audit`; `-audit` against confirm2's `-hier-long` and `ladder-w1-nk` (the audit).
+
+| arm | what it is |
+|---|---|
+| `ladder-w1-hier-retire` | the retirement arm: macros of macros (128 steps), a macro unused by certified training programs for more than 8 cycles is retired |
+| `ladder-w1-hier-audit` | its control: identical, no retirement (equal to confirm2's `ladder-w1-hier-long`, audit on) |
+| `ladder-w1-hier-retire4`, `ladder-w1-hier-retire16` | window of 4 and of 16 cycles (half and double; no other values were tried) |
+| `ladder-w1-retire` | retirement without macros of macros (flat macros, 12 steps) |
+| `ladder-w4-hier-retire`, `ladder-w4-hier-audit` | four lineages, with and without retirement |
+| `iid-hier-retire` | negative control: random programs, nothing to reuse, retirement on |
+| `ladder-w1-nk-audit` | negative control: no library |
+
+All arms audit every 10 cycles: fresh tasks at 16 depths spread over 1 to the current level, 2 tasks each, solved by the deployed system at budget 600; the audit's evaluations are not charged.
+Reports are printed in three units: search evaluations (the registered price), search plus admission tests (`total`), primitive steps applied (`steps`).
+
+**The headline claim, and the conditions under which I will make it** (all required; fixed now):
+(a') `ladder-w1-hier-retire` minus `ladder-w1-hier-audit`: final level at least +10, interval above 0 (retirement is what removes the stall);
+(b') `ladder-w1-hier-retire` is class FLAT in search evaluations (slope interval's upper end at most +0.05, mean final level at least 12) and its mean final level is at least 60;
+(c') its held-out fit is not BOUNDED;
+(d') `iid-hier-retire` and `ladder-w1-nk-audit` each end at a mean level of at most 5 and are not FLAT (the result needs structure in the world and a library).
+The retention audit is reported whatever it shows; it is not a condition on a value. If (a') to (d') hold the sentence I will write is: "in a 96-step cumulative ladder, the loop with macros of
+macros and use-based retirement of macros kept the price per level flat in search evaluations over levels 1 to N (slope [a, b]; counting admission tests [c, d]) in 20 seeds, where the
+same loop without retirement stalled at mean level M; it did so by discarding the lower rungs, and at the end it solved only F of the fresh tasks over the levels it had climbed." If the
+class under `total` is not FLAT the sentence says "flat in search evaluations, rising when the admission tests are counted". It will not say the loop is unbounded (the world ends at 96 and
+the price is for one chain-shaped world), it will not be extended to worlds without a ladder, and it will not omit the retention number. If any of (a') to (d') fails the headline is not made, and I
+will not re-run an arm to rescue it; a different design gets a new registration and fresh seeds (120 onward).
+
+**Predictions** (my probabilities now; judged on the confirmation):
+
+| id | statement | P |
+|---|---|---|
+| R1 | (a'): retire minus hier-audit final level at least +10, interval above 0 | 88% |
+| R2 | (b'): retire class FLAT in search evaluations / its mean final level at least 60 | 80% / 90% |
+| R3 | (c'): retire's held-out fit is not BOUNDED | 93% |
+| R4 | (d'): `iid-hier-retire` and `ladder-w1-nk-audit` each at most 5 and not FLAT | 88% |
+| R5 | retire's last audit solves less than half of the audited tasks / the hier-audit control's shallower-half retention exceeds retire's by at least 0.2 | 97% / 80% |
+| R6 | `ladder-w1-retire` (no macros of macros) ends at most 25 / `ladder-w1-hier-retire` minus `ladder-w1-retire` at least +20, interval above 0 | 80% / 95% |
+| R7 | `ladder-w1-hier-retire4` and `-retire16` each end within 8 levels of `ladder-w1-hier-retire` | 60% |
+| R8 | `ladder-w4-hier-retire` minus `ladder-w4-hier-audit` at least +5, interval above 0 | 60% |
+| R9 | at cycle 100 the hier-audit control holds on average at least 20 macros and the retire arm at most 8 | 75% |
+| R10 | retire's class under `total` is FLAT / under `steps` is FLAT | 70% / 80% |
+
+**Forking paths, disclosed.** The retirement rule and R = 8 were chosen after seeing one stall; R = 4 and R = 16 were set at half and double and nothing else was tried; the two pilots were read
+before the probabilities above were written; the audit's shape (16 depths, 2 tasks, every 10 cycles) was fixed before the pilots and has not been changed; the instrument's `total` and `steps`
+units were added after confirm2 started, and the registered price stays the search evaluations of section 4. The world is version 2 (`ladder_len` defaults to 96, so nothing about the world changed).
+The policy of the study is unchanged from section 11: every contrast is paired, every interval is a bootstrap over seeds, and every failure is reported.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/
@@ -517,3 +700,4 @@ w2-hier, w4-hier, w8-hier minus w1-hier; w4 minus w4-nk; w4-hier minus w4-nk.
 - Hubert et al., Olympiad-level formal mathematical reasoning with reinforcement learning (AlphaProof), Nature 2025, https://doi.org/10.1038/s41586-025-09833-y (the article page could not be fetched)
 - Ellis et al., DreamCoder, Phil Trans R Soc A 381:20220050, 2023; PLDI 2021, https://arxiv.org/abs/2006.08381
 - Wang et al., Voyager, TMLR 2024, https://arxiv.org/abs/2305.16291 (read to Table 1; the page was cut before the ablation section)
+- Minton, Quantitative results concerning the utility of explanation-based learning, Artificial Intelligence 42(2-3):363-391, 1990 (abstract and a 1991 review of his book read; the paper itself was not)

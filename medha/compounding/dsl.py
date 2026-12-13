@@ -100,7 +100,7 @@ class TaskGenerator:
     def __init__(self, seed: int, n_examples: int = 4, n_tests: int = 8, grammar: str = "iid",
                  grammar_seed: int = 0, n_routines: int = 8, p_primitive: float = 0.2,
                  irreducible: bool = False, depth_cap: int = 4, growth: str = "compose", whole: bool = False,
-                 ladder_width: int = 1):
+                 ladder_width: int = 1, ladder_len: int = 0):
         """irreducible: accept a task of depth d only if no program of fewer steps computes the same function
             (checked exactly up to `depth_cap` steps with depth.FunctionTable; deeper tasks are guaranteed only to
             need more than `depth_cap`). Every task then records meta["min_depth"]. Off by default, so the Stage 1
@@ -116,7 +116,9 @@ class TaskGenerator:
             LADDER_LEN steps, "lineages", and a task of depth d is the first d steps of one of them. Nothing grows: the
             ladder never ends within the depth the learner can reach, and each rung (depth) is the one before plus a
             single step, so what is learnt at depth d is exactly what depth d + 1 needs. It is the cleanest world in
-            which a library can compound, built to ask whether the loop's price per level stays flat when it can."""
+            which a library can compound, built to ask whether the loop's price per level stays flat when it can.
+            `ladder_len` (0 = LADDER_LEN, 96) makes the lineages longer: the 96-step world ends where the best runs get to
+            (13 Dec). A seed whose chain dead-ends before that length raises, it does not return a shorter one."""
         if grammar not in ("iid", "latent", "growing", "ladder"):
             raise ValueError("grammar must be 'iid', 'latent', 'growing' or 'ladder'")
         if growth not in ("compose", "truncate"):
@@ -126,6 +128,7 @@ class TaskGenerator:
         self.count, self.p_primitive = 0, p_primitive
         self.irreducible, self.depth_cap, self.growth = irreducible, depth_cap, growth
         self.whole = whole
+        self.ladder_len = ladder_len or self.LADDER_LEN
         self._table = None
         self.lineages: list = []
         if grammar == "ladder":
@@ -157,8 +160,10 @@ class TaskGenerator:
               made, a task of depth d is a chain of d steps none of which can be dropped.
         A chain that reaches a dead end backs up (1 to 4 steps, twice as many after each failure to make progress, up to
         64) and tries again. Deterministic in `seed`, so every stream of a grammar seed shares it."""
-        if seed in TaskGenerator._LADDER_CACHE:
-            return TaskGenerator._LADDER_CACHE[seed]
+        length = self.ladder_len
+        key = seed if length == self.LADDER_LEN else (seed, length)    # the default world's cache keys are what they were
+        if key in TaskGenerator._LADDER_CACHE:
+            return TaskGenerator._LADDER_CACHE[key]
         from .depth import FAST, table
         g = random.Random(seed)
         probes = [[g.randint(0, 9) for _ in range(g.randint(5, 8))] for _ in range(60)]
@@ -167,8 +172,8 @@ class TaskGenerator:
         states = [[list(xs)] for xs in probes]          # states[p][i]: input p after the first i steps
         stall, best, back = 0, 0, 4
         for _ in range(400_000):
-            if len(steps) >= self.LADDER_LEN:
-                TaskGenerator._LADDER_CACHE[seed] = out = tuple(steps)
+            if len(steps) >= length:
+                TaskGenerator._LADDER_CACHE[key] = out = tuple(steps)
                 return out
             if stall >= self.LADDER_STALL:
                 k = g.randint(1, min(back, len(steps)))
@@ -212,7 +217,7 @@ class TaskGenerator:
             stall = 0
             if len(steps) > best:
                 best, back = len(steps), 4
-        raise RuntimeError(f"no ladder of {self.LADDER_LEN} steps for seed {seed}")
+        raise RuntimeError(f"no ladder of {length} steps for seed {seed}")
 
     def grow(self, n: int = 2, max_len: int = 24, tries: int = 64) -> list:
         """Stage 1b (grammar="growing"): add n routines, each a composition a + b of two existing ones, biased to
