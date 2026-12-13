@@ -778,6 +778,51 @@ the median price of the windows at levels above 52 with that of the windows at l
 F11 is TRUE when the two controls end within 1 level of each other and the cap-64 control holds fewer than 64 macros on average at the end (the maximum over seeds is printed beside it); R7 uses the paired difference
 of the mean final levels; R9 uses the mean library size at the end of cycle 100; a statement whose data are missing is MISSING, never TRUE, and a missing headline condition means the headline is not made.
 
+## 17. Results: the registered retirement confirmation (`confirm3`: 20 fresh seeds, 100 to 119, 100 cycles, depth cap 96; run 49106258662, read 13 Dec, 13:52 UTC with `scripts/judge_ladder.py`)
+
+**The headline of section 14 is made: all four conditions hold.** (a') `ladder-w1-hier-retire` minus `ladder-w1-hier-audit`, final level **+16.75 [+14.35, +19.20]**; (b') the retirement arm is class FLAT in search
+evaluations, slope **+0.007 [+0.006, +0.008]** per level (the price doubles every 101 levels), mean final level **73.7** (per seed 66 to 81; no run reached the cap of 96); (c') its held-out fit is UNBOUNDED, not BOUNDED
+(a power law predicts the second half of the cycles better than the saturating hyperbola: +84% RMSE, interval of the difference [+3.52, +9.17]); (d') the negative controls end at mean level 4.0 (`iid-hier-retire`, class RISING)
+and 4.0 (`ladder-w1-nk-audit`, class INCONCLUSIVE). The registered sentence, with one word changed (below):
+
+> In a 96-step cumulative ladder, the loop with macros of macros and use-based retirement of macros kept the price per level flat in search evaluations over levels 1 to 73.7 (slope +0.007 [+0.006, +0.008]; counting the
+> admission tests +0.010 [+0.008, +0.013]) in 20 seeds, where the same loop without retirement **reached** 56.9; it did so by discarding the lower rungs, and at the end it solved only 0.20 of the fresh tasks over the levels it had climbed.
+
+The registered text said the control "stalled at mean level M". It did not stall on average: it reached 56.9 (per seed 47 to 67) and is itself class FLAT by the section 4 rule (slope +0.029 [+0.025, +0.034], the
+price doubling every 24 levels), because that rule passes any slope up to +0.05. What retirement changed is how fast the price rises: the windowed price (search evaluations a level) went from 10.4 thousand at level 7.5 to
+**18.3 thousand at level 73.7** with retirement (median over the windows above level 52 divided by the median over the windows at levels 8 to 52: 1.12) and from 10.4 thousand to **49.0 thousand at level 56.9** without it
+(ratio 1.97); in primitive steps the control's class is RISING (+0.065 [+0.061, +0.071]) and the retirement arm's FLAT (+0.026 [+0.024, +0.028]). The registered top-third over middle-third ratio of the price is 1.08 (search)
+and 1.02 (counting the admission tests). Retirement is what makes the climb flat; it is not what makes it climb: the library effect, `ladder-w1-hier-audit` minus `ladder-w1-nk-audit`, is +52.90 [+51.15, +54.75] levels.
+
+**Everything else the registration asked for** (`scripts/judge_ladder.py` reads each line; all fourteen statements are true, and the probabilities I gave them add up to 11.4, so I expected about eleven):
+
+| id | statement | observed | |
+|---|---|---|---|
+| R1 | (a') retire minus hier-audit at least +10, interval above 0 | +16.75 [+14.35, +19.20] | true |
+| R2 | (b') class FLAT / mean final at least 60 | FLAT / 73.7 | true / true |
+| R3 | (c') fit not BOUNDED | UNBOUNDED (power) | true |
+| R4 | (d') both negative controls at most 5 and not FLAT | 4.0 RISING; 4.0 INCONCLUSIVE | true |
+| R5 | retire's last audit under 0.5 / control's shallower-half retention higher by at least 0.2 | 0.20 / 0.92 against 0.12 (+0.80) | true / true |
+| R6 | no macros of macros (`ladder-w1-retire`) at most 25 / hier-retire minus it at least +20 | 16.1 (RISING, slope +0.705) / +57.55 [+54.90, +59.65] | true / true |
+| R7 | window 4 and 16 each within 8 levels of window 8 | +1.40 [-1.10, +3.35]; -6.25 [-7.80, -4.60] | true |
+| R8 | four lineages, retire minus audit at least +5, interval above 0 | +8.65 [+4.95, +12.50] | true |
+| R9 | control holds at least 20 macros at cycle 100, retire at most 8 | 30.3 (never above 39: the cap of 64 never bound); 4.4 | true |
+| R10 | retire's class under `total` / under `steps` is FLAT | FLAT (+0.010 [+0.008, +0.013]) / FLAT (+0.026 [+0.024, +0.028]) | true / true |
+
+**The rest of the table.** Final levels: `ladder-w1-hier-retire` 73.7, `-retire4` 75.0, `-retire16` 67.4, `ladder-w1-hier-audit` 56.9, `ladder-w4-hier-retire` 33.0 (INCONCLUSIVE, +0.038 [+0.019, +0.068]), `ladder-w4-hier-audit` 24.3
+(RISING, +0.114 [+0.096, +0.143]), `ladder-w1-retire` 16.1, `iid-hier-retire` 4.0, `ladder-w1-nk-audit` 4.0. Four lineages cost 40.70 [36.65, 44.80] levels against one (`ladder-w4-hier-retire` minus `ladder-w1-hier-retire`):
+width is still expensive, and retirement helps there too but does not remove the cost. Retention at the last audit: control 0.92, `-retire` 0.20 (shallower half 0.12, deeper half 0.27), `-retire4` 0.17, `-retire16` 0.27,
+`ladder-w1-retire` 0.51, `ladder-w4-hier-audit` 0.72, `ladder-w4-hier-retire` 0.39, `iid-hier-retire` 0.80, `ladder-w1-nk-audit` 1.00 (a library of nothing solves the 4 levels it ever reached). The library of the retirement arm
+held 4.4 macros at the end (peak 8.0 on average; 30.7 macros retired over the run); the control's held 30.3. The admission tests cost 5.8 times the search evaluations in the retirement arm and 5.1 times in the control (`total`
+over `search`: 6.82 and 6.05); the primitive steps run were 3.4 and 4.5 times the search evaluations.
+
+**What this shows and does not show.** In this ladder, and for 20 seeds at 100 cycles, the loop with macros of macros and use-based retirement bought levels at a price that rose by a factor of 1.8 between level 7.5 and
+level 73.7, against a factor of 4.7 between level 7.5 and level 56.9 without retirement, and ended 16.75 levels higher; it did so by keeping a library of about four routines and solving 0.20 of what it had once learnt
+(depths 1 to the current level, fresh tasks). It clears the headline rule of section 14. It is not a result about unbounded improvement: the world ends at 96 and one world is one world;
+the rule's upper bound of +0.05 per level admits a price growing linearly with the level (section 12), and the observed upper end, +0.008, is far below it but is an interval over 20 seeds of one generator; the fit's extrapolations
+(124 levels at twice the compute, 416 at ten times) are the extrapolations of a power law, not measurements, and a world with 96 steps cannot test them; the retention (0.20) is the price of the flat price. Whether the
+price can stay flat without forgetting is what section 16 asks.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/
