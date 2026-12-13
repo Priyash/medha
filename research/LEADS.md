@@ -2103,3 +2103,33 @@ N5 holds for an arm: that arm goes to a pre-registered confirmation on seeds 60-
 N6 holds: the token-space miner becomes the default for later arms. N1 fails: the pilot seeds misled me and the gap is
 elsewhere; the bench is the instrument then. Whatever holds, nothing here is a claim of compounding unless N7 holds and fresh
 seeds agree, and with the 80-cycle result above (nothing compounds; cond-topk's lift is a level) I expect it not to.
+
+
+### Model level: the four leads, one seed (13 Dec; Kaggle 2x T4, free, 0 Colab units; pre-registered in `medha/compute/plan.py`, 12 Dec)
+
+The `lead-students` run finished (launched 12 Dec 19:03 IST, collected 13 Dec 01:16 UTC; 5 steps, 13,144 s of GPU time in total). One
+student (Qwen3-4B, LoRA, 200 steps) was distilled from a no-LLM replay of 20 cycles of each arm (reference, no-knowledge,
+no-policy, no-amplification, recency), and all five were judged with no library and no search on the same 96 tasks (12 per
+depth, depths 1-8), pass@8. The registered reading is an exact two-sided sign test on the tasks exactly one of two students
+solves, Holm across the four leads, significant at Holm p < 0.05 with more wins than losses. Result, by
+`scripts/student_report.py leads`:
+
+| lead | comparison | wins / losses | p (exact) | p (Holm) | verdict |
+|---|---|---|---|---|---|
+| knowledge | reference - no-knowledge | 19 / 9 | 0.087 | 0.261 | not significant |
+| policy | reference - no-policy | 23 / 9 | 0.020 | 0.080 | not significant |
+| amplification | reference - no-amplification | 17 / 13 | 0.585 | 0.665 | not significant |
+| recency | recency - reference | 11 / 6 | 0.332 | 0.665 | not significant |
+
+Pass@8 overall: base 0.135, reference 0.562, no-knowledge 0.458, no-policy 0.417, no-amplification 0.521, recency 0.615.
+
+What this says and what it does not. None of the four leads is significant at the model level, so none is claimed. The signs
+are what the leads predict in all four rows, and policy comes closest (raw p = 0.020, Holm 0.080), but this is one training
+seed and 96 tasks: a sign test on a single student cannot tell a lead from the run-to-run variance of one LoRA fit, and the
+registered rule was set for that. By depth the reference student is stronger on the deep tasks (d5-d8) and the ablated ones on
+d3-d4, which is what recall of a narrower corpus looks like. A descriptive observation, not a reading, since the sets differ
+by student: the reference's corpus (345 traces) covers 60 of the 96 tasks and it solves 11 of the 36 it does not cover, while
+the ablated students solve 1-3 of the 27-55 theirs leave uncovered. It is the thing I would test first with more seeds, and I
+am not starting them without a yes (free on Kaggle, about 3.7 GPU-hours per seed). Together with the toy-world result above
+(nothing compounds; the lift is a level), the honest position at both levels is the same: the leads help, no lead is shown to
+make the system improve itself without bound.
