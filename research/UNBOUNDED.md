@@ -286,6 +286,103 @@ the load, is untested here, and the ladder tests it by fixing the width.
 - No result is described as a proof of unbounded improvement. The strongest sentence the test can support is "the
   price per level stayed flat (interval above) over levels a to b in world W".
 
+## 9. A second reading: Nature, Science, economics and artificial life (13 Dec, 09:10 UTC; paraphrased; added after the ladder pilot began)
+
+Asked for ("use more paper from nature or other scientific platform"). Read for one question: **what does a field that
+has actually measured "unbounded" do to test it, and what does it count as evidence?** Where only a snippet or an
+abstract could be read, the source line says so.
+
+**9.1 Evolution: the one place "unbounded" was tested with a held-out prediction.** In the long-term evolution
+experiment, 12 populations of E. coli were followed for 50,000 generations. Fitness gains slow down at every point, so the
+curve looks as if it is approaching a ceiling. Wiser, Ribeck & Lenski (Science 2013) fitted two families: a hyperbola
+(w = 1 + a t / (t + b), which has an asymptote) and a power law (w = (c t + 1)^p, which has none). They fitted on a
+truncated early part of the data (for example the first 20,000 generations) and asked which predicted the later
+trajectory. The hyperbola kept underestimating later gains; the power law predicted them. A later paper (Lenski et al., Proc
+R Soc B 2015) saw the 40,000 to 60,000 generation stretch gain about 5.1% against about 1.3% predicted by the hyperbola and
+about 3.9% by the power law, and no ceiling in sight. The mechanism they give: clonal interference plus diminishing-returns
+epistasis (a mutation helps less on a fitter background).
+*What this changes here.* (a) "Unbounded" is not "flat price". The E. coli curve decelerates throughout and is unbounded;
+a wall is what bounded looks like (zero gain for ever, price going to infinity). My section 4 rule calls only FLAT a success;
+a decelerating-but-unbounded family is a different and real outcome, so the report now has a second axis. (b) The accepted
+test is a held-out prediction between a bounded and an unbounded family, so `scripts/cost_per_level.py --fit` does exactly
+that on level against cumulative evaluations (fit on the first half of the cycles, predict the second half; hyperbola
+against power law, logarithm and line; bootstrap over seeds). It is fixed before the confirmation: UNBOUNDED when the best
+unbounded law cuts the held-out error by at least 10% and the bootstrap interval of the error difference is above 0; BOUNDED
+when the hyperbola does by at least 10% with the interval below 0; otherwise UNDECIDED. It can reject a ceiling inside the
+range seen. It cannot prove there is none: a straight line is also what a very distant ceiling looks like, and the
+unit tests say so (a linear world is never called BOUNDED, and is not called UNBOUNDED either unless the hyperbola does
+worse). (c) The power here is small: 40 cycles against 2,500 times as many generations, so an UNDECIDED is the likely
+verdict for a slowly bending curve and says nothing.
+
+**9.2 Economics: the same quantity, measured for human research.** Bloom, Jones, Van Reenen & Webb (American Economic
+Review 2020) find that research effort has to rise steeply to keep growth constant: research productivity falls sharply
+(Moore's law needs many times the researchers it needed in the early 1970s). The price of the next unit of progress rises
+in the one large system for which it has been measured, so a rising price is the usual case, not a defect of a learner.
+Romer (1990) against Jones (1995, Journal of Political Economy; reviewed in Jones 2022, Annual Review of Economics): ideas
+are produced at a rate proportional to research effort times (stock of ideas) to the power phi. With phi = 1 ("standing on
+shoulders") the price per idea is flat in the stock and growth is endogenous; with phi < 1 the price rises as a power of the
+stock and growth is tied to effort. If the level is the logarithm of the stock, c L = ln A, the slope of ln(price) on the
+level is c (1 - phi): zero exactly when phi = 1. That is an interpretation, not a derivation from the loop, but it says what
+"the price is flat" would mean for the library: the new level is bought by reusing the old one whole.
+The Anthropic Institute working paper (WP 2026-04, Jones and co-authors) models AI progress as a loop in which capability
+growth rises with research input to a power lambda and falls with the stock to a power beta (ideas getting harder to find);
+automation feeds the loop; the system accelerates without bound if the feedback strength (lambda times the compute share
+times a weak-link term) exceeds beta and settles at a steady growth rate if not. The paper itself reports that its fit to
+the capability index cannot tell many parameter sets apart and says its numbers are not probabilities. Epoch's work on the
+returns to software R&D and a Hugging Face paper on a "recursive reproduction number" use the same threshold at 1 (the
+second only at abstract level; no estimate was reported on the page I could read). *What this changes here.* The slope of
+ln(price) is this loop's beta net of what its own library feeds back, with compute per cycle held fixed, so no outside
+growth of inputs is mixed in. A flat price is then feedback at least equal to difficulty; a rising price is difficulty
+winning, at a rate the interval measures.
+
+**9.3 Artificial life: why a growing library is not evidence.** Bedau and Packard (1992) defined evolutionary-activity
+statistics to tell systems whose adaptive components keep appearing and persisting from systems that saturate; later work
+classified long-run dynamics by whether the cumulative activity of new components keeps growing. Channon showed the Geb
+system passes the test; Maley's analysis showed that unbounded activity is necessary but not sufficient for open-endedness
+(components that appear and persist but add nothing are counted). *What this changes here.* The size of the library, or
+the number of macros ever admitted, is not the deciding statistic and never was. The deciding statistics stay the price per
+level and the no-library contrast (what the library bought). I add one exploratory, non-deciding statistic: the number
+of macros admitted after cycle 20 that are used by at least three certified programs after they were admitted (an
+evolutionary-activity count). It is computed after the fact from the saved runs.
+
+**9.4 Program-search systems: what they report about compounding.** FunSearch (Nature 2023) couples a language model to an
+exact evaluator and an island-based database of programs; it improves a single problem and reports no library. AlphaCode
+(Science 2022): solve rate rises log-linearly with samples and with compute, that is, the price of each further point of
+solve rate is exponential. AlphaProof (Nature 2025): AlphaZero-style reinforcement learning in Lean on a very large set of
+auto-formalized problems, plus test-time reinforcement learning on variants of one hard problem, which is the system
+making its own curriculum around the frontier; the compute per solved problem rises steeply with difficulty (the nature.com
+page could not be fetched; read from the table page, the supplement, the press release and Google's research page).
+DreamCoder (Philosophical Transactions of the Royal Society A 2023; PLDI 2021) builds a library of abstractions by
+wake-sleep and reports a deepening hierarchy; its abstractions take parameters, mine do not (a macro is a fixed chunk).
+Voyager (TMLR 2024) keeps an ever-growing library of executable skills with an automatic curriculum: 63 unique items in 160
+prompting iterations, about 3.3 times the baselines. Its ablation (3 trials only) shows the library matters at depth,
+not at the start: without it the early tiers took about as long (wooden 7 +/- 2 against 6 +/- 2 iterations), iron took
+29 +/- 11 against 21 +/- 7, and diamond was never reached in 160 iterations (0 of 3 against 1 of 3). *What this changes
+here.* The compounding contrast (library against no library) should be read at the final level, not at the start, and the
+no-library arm should be the same search with the same policy (it is). A three-trial ablation is an anecdote; the
+confirmation uses 20 seeds.
+
+**9.5 A hypothesis about why the price rises, to be checked by the controls (mine, not from a source).** Take a world in
+which a task at depth d is one of W(d) structurally different programs, with no shared prefix between depths. Any learner
+that sees only exact-match feedback must, per task, pay on the order of the information needed to single out one of W(d)
+programs, less whatever its policy has learnt about the distribution. When W(d) grows geometrically with depth (an iid
+composition of P primitives has W = P^d) the price must rise geometrically for every learner, whatever it has stored. When
+W is constant in d (the ladder: every depth-d task is a prefix of one of w fixed programs) a flat price is possible, and
+what is needed to reach it is that the previous solution can be reused as one symbol. This predicts: the iid control cannot
+climb (it sat at depth 3 to 4 in the pilot); price grows with the width w in the ladder; and the cut world's doubling every
+three levels is mostly the world's own growth in W(d), not a defect of the library. It does not predict the observed numbers;
+it says where a measured slope comes from. The width arms w = 1, 2, 4, 8 test the middle claim. The iid control tests
+the first.
+
+**9.6 What changed in the design because of this section** (all before the confirmation):
+1. `--fit` (commit ec095e8) and the second axis of the report: class (FLAT, RISING, CAPPED, INCONCLUSIVE) crossed with
+   fit verdict (BOUNDED, UNBOUNDED, UNDECIDED). The strongest sentences, in order: "FLAT and not BOUNDED over levels a to b in
+   world W"; "RISING and UNBOUNDED (a decelerating curve with no ceiling inside the range)"; "BOUNDED: a wall in range".
+2. The exploratory evolutionary-activity count above.
+3. Two arms added on the ladder after the first runs stalled (section 10): macros of macros with prefix-closed search
+   (`ladder-w1-hier-prefix`), and the same with macros up to 128 steps (`ladder-w1-hier-prefix-long`).
+4. No change to L1 to L7 or to the section 7c statistics. These are additions; none replaces a registered statistic.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/
@@ -300,3 +397,18 @@ the load, is untested here, and the ladder tests it by fixing the width.
 - OOPS: Schmidhuber, https://arxiv.org/abs/cs/0207097
 - Open-endedness: Hughes et al. 2024, https://arxiv.org/abs/2406.04268
 - Self-improvement limits: Mind the Gap, https://arxiv.org/abs/2412.02674 ; the sharpening mechanism, https://arxiv.org/abs/2412.01951 ; replace versus accumulate, https://arxiv.org/abs/2404.01413
+
+### Sources, second reading (13 Dec 2026; paraphrased; "snippet" = only a search snippet or an abstract was read)
+
+- Wiser, Ribeck & Lenski, Long-term dynamics of adaptation in asexual populations, Science 342, 2013 (snippet and the later paper's account of it)
+- Lenski et al., Sustained fitness gains and variability in fitness trajectories in the long-term evolution experiment with Escherichia coli, Proc R Soc B 2015, https://pmc.ncbi.nlm.nih.gov/articles/PMC4707762
+- Bloom, Jones, Van Reenen & Webb, Are Ideas Getting Harder to Find?, American Economic Review 110(4), 2020 (snippet)
+- Romer, Endogenous Technological Change, JPE 1990; Jones, R&D-Based Models of Economic Growth, JPE 103(4), 1995; Jones, The Past and Future of Economic Growth: A Semi-Endogenous Perspective, Annual Review of Economics 2022 (snippets)
+- Anthropic Institute working paper 2026-04, Recursive Self-Improvement and the Pace of AI Progress, https://www.anthropic.com/research/working-papers/2026-04/recursive-self-improvement-and-the-pace-of-ai-progress.pdf
+- Hugging Face paper page 2609.00137 (recursive reproduction number; abstract only), https://huggingface.co/papers/2609.00137 ; Epoch AI, Do the returns to software R&D point towards a singularity? (snippet)
+- Bedau & Packard, Measurement of evolutionary activity, teleology, and life, Artificial Life II, 1992; Bedau and co-authors 1998-2000; Channon 2001, 2006; Maley 1999 (snippets)
+- Romera-Paredes et al., Mathematical discoveries from program search with large language models (FunSearch), Nature 625, 2023, https://doi.org/10.1038/s41586-023-06924-6
+- Li et al., Competition-level code generation with AlphaCode, Science 378, 2022 (snippet)
+- Hubert et al., Olympiad-level formal mathematical reasoning with reinforcement learning (AlphaProof), Nature 2025, https://doi.org/10.1038/s41586-025-09833-y (the article page could not be fetched)
+- Ellis et al., DreamCoder, Phil Trans R Soc A 381:20220050, 2023; PLDI 2021, https://arxiv.org/abs/2006.08381
+- Wang et al., Voyager, TMLR 2024, https://arxiv.org/abs/2305.16291 (read to Table 1; the page was cut before the ablation section)
