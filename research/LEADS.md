@@ -2452,3 +2452,33 @@ What I would do next, in order of what I think it is worth:
   something that counts. Free, about 3.7 GPU-hours a seed, one Kaggle slot shared with Mochizuki. Not started: it needs a yes.
 - Any claim of compounding needs a fixed benchmark across rounds (not the world's own moving tasks), a world whose caps move with
   the learner, per-cycle compute held fixed, and fresh seeds. None of that exists yet.
+
+
+## The prefix discovery study, read (13 Dec; run 49053216907, seeds 0-39, 40 cycles, paired with the stored cond-topk; judged 10:41 UTC)
+
+The run ended "cancelled" by the job time limit: the five realistic arms have all 40 seeds, the two oracle arms 32 (8 seeds of each hit the
+limit). Scored by `scripts/diagnose_oracle.py` with the readings registered above, before the results were opened. Deployed pass at cycle 40,
+mean over seeds, 95% bootstrap interval.
+
+| reading | registered | result |
+|---|---|---|
+| N1 perfect proposals lift deployed pass by at least +0.15 | 75% | **holds**: oracle-prefix minus cond-topk +0.258 [+0.185, +0.331], 27 of 31 seeds (n=32) |
+| N2 (= P1) prefix-closed search alone lifts it by at least +0.03 | 15% | does not hold: +0.017 [-0.014, +0.049] |
+| N3 canonical-form mining adds at least +0.03 to the prefix arm | 20% | does not hold: +0.032 [-0.006, +0.072] (the bound is met, the interval includes 0) |
+| N4 the anchored miner adds at least +0.03 on top of canonical form | 10% | does not hold: -0.051 [-0.084, -0.020] |
+| N5 some realistic arm closes at least a quarter of the gap | 30% | does not hold: the best close 0.22 of it (prefix-norm, prefix-norm-hier; token-space 0.14; prefix alone 0.08) |
+| N6 the token-space miner adds at least +0.03 to the prefix arm | 55% | does not hold: +0.015 [-0.009, +0.036] |
+| N7 some realistic arm compounds (cycle 20 to 40 change at least +0.05) | 8% | does not hold: the largest own change is +0.039, with perfect proposals |
+| N8 canonical form adds at least +0.03 to the token-space miner | 25% | does not hold: +0.016 [-0.021, +0.060] |
+| P2 prefix-closed search adds at least +0.03 on top of the whole hierarchy | 55% | **holds**: +0.182 [+0.135, +0.231] (n=32) |
+| P3 the ceiling (whole hierarchy + prefix) lifts deployed pass by at least +0.20 | 65% | **holds**: +0.258 [+0.185, +0.331] |
+| P4 prefix gains more where the library is aligned to the routines than on the system's own | 65% | **holds**: second difference +0.170 [+0.124, +0.218] |
+
+What this settles, by the branch I wrote before seeing it. N1 holds and N5 fails for every realistic arm: the lever in the cut world is the
+miner, and nothing else. Prefix-closed search is worth +0.18 once the library holds the true routines and +0.017 on the system's own library,
+so the line "only with prefix-closed search does discovery pay" stands (P3 holds). The realistic arms that clear their own comparison with cond-topk
+are canonical-form mining on the prefix arm, +0.049 [+0.013, +0.091], and canonical-form plus token-space, +0.049 [+0.015, +0.089]; Neither is a
+claim of discovery: the two close a fifth of the gap (H3, no more than 10% more evaluations than cond-topk, holds for the token-space arm). Nothing compounds (N7).
+The next arm this points to is the one I wrote down: propose whole routines (an association score for merging tokens, mining at every offset).
+It is not built, and the ladder study (research/UNBOUNDED.md) is now where the effort goes, because in a world with cumulative structure the
+loop's own miner, once its length cap is lifted, does what the cut world's miner cannot.
