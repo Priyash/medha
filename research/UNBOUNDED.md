@@ -442,7 +442,7 @@ What the instrument says (`scripts/cost_per_level.py`, seeds 0 to 2):
    width arms ask a part of that; the cut world, where macros of macros were already tested and did nothing (the 12 Dec
    hierarchy confirmation, +0.012 [-0.024, +0.051]), asks the rest.
 
-## 11. Amendment (13 Dec, 09:40 UTC): ladder version 2, the arms and the predictions M1 to M10, written after the version-1 pilot and before any version-2 run was read
+## 11. Amendment (13 Dec, written 09:28 UTC, amended 10:27 UTC): ladder version 2, the arms and the predictions M1 to M11, written after the version-1 pilot and before any version-2 confirmation run (the amendment adds `iid-hier` and M11, after the first four version-2 pilot runs were read: plain 17, hierarchy 27, hierarchy-128 27, width-4 hierarchy 12, seed 0 each)
 
 **What changed from section 7b/7c, and why.**
 1. *World.* Version 2 keeps a lineage step only if deleting any one step of the extended chain, the new one included,
@@ -452,19 +452,19 @@ What the instrument says (`scripts/cost_per_level.py`, seeds 0 to 2):
    now means a depth. L1 to L7 and section 7c are unchanged in their wording and are judged in this world; the pilot above
    makes me expect L1, L2 (plain arms) and L7's threshold to behave differently from when I wrote them, and that is reported
    as it comes, not re-registered.
-2. *Arms (15; section 7c's 9 plus 6).* New: `ladder-w1-hier-prefix`, `ladder-w1-hier-long` (macros up to 128 steps; in this world a macro that
+2. *Arms (16; section 7c's 9 plus 7).* New: `iid-hier` (the negative control with macros of macros on), `ladder-w1-hier-prefix`, `ladder-w1-hier-long` (macros up to 128 steps; in this world a macro that
    reaches depth 32 has about 32 steps, so the 32-step cap binds just where runs get to), `ladder-w1-cap24` (the plain loop with flat macros up to 24 steps:
    does the wall move with the cap?), and `ladder-w2-hier`, `ladder-w4-hier`, `ladder-w8-hier` (what width costs once the wall is gone).
    `ladder-w1-hier-prefix-long` was dropped (identical to `-prefix` on two seeds).
 3. *Instrument.* `--fit` (section 9.1) with the power law allowed to accelerate (p up to 2).
-4. *Confirmation.* Tag `confirm2`, seeds 100 to 119 (fresh), 40 cycles, depth cap 96, 15 arms, window 5. The workflow's default
+4. *Confirmation.* Tag `confirm2`, seeds 100 to 119 (fresh), 40 cycles, depth cap 96, 16 arms, window 5. The workflow's default
    arms and contrasts are updated to match (`.github/workflows/ladder.yml`).
 
 **The headline claim, and the conditions under which I will make it** (all required; fixed now):
 (a) `ladder-w1-hier` minus `ladder-w1-nk`: final level at least +15, interval above 0 (compounding comes from the library);
 (b) `ladder-w1-hier` is class FLAT (slope interval's upper end at most +0.05, mean final level at least 12) and its mean final level is at least 25;
 (c) its held-out fit is not BOUNDED;
-(d) `iid-cond-topk` ends at a mean level of at most 5 and is not FLAT (the result needs structure in the world).
+(d) `iid-cond-topk` and `iid-hier` each end at a mean level of at most 5 and are not FLAT (the result needs structure in the world, whatever the mechanism).
 If all four hold the sentence I will write is: "in a world whose tasks form a cumulative ladder, the loop with macros of macros kept the
 price per level flat over levels 1 to N (slope [a, b]) in 20 seeds, with no ceiling inside the range and nothing comparable without the library
 or without the structure." It will not say the loop is unbounded, and it will not be extended to worlds without a ladder. If any of (a) to (d) fails the headline is not made.
@@ -482,8 +482,9 @@ or without the structure." It will not say the loop is unbounded, and it will no
 | M8 | `ladder-w1-hier-prefix` minus `ladder-w1-hier`: interval includes 0 or is below | 75% |
 | M9 | `ladder-w1-hier-long` minus `ladder-w1-hier` at least +2, interval above 0 (the 32-step hierarchy cap binds) | 45% |
 | M10 | `ladder-w2-hier`, `ladder-w4-hier`, `ladder-w8-hier` class FLAT | 40% / 25% / 10% |
+| M11 | `iid-hier` mean final level at most 5 and not FLAT | 90% |
 
-Contrasts reported (paired by seed): hier-w1 minus plain-w1; hier-w1 minus nk-w1; plain-w1 minus nk-w1; plain-w1 minus iid;
+Contrasts reported (paired by seed): hier-w1 minus plain-w1; hier-w1 minus nk-w1; hier-w1 minus iid-hier; plain-w1 minus nk-w1; plain-w1 minus iid;
 prefix-w1 minus plain-w1; cap24 minus plain-w1; hier-w1 minus cap24; hier-long minus hier; hier-prefix minus hier; w2, w4, w8 minus w1 (plain);
 w2-hier, w4-hier, w8-hier minus w1-hier; w4 minus w4-nk; w4-hier minus w4-nk.
 

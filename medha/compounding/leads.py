@@ -215,6 +215,8 @@ ARMS = {
     "ladder-w8-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "ladder",
                        "ladder_width": 8, "max_depth": 96},
     "iid-cond-topk": {"conditioned_policy": True, "search_topk": 12, "grammar": "iid", "max_depth": 96},
+    # the negative control with the whole mechanism on: macros of macros in a world with no structure to reuse
+    "iid-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "iid", "max_depth": 96},
 }
 
 

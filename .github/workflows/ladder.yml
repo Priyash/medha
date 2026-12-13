@@ -17,7 +17,7 @@ on:
       cycles: {description: "cycles per run (<= 80)", default: "40"}
       arms:
         description: "JSON list of arms to run"
-        default: '["ladder-w1", "ladder-w1-nk", "iid-cond-topk", "ladder-w2", "ladder-w4", "ladder-w8", "ladder-w4-nk", "ladder-w1-prefix", "ladder-w1-hier", "ladder-w1-hier-prefix", "ladder-w1-hier-long", "ladder-w1-cap24", "ladder-w2-hier", "ladder-w4-hier", "ladder-w8-hier"]'
+        default: '["ladder-w1", "ladder-w1-nk", "iid-cond-topk", "ladder-w2", "ladder-w4", "ladder-w8", "ladder-w4-nk", "ladder-w1-prefix", "ladder-w1-hier", "ladder-w1-hier-prefix", "ladder-w1-hier-long", "ladder-w1-cap24", "ladder-w2-hier", "ladder-w4-hier", "ladder-w8-hier", "iid-hier"]'
 permissions:
   contents: write
 concurrency:
@@ -115,7 +115,7 @@ jobs:
           mkdir -p "$D/report"
           ARMS=$(cd "$D" && ls -d */ | grep -v '^report/$' | tr -d / | tr '\n' ' ')
           python scripts/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit \
-            --contrast ladder-w1-hier:ladder-w1-nk ladder-w1-hier:ladder-w1 ladder-w1:ladder-w1-nk ladder-w1:iid-cond-topk \
+            --contrast ladder-w1-hier:ladder-w1-nk ladder-w1-hier:ladder-w1 ladder-w1-hier:iid-hier ladder-w1:ladder-w1-nk ladder-w1:iid-cond-topk \
                        ladder-w1-prefix:ladder-w1 ladder-w1-cap24:ladder-w1 ladder-w1-hier:ladder-w1-cap24 \
                        ladder-w1-hier-long:ladder-w1-hier ladder-w1-hier-prefix:ladder-w1-hier \
                        ladder-w2:ladder-w1 ladder-w4:ladder-w1 ladder-w8:ladder-w1 ladder-w4:ladder-w4-nk \

@@ -274,6 +274,7 @@ def test_the_ladder_arms_are_what_the_study_says_they_are(tmp_path):
         h = lead_config(f"ladder-w{w}-hier", 4)
         assert (h.grammar, h.ladder_width, h.hier_mining, h.hier_max_steps) == ("ladder", w, True, 32)
     assert lead_config("iid-cond-topk", 4).grammar == "iid"
+    assert lead_config("iid-hier", 4).grammar == "iid" and lead_config("iid-hier", 4).hier_mining
     run = CACRun(lead_config("ladder-w2", 4), "cac", 5, tmp_path, backend=NullBackend())
     lineages = run.train.lineages
     assert len(lineages) == 2 and all(g.lineages == lineages for g in (run.valid, run.sealed, run.probe))
