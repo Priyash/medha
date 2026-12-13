@@ -68,6 +68,11 @@ ARMS = {
     #   asks whether that cap is what stops them: the same arm with room for 256.
     "cond-topk-mdl-cap256": {"conditioned_policy": True, "search_topk": 12, "mdl_admission": True,
                              "library_max": 256},
+    #   SUPPLY (diagnostic, never candidates): cond-topk with 2x and 4x the training tasks a cycle, so about 2x and 4x the
+    #   wake evaluations. The rung probe says the programs the loop solves show only the first 4-13 steps of a routine; if
+    #   that is a shortage of solved programs, more of them should lift what the miners find. Not compute-matched on purpose.
+    "cond-topk-tasks2": {"conditioned_policy": True, "search_topk": 12, "train_per_cycle": 48},
+    "cond-topk-tasks4": {"conditioned_policy": True, "search_topk": 12, "train_per_cycle": 96},
     #   ORACLES (diagnostic, never candidates): cond-topk, with the library also handed the world's true routines read
     #   off the generator. How far would perfect discovery lift the best search we have? (A 13 Dec reading of the 40-cycle
     #   runs: the final library holds ~2 of the world's 83 routines and none of the newest 19, while a library of the true

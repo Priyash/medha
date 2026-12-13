@@ -2343,3 +2343,19 @@ the token-space miner. The one realistic lever that survived a fresh-seed pre-re
 these same seeds, earlier). The gap that remains is the oracle's: perfect proposals through the loop's own gate (+0.26 on 3 pilot
 seeds with prefix-closed search) are not matched by anything the loop can build from its own solved programs. The discovery study
 on GitHub (running) re-tests hier and the norm arms on seeds 0-39 for the record, exploratory only.
+
+
+## Is it supply? A diagnostic with 2x and 4x the training tasks (13 Dec; registered at 05:58 UTC, while the first pilots run)
+
+The rung probe (above) said the gate admits the next piece of a routine and the miners never propose it, and I read that as a
+shortage of solved programs that show more than the first 4-13 steps. That is a hypothesis, not yet separated from "the miners
+cannot use more programs". The cheapest test of it is an intervention: `cond-topk-tasks2` and `cond-topk-tasks4` (the same arm with
+`train_per_cycle` 48 and 96 instead of 24; about 2x and 4x the wake evaluations; deliberately not compute-matched, never a
+candidate). Local pilots, seeds 0-2, 40 cycles, against the stored cond-topk (0.511, 0.578, 0.711; mean 0.600). Pilots are not evidence.
+
+Beliefs, before the numbers: tasks4 lifts deployed pass by >= +0.05 on average: 55%. tasks4's library holds >= 2x the
+whole true routines of cond-topk's (3.3 on seeds 0-2): 40%. Either arm's own cycle 20 -> 40 change >= +0.05: 20%.
+If tasks4 gains nothing, more solved programs are not what the miners lack, and discovery from solved programs has a limit that
+volume does not move (the next move would be to mine the tasks themselves, not their solutions). If it gains, the lever is
+cheaper supply per evaluation (more tasks at a smaller wake budget; relabelling the failed searches' explored programs), and I would
+test that at matched evaluations.
