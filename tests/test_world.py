@@ -197,3 +197,60 @@ def test_the_whole_world_is_off_by_default_and_changes_no_earlier_stream():
     for _ in range(3):
         a.grow(), b.grow()
     assert [str(s) for s in a.task(9).steps] == [str(s) for s in b.task(9).steps]
+
+
+def test_the_ladder_is_fixed_hidden_programs_shared_by_every_stream_and_it_never_grows():
+    """13 Dec: grammar="ladder" has `ladder_width` hidden programs of LADDER_LEN steps, fixed by grammar_seed; a task of
+    depth d is the first d steps of one of them, so depth d + 1 is depth d plus one step and nothing in the world grows."""
+    a = TaskGenerator(1, grammar="ladder", grammar_seed=3, ladder_width=3)
+    b = TaskGenerator(2, grammar="ladder", grammar_seed=3, ladder_width=3)
+    c = TaskGenerator(1, grammar="ladder", grammar_seed=4, ladder_width=3)
+    assert a.lineages == b.lineages != c.lineages            # train, validation and sealed streams see one world
+    assert len(a.lineages) == 3 and len(set(a.lineages)) == 3
+    assert all(len(p) == TaskGenerator.LADDER_LEN for p in a.lineages)
+    assert TaskGenerator(1, grammar="ladder", grammar_seed=3, ladder_width=1).lineages == a.lineages[:1]
+    for depth in (1, 4, 11, 40, 96):
+        for _ in range(4):
+            t = a.task(depth)
+            assert t.depth == depth and t.steps in [p[:depth] for p in a.lineages]
+    assert a.grow(2) == [] and a.lineages == b.lineages
+
+
+def test_no_five_steps_of_a_ladder_are_shorter_than_they_look():
+    """So every rung is as deep as it says, up to the depth table's cap: the lineage is grown with a local irreducibility
+    check, and backs up from a dead end (a bottleneck after which every step collapses) instead of failing."""
+    from medha.compounding.depth import table
+    tab = table(5)
+    for seed in (0, 1, 2, 30, 31):          # 30 and 31 are seeds whose first attempt without backing up got stuck
+        for p in TaskGenerator(1, grammar="ladder", grammar_seed=seed, ladder_width=2).lineages:
+            assert tab.lower_bound(p[:3]) == 3 and tab.lower_bound(p[:5]) == 5
+            assert all(tab.lower_bound(p[i:i + 5]) == 5 for i in range(len(p) - 4))
+            outs = [tuple(run_steps(p[:d], xs)) for d in (10, 50, 96) for xs in ([3, 1, 4, 1, 5, 9, 2, 6], [0, 7, 7, 2, 8])]
+            assert all(outs), seed
+
+
+def test_the_ladder_is_off_unless_asked_and_its_width_changes_no_other_world():
+    a = TaskGenerator(3, grammar="growing", grammar_seed=1)
+    b = TaskGenerator(3, grammar="growing", grammar_seed=1, ladder_width=5)
+    assert not b.lineages and [str(s) for s in a.task(9).steps] == [str(s) for s in b.task(9).steps]
+    with pytest.raises(ValueError):
+        TaskGenerator(1, grammar="ladders")
+
+
+def test_the_ladder_arms_are_what_the_study_says_they_are(tmp_path):
+    from medha.compounding.backends import NullBackend
+    from medha.compounding.leads import lead_config
+    from medha.compounding.loop import CACRun
+    for w in (1, 2, 4, 8):
+        cfg = lead_config(f"ladder-w{w}", 4)
+        assert (cfg.grammar, cfg.ladder_width, cfg.max_depth) == ("ladder", w, 96)
+        assert cfg.conditioned_policy and cfg.search_topk == 12 and cfg.symbolic_mining
+    assert not lead_config("ladder-w1-nk", 4).symbolic_mining and lead_config("ladder-w1-nk", 4).ladder_width == 1
+    assert not lead_config("ladder-w4-nk", 4).symbolic_mining and lead_config("ladder-w4-nk", 4).ladder_width == 4
+    assert lead_config("ladder-w1-prefix", 4).search_prefix and lead_config("ladder-w1-hier", 4).hier_mining
+    assert lead_config("iid-cond-topk", 4).grammar == "iid"
+    run = CACRun(lead_config("ladder-w2", 4), "cac", 5, tmp_path, backend=NullBackend())
+    lineages = run.train.lineages
+    assert len(lineages) == 2 and all(g.lineages == lineages for g in (run.valid, run.sealed, run.probe))
+    res = run.run(log=lambda *_: None)
+    assert res["cycles"][-1]["reach"] >= 3          # the first rungs of a ladder are cheap: it must climb them

@@ -146,6 +146,9 @@ class Config:
     # The whole-routine world (13 Dec, dsl.TaskGenerator(whole=True); research/UNBOUNDED.md): a task is a concatenation of
     # complete routines, never one cut part-way. False (the default) is the cut world every earlier study used.
     world_whole: bool = False
+    # The ladder world (13 Dec, grammar="ladder"): this many fixed hidden programs, a task being the first `depth` steps of
+    # one. Nothing grows, so the depth the learner can reach is limited only by what it learns.
+    ladder_width: int = 1
     # Keeping the picture of what is mastered current (12 Dec diagnosis). The curriculum trains at the first depth
     # below the band's top and the one under it, so the rate of every shallower depth only gets older: when the world
     # moves, `reach` keeps reporting depths the system can no longer solve, and cycles go to training there at ~0
@@ -182,6 +185,8 @@ class CACRun:
                  "depth_cap": cfg.depth_cap}
         if cfg.world_whole:     # only when set, so every earlier world is built exactly as before
             world["whole"] = True
+        if cfg.grammar == "ladder":
+            world["ladder_width"] = cfg.ladder_width
         self.train = TaskGenerator(1000 * seed + 1, **world)
         self.valid = TaskGenerator(1000 * seed + 2, **world)
         self.sealed = TaskGenerator(1000 * seed + 3, **world)

@@ -175,6 +175,27 @@ ARMS = {
     "whole-cond-topk-prefix": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True,
                                "world_whole": True},
     "whole-cond-topk-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "world_whole": True},
+    #   (the default width is 1, so the `w1` arms do not name it: an arm that restates a default would change nothing)
+    #   THE LADDER (13 Dec; research/UNBOUNDED.md): `w` fixed hidden programs of 96 steps, a task being the first `depth` steps of
+    #   one of them (dsl grammar="ladder"). Nothing grows; each depth is the last plus one step. The positive control of the
+    #   price-per-level test, with its width the one thing that varies: depth is unbounded within the run, the number of
+    #   distinct structures to master is `w`. `-nk` is the compute-matched control with no library. `iid-cond-topk` is the
+    #   negative control: every task a fresh random program, no structure to reuse, so no loop can compound. `-prefix` and
+    #   `-hier` (exploratory, no registered prediction for `-hier`) ask whether prefix-closed search or macros of macros
+    #   lift the wall that 4 symbols x 12 steps puts at about depth 48.
+    "ladder-w1": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder", "max_depth": 96},
+    "ladder-w2": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder", "ladder_width": 2, "max_depth": 96},
+    "ladder-w4": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder", "ladder_width": 4, "max_depth": 96},
+    "ladder-w8": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder", "ladder_width": 8, "max_depth": 96},
+    "ladder-w1-nk": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder",
+                     "max_depth": 96, "symbolic_mining": False},
+    "ladder-w4-nk": {"conditioned_policy": True, "search_topk": 12, "grammar": "ladder", "ladder_width": 4,
+                     "max_depth": 96, "symbolic_mining": False},
+    "ladder-w1-prefix": {"conditioned_policy": True, "search_topk": 12, "search_prefix": True, "grammar": "ladder",
+                         "max_depth": 96},
+    "ladder-w1-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "ladder",
+                       "max_depth": 96},
+    "iid-cond-topk": {"conditioned_policy": True, "search_topk": 12, "grammar": "iid", "max_depth": 96},
 }
 
 

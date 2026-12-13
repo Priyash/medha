@@ -285,3 +285,18 @@ def test_snapshot_cycles_scale_with_the_run_and_keep_the_forty_cycle_defaults():
     assert dl.snap_cycles(80) == ([20, 40, 60, 80], [10, 30, 50, 70])
     snaps, dsnaps = dl.snap_cycles(12)
     assert snaps[-1] == 12 and all(0 < d < 12 and d not in snaps for d in dsnaps)
+
+
+def test_the_ladder_run_is_measured_on_the_same_world_it_trains_on(tmp_path):
+    """13 Dec: the fixed test sets used to be built from a hard-coded growing world; for a ladder they must be prefixes of
+    the run's own lineages (a different grammar seed would test a world the run never saw)."""
+    from medha.compounding.backends import NullBackend
+    from medha.compounding.leads import lead_config
+
+    cfg = lead_config("ladder-w2", 4)
+    run = dl.DiagRun(cfg, "cac", 6, tmp_path, backend=NullBackend(), snaps=(2, 4), dsnaps=(3,), depths=(2, 9, 30), per=2)
+    sets = run._test_sets()
+    assert set(sets) == {2, 3, 4} and all(len(t) == 6 for t in sets.values())
+    for tasks in sets.values():
+        for d, t in tasks:
+            assert t.depth == d and t.steps in [p[:d] for p in run.train.lineages]

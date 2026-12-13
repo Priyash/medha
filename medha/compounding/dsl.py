@@ -99,7 +99,8 @@ class TaskGenerator:
 
     def __init__(self, seed: int, n_examples: int = 4, n_tests: int = 8, grammar: str = "iid",
                  grammar_seed: int = 0, n_routines: int = 8, p_primitive: float = 0.2,
-                 irreducible: bool = False, depth_cap: int = 4, growth: str = "compose", whole: bool = False):
+                 irreducible: bool = False, depth_cap: int = 4, growth: str = "compose", whole: bool = False,
+                 ladder_width: int = 1):
         """irreducible: accept a task of depth d only if no program of fewer steps computes the same function
             (checked exactly up to `depth_cap` steps with depth.FunctionTable; deeper tasks are guaranteed only to
             need more than `depth_cap`). Every task then records meta["min_depth"]. Off by default, so the Stage 1
@@ -110,9 +111,14 @@ class TaskGenerator:
             shows most routines only by their first steps; this one shows each routine whole, so it separates "the
             system cannot see a routine's structure" from "the system cannot absorb what it sees". A lone primitive
             fills a gap no routine fits (always at a remaining depth of 1, and with probability `p_primitive` between
-            routines, as in the cut world). Off by default: every earlier stream is unchanged."""
-        if grammar not in ("iid", "latent", "growing"):
-            raise ValueError("grammar must be 'iid', 'latent' or 'growing'")
+            routines, as in the cut world). Off by default: every earlier stream is unchanged.
+        grammar="ladder": (13 Dec; research/UNBOUNDED.md) the world is `ladder_width` fixed hidden programs of
+            LADDER_LEN steps, "lineages", and a task of depth d is the first d steps of one of them. Nothing grows: the
+            ladder never ends within the depth the learner can reach, and each rung (depth) is the one before plus a
+            single step, so what is learnt at depth d is exactly what depth d + 1 needs. It is the cleanest world in
+            which a library can compound, built to ask whether the loop's price per level stays flat when it can."""
+        if grammar not in ("iid", "latent", "growing", "ladder"):
+            raise ValueError("grammar must be 'iid', 'latent', 'growing' or 'ladder'")
         if growth not in ("compose", "truncate"):
             raise ValueError("growth must be 'compose' or 'truncate'")
         self.rng = random.Random(seed)
@@ -121,10 +127,48 @@ class TaskGenerator:
         self.irreducible, self.depth_cap, self.growth = irreducible, depth_cap, growth
         self.whole = whole
         self._table = None
+        self.lineages: list = []
+        if grammar == "ladder":
+            self.lineages = [self._lineage(30_000 + 1_000 * grammar_seed + j) for j in range(max(1, ladder_width))]
         g = random.Random(10_000 + grammar_seed)
         self._grammar_rng = g
         self.routines = [tuple(self._step(g) for _ in range(g.choice([2, 3]))) for _ in range(n_routines)]
         self.weights = [1 / (i + 1) for i in range(n_routines)]   # Zipf: a few routines dominate
+
+    LADDER_LEN = 96
+    LADDER_WINDOW = 5           # every run of this many consecutive steps is as short as it looks (depth.FunctionTable)
+    LADDER_STALL = 300          # consecutive refused steps before the ladder backs up (a dead end: every extension collapses)
+
+    def _lineage(self, seed: int) -> tuple:
+        """One ladder: LADDER_LEN steps grown one at a time. A step is kept only if (1) the last LADDER_WINDOW steps do not
+        collapse into a shorter program (sort.sort, add(1).add(2) ...), so every prefix is as deep as its length up to
+        the depth table's cap, (2) on 60 fixed random inputs the prefix's output is non-empty on 95% and takes at least
+        12 values (it can still be told apart), and (3) no value reaches 2**200 (a long chain of squares would make the
+        evaluation, not the search, the cost). A chain that reaches a dead end (a bottleneck such as take(2) after which
+        every step collapses; 2 seeds in 3 did within 100 steps) backs up one to four steps and tries again.
+        Deterministic in `seed`, so every stream of a grammar seed shares it."""
+        from .depth import run_fast, table
+        g = random.Random(seed)
+        probes = [[g.randint(0, 9) for _ in range(g.randint(5, 8))] for _ in range(60)]
+        tab, steps, stall = table(max(self.LADDER_WINDOW, self.depth_cap)), [], 0
+        for _ in range(400_000):
+            if len(steps) >= self.LADDER_LEN:
+                return tuple(steps)
+            if stall >= self.LADDER_STALL:
+                del steps[-g.randint(1, min(4, len(steps))):]
+                stall = 0
+            cand = steps + [self._step(g)]
+            window = tuple(cand[-self.LADDER_WINDOW:])
+            if tab.lower_bound(window) < len(window):
+                stall += 1
+                continue
+            outs = [tuple(run_fast(cand, xs)) for xs in probes]
+            if (sum(1 for o in outs if o) < 0.95 * len(outs) or len(set(outs)) < 12
+                    or max((abs(v) for o in outs for v in o), default=0) >= 2 ** 200):
+                stall += 1
+                continue
+            steps, stall = cand, 0
+        raise RuntimeError(f"no ladder of {self.LADDER_LEN} steps for seed {seed}")
 
     def grow(self, n: int = 2, max_len: int = 24, tries: int = 64) -> list:
         """Stage 1b (grammar="growing"): add n routines, each a composition a + b of two existing ones, biased to
@@ -141,6 +185,8 @@ class TaskGenerator:
         routines a cycle for 50+ cycles in every seed checked (12 slowed to ~1 a cycle after 40); routines still
         fit an open-ended run's curriculum (max_depth 32). A child's new structure sits at the junction of its
         parents, so the world deepens: keeping up means reaching deeper."""
+        if self.grammar == "ladder":
+            return []           # the ladder does not grow: its depth is what the learner has yet to climb
         if self.growth == "truncate":
             return self._grow_truncate(n)
         g, new = self._grammar_rng, []
@@ -178,6 +224,8 @@ class TaskGenerator:
     def _steps(self, depth: int) -> tuple:
         if self.grammar == "iid":
             return tuple(self._step() for _ in range(depth))
+        if self.grammar == "ladder":
+            return self.lineages[self.rng.randrange(len(self.lineages))][:depth]
         # "latent" and "growing" both build tasks from the routines
         if self.whole:
             return self._steps_whole(depth)

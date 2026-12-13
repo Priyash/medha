@@ -108,6 +108,19 @@ def horizon(rows: list[dict], factor: float = 3.0) -> float | None:
     return None
 
 
+def classify(lo, hi, finals: list[float], max_depth: int | None = None) -> str:
+    """The pre-registered rule of research/UNBOUNDED.md section 4, as code. CAPPED: more than half the runs ended at the
+    depth cap (the world, not the system, stopped them). RISING: the slope's 95% interval lies above +0.05 per level.
+    FLAT: its upper end is at most +0.05 and the final mean level is at least 12. INCONCLUSIVE: anything else."""
+    if max_depth is not None and 2 * sum(f >= max_depth for f in finals) > len(finals):
+        return "CAPPED"
+    if lo is not None and lo > 0.05:
+        return "RISING"
+    if hi is not None and hi <= 0.05 and mean(finals) >= 12:
+        return "FLAT"
+    return "INCONCLUSIVE"
+
+
 def boot_slope(runs: list[dict], width: int, seed: int = 0):
     rng = random.Random(seed)
     vals = []
@@ -122,6 +135,32 @@ def boot_slope(runs: list[dict], width: int, seed: int = 0):
     return vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals))]
 
 
+def contrast(a: list[dict], b: list[dict], width: int, boots: int = BOOT, seed: int = 1) -> dict | None:
+    """Paired by seed, A minus B: the difference of final levels, and of the slopes of ln(price) on level, each with a
+    bootstrap 95% interval over the seeds both arms have. A positive level difference means A climbed higher."""
+    sa, sb = {m["seed"]: m for m in a}, {m["seed"]: m for m in b}
+    common = sorted(set(sa) & set(sb))
+    if len(common) < 3:
+        return None
+    pairs = [(sa[k], sb[k]) for k in common]
+    dl = [curves(x)[0][-1] - curves(y)[0][-1] for x, y in pairs]
+    rng, lv, sl = random.Random(seed), [], []
+    for _ in range(boots):
+        pick = [pairs[rng.randrange(len(pairs))] for _ in pairs]
+        lv.append(mean([curves(x)[0][-1] - curves(y)[0][-1] for x, y in pick]))
+        u, v = slope(window_stats([x for x, _ in pick], width)), slope(window_stats([y for _, y in pick], width))
+        if u is not None and v is not None:
+            sl.append(u - v)
+    lv.sort()
+    sl.sort()
+    q = lambda xs, f: xs[min(len(xs) - 1, int(f * len(xs)))]  # noqa: E731
+    su, sv = slope(window_stats([x for x, _ in pairs], width)), slope(window_stats([y for _, y in pairs], width))
+    return {"n": len(common), "level_diff": mean(dl), "level_lo": q(lv, 0.025), "level_hi": q(lv, 0.975),
+            "slope_diff": (su - sv) if su is not None and sv is not None else None,
+            "slope_lo": q(sl, 0.025) if len(sl) > boots // 2 else None,
+            "slope_hi": q(sl, 0.975) if len(sl) > boots // 2 else None}
+
+
 def report(arm: str, runs: list[dict], width: int, max_depth: int | None) -> dict:
     rows = window_stats(runs, width)
     s = slope(rows)
@@ -134,8 +173,10 @@ def report(arm: str, runs: list[dict], width: int, max_depth: int | None) -> dic
         print(f"  {r['cycles'][0]:>3}-{r['cycles'][1]:<4} {r['level']:6.1f} {r['gain']:7.2f} {r['spend'] / 1e3:9.1f}"
               f" {price(r) / 1e3:14.1f}{capped}")
     h3 = horizon(rows)
+    stalled = sum(r["gain"] < FLOOR for r in rows[1:])
+    cls = classify(lo, hi, finals, max_depth)
     out = {"arm": arm, "n": len(runs), "final_level": mean(finals), "slope": s, "slope_lo": lo, "slope_hi": hi,
-           "horizon3": h3, "rows": rows}
+           "horizon3": h3, "stalled_windows": stalled, "class": cls, "rows": rows}
     if s is None:
         print("  slope: not defined (fewer than 3 windows with a spread of levels)")
     else:
@@ -145,6 +186,10 @@ def report(arm: str, runs: list[dict], width: int, max_depth: int | None) -> dic
     if len(rows) >= 3:
         print("  price stays within 3x of its second-window value up to level "
               + (f"{h3:.1f}" if h3 is not None else f"{rows[-1]['level']:.1f} (never exceeded 3x: the whole run)"))
+    if stalled:
+        print(f"  {stalled} of {len(rows) - 1} later windows gained less than {FLOOR} levels: their price is only bounded"
+              f" from below, so a slope across them describes the stall as much as the cost")
+    print(f"  class (research/UNBOUNDED.md section 4): {cls}")
     if max_depth is not None:
         at_cap = sum(f >= max_depth for f in finals)
         if at_cap:
@@ -159,17 +204,33 @@ def main(argv=None):
     ap.add_argument("--seeds", nargs=2, type=int, default=[0, 10 ** 9])
     ap.add_argument("--window", type=int, default=5, help="cycles per window")
     ap.add_argument("--max-depth", type=int, default=None, help="the runs' depth cap, to flag runs that hit it")
+    ap.add_argument("--contrast", nargs="*", default=[], metavar="A:B",
+                    help="pairs 'A:B' of arms (A minus B, paired by seed): final level and slope differences")
     ap.add_argument("--json", default=None, help="write the numbers here")
     args = ap.parse_args(argv)
-    res = []
+    res, loaded = [], {}
     for arm in args.arms:
         runs = load_runs(Path(args.folder), arm, *args.seeds)
         if not runs:
             print(f"\n{arm}: no runs in {args.folder} for seeds {args.seeds}", file=sys.stderr)
             continue
+        loaded[arm] = runs
         res.append(report(arm, runs, args.window, args.max_depth))
+    cons = []
+    for pair in args.contrast:
+        a, _, b = pair.partition(":")
+        if a not in loaded or b not in loaded:
+            continue
+        c = contrast(loaded[a], loaded[b], args.window)
+        if c is None:
+            continue
+        cons.append({"a": a, "b": b, **c})
+        sl = ("" if c["slope_diff"] is None else
+              f"; slope {c['slope_diff']:+.3f}" + ("" if c["slope_lo"] is None else f" [{c['slope_lo']:+.3f}, {c['slope_hi']:+.3f}]"))
+        print(f"\n{a} minus {b} ({c['n']} seeds, paired): final level {c['level_diff']:+.2f} "
+              f"[{c['level_lo']:+.2f}, {c['level_hi']:+.2f}]{sl}")
     if args.json:
-        Path(args.json).write_text(json.dumps(res, indent=1))
+        Path(args.json).write_text(json.dumps({"arms": res, "contrasts": cons}, indent=1))
     return res
 
 
