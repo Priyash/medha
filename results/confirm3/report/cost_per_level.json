@@ -1,0 +1,2139 @@
+{
+ "arms": [
+  {
+   "arm": "iid-hier-retire",
+   "n": 20,
+   "final_level": 4.0,
+   "slope": 3.248915755165624,
+   "slope_lo": 1.3846202140426782,
+   "slope_hi": 5.306203212424693,
+   "horizon3": 3.6,
+   "stalled_windows": 13,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 3.1,
+     "gain": 3.1,
+     "spend": 60918.15
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 3.45,
+     "gain": 0.35,
+     "spend": 102848.45
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 3.6,
+     "gain": 0.15,
+     "spend": 101735.5
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 3.7,
+     "gain": 0.1,
+     "spend": 105188.1
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 3.9,
+     "gain": 0.2,
+     "spend": 102446.45
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 3.95,
+     "gain": 0.05,
+     "spend": 102222.55
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 4.0,
+     "gain": 0.05,
+     "spend": 102556.9
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 102277.2
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 104867.1
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 106719.4
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 104056.9
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 104875.4
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 105888.75
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 106004.2
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 107907.5
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 105600.35
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 108146.7
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 102327.35
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 105695.5
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 106143.85
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 0.07983716457891166,
+     "power": 1.2844329236443779,
+     "log": 0.5818527099433703,
+     "line": 5.303421544627083
+    },
+    "best_unbounded": "log",
+    "gain": -6.287993167245597,
+    "diff_lo": -0.6444011755522703,
+    "diff_hi": -0.3552738344128711,
+    "verdict": "BOUNDED",
+    "final_level": 4.0,
+    "at_2x": {
+     "hyperbola": 3.992771957251063,
+     "power": 5.68823881845513,
+     "log": 4.90091332925185,
+     "line": 11.905650738672323
+    },
+    "at_10x": {
+     "hyperbola": 4.004072866904997,
+     "power": 9.000249990625544,
+     "log": 5.93832137491594,
+     "line": 59.52825369336161
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 0.8020833333333334,
+    "shallow_half": 0.9625,
+    "deep_half": 0.675
+   }
+  },
+  {
+   "arm": "ladder-w1-hier-audit",
+   "n": 20,
+   "final_level": 56.9,
+   "slope": 0.0292646403370758,
+   "slope_lo": 0.02540148320733039,
+   "slope_hi": 0.034455516916056306,
+   "horizon3": 46.3,
+   "stalled_windows": 0,
+   "class": "FLAT",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.5,
+     "gain": 3.4,
+     "spend": 35422.0
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.8,
+     "gain": 3.3,
+     "spend": 26371.9
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 14.3,
+     "gain": 3.5,
+     "spend": 42847.25
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 17.75,
+     "gain": 3.45,
+     "spend": 45650.25
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 21.0,
+     "gain": 3.25,
+     "spend": 48582.35
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 24.15,
+     "gain": 3.15,
+     "spend": 53946.75
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 27.05,
+     "gain": 2.9,
+     "spend": 57295.95
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 29.9,
+     "gain": 2.85,
+     "spend": 59133.25
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 32.9,
+     "gain": 3.0,
+     "spend": 63621.85
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 35.55,
+     "gain": 2.65,
+     "spend": 65608.0
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 38.6,
+     "gain": 3.05,
+     "spend": 65588.4
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 41.0,
+     "gain": 2.4,
+     "spend": 71697.75
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 43.55,
+     "gain": 2.55,
+     "spend": 71949.65
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 46.3,
+     "gain": 2.75,
+     "spend": 70056.5
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 48.65,
+     "gain": 2.35,
+     "spend": 73621.45
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 50.9,
+     "gain": 2.25,
+     "spend": 75044.5
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 53.35,
+     "gain": 2.45,
+     "spend": 73584.0
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 55.25,
+     "gain": 1.9,
+     "spend": 79217.55
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 56.9,
+     "gain": 1.65,
+     "spend": 80784.8
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 4.129029959410139,
+     "power": 3.061167377508687,
+     "log": 2.40128774523112,
+     "line": 21.927661254418457
+    },
+    "best_unbounded": "log",
+    "gain": 0.41843780044304624,
+    "diff_lo": 1.2950455838943196,
+    "diff_hi": 3.7524262301552054,
+    "verdict": "UNBOUNDED",
+    "final_level": 56.9,
+    "at_2x": {
+     "hyperbola": 71.90768958106457,
+     "power": 94.79994375718708,
+     "log": 77.00606252978868,
+     "line": 134.8063328525905
+    },
+    "at_10x": {
+     "hyperbola": 92.63963737437743,
+     "power": 271.5797568968529,
+     "log": 129.4053425306721,
+     "line": 674.0316642629524
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 0.9171875,
+    "shallow_half": 0.915625,
+    "deep_half": 0.91875
+   }
+  },
+  {
+   "arm": "ladder-w1-hier-retire",
+   "n": 20,
+   "final_level": 73.65,
+   "slope": 0.006864359146170157,
+   "slope_lo": 0.005634901577266105,
+   "slope_hi": 0.008227851861530525,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "FLAT",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.5,
+     "gain": 3.4,
+     "spend": 35422.0
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.8,
+     "gain": 3.3,
+     "spend": 26373.05
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 14.5,
+     "gain": 3.7,
+     "spend": 45975.7
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 17.95,
+     "gain": 3.45,
+     "spend": 50184.55
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 21.55,
+     "gain": 3.6,
+     "spend": 52009.75
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 25.35,
+     "gain": 3.8,
+     "spend": 53633.15
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 29.15,
+     "gain": 3.8,
+     "spend": 57626.2
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 33.15,
+     "gain": 4.0,
+     "spend": 61047.25
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 36.8,
+     "gain": 3.65,
+     "spend": 57544.7
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 40.55,
+     "gain": 3.75,
+     "spend": 60246.8
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 44.2,
+     "gain": 3.65,
+     "spend": 59229.45
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 47.95,
+     "gain": 3.75,
+     "spend": 56588.3
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 51.8,
+     "gain": 3.85,
+     "spend": 59214.6
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 55.4,
+     "gain": 3.6,
+     "spend": 62837.95
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 59.3,
+     "gain": 3.9,
+     "spend": 55905.25
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 63.0,
+     "gain": 3.7,
+     "spend": 61238.7
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 66.55,
+     "gain": 3.55,
+     "spend": 62571.45
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 70.3,
+     "gain": 3.75,
+     "spend": 59196.95
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 73.65,
+     "gain": 3.35,
+     "spend": 61405.05
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 9.572706827262813,
+     "power": 1.503126803588629,
+     "log": 8.263098383200767,
+     "line": 9.474614858189476
+    },
+    "best_unbounded": "power",
+    "gain": 0.8429778712842471,
+    "diff_lo": 3.5191000529801073,
+    "diff_hi": 9.170978609740791,
+    "verdict": "UNBOUNDED",
+    "final_level": 73.65,
+    "at_2x": {
+     "hyperbola": 115.00306588601683,
+     "power": 123.8957938666421,
+     "log": 116.29302175499646,
+     "line": 155.30512993451953
+    },
+    "at_10x": {
+     "hyperbola": 217.42691950304436,
+     "power": 416.2128363365955,
+     "log": 262.12210288171417,
+     "line": 776.5256496725978
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 0.1984375,
+    "shallow_half": 0.125,
+    "deep_half": 0.271875
+   }
+  },
+  {
+   "arm": "ladder-w1-hier-retire16",
+   "n": 20,
+   "final_level": 67.4,
+   "slope": 0.010119244474592034,
+   "slope_lo": 0.008078818057268088,
+   "slope_hi": 0.012667069804426487,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "FLAT",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.5,
+     "gain": 3.4,
+     "spend": 35422.0
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.8,
+     "gain": 3.3,
+     "spend": 26371.9
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 14.3,
+     "gain": 3.5,
+     "spend": 42847.25
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 17.7,
+     "gain": 3.4,
+     "spend": 46025.2
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 20.85,
+     "gain": 3.15,
+     "spend": 56164.85
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 24.35,
+     "gain": 3.5,
+     "spend": 55932.85
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 27.7,
+     "gain": 3.35,
+     "spend": 63144.65
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 30.95,
+     "gain": 3.25,
+     "spend": 60502.35
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 33.9,
+     "gain": 2.95,
+     "spend": 63963.85
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 37.35,
+     "gain": 3.45,
+     "spend": 58903.0
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 40.7,
+     "gain": 3.35,
+     "spend": 63000.95
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 44.25,
+     "gain": 3.55,
+     "spend": 61074.05
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 47.5,
+     "gain": 3.25,
+     "spend": 66023.3
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 50.85,
+     "gain": 3.35,
+     "spend": 61803.1
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 54.35,
+     "gain": 3.5,
+     "spend": 63694.55
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 57.65,
+     "gain": 3.3,
+     "spend": 64938.1
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 60.8,
+     "gain": 3.15,
+     "spend": 65105.55
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 64.05,
+     "gain": 3.25,
+     "spend": 64172.5
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 67.4,
+     "gain": 3.35,
+     "spend": 63909.6
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 10.138389721703376,
+     "power": 5.082828988536677,
+     "log": 8.70585468863808,
+     "line": 12.671717765645623
+    },
+    "best_unbounded": "power",
+    "gain": 0.4986551979101965,
+    "diff_lo": 4.090781396255377,
+    "diff_hi": 8.995485731928943,
+    "verdict": "UNBOUNDED",
+    "final_level": 67.4,
+    "at_2x": {
+     "hyperbola": 97.65938904214796,
+     "power": 110.9853731709876,
+     "log": 101.00430828498344,
+     "line": 144.028251361697
+    },
+    "at_10x": {
+     "hyperbola": 161.03179254407462,
+     "power": 373.0293639221957,
+     "log": 208.52656237535453,
+     "line": 720.141256808485
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 0.2734375,
+    "shallow_half": 0.134375,
+    "deep_half": 0.4125
+   }
+  },
+  {
+   "arm": "ladder-w1-hier-retire4",
+   "n": 20,
+   "final_level": 75.05,
+   "slope": 0.004618365401103434,
+   "slope_lo": 0.0032334491072773695,
+   "slope_hi": 0.006022882271677181,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "FLAT",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.5,
+     "gain": 3.4,
+     "spend": 35419.55
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.85,
+     "gain": 3.35,
+     "spend": 28446.8
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 14.6,
+     "gain": 3.75,
+     "spend": 42407.2
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 18.2,
+     "gain": 3.6,
+     "spend": 46743.9
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 21.65,
+     "gain": 3.45,
+     "spend": 50400.5
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 25.25,
+     "gain": 3.6,
+     "spend": 47971.9
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 29.0,
+     "gain": 3.75,
+     "spend": 53590.85
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 33.05,
+     "gain": 4.05,
+     "spend": 55047.5
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 36.75,
+     "gain": 3.7,
+     "spend": 53066.35
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 40.65,
+     "gain": 3.9,
+     "spend": 50036.45
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 44.55,
+     "gain": 3.9,
+     "spend": 54972.2
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 48.5,
+     "gain": 3.95,
+     "spend": 52752.55
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 52.45,
+     "gain": 3.95,
+     "spend": 51109.1
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 56.4,
+     "gain": 3.95,
+     "spend": 53848.6
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 60.05,
+     "gain": 3.65,
+     "spend": 53882.0
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 63.9,
+     "gain": 3.85,
+     "spend": 55144.4
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 67.65,
+     "gain": 3.75,
+     "spend": 54050.2
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 71.55,
+     "gain": 3.9,
+     "spend": 53160.05
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 75.05,
+     "gain": 3.5,
+     "spend": 58451.95
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 9.088274353385538,
+     "power": 0.7832539106329732,
+     "log": 8.459679223331658,
+     "line": 6.300693796308208
+    },
+    "best_unbounded": "power",
+    "gain": 0.9138170922028561,
+    "diff_lo": 2.7441127970306525,
+    "diff_hi": 10.052774496794187,
+    "verdict": "UNBOUNDED",
+    "final_level": 75.05,
+    "at_2x": {
+     "hyperbola": 124.7141734457463,
+     "power": 148.9932244860734,
+     "log": 126.70242232886801,
+     "line": 156.3113963256166
+    },
+    "at_10x": {
+     "hyperbola": 273.17068803618855,
+     "power": 688.2856657102627,
+     "log": 324.82460062933825,
+     "line": 781.556981628083
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 0.1671875,
+    "shallow_half": 0.13125,
+    "deep_half": 0.203125
+   }
+  },
+  {
+   "arm": "ladder-w1-nk-audit",
+   "n": 20,
+   "final_level": 4.0,
+   "slope": null,
+   "slope_lo": null,
+   "slope_hi": null,
+   "horizon3": null,
+   "stalled_windows": 18,
+   "class": "INCONCLUSIVE",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 3.95,
+     "gain": 3.95,
+     "spend": 37149.9
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 4.0,
+     "gain": 0.05,
+     "spend": 87194.05
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86433.45
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86780.2
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86469.4
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 83220.75
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 84758.6
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86123.4
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86787.65
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 85789.05
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86083.25
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86970.1
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 85641.15
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86070.7
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86055.15
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 84846.4
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 85008.55
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86401.75
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86663.05
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 85558.5
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 0.08041442079627102,
+     "power": 1.2824059043304772,
+     "log": 0.8152040776123441,
+     "line": 5.469221685874269
+    },
+    "best_unbounded": "log",
+    "gain": -9.13753589891114,
+    "diff_lo": -0.7483185291266611,
+    "diff_hi": -0.7191756195587194,
+    "verdict": "BOUNDED",
+    "final_level": 4.0,
+    "at_2x": {
+     "hyperbola": 4.048201088363765,
+     "power": 5.688238818455131,
+     "log": 5.001573710869818,
+     "line": 11.940488077542598
+    },
+    "at_10x": {
+     "hyperbola": 4.054169876508706,
+     "power": 9.000249990625548,
+     "log": 6.060289191037352,
+     "line": 59.70244038771299
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 1.0,
+    "shallow_half": 1.0,
+    "deep_half": 1.0
+   }
+  },
+  {
+   "arm": "ladder-w1-retire",
+   "n": 20,
+   "final_level": 16.1,
+   "slope": 0.7054985551547012,
+   "slope_lo": 0.5335261690630736,
+   "slope_hi": 0.8289921947533182,
+   "horizon3": 13.3,
+   "stalled_windows": 2,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.45,
+     "gain": 3.35,
+     "spend": 35675.5
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.75,
+     "gain": 3.3,
+     "spend": 27201.5
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 13.3,
+     "gain": 2.55,
+     "spend": 53946.95
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 14.4,
+     "gain": 1.1,
+     "spend": 73638.85
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 14.8,
+     "gain": 0.4,
+     "spend": 79286.45
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 15.05,
+     "gain": 0.25,
+     "spend": 83113.55
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 15.15,
+     "gain": 0.1,
+     "spend": 83896.75
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 15.35,
+     "gain": 0.2,
+     "spend": 83456.55
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 15.4,
+     "gain": 0.05,
+     "spend": 83924.5
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 15.45,
+     "gain": 0.05,
+     "spend": 84847.55
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 15.55,
+     "gain": 0.1,
+     "spend": 84421.8
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 15.65,
+     "gain": 0.1,
+     "spend": 84924.45
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 15.8,
+     "gain": 0.15,
+     "spend": 85414.05
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 15.9,
+     "gain": 0.1,
+     "spend": 87044.85
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 16.0,
+     "gain": 0.1,
+     "spend": 85578.25
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 16.05,
+     "gain": 0.05,
+     "spend": 86348.8
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 16.1,
+     "gain": 0.05,
+     "spend": 87404.5
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 16.1,
+     "gain": 0.0,
+     "spend": 86920.1
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 16.1,
+     "gain": 0.0,
+     "spend": 87102.55
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 1.0921474276183027,
+     "power": 8.160903126856782,
+     "log": 3.05120677540341,
+     "line": 23.619486383861247
+    },
+    "best_unbounded": "log",
+    "gain": -1.7937682205206673,
+    "diff_lo": -2.34511243457783,
+    "diff_hi": -1.838496719287519,
+    "verdict": "BOUNDED",
+    "final_level": 16.1,
+    "at_2x": {
+     "hyperbola": 16.74286779851858,
+     "power": 29.58871195563038,
+     "log": 19.23154775335454,
+     "line": 47.352716137624235
+    },
+    "at_10x": {
+     "hyperbola": 17.036283354154254,
+     "power": 62.09857367799255,
+     "log": 23.60160680695815,
+     "line": 236.76358068812115
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 0.514823717948718,
+    "shallow_half": 0.5583333333333333,
+    "deep_half": 0.47544642857142855
+   }
+  },
+  {
+   "arm": "ladder-w4-hier-audit",
+   "n": 20,
+   "final_level": 24.3,
+   "slope": 0.11359423901025216,
+   "slope_lo": 0.09556902367795117,
+   "slope_hi": 0.14255680508809124,
+   "horizon3": 18.75,
+   "stalled_windows": 0,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 39861.85
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 6.0,
+     "gain": 1.9,
+     "spend": 55488.85
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 8.05,
+     "gain": 2.05,
+     "spend": 56804.3
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 9.65,
+     "gain": 1.6,
+     "spend": 64770.8
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 11.15,
+     "gain": 1.5,
+     "spend": 68722.75
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 12.75,
+     "gain": 1.6,
+     "spend": 73489.9
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 14.1,
+     "gain": 1.35,
+     "spend": 77719.75
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 15.55,
+     "gain": 1.45,
+     "spend": 78931.0
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 16.55,
+     "gain": 1.0,
+     "spend": 78609.9
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 17.55,
+     "gain": 1.0,
+     "spend": 82432.2
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 18.75,
+     "gain": 1.2,
+     "spend": 85394.35
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 19.65,
+     "gain": 0.9,
+     "spend": 87054.4
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 20.55,
+     "gain": 0.9,
+     "spend": 88283.2
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 21.2,
+     "gain": 0.65,
+     "spend": 89962.55
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 21.9,
+     "gain": 0.7,
+     "spend": 88110.2
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 22.45,
+     "gain": 0.55,
+     "spend": 90105.2
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 23.05,
+     "gain": 0.6,
+     "spend": 89272.1
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 23.4,
+     "gain": 0.35,
+     "spend": 85310.35
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 24.05,
+     "gain": 0.65,
+     "spend": 86660.15
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 24.3,
+     "gain": 0.25,
+     "spend": 87895.6
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 2.6736091810953706,
+     "power": 1.9321303095049305,
+     "log": 0.9786883589071156,
+     "line": 14.933745845514787
+    },
+    "best_unbounded": "log",
+    "gain": 0.633944869045464,
+    "diff_lo": 0.9545867470784816,
+    "diff_hi": 2.7414812435618696,
+    "verdict": "UNBOUNDED",
+    "final_level": 24.3,
+    "at_2x": {
+     "hyperbola": 26.973238706523023,
+     "power": 37.66955049096921,
+     "log": 30.145264037241642,
+     "line": 61.762830321942815
+    },
+    "at_10x": {
+     "hyperbola": 30.233511058900667,
+     "power": 85.44461045009159,
+     "log": 43.95636265889163,
+     "line": 308.8141516097141
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 0.7234375,
+    "shallow_half": 0.7385416666666667,
+    "deep_half": 0.7089285714285715
+   }
+  },
+  {
+   "arm": "ladder-w4-hier-retire",
+   "n": 20,
+   "final_level": 32.95,
+   "slope": 0.03828333787304371,
+   "slope_lo": 0.019176369972254127,
+   "slope_hi": 0.06763809870172036,
+   "horizon3": 28.5,
+   "stalled_windows": 0,
+   "class": "INCONCLUSIVE",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 39861.85
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 6.0,
+     "gain": 1.9,
+     "spend": 55488.85
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 8.0,
+     "gain": 2.0,
+     "spend": 56755.9
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 9.8,
+     "gain": 1.8,
+     "spend": 63963.9
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 11.35,
+     "gain": 1.55,
+     "spend": 70106.55
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 13.1,
+     "gain": 1.75,
+     "spend": 77091.95
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 14.95,
+     "gain": 1.85,
+     "spend": 78992.5
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 16.3,
+     "gain": 1.35,
+     "spend": 80245.1
+    },
+    {
+     "cycles": [
+      41,
+      45
+     ],
+     "level": 17.95,
+     "gain": 1.65,
+     "spend": 78115.4
+    },
+    {
+     "cycles": [
+      46,
+      50
+     ],
+     "level": 19.7,
+     "gain": 1.75,
+     "spend": 82460.5
+    },
+    {
+     "cycles": [
+      51,
+      55
+     ],
+     "level": 21.3,
+     "gain": 1.6,
+     "spend": 89405.9
+    },
+    {
+     "cycles": [
+      56,
+      60
+     ],
+     "level": 22.6,
+     "gain": 1.3,
+     "spend": 84683.8
+    },
+    {
+     "cycles": [
+      61,
+      65
+     ],
+     "level": 24.45,
+     "gain": 1.85,
+     "spend": 82362.6
+    },
+    {
+     "cycles": [
+      66,
+      70
+     ],
+     "level": 26.15,
+     "gain": 1.7,
+     "spend": 84509.6
+    },
+    {
+     "cycles": [
+      71,
+      75
+     ],
+     "level": 27.35,
+     "gain": 1.2,
+     "spend": 88423.2
+    },
+    {
+     "cycles": [
+      76,
+      80
+     ],
+     "level": 28.5,
+     "gain": 1.15,
+     "spend": 92897.1
+    },
+    {
+     "cycles": [
+      81,
+      85
+     ],
+     "level": 29.45,
+     "gain": 0.95,
+     "spend": 95169.2
+    },
+    {
+     "cycles": [
+      86,
+      90
+     ],
+     "level": 30.7,
+     "gain": 1.25,
+     "spend": 94408.45
+    },
+    {
+     "cycles": [
+      91,
+      95
+     ],
+     "level": 31.95,
+     "gain": 1.25,
+     "spend": 93419.0
+    },
+    {
+     "cycles": [
+      96,
+      100
+     ],
+     "level": 32.95,
+     "gain": 1.0,
+     "spend": 94528.25
+    }
+   ],
+   "wiser": {
+    "split_cycle": 50,
+    "rmse": {
+     "hyperbola": 5.526771873355262,
+     "power": 1.7695093158051192,
+     "log": 4.41258832850255,
+     "line": 11.285827342700133
+    },
+    "best_unbounded": "power",
+    "gain": 0.6798294996875159,
+    "diff_lo": 2.015856129379433,
+    "diff_hi": 4.853458115779894,
+    "verdict": "UNBOUNDED",
+    "final_level": 32.95,
+    "at_2x": {
+     "hyperbola": 41.23000007116191,
+     "power": 50.89868156159406,
+     "log": 44.17170767650331,
+     "line": 76.90941442808165
+    },
+    "at_10x": {
+     "hyperbola": 53.11716003935955,
+     "power": 135.22269805095078,
+     "log": 74.22863569776021,
+     "line": 384.5470721404082
+    }
+   },
+   "retention": {
+    "n": 20,
+    "all": 0.3894791666666667,
+    "shallow_half": 0.4541666666666667,
+    "deep_half": 0.328125
+   }
+  }
+ ],
+ "contrasts": [
+  {
+   "a": "ladder-w1-hier-retire",
+   "b": "ladder-w1-hier-audit",
+   "n": 20,
+   "level_diff": 16.75,
+   "level_lo": 14.35,
+   "level_hi": 19.2,
+   "slope_diff": -0.022400281190905643,
+   "slope_lo": -0.027342882493774756,
+   "slope_hi": -0.018645874433189345
+  },
+  {
+   "a": "ladder-w1-hier-retire4",
+   "b": "ladder-w1-hier-retire",
+   "n": 20,
+   "level_diff": 1.4,
+   "level_lo": -1.1,
+   "level_hi": 3.35,
+   "slope_diff": -0.0022459937450667235,
+   "slope_lo": -0.0036409985191822656,
+   "slope_hi": -0.0007253122275119083
+  },
+  {
+   "a": "ladder-w1-hier-retire16",
+   "b": "ladder-w1-hier-retire",
+   "n": 20,
+   "level_diff": -6.25,
+   "level_lo": -7.8,
+   "level_hi": -4.6,
+   "slope_diff": 0.0032548853284218764,
+   "slope_lo": 0.0012904448594653539,
+   "slope_hi": 0.006075131572576519
+  },
+  {
+   "a": "ladder-w1-hier-retire",
+   "b": "ladder-w1-retire",
+   "n": 20,
+   "level_diff": 57.55,
+   "level_lo": 54.9,
+   "level_hi": 59.65,
+   "slope_diff": -0.698634196008531,
+   "slope_lo": -0.8165004989637558,
+   "slope_hi": -0.5166050641236107
+  },
+  {
+   "a": "ladder-w1-hier-retire",
+   "b": "ladder-w1-nk-audit",
+   "n": 20,
+   "level_diff": 69.65,
+   "level_lo": 67.85,
+   "level_hi": 71.35,
+   "slope_diff": null,
+   "slope_lo": null,
+   "slope_hi": null
+  },
+  {
+   "a": "ladder-w1-hier-retire",
+   "b": "iid-hier-retire",
+   "n": 20,
+   "level_diff": 69.65,
+   "level_lo": 67.85,
+   "level_hi": 71.35,
+   "slope_diff": -3.2420513960194537,
+   "slope_lo": -5.494386451589393,
+   "slope_hi": -1.3927048067081695
+  },
+  {
+   "a": "ladder-w4-hier-retire",
+   "b": "ladder-w4-hier-audit",
+   "n": 20,
+   "level_diff": 8.65,
+   "level_lo": 4.95,
+   "level_hi": 12.5,
+   "slope_diff": -0.07531090113720845,
+   "slope_lo": -0.10793744705344113,
+   "slope_hi": -0.04525761061703158
+  },
+  {
+   "a": "ladder-w4-hier-retire",
+   "b": "ladder-w1-hier-retire",
+   "n": 20,
+   "level_diff": -40.7,
+   "level_lo": -44.8,
+   "level_hi": -36.65,
+   "slope_diff": 0.03141897872687355,
+   "slope_lo": 0.012501865806090445,
+   "slope_hi": 0.06299080808480009
+  },
+  {
+   "a": "ladder-w1-hier-audit",
+   "b": "ladder-w1-nk-audit",
+   "n": 20,
+   "level_diff": 52.9,
+   "level_lo": 51.15,
+   "level_hi": 54.75,
+   "slope_diff": null,
+   "slope_lo": null,
+   "slope_hi": null
+  }
+ ]
+}

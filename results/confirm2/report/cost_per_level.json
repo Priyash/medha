@@ -1,0 +1,1996 @@
+{
+ "arms": [
+  {
+   "arm": "iid-cond-topk",
+   "n": 20,
+   "final_level": 4.0,
+   "slope": 2.9067157791130844,
+   "slope_lo": 0.42193616221865743,
+   "slope_hi": 5.1159437230714575,
+   "horizon3": 3.6,
+   "stalled_windows": 1,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 3.1,
+     "gain": 3.1,
+     "spend": 60918.15
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 3.45,
+     "gain": 0.35,
+     "spend": 102848.45
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 3.6,
+     "gain": 0.15,
+     "spend": 101735.5
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 3.7,
+     "gain": 0.1,
+     "spend": 105188.1
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 3.9,
+     "gain": 0.2,
+     "spend": 102446.45
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 3.95,
+     "gain": 0.05,
+     "spend": 102222.55
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 4.0,
+     "gain": 0.05,
+     "spend": 102556.9
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 102277.2
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 0.32721994127859344,
+     "power": 0.9301545816869731,
+     "log": 0.1732605036003392,
+     "line": 4.529250953866732
+    },
+    "best_unbounded": "log",
+    "gain": 0.4705075035362039,
+    "diff_lo": -0.14141336342017266,
+    "diff_hi": 0.4440943890395573,
+    "verdict": "UNDECIDED",
+    "final_level": 4.0,
+    "at_2x": {
+     "hyperbola": 3.897059102184669,
+     "power": 5.6882388184551305,
+     "log": 4.651142927590038,
+     "line": 11.418812170583736
+    },
+    "at_10x": {
+     "hyperbola": 3.9245269292705176,
+     "power": 9.000249990625546,
+     "log": 5.635680455690359,
+     "line": 57.09406085291867
+    }
+   }
+  },
+  {
+   "arm": "iid-hier",
+   "n": 20,
+   "final_level": 4.0,
+   "slope": 2.9067157791130844,
+   "slope_lo": 0.42193616221865743,
+   "slope_hi": 5.1159437230714575,
+   "horizon3": 3.6,
+   "stalled_windows": 1,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 3.1,
+     "gain": 3.1,
+     "spend": 60918.15
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 3.45,
+     "gain": 0.35,
+     "spend": 102848.45
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 3.6,
+     "gain": 0.15,
+     "spend": 101735.5
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 3.7,
+     "gain": 0.1,
+     "spend": 105188.1
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 3.9,
+     "gain": 0.2,
+     "spend": 102446.45
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 3.95,
+     "gain": 0.05,
+     "spend": 102222.55
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 4.0,
+     "gain": 0.05,
+     "spend": 102556.9
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 102277.2
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 0.32721994127859344,
+     "power": 0.9301545816869731,
+     "log": 0.1732605036003392,
+     "line": 4.529250953866732
+    },
+    "best_unbounded": "log",
+    "gain": 0.4705075035362039,
+    "diff_lo": -0.14141336342017266,
+    "diff_hi": 0.4440943890395573,
+    "verdict": "UNDECIDED",
+    "final_level": 4.0,
+    "at_2x": {
+     "hyperbola": 3.897059102184669,
+     "power": 5.6882388184551305,
+     "log": 4.651142927590038,
+     "line": 11.418812170583736
+    },
+    "at_10x": {
+     "hyperbola": 3.9245269292705176,
+     "power": 9.000249990625546,
+     "log": 5.635680455690359,
+     "line": 57.09406085291867
+    }
+   }
+  },
+  {
+   "arm": "ladder-w1-cap24",
+   "n": 20,
+   "final_level": 24.35,
+   "slope": 0.07677541471955748,
+   "slope_lo": 0.057218612954666744,
+   "slope_hi": 0.10496485991298246,
+   "horizon3": 22.7,
+   "stalled_windows": 0,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.45,
+     "gain": 3.35,
+     "spend": 35670.35
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.8,
+     "gain": 3.35,
+     "spend": 25134.05
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 13.95,
+     "gain": 3.15,
+     "spend": 42519.25
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 17.25,
+     "gain": 3.3,
+     "spend": 43682.0
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 20.15,
+     "gain": 2.9,
+     "spend": 52578.85
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 22.7,
+     "gain": 2.55,
+     "spend": 55363.1
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 24.35,
+     "gain": 1.65,
+     "spend": 67311.6
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 1.3817171231200807,
+     "power": 1.7405703075565924,
+     "log": 1.8487708647398866,
+     "line": 7.465726595412175
+    },
+    "best_unbounded": "power",
+    "gain": -0.2597153776499337,
+    "diff_lo": -0.6898685890551495,
+    "diff_hi": 0.8026469623404777,
+    "verdict": "UNDECIDED",
+    "final_level": 24.35,
+    "at_2x": {
+     "hyperbola": 33.53154687320834,
+     "power": 38.94202542917382,
+     "log": 35.76438520414326,
+     "line": 59.06448317913108
+    },
+    "at_10x": {
+     "hyperbola": 45.81801864387307,
+     "power": 103.80090787200069,
+     "log": 63.75640384291207,
+     "line": 295.3224158956554
+    }
+   }
+  },
+  {
+   "arm": "ladder-w1-hier-long",
+   "n": 20,
+   "final_level": 27.05,
+   "slope": 0.03958563246752927,
+   "slope_lo": 0.0332564054382288,
+   "slope_hi": 0.04658977067909481,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "FLAT",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.5,
+     "gain": 3.4,
+     "spend": 35422.0
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.8,
+     "gain": 3.3,
+     "spend": 26371.9
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 14.3,
+     "gain": 3.5,
+     "spend": 42847.25
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 17.75,
+     "gain": 3.45,
+     "spend": 45650.25
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 21.0,
+     "gain": 3.25,
+     "spend": 48582.35
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 24.15,
+     "gain": 3.15,
+     "spend": 53946.75
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 27.05,
+     "gain": 2.9,
+     "spend": 57295.95
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 1.009480316215112,
+     "power": 2.1448081477309477,
+     "log": 1.2681850102303696,
+     "line": 5.900338234167
+    },
+    "best_unbounded": "log",
+    "gain": -0.2562751247941418,
+    "diff_lo": -0.4336622501206151,
+    "diff_hi": 1.1441995563126084,
+    "verdict": "UNDECIDED",
+    "final_level": 27.05,
+    "at_2x": {
+     "hyperbola": 38.28602006910367,
+     "power": 43.4133763604197,
+     "log": 40.372641838091106,
+     "line": 60.539880428123084
+    },
+    "at_10x": {
+     "hyperbola": 58.164120074204206,
+     "power": 135.68267471909317,
+     "log": 79.02302385226578,
+     "line": 302.6994021406154
+    }
+   }
+  },
+  {
+   "arm": "ladder-w1-hier-prefix",
+   "n": 20,
+   "final_level": 22.5,
+   "slope": 0.11402554956065762,
+   "slope_lo": 0.07681682566561078,
+   "slope_hi": 0.1697326660870816,
+   "horizon3": 17.25,
+   "stalled_windows": 0,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35366.65
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.45,
+     "gain": 3.35,
+     "spend": 33557.0
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.9,
+     "gain": 3.45,
+     "spend": 23348.4
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 14.2,
+     "gain": 3.3,
+     "spend": 43776.45
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 17.25,
+     "gain": 3.05,
+     "spend": 47395.6
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 19.1,
+     "gain": 1.85,
+     "spend": 59302.95
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 20.9,
+     "gain": 1.8,
+     "spend": 56528.1
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 22.5,
+     "gain": 1.6,
+     "spend": 68331.6
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 4.661415864888719,
+     "power": 5.952139573524193,
+     "log": 5.001511958153246,
+     "line": 10.506516765929906
+    },
+    "best_unbounded": "log",
+    "gain": -0.07295982661110342,
+    "diff_lo": -0.9902069708691683,
+    "diff_hi": 1.1757338964752972,
+    "verdict": "UNDECIDED",
+    "final_level": 22.5,
+    "at_2x": {
+     "hyperbola": 27.96444789104151,
+     "power": 36.344498475018106,
+     "log": 30.779430071568264,
+     "line": 56.34709038528834
+    },
+    "at_10x": {
+     "hyperbola": 34.27950069041941,
+     "power": 89.44724743703547,
+     "log": 49.96479658298768,
+     "line": 281.73545192644167
+    }
+   }
+  },
+  {
+   "arm": "ladder-w1-hier",
+   "n": 20,
+   "final_level": 26.45,
+   "slope": 0.047152479370938534,
+   "slope_lo": 0.03580535973513345,
+   "slope_hi": 0.06531147530098981,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "INCONCLUSIVE",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.5,
+     "gain": 3.4,
+     "spend": 35422.0
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.8,
+     "gain": 3.3,
+     "spend": 26371.9
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 14.3,
+     "gain": 3.5,
+     "spend": 42847.25
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 17.7,
+     "gain": 3.4,
+     "spend": 46369.2
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 20.75,
+     "gain": 3.05,
+     "spend": 51205.1
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 23.75,
+     "gain": 3.0,
+     "spend": 55777.4
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 26.45,
+     "gain": 2.7,
+     "spend": 58729.75
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 1.535825621506969,
+     "power": 2.736982512938225,
+     "log": 1.8140839159790954,
+     "line": 6.621554225461072
+    },
+    "best_unbounded": "log",
+    "gain": -0.1811783125476812,
+    "diff_lo": -0.6062770166291234,
+    "diff_hi": 1.116815265595784,
+    "verdict": "UNDECIDED",
+    "final_level": 26.45,
+    "at_2x": {
+     "hyperbola": 36.77891964153633,
+     "power": 43.413376360419704,
+     "log": 39.210449366697794,
+     "line": 60.14637507281859
+    },
+    "at_10x": {
+     "hyperbola": 53.80884997392687,
+     "power": 135.6826747190932,
+     "log": 74.85249615556306,
+     "line": 300.73187536409296
+    }
+   }
+  },
+  {
+   "arm": "ladder-w1-nk",
+   "n": 20,
+   "final_level": 4.0,
+   "slope": null,
+   "slope_lo": null,
+   "slope_hi": null,
+   "horizon3": null,
+   "stalled_windows": 6,
+   "class": "INCONCLUSIVE",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 3.95,
+     "gain": 3.95,
+     "spend": 37149.9
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 4.0,
+     "gain": 0.05,
+     "spend": 87194.05
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86433.45
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86780.2
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86469.4
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 83220.75
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 84758.6
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86123.4
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 0.18729278556955442,
+     "power": 1.3420548240941612,
+     "log": 0.7563651844032226,
+     "line": 5.701336934211927
+    },
+    "best_unbounded": "log",
+    "gain": -3.0384106739783276,
+    "diff_lo": -0.6084253308585243,
+    "diff_hi": -0.5271051657435721,
+    "verdict": "BOUNDED",
+    "final_level": 4.0,
+    "at_2x": {
+     "hyperbola": 4.103385719959724,
+     "power": 5.68823881845513,
+     "log": 4.976857900755266,
+     "line": 11.834730410680594
+    },
+    "at_10x": {
+     "hyperbola": 4.120558921966734,
+     "power": 9.000249990625546,
+     "log": 6.030341625422269,
+     "line": 59.17365205340297
+    }
+   }
+  },
+  {
+   "arm": "ladder-w1-prefix",
+   "n": 20,
+   "final_level": 15.15,
+   "slope": 0.5498884743452203,
+   "slope_lo": 0.47493672330012443,
+   "slope_hi": 0.6624554637714356,
+   "horizon3": 13.6,
+   "stalled_windows": 1,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35366.65
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.45,
+     "gain": 3.35,
+     "spend": 33564.35
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.9,
+     "gain": 3.45,
+     "spend": 23291.5
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 13.6,
+     "gain": 2.7,
+     "spend": 50971.35
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 14.6,
+     "gain": 1.0,
+     "spend": 73794.55
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 15.0,
+     "gain": 0.4,
+     "spend": 81350.7
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 15.15,
+     "gain": 0.15,
+     "spend": 80545.4
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 15.15,
+     "gain": 0.0,
+     "spend": 81550.75
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 8.545468521376788,
+     "power": 14.037197462175218,
+     "log": 9.271745500304815,
+     "line": 21.022447270700855
+    },
+    "best_unbounded": "log",
+    "gain": -0.08498972023724852,
+    "diff_lo": -1.7047254205383808,
+    "diff_hi": -0.11930092586426433,
+    "verdict": "UNDECIDED",
+    "final_level": 15.15,
+    "at_2x": {
+     "hyperbola": 17.698294321532796,
+     "power": 25.830712849049036,
+     "log": 20.199854144806142,
+     "line": 44.552083566276245
+    },
+    "at_10x": {
+     "hyperbola": 18.9833803457239,
+     "power": 54.34318248095771,
+     "log": 27.842127632359343,
+     "line": 222.76041783138123
+    }
+   }
+  },
+  {
+   "arm": "ladder-w1",
+   "n": 20,
+   "final_level": 15.35,
+   "slope": 0.45598261782334143,
+   "slope_lo": 0.3787200795523317,
+   "slope_hi": 0.5829054188141181,
+   "horizon3": 13.25,
+   "stalled_windows": 0,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 35677.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.45,
+     "gain": 3.35,
+     "spend": 35675.5
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.75,
+     "gain": 3.3,
+     "spend": 27208.6
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 13.25,
+     "gain": 2.5,
+     "spend": 50892.25
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 14.5,
+     "gain": 1.25,
+     "spend": 67282.85
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 14.85,
+     "gain": 0.35,
+     "spend": 78788.7
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 15.15,
+     "gain": 0.3,
+     "spend": 76429.2
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 15.35,
+     "gain": 0.2,
+     "spend": 77874.85
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 5.361107687510013,
+     "power": 9.563752834588229,
+     "log": 6.509957425256475,
+     "line": 18.340915637326557
+    },
+    "best_unbounded": "log",
+    "gain": -0.21429335217850287,
+    "diff_lo": -1.6131002949713942,
+    "diff_hi": -0.1827305424347614,
+    "verdict": "BOUNDED",
+    "final_level": 15.35,
+    "at_2x": {
+     "hyperbola": 17.880651808292935,
+     "power": 25.830712849049025,
+     "log": 20.159285980831527,
+     "line": 44.12124237289139
+    },
+    "at_10x": {
+     "hyperbola": 19.356219188082957,
+     "power": 54.34318248095769,
+     "log": 28.017474675131332,
+     "line": 220.60621186445692
+    }
+   }
+  },
+  {
+   "arm": "ladder-w2-hier",
+   "n": 20,
+   "final_level": 22.5,
+   "slope": 0.06507192406306578,
+   "slope_lo": 0.05177282645147051,
+   "slope_hi": 0.07980374851736662,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.05,
+     "gain": 4.05,
+     "spend": 38717.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.6,
+     "gain": 3.55,
+     "spend": 37767.65
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.2,
+     "gain": 2.6,
+     "spend": 41964.2
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 13.0,
+     "gain": 2.8,
+     "spend": 43440.0
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 15.55,
+     "gain": 2.55,
+     "spend": 55002.8
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 17.9,
+     "gain": 2.35,
+     "spend": 57319.85
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 20.25,
+     "gain": 2.35,
+     "spend": 60364.25
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 22.5,
+     "gain": 2.25,
+     "spend": 68230.7
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 1.5036921385774398,
+     "power": 0.4407142376268537,
+     "log": 0.6426953628878127,
+     "line": 7.4584970451868955
+    },
+    "best_unbounded": "power",
+    "gain": 0.7069119227797592,
+    "diff_lo": 0.14950293319329566,
+    "diff_hi": 2.0077235381643237,
+    "verdict": "UNBOUNDED",
+    "final_level": 22.5,
+    "at_2x": {
+     "hyperbola": 28.901133530332412,
+     "power": 35.60521647041172,
+     "log": 31.23108337793508,
+     "line": 52.40118742254062
+    },
+    "at_10x": {
+     "hyperbola": 38.300757598938254,
+     "power": 95.03021685929458,
+     "log": 54.53493659989203,
+     "line": 262.0059371127031
+    }
+   }
+  },
+  {
+   "arm": "ladder-w2",
+   "n": 20,
+   "final_level": 14.3,
+   "slope": 0.5439706613590923,
+   "slope_lo": 0.4532679142185501,
+   "slope_hi": 0.6515088543934725,
+   "horizon3": 12.4,
+   "stalled_windows": 0,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.05,
+     "gain": 4.05,
+     "spend": 38717.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 7.6,
+     "gain": 3.55,
+     "spend": 37843.5
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 10.0,
+     "gain": 2.4,
+     "spend": 44584.4
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 12.4,
+     "gain": 2.4,
+     "spend": 49409.75
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 13.7,
+     "gain": 1.3,
+     "spend": 68320.75
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 14.05,
+     "gain": 0.35,
+     "spend": 76423.45
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 14.15,
+     "gain": 0.1,
+     "spend": 70052.8
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 14.3,
+     "gain": 0.15,
+     "spend": 79717.1
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 2.172977130226615,
+     "power": 6.144596862737801,
+     "log": 3.3023708442622906,
+     "line": 14.436683451191737
+    },
+    "best_unbounded": "log",
+    "gain": -0.5197448690672107,
+    "diff_lo": -1.3538604902396694,
+    "diff_hi": -0.5785304379603726,
+    "verdict": "BOUNDED",
+    "final_level": 14.3,
+    "at_2x": {
+     "hyperbola": 16.555499017115313,
+     "power": 24.128797233966,
+     "log": 18.94870346880892,
+     "line": 41.01034329471484
+    },
+    "at_10x": {
+     "hyperbola": 17.921710638912632,
+     "power": 50.83071736792253,
+     "log": 26.56486083128092,
+     "line": 205.0517164735742
+    }
+   }
+  },
+  {
+   "arm": "ladder-w4-hier",
+   "n": 20,
+   "final_level": 15.55,
+   "slope": 0.078689752118096,
+   "slope_lo": 0.04518679655412898,
+   "slope_hi": 0.11247153516781644,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "INCONCLUSIVE",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 39861.85
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 6.0,
+     "gain": 1.9,
+     "spend": 55488.85
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 8.05,
+     "gain": 2.05,
+     "spend": 56804.3
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 9.65,
+     "gain": 1.6,
+     "spend": 64770.8
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 11.15,
+     "gain": 1.5,
+     "spend": 68722.75
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 12.75,
+     "gain": 1.6,
+     "spend": 73489.9
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 14.1,
+     "gain": 1.35,
+     "spend": 77719.75
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 15.55,
+     "gain": 1.45,
+     "spend": 78931.0
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 2.321828930268147,
+     "power": 0.13849497484335355,
+     "log": 1.8129241259445004,
+     "line": 7.299321865389476
+    },
+    "best_unbounded": "power",
+    "gain": 0.940350913438158,
+    "diff_lo": 1.3170901694036985,
+    "diff_hi": 2.385012680250174,
+    "verdict": "UNBOUNDED",
+    "final_level": 15.55,
+    "at_2x": {
+     "hyperbola": 17.94241911000828,
+     "power": 22.2331199350848,
+     "log": 19.272662944649813,
+     "line": 36.820922679924216
+    },
+    "at_10x": {
+     "hyperbola": 21.523294902907473,
+     "power": 50.9123232921642,
+     "log": 29.89259520907761,
+     "line": 184.1046133996211
+    }
+   }
+  },
+  {
+   "arm": "ladder-w4-nk",
+   "n": 20,
+   "final_level": 4.0,
+   "slope": null,
+   "slope_lo": null,
+   "slope_hi": null,
+   "horizon3": null,
+   "stalled_windows": 7,
+   "class": "INCONCLUSIVE",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.0,
+     "gain": 4.0,
+     "spend": 40587.45
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86847.65
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 85409.8
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86297.2
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 86081.35
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 85820.65
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 84741.55
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 4.0,
+     "gain": 0.0,
+     "spend": 85010.15
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 0.1811541370814622,
+     "power": 1.3431817905153989,
+     "log": 0.7502730085884435,
+     "line": 5.721636089104335
+    },
+    "best_unbounded": "log",
+    "gain": -3.1416277909847423,
+    "diff_lo": -0.5731221790605039,
+    "diff_hi": -0.5330728430940224,
+    "verdict": "BOUNDED",
+    "final_level": 4.0,
+    "at_2x": {
+     "hyperbola": 4.101020210468414,
+     "power": 5.68823881845513,
+     "log": 4.974427049138874,
+     "line": 11.828203769821021
+    },
+    "at_10x": {
+     "hyperbola": 4.118183512511073,
+     "power": 9.000249990625544,
+     "log": 6.0273962197105,
+     "line": 59.1410188491051
+    }
+   }
+  },
+  {
+   "arm": "ladder-w4",
+   "n": 20,
+   "final_level": 12.6,
+   "slope": 0.2637631938552122,
+   "slope_lo": 0.18282383250048703,
+   "slope_hi": 0.37284971056424776,
+   "horizon3": 11.6,
+   "stalled_windows": 0,
+   "class": "RISING",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 4.1,
+     "gain": 4.1,
+     "spend": 39861.85
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 6.05,
+     "gain": 1.95,
+     "spend": 54595.75
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 7.75,
+     "gain": 1.7,
+     "spend": 60309.85
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 9.2,
+     "gain": 1.45,
+     "spend": 68314.55
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 10.6,
+     "gain": 1.4,
+     "spend": 69014.8
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 11.6,
+     "gain": 1.0,
+     "spend": 74711.0
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 12.2,
+     "gain": 0.6,
+     "spend": 79995.15
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 12.6,
+     "gain": 0.4,
+     "spend": 78263.3
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 1.548034263286309,
+     "power": 0.3835616466482137,
+     "log": 0.9997258681701651,
+     "line": 8.250584289543982
+    },
+    "best_unbounded": "power",
+    "gain": 0.7522266426881574,
+    "diff_lo": 0.5816891693997513,
+    "diff_hi": 1.846673913937936,
+    "verdict": "UNBOUNDED",
+    "final_level": 12.6,
+    "at_2x": {
+     "hyperbola": 14.266446979255168,
+     "power": 17.6163827313236,
+     "log": 15.709802836737873,
+     "line": 32.62958176797084
+    },
+    "at_10x": {
+     "hyperbola": 15.990841411796147,
+     "power": 34.43156515106188,
+     "log": 22.666423256279536,
+     "line": 163.1479088398542
+    }
+   }
+  },
+  {
+   "arm": "ladder-w8-hier",
+   "n": 20,
+   "final_level": 8.85,
+   "slope": 0.12888292096058923,
+   "slope_lo": 0.008346448117978654,
+   "slope_hi": 0.23464188156813928,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "INCONCLUSIVE",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 3.9,
+     "gain": 3.9,
+     "spend": 48040.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 4.35,
+     "gain": 0.45,
+     "spend": 73820.1
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 5.8,
+     "gain": 1.45,
+     "spend": 67290.85
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 6.75,
+     "gain": 0.95,
+     "spend": 76255.6
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 7.45,
+     "gain": 0.7,
+     "spend": 76991.05
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 7.9,
+     "gain": 0.45,
+     "spend": 78613.25
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 8.5,
+     "gain": 0.6,
+     "spend": 75645.5
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 8.85,
+     "gain": 0.35,
+     "spend": 78730.45
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 1.8516726284002556,
+     "power": 0.24684312373215908,
+     "log": 1.1508284903345662,
+     "line": 5.580724451908857
+    },
+    "best_unbounded": "power",
+    "gain": 0.8666918115296557,
+    "diff_lo": 1.1102060064917243,
+    "diff_hi": 1.619560291579086,
+    "verdict": "UNBOUNDED",
+    "final_level": 8.85,
+    "at_2x": {
+     "hyperbola": 9.396147845727675,
+     "power": 11.916902653647046,
+     "log": 10.247825444484866,
+     "line": 22.422429331396017
+    },
+    "at_10x": {
+     "hyperbola": 10.277096999369755,
+     "power": 21.68383842013231,
+     "log": 14.124917038217825,
+     "line": 112.11214665698009
+    }
+   }
+  },
+  {
+   "arm": "ladder-w8",
+   "n": 20,
+   "final_level": 8.35,
+   "slope": 0.11611710110345017,
+   "slope_lo": -0.042201564977580194,
+   "slope_hi": 0.2574900040358344,
+   "horizon3": null,
+   "stalled_windows": 0,
+   "class": "INCONCLUSIVE",
+   "rows": [
+    {
+     "cycles": [
+      1,
+      5
+     ],
+     "level": 3.9,
+     "gain": 3.9,
+     "spend": 48040.1
+    },
+    {
+     "cycles": [
+      6,
+      10
+     ],
+     "level": 4.35,
+     "gain": 0.45,
+     "spend": 73821.55
+    },
+    {
+     "cycles": [
+      11,
+      15
+     ],
+     "level": 5.75,
+     "gain": 1.4,
+     "spend": 67695.65
+    },
+    {
+     "cycles": [
+      16,
+      20
+     ],
+     "level": 6.35,
+     "gain": 0.6,
+     "spend": 79103.3
+    },
+    {
+     "cycles": [
+      21,
+      25
+     ],
+     "level": 6.95,
+     "gain": 0.6,
+     "spend": 72796.1
+    },
+    {
+     "cycles": [
+      26,
+      30
+     ],
+     "level": 7.45,
+     "gain": 0.5,
+     "spend": 73890.6
+    },
+    {
+     "cycles": [
+      31,
+      35
+     ],
+     "level": 7.9,
+     "gain": 0.45,
+     "spend": 76188.85
+    },
+    {
+     "cycles": [
+      36,
+      40
+     ],
+     "level": 8.35,
+     "gain": 0.45,
+     "spend": 80603.2
+    }
+   ],
+   "wiser": {
+    "split_cycle": 20,
+    "rmse": {
+     "hyperbola": 1.5159856407337218,
+     "power": 0.1253752554045367,
+     "log": 0.8511858775034019,
+     "line": 5.618025739015674
+    },
+    "best_unbounded": "power",
+    "gain": 0.9172978608531831,
+    "diff_lo": 0.7939658996708348,
+    "diff_hi": 1.6002441174269615,
+    "verdict": "UNBOUNDED",
+    "final_level": 8.35,
+    "at_2x": {
+     "hyperbola": 8.453244604711971,
+     "power": 11.275026401403798,
+     "log": 9.274709957840631,
+     "line": 21.091114971541884
+    },
+    "at_10x": {
+     "hyperbola": 9.067040844238143,
+     "power": 20.555983257220433,
+     "log": 12.410903840488952,
+     "line": 105.45557485770944
+    }
+   }
+  }
+ ],
+ "contrasts": [
+  {
+   "a": "ladder-w1-hier",
+   "b": "ladder-w1-nk",
+   "n": 20,
+   "level_diff": 22.45,
+   "level_lo": 21.1,
+   "level_hi": 23.45,
+   "slope_diff": null,
+   "slope_lo": null,
+   "slope_hi": null
+  },
+  {
+   "a": "ladder-w1-hier",
+   "b": "ladder-w1",
+   "n": 20,
+   "level_diff": 11.1,
+   "level_lo": 9.8,
+   "level_hi": 12.15,
+   "slope_diff": -0.4088301384524029,
+   "slope_lo": -0.5295134546803016,
+   "slope_hi": -0.33277721322790416
+  },
+  {
+   "a": "ladder-w1-hier",
+   "b": "iid-hier",
+   "n": 20,
+   "level_diff": 22.45,
+   "level_lo": 21.1,
+   "level_hi": 23.45,
+   "slope_diff": -2.859563299742146,
+   "slope_lo": -5.33137880720771,
+   "slope_hi": -0.3725601083789933
+  },
+  {
+   "a": "ladder-w1",
+   "b": "ladder-w1-nk",
+   "n": 20,
+   "level_diff": 11.35,
+   "level_lo": 10.7,
+   "level_hi": 12.1,
+   "slope_diff": null,
+   "slope_lo": null,
+   "slope_hi": null
+  },
+  {
+   "a": "ladder-w1",
+   "b": "iid-cond-topk",
+   "n": 20,
+   "level_diff": 11.35,
+   "level_lo": 10.7,
+   "level_hi": 12.1,
+   "slope_diff": -2.450733161289743,
+   "slope_lo": -4.9336470151592815,
+   "slope_hi": 0.09313921107502526
+  },
+  {
+   "a": "ladder-w1-prefix",
+   "b": "ladder-w1",
+   "n": 20,
+   "level_diff": -0.2,
+   "level_lo": -1.0,
+   "level_hi": 0.55,
+   "slope_diff": 0.09390585652187883,
+   "slope_lo": 0.0021120383722519342,
+   "slope_hi": 0.18419191984995442
+  },
+  {
+   "a": "ladder-w1-cap24",
+   "b": "ladder-w1",
+   "n": 20,
+   "level_diff": 9.0,
+   "level_lo": 7.6,
+   "level_hi": 10.2,
+   "slope_diff": -0.379207203103784,
+   "slope_lo": -0.4969337765082166,
+   "slope_hi": -0.30917508462279825
+  },
+  {
+   "a": "ladder-w1-hier",
+   "b": "ladder-w1-cap24",
+   "n": 20,
+   "level_diff": 2.1,
+   "level_lo": 0.45,
+   "level_hi": 4.0,
+   "slope_diff": -0.02962293534861895,
+   "slope_lo": -0.05768504457938969,
+   "slope_hi": -0.009304265015016612
+  },
+  {
+   "a": "ladder-w1-hier-long",
+   "b": "ladder-w1-hier",
+   "n": 20,
+   "level_diff": 0.6,
+   "level_lo": 0.0,
+   "level_hi": 1.7,
+   "slope_diff": -0.007566846903409266,
+   "slope_lo": -0.023379698722285645,
+   "slope_hi": 0.0
+  },
+  {
+   "a": "ladder-w1-hier-prefix",
+   "b": "ladder-w1-hier",
+   "n": 20,
+   "level_diff": -3.95,
+   "level_lo": -5.95,
+   "level_hi": -2.0,
+   "slope_diff": 0.06687307018971908,
+   "slope_lo": 0.02792525825044718,
+   "slope_hi": 0.12296660246032654
+  },
+  {
+   "a": "ladder-w2",
+   "b": "ladder-w1",
+   "n": 20,
+   "level_diff": -1.05,
+   "level_lo": -1.8,
+   "level_hi": -0.3,
+   "slope_diff": 0.0879880435357509,
+   "slope_lo": -0.0397616716321042,
+   "slope_hi": 0.20786348974740154
+  },
+  {
+   "a": "ladder-w4",
+   "b": "ladder-w1",
+   "n": 20,
+   "level_diff": -2.75,
+   "level_lo": -3.65,
+   "level_hi": -1.8,
+   "slope_diff": -0.19221942396812924,
+   "slope_lo": -0.339571839502001,
+   "slope_hi": -0.06554713450106714
+  },
+  {
+   "a": "ladder-w8",
+   "b": "ladder-w1",
+   "n": 20,
+   "level_diff": -7.0,
+   "level_lo": -7.95,
+   "level_hi": -6.05,
+   "slope_diff": -0.3398655167198913,
+   "slope_lo": -0.5210927827862041,
+   "slope_hi": -0.20322778873586106
+  },
+  {
+   "a": "ladder-w4",
+   "b": "ladder-w4-nk",
+   "n": 20,
+   "level_diff": 8.6,
+   "level_lo": 7.8,
+   "level_hi": 9.45,
+   "slope_diff": null,
+   "slope_lo": null,
+   "slope_hi": null
+  },
+  {
+   "a": "ladder-w2-hier",
+   "b": "ladder-w1-hier",
+   "n": 20,
+   "level_diff": -3.95,
+   "level_lo": -5.55,
+   "level_hi": -2.25,
+   "slope_diff": 0.017919444692127244,
+   "slope_lo": -0.004439203876912726,
+   "slope_hi": 0.035515688254049355
+  },
+  {
+   "a": "ladder-w4-hier",
+   "b": "ladder-w1-hier",
+   "n": 20,
+   "level_diff": -10.9,
+   "level_lo": -12.1,
+   "level_hi": -9.7,
+   "slope_diff": 0.03153727274715747,
+   "slope_lo": -0.005235984232240372,
+   "slope_hi": 0.0658907261654639
+  },
+  {
+   "a": "ladder-w8-hier",
+   "b": "ladder-w1-hier",
+   "n": 20,
+   "level_diff": -17.6,
+   "level_lo": -19.0,
+   "level_hi": -16.05,
+   "slope_diff": 0.0817304415896507,
+   "slope_lo": -0.04086322772225554,
+   "slope_hi": 0.18286736680439714
+  },
+  {
+   "a": "ladder-w4-hier",
+   "b": "ladder-w4-nk",
+   "n": 20,
+   "level_diff": 11.55,
+   "level_lo": 10.7,
+   "level_hi": 12.5,
+   "slope_diff": null,
+   "slope_lo": null,
+   "slope_hi": null
+  }
+ ]
+}

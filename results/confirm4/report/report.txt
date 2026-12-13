@@ -1,0 +1,323 @@
+
+iid-hier-finish-new  (20 seeds, 140 cycles)
+    cycles  level  gained  evals(k)  k-evals/level
+    1-5       3.1    3.15      62.0           19.7
+    6-10      3.6    0.50     106.5          212.9
+   11-15      3.8    0.15     101.6          677.2
+   16-20      4.0    0.15     103.6          690.4
+   21-25      4.0    0.05     104.4         2088.8
+   26-30      4.0    0.00     106.5         2130.5  [floor 0.05]
+   31-35      4.0    0.00     104.0         2079.2  [floor 0.05]
+   36-40      4.0    0.00     107.1         2142.1  [floor 0.05]
+   41-45      4.0    0.00     104.2         2083.6  [floor 0.05]
+   46-50      4.0    0.00     107.0         2139.1  [floor 0.05]
+   51-55      4.0    0.00     104.6         2091.4  [floor 0.05]
+   56-60      4.0    0.00     107.8         2155.6  [floor 0.05]
+   61-65      4.0    0.00     108.0         2159.8  [floor 0.05]
+   66-70      4.0    0.00     106.4         2128.5  [floor 0.05]
+   71-75      4.0    0.00     108.1         2162.7  [floor 0.05]
+   76-80      4.0    0.00     101.0         2020.8  [floor 0.05]
+   81-85      4.0    0.00     107.2         2144.9  [floor 0.05]
+   86-90      4.0    0.00      97.8         1956.2  [floor 0.05]
+   91-95      4.0    0.00     106.2         2123.0  [floor 0.05]
+   96-100     4.0    0.00     108.1         2162.4  [floor 0.05]
+  101-105     4.0    0.00     106.4         2127.6  [floor 0.05]
+  106-110     4.0    0.00     108.4         2168.0  [floor 0.05]
+  111-115     4.0    0.00     110.8         2216.9  [floor 0.05]
+  116-120     4.0    0.00     105.2         2104.4  [floor 0.05]
+  121-125     4.0    0.00     107.5         2150.6  [floor 0.05]
+  126-130     4.0    0.00     103.9         2077.6  [floor 0.05]
+  131-135     4.0    0.00     105.3         2106.2  [floor 0.05]
+  136-140     4.0    0.00     103.0         2060.1  [floor 0.05]
+  ln(price) slope per level: +6.502  95% CI [+3.126, +14.904]   price doubles every 0.1 levels
+  price stays within 3x of its second-window value up to level 3.6
+  23 of 27 later windows gained less than 0.05 levels: their price is only bounded from below, so a slope across them describes the stall as much as the cost
+  class (research/UNBOUNDED.md section 4): RISING
+  fit on cycles 1-70, predict the rest: held-out RMSE (levels) hyperbola 0.02 | power 1.26 | log 0.73 | line 5.36
+  -> BOUNDED (best unbounded law: log, -3930% RMSE vs the hyperbola, interval of the difference [-0.72, -0.68])
+  levels at 2x / 10x this run's compute, by law (extrapolation): hyperbola 4 / 4; power 6 / 9; log 5 / 6; line 12 / 60
+  retention audit (last audit of 20 runs, fresh tasks over depths 1..reach): solves 0.80 of them  [shallower half 0.99, deeper half 0.65]
+
+ladder-w1-hier-audit  (20 seeds, 140 cycles)
+    cycles  level  gained  evals(k)  k-evals/level
+    1-5       4.1    4.10      35.2            8.6
+    6-10      7.6    3.50      29.0            8.3
+   11-15     11.2    3.55      30.3            8.5
+   16-20     14.6    3.40      40.1           11.8
+   21-25     17.5    2.95      49.5           16.8
+   26-30     20.6    3.05      45.9           15.1
+   31-35     23.5    2.95      50.5           17.1
+   36-40     26.2    2.75      53.5           19.5
+   41-45     28.8    2.55      57.5           22.5
+   46-50     31.7    2.90      58.9           20.3
+   51-55     34.5    2.80      62.8           22.4
+   56-60     37.1    2.60      66.1           25.4
+   61-65     39.4    2.30      66.3           28.8
+   66-70     41.9    2.45      64.4           26.3
+   71-75     44.2    2.40      66.5           27.7
+   76-80     46.5    2.20      67.9           30.9
+   81-85     48.6    2.20      71.0           32.3
+   86-90     50.4    1.75      76.0           43.4
+   91-95     51.8    1.40      71.6           51.1
+   96-100    53.5    1.70      71.1           41.8
+  101-105    54.7    1.20      77.0           64.2
+  106-110    56.2    1.50      72.9           48.6
+  111-115    57.9    1.65      72.5           43.9
+  116-120    58.8    0.95      77.5           81.6
+  121-125    59.9    1.05      73.7           70.2
+  126-130    60.8    0.95      78.4           82.5
+  131-135    61.8    0.95      77.6           81.7
+  136-140    62.5    0.75      80.0          106.7
+  ln(price) slope per level: +0.039  95% CI [+0.031, +0.051]   price doubles every 17.7 levels
+  price stays within 3x of its second-window value up to level 34.5
+  class (research/UNBOUNDED.md section 4): INCONCLUSIVE
+  fit on cycles 1-70, predict the rest: held-out RMSE (levels) hyperbola 4.40 | power 12.21 | log 2.07 | line 32.14
+  -> UNBOUNDED (best unbounded law: log, +53% RMSE vs the hyperbola, interval of the difference [+0.87, +5.04])
+  levels at 2x / 10x this run's compute, by law (extrapolation): hyperbola 74 / 87; power 115 / 328; log 82 / 127; line 157 / 785
+  retention audit (last audit of 20 runs, fresh tasks over depths 1..reach): solves 0.88 of them  [shallower half 0.86, deeper half 0.90]
+
+ladder-w1-hier-audit256  (20 seeds, 140 cycles)
+    cycles  level  gained  evals(k)  k-evals/level
+    1-5       4.1    4.10      35.2            8.6
+    6-10      7.6    3.50      29.0            8.3
+   11-15     11.2    3.55      30.3            8.5
+   16-20     14.6    3.40      40.1           11.8
+   21-25     17.5    2.95      49.5           16.8
+   26-30     20.6    3.05      45.9           15.1
+   31-35     23.5    2.95      50.5           17.1
+   36-40     26.2    2.75      53.5           19.5
+   41-45     28.8    2.55      57.5           22.5
+   46-50     31.7    2.90      58.9           20.3
+   51-55     34.5    2.80      62.8           22.4
+   56-60     37.1    2.60      66.1           25.4
+   61-65     39.4    2.30      66.3           28.8
+   66-70     41.9    2.45      64.4           26.3
+   71-75     44.2    2.40      66.5           27.7
+   76-80     46.5    2.20      67.9           30.9
+   81-85     48.6    2.20      71.0           32.3
+   86-90     50.4    1.75      76.0           43.4
+   91-95     51.8    1.40      71.6           51.1
+   96-100    53.5    1.70      71.1           41.8
+  101-105    54.7    1.20      77.0           64.2
+  106-110    56.2    1.50      72.9           48.6
+  111-115    57.9    1.65      72.5           43.9
+  116-120    58.8    0.95      77.5           81.6
+  121-125    59.9    1.05      73.7           70.2
+  126-130    60.8    0.95      78.4           82.5
+  131-135    61.8    0.95      77.6           81.7
+  136-140    62.5    0.75      80.0          106.7
+  ln(price) slope per level: +0.039  95% CI [+0.031, +0.051]   price doubles every 17.7 levels
+  price stays within 3x of its second-window value up to level 34.5
+  class (research/UNBOUNDED.md section 4): INCONCLUSIVE
+  fit on cycles 1-70, predict the rest: held-out RMSE (levels) hyperbola 4.40 | power 12.21 | log 2.07 | line 32.14
+  -> UNBOUNDED (best unbounded law: log, +53% RMSE vs the hyperbola, interval of the difference [+0.87, +5.04])
+  levels at 2x / 10x this run's compute, by law (extrapolation): hyperbola 74 / 87; power 115 / 328; log 82 / 127; line 157 / 785
+  retention audit (last audit of 20 runs, fresh tasks over depths 1..reach): solves 0.88 of them  [shallower half 0.86, deeper half 0.90]
+
+ladder-w1-hier-finish-new  (20 seeds, 140 cycles)
+    cycles  level  gained  evals(k)  k-evals/level
+    1-5       4.2    4.25      29.1            6.9
+    6-10      8.1    3.80      18.0            4.7
+   11-15     11.8    3.70      25.1            6.8
+   16-20     15.4    3.70      33.3            9.0
+   21-25     19.0    3.55      38.1           10.7
+   26-30     22.5    3.50      39.7           11.4
+   31-35     25.9    3.40      41.6           12.2
+   36-40     29.4    3.45      44.3           12.8
+   41-45     32.5    3.10      45.2           14.6
+   46-50     35.7    3.25      44.3           13.6
+   51-55     39.0    3.25      46.6           14.3
+   56-60     42.1    3.15      49.2           15.6
+   61-65     45.5    3.35      50.1           15.0
+   66-70     48.5    3.05      54.3           17.8
+   71-75     51.5    3.05      47.9           15.7
+   76-80     54.1    2.55      56.6           22.2
+   81-85     56.8    2.70      52.5           19.5
+   86-90     59.3    2.50      54.7           21.9
+   91-95     62.1    2.80      54.8           19.6
+   96-100    64.8    2.75      57.9           21.0
+  101-105    67.7    2.85      52.6           18.4
+  106-110    70.2    2.45      59.9           24.4
+  111-115    72.8    2.60      58.3           22.4
+  116-120    75.3    2.60      62.8           24.1
+  121-125    77.7    2.35      63.2           26.9
+  126-130    79.9    2.20      63.3           28.8
+  131-135    82.3    2.40      61.5           25.6
+  136-140    84.7    2.40      64.7           27.0
+  ln(price) slope per level: +0.018  95% CI [+0.015, +0.021]   price doubles every 39.4 levels
+  price stays within 3x of its second-window value up to level 29.4
+  class (research/UNBOUNDED.md section 4): FLAT
+  fit on cycles 1-70, predict the rest: held-out RMSE (levels) hyperbola 8.73 | power 4.74 | log 5.85 | line 28.53
+  -> UNBOUNDED (best unbounded law: power, +46% RMSE vs the hyperbola, interval of the difference [+2.28, +10.08])
+  levels at 2x / 10x this run's compute, by law (extrapolation): hyperbola 108 / 144; power 139 / 397; log 114 / 196; line 196 / 982
+  retention audit (last audit of 20 runs, fresh tasks over depths 1..reach): solves 0.97 of them  [shallower half 0.97, deeper half 0.98]
+
+ladder-w1-hier-finish256  (20 seeds, 140 cycles)
+    cycles  level  gained  evals(k)  k-evals/level
+    1-5       4.2    4.20      29.5            7.0
+    6-10      8.0    3.80      18.0            4.7
+   11-15     11.6    3.60      25.2            7.0
+   16-20     15.3    3.75      30.8            8.2
+   21-25     19.1    3.70      38.4           10.4
+   26-30     22.8    3.70      40.1           10.8
+   31-35     25.9    3.20      42.4           13.2
+   36-40     29.3    3.35      43.7           13.1
+   41-45     32.5    3.20      49.8           15.6
+   46-50     35.7    3.20      51.6           16.1
+   51-55     38.9    3.20      50.6           15.8
+   56-60     41.8    2.90      55.1           19.0
+   61-65     44.8    2.95      53.7           18.2
+   66-70     47.6    2.90      59.9           20.7
+   71-75     50.1    2.50      55.7           22.3
+   76-80     52.9    2.75      58.8           21.4
+   81-85     55.6    2.70      59.3           22.0
+   86-90     57.9    2.30      59.5           25.9
+   91-95     60.7    2.80      57.6           20.6
+   96-100    63.0    2.25      65.8           29.3
+  101-105    65.7    2.70      60.9           22.6
+  106-110    68.2    2.50      66.8           26.7
+  111-115    70.6    2.45      67.6           27.6
+  116-120    73.1    2.50      73.3           29.3
+  121-125    75.2    2.15      73.2           34.1
+  126-130    77.8    2.50      74.0           29.6
+  131-135    80.2    2.40      77.6           32.3
+  136-140    82.2    2.10      73.9           35.2
+  ln(price) slope per level: +0.022  95% CI [+0.019, +0.025]   price doubles every 32.1 levels
+  price stays within 3x of its second-window value up to level 29.3
+  class (research/UNBOUNDED.md section 4): FLAT
+  fit on cycles 1-70, predict the rest: held-out RMSE (levels) hyperbola 9.68 | power 5.91 | log 5.36 | line 34.16
+  -> UNBOUNDED (best unbounded law: log, +45% RMSE vs the hyperbola, interval of the difference [+2.54, +10.23])
+  levels at 2x / 10x this run's compute, by law (extrapolation): hyperbola 100 / 126; power 139 / 397; log 109 / 180; line 195 / 976
+  retention audit (last audit of 20 runs, fresh tasks over depths 1..reach): solves 0.96 of them  [shallower half 0.98, deeper half 0.95]
+  NOTE 1/20 runs ended at the depth cap (96): the world, not the system, stopped them
+
+ladder-w1-hier-retire  (20 seeds, 140 cycles)
+    cycles  level  gained  evals(k)  k-evals/level
+    1-5       4.1    4.10      35.2            8.6
+    6-10      7.6    3.50      29.0            8.3
+   11-15     11.2    3.55      30.3            8.5
+   16-20     14.6    3.45      43.9           12.7
+   21-25     17.8    3.15      51.5           16.3
+   26-30     21.3    3.55      47.8           13.5
+   31-35     24.6    3.35      51.7           15.4
+   36-40     28.4    3.70      52.4           14.2
+   41-45     31.6    3.30      57.5           17.4
+   46-50     34.8    3.15      60.3           19.1
+   51-55     38.2    3.45      57.7           16.7
+   56-60     41.6    3.40      59.6           17.5
+   61-65     45.1    3.50      62.6           17.9
+   66-70     48.4    3.20      67.8           21.2
+   71-75     51.6    3.30      65.7           19.9
+   76-80     54.8    3.15      68.3           21.7
+   81-85     58.1    3.35      57.6           17.2
+   86-90     61.5    3.30      58.1           17.6
+   91-95     64.7    3.20      63.6           19.9
+   96-100    67.8    3.10      63.4           20.5
+  101-105    71.2    3.45      58.6           17.0
+  106-110    74.9    3.70      62.7           16.9
+  111-115    78.3    3.40      58.7           17.3
+  116-120    81.5    3.20      58.2           18.2
+  121-125    84.8    3.35      59.4           17.7
+  126-130    87.5    2.65      47.3           17.9
+  131-135    88.9    1.40      35.0           25.0
+  136-140    89.8    0.90      23.6           26.2
+  ln(price) slope per level: +0.007  95% CI [+0.005, +0.011]   price doubles every 98.3 levels
+  price stays within 3x of its second-window value up to level 87.5
+  class (research/UNBOUNDED.md section 4): CAPPED
+  fit on cycles 1-70, predict the rest: held-out RMSE (levels) hyperbola 12.82 | power 4.51 | log 10.29 | line 15.21
+  -> UNBOUNDED (best unbounded law: power, +65% RMSE vs the hyperbola, interval of the difference [+3.46, +10.83])
+  levels at 2x / 10x this run's compute, by law (extrapolation): hyperbola 134 / 230; power 152 / 554; log 140 / 306; line 189 / 945
+  retention audit (last audit of 20 runs, fresh tasks over depths 1..reach): solves 0.16 of them  [shallower half 0.14, deeper half 0.18]
+  NOTE 16/20 runs ended at the depth cap (96): the world, not the system, stopped them
+
+ladder-w4-hier-audit256  (20 seeds, 140 cycles)
+    cycles  level  gained  evals(k)  k-evals/level
+    1-5       3.9    3.90      38.4            9.8
+    6-10      5.8    1.95      53.3           27.3
+   11-15      7.8    2.00      57.6           28.8
+   16-20      9.6    1.70      67.7           39.8
+   21-25     10.9    1.40      73.4           52.5
+   26-30     12.2    1.20      75.1           62.6
+   31-35     13.6    1.40      74.2           53.0
+   36-40     14.4    0.85      80.7           94.9
+   41-45     15.4    1.05      77.5           73.8
+   46-50     16.2    0.75      80.7          107.6
+   51-55     17.0    0.80      80.1          100.2
+   56-60     18.1    1.15      85.1           74.0
+   61-65     18.9    0.70      84.6          120.8
+   66-70     19.5    0.65      83.7          128.8
+   71-75     20.1    0.55      86.8          157.8
+   76-80     20.6    0.55      85.3          155.2
+   81-85     21.1    0.55      86.4          157.2
+   86-90     21.9    0.75      89.6          119.5
+   91-95     22.1    0.25      94.2          376.6
+   96-100    22.5    0.35      88.6          253.1
+  101-105    22.9    0.35      87.4          249.8
+  106-110    23.4    0.50      86.9          173.8
+  111-115    24.1    0.70      91.0          130.0
+  116-120    24.2    0.20      90.2          450.9
+  121-125    24.6    0.30      88.6          295.2
+  126-130    25.1    0.50      88.7          177.5
+  131-135    25.2    0.15      90.8          605.4
+  136-140    25.4    0.20      89.0          445.0
+  ln(price) slope per level: +0.132  95% CI [+0.110, +0.172]   price doubles every 5.3 levels
+  price stays within 3x of its second-window value up to level 13.6
+  class (research/UNBOUNDED.md section 4): RISING
+  fit on cycles 1-70, predict the rest: held-out RMSE (levels) hyperbola 2.51 | power 2.17 | log 0.90 | line 17.29
+  -> UNBOUNDED (best unbounded law: log, +64% RMSE vs the hyperbola, interval of the difference [+0.34, +2.85])
+  levels at 2x / 10x this run's compute, by law (extrapolation): hyperbola 27 / 30; power 41 / 92; log 31 / 44; line 66 / 328
+  retention audit (last audit of 20 runs, fresh tasks over depths 1..reach): solves 0.70 of them  [shallower half 0.73, deeper half 0.68]
+
+ladder-w4-hier-finish-new  (20 seeds, 140 cycles)
+    cycles  level  gained  evals(k)  k-evals/level
+    1-5       3.9    3.90      35.4            9.1
+    6-10      6.7    2.75      36.1           13.1
+   11-15      8.8    2.20      54.8           24.9
+   16-20     10.6    1.75      63.2           36.1
+   21-25     12.4    1.85      65.3           35.3
+   26-30     13.9    1.50      65.4           43.6
+   31-35     15.8    1.90      68.7           36.2
+   36-40     17.1    1.25      70.0           56.0
+   41-45     18.8    1.70      69.7           41.0
+   46-50     20.1    1.30      77.3           59.4
+   51-55     21.1    1.00      74.4           74.4
+   56-60     22.5    1.40      76.6           54.7
+   61-65     23.6    1.15      75.1           65.3
+   66-70     24.9    1.20      75.7           63.0
+   71-75     25.9    1.05      79.5           75.7
+   76-80     27.1    1.15      76.6           66.6
+   81-85     28.2    1.15      82.5           71.7
+   86-90     29.1    0.90      81.9           91.0
+   91-95     29.9    0.80      82.3          102.9
+   96-100    30.9    0.95      84.5           88.9
+  101-105    31.6    0.75      85.1          113.4
+  106-110    32.7    1.10      85.1           77.4
+  111-115    33.6    0.95      86.9           91.5
+  116-120    34.5    0.85      87.6          103.1
+  121-125    35.5    1.00      87.2           87.2
+  126-130    36.1    0.60      88.7          147.9
+  131-135    37.2    1.15      86.8           75.5
+  136-140    38.1    0.85      92.3          108.6
+  ln(price) slope per level: +0.051  95% CI [+0.039, +0.071]   price doubles every 13.5 levels
+  price stays within 3x of its second-window value up to level 12.4
+  class (research/UNBOUNDED.md section 4): INCONCLUSIVE
+  fit on cycles 1-70, predict the rest: held-out RMSE (levels) hyperbola 5.72 | power 0.40 | log 3.36 | line 18.31
+  -> UNBOUNDED (best unbounded law: power, +93% RMSE vs the hyperbola, interval of the difference [+1.81, +6.18])
+  levels at 2x / 10x this run's compute, by law (extrapolation): hyperbola 43 / 51; power 59 / 145; log 47 / 72; line 92 / 458
+  retention audit (last audit of 20 runs, fresh tasks over depths 1..reach): solves 0.73 of them  [shallower half 0.75, deeper half 0.72]
+
+ladder-w1-hier-retire minus ladder-w1-hier-audit (20 seeds, paired): final level +27.30 [+21.25, +32.75]; slope -0.032 [-0.042, -0.024]; last audit -0.72 [-0.76, -0.67]
+
+ladder-w1-hier-finish-new minus ladder-w1-hier-audit256 (20 seeds, paired): final level +22.20 [+17.90, +26.50]; slope -0.022 [-0.032, -0.014]; last audit +0.10 [+0.06, +0.13]
+
+ladder-w1-hier-finish-new minus ladder-w1-hier-retire (20 seeds, paired): final level -5.10 [-10.45, +2.15]; slope +0.011 [+0.007, +0.013]; last audit +0.81 [+0.77, +0.84]
+
+ladder-w1-hier-finish-new minus ladder-w1-hier-finish256 (20 seeds, paired): final level +2.45 [-0.35, +6.55]; slope -0.004 [-0.006, -0.002]; last audit +0.01 [-0.01, +0.03]
+
+ladder-w1-hier-finish256 minus ladder-w1-hier-audit256 (20 seeds, paired): final level +19.75 [+15.90, +23.45]; slope -0.018 [-0.027, -0.011]; last audit +0.08 [+0.05, +0.12]
+
+ladder-w1-hier-finish-new minus iid-hier-finish-new (20 seeds, paired): final level +80.70 [+77.95, +83.40]; slope -6.484 [-13.290, -3.086]; last audit +0.18 [+0.12, +0.24]
+
+ladder-w4-hier-finish-new minus ladder-w4-hier-audit256 (20 seeds, paired): final level +12.70 [+7.45, +17.95]; slope -0.080 [-0.123, -0.053]; last audit +0.03 [-0.03, +0.09]
+
+ladder-w1-hier-audit256 minus ladder-w1-hier-audit (20 seeds, paired): final level +0.00 [+0.00, +0.00]; slope +0.000 [+0.000, +0.000]; last audit +0.00 [+0.00, +0.00]
