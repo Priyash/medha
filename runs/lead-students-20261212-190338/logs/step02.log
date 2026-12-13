@@ -1,0 +1,39 @@
+[compile] replaying the open-ended loop with no LLM: 20 cycles, seed 0, arm no-knowledge
+
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/398 [00:01<07:51,  1.19s/it]
+Loading weights:  31%|███       | 124/398 [00:01<00:02, 125.18it/s]
+Loading weights:  43%|████▎     | 171/398 [00:01<00:01, 124.62it/s]
+Loading weights:  51%|█████     | 202/398 [00:02<00:01, 120.87it/s]
+Loading weights:  57%|█████▋    | 225/398 [00:02<00:01, 121.91it/s]
+Loading weights:  62%|██████▏   | 245/398 [00:02<00:01, 120.04it/s]
+Loading weights:  66%|██████▌   | 262/398 [00:02<00:01, 124.76it/s]
+Loading weights:  70%|██████▉   | 278/398 [00:02<00:01, 114.50it/s]
+Loading weights:  73%|███████▎  | 292/398 [00:02<00:00, 116.56it/s]
+Loading weights:  77%|███████▋  | 306/398 [00:02<00:00, 118.83it/s]
+Loading weights:  81%|████████  | 322/398 [00:03<00:00, 109.29it/s]
+Loading weights:  84%|████████▍ | 334/398 [00:03<00:00, 111.21it/s]
+Loading weights:  87%|████████▋ | 346/398 [00:03<00:00, 103.35it/s]
+Loading weights:  90%|████████▉ | 357/398 [00:03<00:00, 101.33it/s]
+Loading weights:  94%|█████████▍| 374/398 [00:03<00:00, 114.66it/s]
+Loading weights:  97%|█████████▋| 388/398 [00:03<00:00, 105.13it/s]
+Loading weights: 100%|██████████| 398/398 [00:03<00:00, 107.63it/s]
+[compile] corpus experience: 252 programs, lengths {1: 36, 2: 24, 3: 24, 4: 168}
+[compile] 96 sealed tasks, 42 computed by a program in the experience corpus
+[compile] base scores reused from results/compile/qwen3-4b-experience-reference/report.json (same 96 tasks)
+/usr/local/lib/python3.13/dist-packages/peft/import_utils.py:195: UserWarning: Found an incompatible version of torchao. Found version 0.10.0, but only versions above 0.16.0 are supported. torchao support in PEFT is disabled; if you want to use a torchao-quantized model with PEFT, please upgrade torchao.
+  warnings.warn(
+
+Fetching 7 files:   0%|          | 0/7 [00:00<?, ?it/s]
+Fetching 7 files: 100%|██████████| 7/7 [00:00<00:00, 1240.34it/s]
+
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]
+Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 1291.84it/s]
+
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]
+Fetching 8 files: 100%|██████████| 8/8 [00:00<00:00, 1224.88it/s]
+[compile] distilled: CE 2.693 -> 0.066, KL 0.5921, 0 non-finite steps skipped
+[compile] student no-library pass@8: {'by_depth': {1: 1.0, 2: 0.9166666666666666, 3: 0.9166666666666666, 4: 0.6666666666666666, 5: 0.08333333333333333, 6: 0.08333333333333333, 7: 0.0, 8: 0.0}, 'overall': 0.4583333333333333, 'solved': [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+WARNING:huggingface_hub.utils._http:Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[compile] PROMOTED: all checks passed
