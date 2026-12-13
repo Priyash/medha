@@ -1821,6 +1821,13 @@ diagnose_long.py pairs it with the others by seed). The larger library is not fr
   was a ceiling and library management (what to keep) becomes the next lever.
 - K4. cap256 spends more evaluations than the capped arm.
 
+**Result of the cap-256 control (run 49065759611, 40 seeds 100-139, 80 cycles; read 13 Dec 13:55 UTC with `scripts/diagnose_long.py`; K1 to K4 all hold).** K1: the library at cycle 80 holds 158.6 macros against 63.4 for the
+capped arm, over 64 in 95% of the seeds. K2: the deployed pass on the moving world at cycle 80 is -0.023 [-0.049, +0.002] against the capped arm (inside the +-0.05 band; the reference-paired difference of the level is
++0.044 [-0.001, +0.086]). K3: growth on the fixed world (L = g1 + g2) is +0.007 [-0.013, +0.027] for cap256 against +0.044 [+0.022, +0.066] for the capped arm, a paired difference of -0.037 [-0.060, -0.016]: lifting the
+cap did not raise it, and the interval says it lowered it. K4: cap256 spent 43 thousand more evaluations [+28k, +59k]. So the cap was not what limited growth in the moving world: with room for 256 the library grew to
+about 160 macros and the growth on a fixed world was, if anything, smaller. The pruning-limited reading of H3 is not supported by this control; the ranking fee of 0.1 per symbol (25 evaluations a node at 256 symbols
+against 6 at 64) is a candidate cost, untested. The ladder studies (research/UNBOUNDED.md sections 12 to 18) are where the library-size limit shows up as a wall, in a different world with a different search.
+
 ### The oracle study: is the ceiling the library or the search? (13 Dec; exploratory diagnostic, predictions written before launching)
 
 Two readings of the existing data, made while the long run computes, point at the same question.
