@@ -1,0 +1,110 @@
+{
+ "model": "Qwen/Qwen3-4B",
+ "arm": "grpo-selfplay-az",
+ "seed": 1,
+ "config": {
+  "rounds": 1,
+  "steps": 1,
+  "batch_world": 4,
+  "batch_proposed": 4,
+  "g": 4,
+  "proposals": 24,
+  "pool_max": 32,
+  "lo": 0.1,
+  "hi": 0.6,
+  "proposer": "llm",
+  "train_proposer": true,
+  "learner": "grpo",
+  "lr": 1e-05,
+  "beta": 0.04,
+  "eval_rounds": [],
+  "eval_k": 2,
+  "world_grow": 2,
+  "seed": 1
+ },
+ "rounds": [
+  {
+   "round": 0,
+   "depths": [
+    1
+   ],
+   "proposals": {
+    "asked": 24,
+    "valid": 24,
+    "new": 3,
+    "learnable": 0
+   },
+   "pool": 0,
+   "steps": [
+    {
+     "loss": -0.37922096252441406,
+     "pg": -0.37922096252441406,
+     "kl": 0.0,
+     "groups": 1,
+     "skipped": 4,
+     "tokens": 596,
+     "reward_mean": 0.30625
+    }
+   ],
+   "samples": 52,
+   "eval": {}
+  }
+ ],
+ "yardstick": {
+  "heldout": 8,
+  "external": 20,
+  "external_names": [
+   "c001",
+   "c002",
+   "c003",
+   "c004",
+   "c005",
+   "c006",
+   "c007",
+   "c008",
+   "c009",
+   "c010",
+   "c011",
+   "c012",
+   "c013",
+   "c014",
+   "c015",
+   "c016",
+   "c017",
+   "c018",
+   "c019",
+   "c020"
+  ]
+ },
+ "placement": {
+  "weights": "16bit",
+  "compute_dtype": "float16",
+  "train_gpus": 1,
+  "vllm_tp": 1,
+  "serve_adapter": "merge",
+  "weights_gb": 8.0,
+  "reason": "16-bit fits"
+ },
+ "seconds": 183,
+ "settings": {
+  "model": "Qwen/Qwen3-4B",
+  "arm": "grpo-selfplay-az",
+  "seed": 1,
+  "rounds": 1,
+  "steps": 1,
+  "g": 4,
+  "proposals": 24,
+  "lr": 1e-05,
+  "beta": 0.04,
+  "lora_rank": 16,
+  "heldout": 1,
+  "external": "data/list_functions",
+  "external_limit": 20,
+  "eval_k": 2,
+  "eval_every": 0,
+  "judge": "vllm",
+  "max_tokens": 384,
+  "temperature": 1.0,
+  "out": "results/selfplay/qwen3-4b-grpo-selfplay-az-s1"
+ }
+}

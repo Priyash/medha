@@ -1,0 +1,61 @@
+{
+ "state": "complete",
+ "backend": "kaggle",
+ "ref": "priyash11/medha-selfplay-canary",
+ "status": {
+  "run_name": "selfplay-canary-20261214-110619",
+  "rung": "selfplay-canary",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/run/run_selfplay.py",
+     "--model",
+     "Qwen/Qwen3-4B",
+     "--arm",
+     "grpo-selfplay-az",
+     "--seed",
+     "1",
+     "--rounds",
+     "1",
+     "--steps",
+     "1",
+     "--g",
+     "4",
+     "--heldout",
+     "1",
+     "--eval-k",
+     "2",
+     "--external",
+     "data/list_functions",
+     "--external-limit",
+     "20",
+     "--judge",
+     "vllm",
+     "--out",
+     "results/selfplay/qwen3-4b-grpo-selfplay-az-s1"
+    ],
+    "exit": 0,
+    "seconds": 186
+   }
+  ],
+  "started": 1797246968.8909838,
+  "finished": true,
+  "stage": "step 1/1",
+  "updated": 1797247197.568267,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": true,
+  "skipped": 0
+ },
+ "attempts": []
+}
