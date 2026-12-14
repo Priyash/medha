@@ -8,7 +8,9 @@ It lists the task folder through the GitHub API (so it does not guess the layout
 
 import argparse
 import json
+import re
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -28,15 +30,22 @@ def main():
     out = Path(ap.parse_args().out)
     out.mkdir(parents=True, exist_ok=True)
     entries = json.loads(get(API))
-    names = sorted(e["name"] for e in entries if e.get("type") == "dir")
+    # the subtasks are c001 ... c250; the task folder also holds folders that are not subtasks (no task.json)
+    names = sorted(e["name"] for e in entries if e.get("type") == "dir" and re.fullmatch(r"c\d{3}", e["name"]))
     if not names:
         sys.exit(f"no subtask folders listed at {API}")
+    got = 0
     for i, name in enumerate(names, 1):
         dest = out / f"{name}.json"
         if not dest.exists():
-            dest.write_bytes(get(RAW.format(name=name)))
+            try:
+                dest.write_bytes(get(RAW.format(name=name)))
+            except urllib.error.HTTPError as e:
+                print(f"[{i}/{len(names)}] {name}: skipped ({e.code})", flush=True)
+                continue
+        got += 1
         print(f"[{i}/{len(names)}] {name}", flush=True)
-    print(f"{len(names)} subtasks in {out}")
+    print(f"{got} subtasks in {out}")
 
 
 if __name__ == "__main__":
