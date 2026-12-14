@@ -50,7 +50,12 @@ class SelfPlayConfig:
     eval_k: int = 4
     world_grow: int = 2            # routines the growing world adds per round
     anchor: bool = False           # STP: proposals are stepping stones towards world tasks the policy still fails
-    min_entropy: float = 0.02      # collapse alarm: stop after 3 updates in a row below this (nats per answer token)
+    # collapse alarm (amended 14 Dec, before any study data): stop after `collapse_run` updates in a row whose entropy is
+    # below `collapse_ratio` of the median of the first 5 updates. A fixed floor (0.02 nats) sat next to the canary's
+    # starting entropy (0.05-0.10), so ordinary RL sharpening would have stopped healthy runs.
+    collapse_ratio: float = 0.1
+    collapse_run: int = 5
+    min_entropy: float = 0.0       # an absolute floor as well (0: none)
     seed: int = 0
 
 
@@ -126,6 +131,7 @@ class SelfPlay:
         self.failed: list[Task] = []      # world tasks no rollout solved: the targets anchored proposals step towards
         self.on_update = on_update
         self._low_entropy = 0
+        self._entropies: list[float] = []
         self.records: list[RoundRecord] = []
 
     # ------------------------------------------------------------------ supply
@@ -203,7 +209,11 @@ class SelfPlay:
         if self.on_update is not None and rep.groups:
             self.on_update(self.model)
         if rep.groups:
-            self._low_entropy = self._low_entropy + 1 if rep.entropy < self.cfg.min_entropy else 0
+            self._entropies.append(rep.entropy)
+            start = sorted(self._entropies[:5])[len(self._entropies[:5]) // 2]
+            low = rep.entropy < self.cfg.min_entropy or (len(self._entropies) > 5 and
+                                                         rep.entropy < self.cfg.collapse_ratio * start)
+            self._low_entropy = self._low_entropy + 1 if low else 0
         return asdict(rep)
 
     def _sft_step(self, groups):
@@ -295,8 +305,9 @@ class SelfPlay:
                 if s == 0 and prop_groups:
                     groups += prop_groups
                 rec.steps.append(self._update(groups))
-                if self._low_entropy >= 3:
-                    rec.stopped = f"entropy collapse: below {cfg.min_entropy} nats for 3 updates"
+                if self._low_entropy >= cfg.collapse_run:
+                    rec.stopped = (f"entropy collapse: {cfg.collapse_run} updates in a row below {cfg.collapse_ratio:g} of "
+                                   f"the starting entropy" + (f" or {cfg.min_entropy} nats" if cfg.min_entropy else ""))
                     break
             self.pool = [p for p in self.pool if p.rate is None or p.rate <= cfg.hi]      # mastered tasks leave
             rec.pool = len(self.pool)

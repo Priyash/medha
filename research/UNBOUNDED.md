@@ -1097,8 +1097,11 @@ entropy record too.
 **Contamination.** BIG-bench `list_functions` is public. Every comparison is paired against the same base, so memorisation
 by the base raises both sides and cannot by itself create a difference between arms. Absolute levels are not claimed.
 
-**Monitoring.** Every update records the policy's entropy. Three updates in a row below 0.02 nats stop the run (recorded
-as `stopped`), and it is scored where it stopped.
+**Monitoring.** Every update records the policy's entropy. Five updates in a row below a tenth of the starting entropy
+(the median of the first five updates) stop the run (recorded as `stopped`), and it is scored where it stopped.
+*Amended after the second canary, before any study data:* the first version used a fixed floor of 0.02 nats, which sat
+next to the canary's starting entropy of 0.05-0.10 nats, so ordinary RL sharpening would have stopped healthy runs.
+The same canary also showed the judges' 16k vLLM context leaving too little KV cache on a T4 beside LoRA; they now use 4k.
 
 **Predictions (mine, revised for the larger training):**
 - H4: 55%.

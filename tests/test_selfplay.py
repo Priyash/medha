@@ -398,13 +398,15 @@ def test_entropy_is_recorded_and_a_collapse_stops_the_run(tiny):
     model, tok = _load(tiny)
     canned = Canned([REV, SORT, JUNK], seed=4)
     make = lambda m: Solver(canned, EX, samples=4, max_tokens=8)
-    cfg = arm_config("grpo-world-v2", rounds=3, steps=2, g=4, eval_k=1, lr=1e-3, min_entropy=1e9, lo=0.0, hi=1.0,
-                     eval_rounds=())
+    cfg = arm_config("grpo-world-v2", rounds=3, steps=2, g=4, eval_k=1, lr=1e-3, min_entropy=1e9, collapse_run=3,
+                     lo=0.0, hi=1.0, eval_rounds=())
     sp = SelfPlay(model, tok, make, TaskGenerator(3), [], [], cfg, log=lambda *_: None)
     recs = sp.run()
     used = [st for r in recs for st in r.steps if st["groups"]]
     assert used and all(st["entropy"] > 0 for st in used)
     assert recs[-1].stopped.startswith("entropy collapse") and len(recs) < 3        # stopped before the last round
+    from medha.compounding.selfplay import SelfPlayConfig
+    assert SelfPlayConfig().min_entropy == 0.0 and SelfPlayConfig().collapse_ratio == 0.1   # relative by default
 
 
 def test_the_amended_rungs_take_250_updates_on_a_rollout_server_one_arm_each():
@@ -448,3 +450,32 @@ def test_proposals_are_spread_over_prompts_with_their_own_anchors_and_avoid_list
     stats, sampled, _ = sp._refill(Solver(rec, EX, samples=4, max_tokens=8))
     props = [p for p in seen if "cannot yet solve" in p]
     assert len(props) == 6 and len(set(props)) > 1 and stats["asked"] == 24     # 6 prompts x 4, not one prompt
+
+
+def test_every_judge_that_serves_adapters_asks_vllm_for_a_4k_context():
+    """14 Dec canary 2: the judge's default 16k context left 1.89 GiB of KV cache beside LoRA and CUDA graphs on a T4, and
+    vLLM refused to start. Prompts and answers stay under ~1,500 tokens."""
+    for f in ("scripts/eval/judge_selfplay.py", "scripts/eval/bench_listfn.py", "scripts/eval/judge_students.py"):
+        assert "max_model_len=4096" in (ROOT / f).read_text(), f
+
+
+def test_the_collapse_alarm_is_relative_so_ordinary_sharpening_does_not_stop_a_run():
+    from medha.compounding.selfplay import SelfPlay, arm_config
+    sp = SelfPlay.__new__(SelfPlay)
+    sp.cfg, sp.on_update, sp._low_entropy, sp._entropies = arm_config("grpo-world-v2"), None, 0, []
+    from medha.compounding.rl import StepReport
+
+    class T:
+        def __init__(self, ents):
+            self.ents = iter(ents)
+
+        def step(self, groups):
+            return StepReport(0, 0, 0, 1, 0, 1, 0.5, next(self.ents))
+
+    sp.trainer = T([0.08, 0.07, 0.07, 0.06, 0.06] + [0.03] * 10 + [0.003] * 5)   # sharpening, then a real collapse
+    for _ in range(15):
+        sp._update([])
+    assert sp._low_entropy == 0                                     # sharpening to 0.03 is healthy: no alarm
+    for _ in range(5):
+        sp._update([])
+    assert sp._low_entropy == 5                                     # below a tenth of the start, five in a row

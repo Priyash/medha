@@ -59,7 +59,9 @@ def main():
     pairs = [x.split("=", 1) for x in a.adapters]
     if a.engine == "vllm":
         from medha.compounding.backends import VLLMBackend
-        eng = VLLMBackend(a.model, lora_slots=bool(pairs))
+        # prompts + answers stay under ~1,500 tokens: a 4k context leaves the KV cache room beside LoRA and CUDA graphs
+        # (14 Dec canary: the default 16k context needed 2.25 GiB of cache, 1.89 GiB were left on a T4)
+        eng = VLLMBackend(a.model, lora_slots=bool(pairs), max_model_len=4096)
         placement = eng.placement
 
         def served(path):

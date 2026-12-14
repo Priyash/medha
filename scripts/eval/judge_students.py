@@ -69,7 +69,7 @@ def main():
     if args.engine == "vllm":
         from medha.compounding.backends import VLLMBackend
 
-        engine = VLLMBackend(args.model, lora_slots=True)
+        engine = VLLMBackend(args.model, lora_slots=True, max_model_len=4096)   # short prompts: room for the cache
 
         def served(path):
             def make():

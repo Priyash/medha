@@ -32,7 +32,7 @@ def models_for(args):
     if args.engine == "vllm":
         from medha.compounding.backends import VLLMBackend
 
-        eng = VLLMBackend(args.model, lora_slots=bool(pairs))      # LoRA kernels only when there are students
+        eng = VLLMBackend(args.model, lora_slots=bool(pairs), max_model_len=4096)   # LoRA kernels only with students
 
         def served(path):
             def make():
