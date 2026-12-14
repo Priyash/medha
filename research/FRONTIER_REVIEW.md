@@ -109,8 +109,10 @@ Concretely, in this repository:
 3. **The learner a lab would use, and 4. the supply that does not run out: BUILT 14 Dec, registered as one study**
    (`research/UNBOUNDED.md` section 21): self-play where the model proposes tasks (kept if new and solved 10-60% of the
    time), GRPO on the verifier's graded reward, against expert iteration on the same rollouts, scored on `list_functions`.
-   Order: `selfplay-canary` (check with `scripts/eval/canary_check.py --selfplay`), then `selfplay-4b-s1..s3` (the
-   headline: H2 and H4), then `selfplay-<family>-s1` for the three 14B families (the replication), then `ttt-4b`.
+   **Amended before any data (section 21b), after reading the papers:** 250 updates per arm with a local vLLM rollout
+   server (the v1 arms had ~1/1000 of Absolute Zero's training and were withdrawn unrun), STP-style anchored proposals,
+   KL 0.001, two arms. Order: `selfplay2-canary`, then `selfplay2-4b-s{1,2,3}-{world,anchored}`; 14B (Coder, Colab
+   A100) only after a positive 4B headline.
    *Go* (to scale and to longer runs) if the headline is made; *no-go* means the model's own tasks do not teach beyond our
    world at this scale, and the next lever is the proposer itself (train it: `grpo-selfplay-az`) or a bigger model.
 5. **Only then** the scaling curve (4B -> 8B -> 14B -> 32B in NF4 on 2 T4s), which is the figure a breakthrough claim needs.

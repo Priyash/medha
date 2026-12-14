@@ -47,6 +47,7 @@ class StepReport:
     skipped: int           # groups with no spread in reward
     tokens: int
     reward_mean: float
+    entropy: float = 0.0   # mean policy entropy (nats) over the answer tokens trained on: collapse shows here first
 
 
 class GRPOTrainer:
@@ -71,6 +72,7 @@ class GRPOTrainer:
             if hasattr(inner, "gradient_checkpointing_enable"):
                 inner.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         self.params = [p for p in self.model.parameters() if p.requires_grad]
+        self._entropy_sum, self._entropy_n = 0.0, 0
         self.opt = torch.optim.AdamW(self.params, lr=lr)
         self.steps = 0
 
@@ -94,7 +96,11 @@ class GRPOTrainer:
             sel[i, max(s - 1, 0):len(x) - 1] = True
         logits = ReachPreservingDistiller._logits_at(model, t, sel)
         targets = t[:, 1:][sel]
-        logp = torch.log_softmax(logits, dim=-1).gather(-1, targets[:, None]).squeeze(-1)
+        logsm = torch.log_softmax(logits, dim=-1)
+        logp = logsm.gather(-1, targets[:, None]).squeeze(-1)
+        with torch.no_grad():
+            self._entropy_sum += float(-(logsm.exp() * logsm).sum(-1).sum())
+            self._entropy_n += int(targets.numel())
         return logp, sel.sum(1).tolist()
 
     def step(self, groups: list[tuple[str, list[str], list[float]]]) -> StepReport:
@@ -113,6 +119,7 @@ class GRPOTrainer:
         if not rows:
             return StepReport(0.0, 0.0, 0.0, 0, skipped, 0, reward_mean)
         self.model.train()
+        self._entropy_sum, self._entropy_n = 0.0, 0
         encoded = [self._encode(p, a) for p, a, _ in rows]
         total_tokens = sum(len(ids) - s for ids, s in encoded) or 1
         self.opt.zero_grad(set_to_none=True)
@@ -121,8 +128,10 @@ class GRPOTrainer:
             chunk, enc = rows[i:i + self.micro], encoded[i:i + self.micro]
             ids, starts = [e[0] for e in enc], [e[1] for e in enc]
             logp, counts = self._token_logps(self.model, ids, starts)
+            ent = (self._entropy_sum, self._entropy_n)              # the policy's entropy only, not the reference's
             with torch.no_grad(), self.model.disable_adapter():
                 ref, _ = self._token_logps(self.model, ids, starts)
+            self._entropy_sum, self._entropy_n = ent
             adv = torch.cat([torch.full((c,), float(a), device=logp.device) for (_, _, a), c in zip(chunk, counts)])
             pg = -(adv * logp).sum() / total_tokens
             d = ref - logp
@@ -136,7 +145,7 @@ class GRPOTrainer:
         self.model.eval()
         self.steps += 1
         return StepReport(pg_sum + self.beta * kl_sum, pg_sum, kl_sum, len(groups) - skipped, skipped, total_tokens,
-                          reward_mean)
+                          reward_mean, self._entropy_sum / max(1, self._entropy_n))
 
 
 def rollout(solver, tasks, g: int) -> list[tuple[str, list[str], list[float]]]:

@@ -1067,6 +1067,46 @@ routines on constant inputs, where sort, reverse and dedupe all act like the ide
 still checked on real random inputs, but the filter is weaker than its docstring says. Any new world should build these
 inputs with one generator, as `proposer.PROBES` now does.
 
+### 21b. Amendment before any self-play data (14 Dec): what the papers changed
+
+Read in `research/paper/` (Absolute Zero; STP; DeepSeek-R1; ReST, i.e. Gulcehre et al. 2023, not ReST-EM; a 2026 DeepMind
+AlphaProof follow-up; a 2026 controlled ARC test-time-training study). No self-play arm has run; the canaries measure nothing.
+
+| finding (source) | change |
+|---|---|
+| RL from a verifier trained for 500 steps x 384 tasks (Absolute Zero) and 10,400 x 512 (R1-Zero); the v1 arms took ~24 updates x 64 rollouts, about 1/1000 of Absolute Zero | the v1 arms (`selfplay-4b-*`, `selfplay-<14B>-*`) are **withdrawn unrun**. The new arms take **250 updates x 64 rollouts**, sampled by a local vLLM server that loads each new adapter (`rollout_server.py`). That is half Absolute Zero's steps at a sixth of its batch, the most a free Kaggle session holds (~8.4 h). Colab A100: ~2.2 h |
+| conjectures generated from unproved targets, kept at pass rate (0, 1/4]; the gain is dense signal: 47% provable against 131 of 2.5M frontier proofs (STP) | self-play proposals are **anchored**: stepping stones towards world tasks the policy still fails (`grpo-anchored`); band (0.1, 0.5] |
+| training the proposer: +1.4 points; conditioning it on references: +5 (Absolute Zero) | no proposer training in the registered arms |
+| KL 0.001 (R1-Zero), none (Absolute Zero) | beta 0.001 (was 0.04) |
+| gains grow with size (Absolute Zero: 3B +5.7 and plateaus, 7B +10.2, 14B +13.2); RL alone loses to distillation at 32B (R1) | 4B is the registered study (affordable, replicable); a positive 4B result is the go for Qwen2.5-Coder-14B on Colab A100. A null at 4B is weak evidence against larger models |
+| the test-time training budget is the one factor that helped every model (ARC study); the v1 pilot's budget was tiny | `ttt-4b` **withdrawn unrun** |
+
+**Arms (amended):** `grpo-world-v2` (GRPO on the world's frontier tasks) and `grpo-anchored` (the same, plus anchored
+self-proposed tasks), each with 250 updates. Rungs: `selfplay2-4b-s{1,2,3}-{world,anchored}` (one arm per rung, so an
+overrun cannot lose the comparison arm). Run `selfplay2-canary` first; it checks the rollout server's adapter loads and the
+entropy record too.
+
+**Decision rule (unchanged in form):**
+- H2: `grpo-anchored` beats `grpo-world-v2`.
+- H4: `grpo-anchored` beats its base.
+- Both are decided on `list_functions`, pooled over the three seeds: exact sign test, Holm over the two, ahead in at least 2 of 3 seeds.
+- HEADLINE if and only if both H2 and H4 hold.
+- H1 and H3 are no longer tested: their arms are not run.
+- `scripts/eval/selfplay_report.py` reads `grpo-anchored` and `grpo-world-v2` through `--amended`.
+
+**Contamination.** BIG-bench `list_functions` is public. Every comparison is paired against the same base, so memorisation
+by the base raises both sides and cannot by itself create a difference between arms. Absolute levels are not claimed.
+
+**Monitoring.** Every update records the policy's entropy. Three updates in a row below 0.02 nats stop the run (recorded
+as `stopped`), and it is scored where it stopped.
+
+**Predictions (mine, revised for the larger training):**
+- H4: 55%.
+- H2: 30%.
+- Headline (H2 and H4): 20%.
+- The proposer keeps at least 3 anchored, learnable tasks per round: 55%.
+- No entropy collapse in any arm: 80%.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/

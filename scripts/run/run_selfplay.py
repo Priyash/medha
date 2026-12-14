@@ -32,9 +32,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from medha.compounding.backends import HFBackend  # noqa: E402
 from medha.compounding.dsl import TaskGenerator  # noqa: E402
 from medha.compounding.expert import lora_targets  # noqa: E402
+from medha.compounding.rollout_server import RolloutServer, ServerBackend  # noqa: E402
 from medha.compounding.sandbox import Executor  # noqa: E402
 from medha.compounding.selfplay import ARMS, SelfPlay, arm_config, yardstick  # noqa: E402
 from medha.compounding.solver import Solver  # noqa: E402
+
+
+def start_server(model: str, out: Path):
+    """A local vLLM rollout server on the weights training uses (compute.memory's placement): on the second GPU when
+    there are two and training needs one, else sharing the only GPU with a capped memory share."""
+    import torch
+
+    from medha.compute.memory import placement_for
+    p = placement_for(model)
+    gpus = torch.cuda.device_count()
+    if p is not None and p.train_gpus > 1:
+        sys.exit("training needs both GPUs here, so a rollout server has no room: use --rollouts hf or one larger GPU")
+    gpu, memory = ("1", 0.85) if gpus >= 2 else ("0", 0.35)
+    if gpus < 2 and p is not None:
+        total = torch.cuda.get_device_properties(0).total_memory / 1e9
+        if memory * total < p.weights_gb + 2.0:
+            sys.exit(f"one {total:.0f} GB GPU cannot hold a rollout server ({memory:.0%} of it) beside training: use "
+                     "two GPUs, a larger one (A100), or --rollouts hf")
+    from medha.utils.device import cuda_native_bf16
+    srv = RolloutServer(model, gpu=gpu, memory=memory, max_model_len=2048,
+                        quantization="bitsandbytes" if p is not None and p.quantized else None,
+                        dtype="auto" if cuda_native_bf16() else "half", log=str(out / "vllm-server.log"))
+    print(f"[selfplay] starting the rollout server on GPU {gpu} ({memory:.0%} of it)", flush=True)
+    return srv.start()
 
 
 def main():
@@ -46,8 +71,10 @@ def main():
     ap.add_argument("--steps", type=int, default=4, help="updates per round")
     ap.add_argument("--g", type=int, default=8, help="answers per task (the GRPO group)")
     ap.add_argument("--proposals", type=int, default=24)
-    ap.add_argument("--lr", type=float, default=1e-5)
-    ap.add_argument("--beta", type=float, default=0.04)
+    ap.add_argument("--lr", type=float, default=None, help="default: the arm's")
+    ap.add_argument("--beta", type=float, default=None, help="KL coefficient; default: the arm's")
+    ap.add_argument("--rollouts", default="hf", choices=["hf", "vllm"],
+                    help="hf: sample in this process (CPU, tests); vllm: a local vLLM server gets each new adapter")
     ap.add_argument("--lora-rank", type=int, default=16)
     ap.add_argument("--heldout", type=int, default=10, help="held-out world tasks per depth (depths 1-8)")
     ap.add_argument("--external", default=None, help="a list_functions folder (data/list_functions)")
@@ -64,13 +91,26 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
 
+    server = None
+    if a.rollouts == "vllm":                 # before the trainer loads, so vLLM claims its memory share first
+        server = start_server(a.model, out)
     backend = HFBackend(a.model)
     tok, base = backend.tok, backend.model
 
     def make_solver(model):
+        if server is not None:
+            return Solver(ServerBackend(server, tok), Executor(), a.g, a.max_tokens, a.temperature)
         b = HFBackend.from_model(model, tok)
         b.prompts_per_call = 2
         return Solver(b, Executor(), a.g, a.max_tokens, a.temperature)
+
+    live = {"k": 0}
+
+    def on_update(model):                    # the new adapter to the server: alternate two folders on disk
+        live["k"] += 1
+        path = out / "live" / f"adapter-{live['k'] % 2}"
+        model.save_pretrained(str(path))
+        server.load_adapter(str(path))
 
     world = TaskGenerator(1000 * a.seed + 3, grammar="growing", grammar_seed=a.seed)
     try:
@@ -81,15 +121,22 @@ def main():
         evals = ()
     else:
         evals = (0, *range(a.eval_every, a.rounds, a.eval_every), -1) if a.eval_every else (0, -1)
-    cfg = arm_config(a.arm, rounds=a.rounds, steps=a.steps, g=a.g, proposals=a.proposals, lr=a.lr, beta=a.beta,
-                     eval_k=a.eval_k, eval_rounds=evals, seed=a.seed)
+    cfg = arm_config(a.arm, rounds=a.rounds, steps=a.steps, g=a.g, proposals=a.proposals, eval_k=a.eval_k,
+                     eval_rounds=evals, seed=a.seed, **({"lr": a.lr} if a.lr is not None else {}),
+                     **({"beta": a.beta} if a.beta is not None else {}))
     lora = {"r": a.lora_rank, "lora_alpha": 2 * a.lora_rank, "lora_dropout": 0.0, "target_modules": lora_targets(base),
             "task_type": "CAUSAL_LM"}
-    sp = SelfPlay(base, tok, make_solver, world, heldout, external, cfg, lora=lora)
-    records = sp.run()
+    sp = SelfPlay(base, tok, make_solver, world, heldout, external, cfg, lora=lora,
+                  on_update=on_update if server is not None else None)
+    try:
+        records = sp.run()
+    finally:
+        if server is not None:
+            server.close()
     sp.model.save_pretrained(str(out / "adapter"))
     rounds = [dataclasses.asdict(r) for r in records]
     placement = dataclasses.asdict(backend.placement) if backend.placement else None
+    loads = server.loads if server is not None else 0
     if a.judge in ("vllm", "hf"):            # free the GPU, then one batched pass over base (cached) and this adapter
         del sp, base, backend
         gc.collect()
@@ -116,6 +163,7 @@ def main():
               "rounds": rounds,
               "yardstick": {"heldout": len(heldout), "external": len(external),
                             "external_names": [t.uid for t in external]},
+              "rollouts": {"engine": a.rollouts, "adapter_loads": loads},
               "placement": placement, "seconds": round(time.time() - t0), "settings": vars(a)}
     (out / "report.json").write_text(json.dumps(report, indent=1, default=str))
     first = next((r["eval"] for r in rounds if r.get("eval")), {})

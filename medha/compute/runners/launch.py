@@ -69,8 +69,10 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
     plan.workdir.mkdir(parents=True, exist_ok=True)
     steps = [s.argv() for s in plan.rung.steps]
     # CAC and the gate generate with vLLM; the benches need only transformers (+ peft for the LoRA arm)
-    packages = PACKAGES + (["vllm"] if any(s.kind in ("gate", "cac", "selfteach", "listfn") for s in plan.rung.steps)
-                           else [])
+    # vLLM: generation (gate, CAC, the yardstick) and self-play's batched judge and rollout server (14 Dec: self-play
+    # was missing here, so the first canary's judge could not import vllm)
+    packages = PACKAGES + (["vllm"] if any(s.kind in ("gate", "cac", "selfteach", "listfn", "selfplay", "ttt")
+                                           for s in plan.rung.steps) else [])
     # NF4 (QLoRA) placements need bitsandbytes for training, the judge and vLLM alike (compute.memory)
     if needs_bitsandbytes(plan.rung, [flavor(f) for f in ("kaggle-t4", *COLAB_FLAVORS.values())
                                       if f in FLAVOR_IDS]):

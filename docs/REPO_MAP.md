@@ -31,6 +31,7 @@ medha/                         Medha: a research testbed for self-improving syst
         presets.py                 Ready-made configurations for each place the experiment runs
         proposer.py                A task supply that does not run out: tasks the model proposes itself, kept only if they teach (14 Dec)
         rl.py                      Reinforcement learning from verifiable rewards: GRPO on the sandbox's verdicts (14 Dec)
+        rollout_server.py          Fast rollouts for GRPO: a vLLM server generates, the trainer hands it each new LoRA adapter (14 Dec)
         sandbox.py                 Running model-written code safely: the ground-truth verifier for CAC
         search_channel.py          The symbolic search channel: the two leads that survived their compute-matched controls, in the real loop
         selfplay.py                Self-play with a verifier: the model proposes tasks, solves them, and its weights change inside the loop (14 Dec)

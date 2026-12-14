@@ -77,13 +77,12 @@ python scripts/infra/gpu_run.py check --rung selfteach5-s1
 
 GPU runs go through the GitHub workflow `gpu-run` (launch → collect), which tries Kaggle's free T4s first and Colab second; the steps are in [`docs/GPU_KAGGLE_COLAB.md`](docs/GPU_KAGGLE_COLAB.md). The memory planner (`medha/compute/memory.py`) places each model: 16-bit when training and serving fit, otherwise NF4 (QLoRA) for training, judging and serving alike. Qwen3-14B, Qwen2.5-Coder-14B and Phi-4 run on two T4s that way. Run the `selfteach-14b-canary` rung before any long 14B run.
 
-## The next runs, in order (research/FRONTIER_REVIEW.md, section 4)
+## The next runs, in order (research/UNBOUNDED.md sections 21 and 21b)
 
-0. Fetch the external yardstick once, where github.com is reachable, and commit it: `python scripts/infra/fetch_list_functions.py`. The rungs below read `data/list_functions`.
-1. `listfn-bases`: the yardstick on every base model.
-2. `selfplay-canary`, then `selfplay-4b-s1`, `-s2`, `-s3`: the self-play study, where the model proposes tasks and GRPO learns from the verifier (registered in `research/UNBOUNDED.md` section 21). Read it with `scripts/eval/selfplay_report.py`.
-3. `selfplay-qwen3-14b-s1`, `selfplay-qwen25-coder-14b-s1` and `selfplay-phi4-14b-s1`: the replication across 14B families. Run `selfteach-14b-canary` first if the 14B path has not run yet.
-4. `selfteach5-s1`, `-s2`, `-s3` and `ttt-4b`: the expert-iteration generalisation study and the test-time training pilot.
+1. `selfplay2-canary`: every GPU path of the amended study (vLLM rollout server, per-update adapters, anchored proposals, the batched judge). Check it with `python scripts/eval/canary_check.py --selfplay <folder>`. Nothing long runs before it passes.
+2. `listfn-bases`: the external yardstick on every base model.
+3. `selfplay2-4b-s1-world`, `selfplay2-4b-s1-anchored`, then seeds 2 and 3: 250 updates per arm, one arm per rung (Kaggle ~8.4 h, Colab A100 ~2.2 h). Read with `python scripts/eval/selfplay_report.py <reports> --amended`.
+4. Only if the headline is made: Qwen2.5-Coder-14B on Colab A100, the size where Absolute Zero gained most.
 
 ## License
 

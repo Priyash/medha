@@ -78,6 +78,13 @@ def check_selfplay(folder: Path) -> list[str]:
         failed.append("a round took no updates")
     if not any((x.get("proposals") or {}).get("asked") for x in trained):
         failed.append("the proposer was never asked")
+    roll = r.get("rollouts") or {}
+    if roll.get("engine") == "vllm":
+        updates = sum(1 for x in trained for st in x.get("steps", []) if st.get("groups"))
+        if roll.get("adapter_loads", 0) < updates:
+            failed.append(f"the rollout server loaded {roll.get('adapter_loads', 0)} adapters for {updates} updates")
+        if any(st.get("entropy", 0) <= 0 for x in trained for st in x.get("steps", []) if st.get("groups")):
+            failed.append("an update recorded no policy entropy")
     first, last = (rounds[0].get("eval") or {}) if rounds else {}, (rounds[-1].get("eval") or {}) if rounds else {}
     for kind in ("heldout", "external"):
         if kind not in first or kind not in last:

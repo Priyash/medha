@@ -279,23 +279,22 @@ def test_training_then_a_separate_batched_judge_merges_into_the_report_and_cache
     assert cache.exists() and json.loads(cache.read_text())["eval"] == rep["rounds"][0]["eval"]
 
 
-def test_the_self_play_rungs_fit_free_sessions_and_run_the_headline_arms_first():
+def test_the_amended_rungs_fit_a_free_kaggle_session_and_colab_and_the_v1_rungs_are_gone():
     import importlib.util
-    from medha.compute import rung
+    from medha.compute import RUNGS, rung
+    from medha.compute.hardware import flavor
     from medha.compute.runners.launch import LaunchPlan, _hours
 
     spec = importlib.util.spec_from_file_location("gpu_run", ROOT / "scripts/infra/gpu_run.py")
     gpu_run = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gpu_run)
-    for name in ("selfplay-canary", "selfplay-4b-s1", "selfplay-qwen3-14b-s1", "selfplay-phi4-14b-s1", "ttt-4b"):
-        fits, hours, _ = _hours(gpu_run.estimator(), LaunchPlan(rung(name), "x", "src"), "kaggle-t4")
+    est = gpu_run.estimator()
+    for name in ("selfplay-canary", "selfplay2-canary", "selfplay2-4b-s1-world", "selfplay2-4b-s3-anchored"):
+        fits, hours, _ = _hours(est, LaunchPlan(rung(name), "x", "src"), "kaggle-t4")
         assert fits and hours < 11.5, (name, hours)
-    arms = [s.arms[0] for s in rung("selfplay-4b-s2").steps]
-    assert arms[:2] == ["grpo-selfplay", "grpo-world"] and set(arms) == {"sft-world", "grpo-world", "grpo-library",
-                                                                          "grpo-selfplay"}
-    a = rung("selfplay-4b-s2").steps[0].argv()
-    assert a[a.index("--judge") + 1] == "vllm" and a[a.index("--external") + 1] == "data/list_functions"
-    assert {s.arms[0] for s in rung("selfplay-qwen25-coder-14b-s1").steps} == {"grpo-world", "grpo-selfplay"}
+        assert est.estimate(rung(name), flavor("colab-a100")).fits
+    assert not est.estimate(rung("selfplay2-4b-s1-world"), flavor("colab-l4")).fits     # no room for the server
+    assert not any(n.startswith(("selfplay-4b-", "selfplay-qwen", "selfplay-phi", "ttt-")) for n in RUNGS)
 
 
 def test_the_selfplay_canary_check_needs_proposals_updates_and_both_yardstick_parts(tmp_path):
@@ -313,3 +312,115 @@ def test_the_selfplay_canary_check_needs_proposals_updates_and_both_yardstick_pa
     (d / "report.json").write_text(json.dumps(bad))
     f = cc.check_selfplay(d)
     assert any("round -1" in x for x in f) and any("no updates" in x for x in f) and any("proposer" in x for x in f)
+
+
+# ------------------------------------------------------------------ the vLLM rollout server (a local stub of its API)
+
+class _Stub:
+    """vLLM's OpenAI-compatible endpoints as the rollout client uses them, recording every request."""
+
+    def __init__(self):
+        import http.server
+        import threading
+
+        self.calls = []
+        stub = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                self.send_response(200 if self.path == "/health" else 404)
+                self.end_headers()
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                stub.calls.append((self.path, body))
+                out = {}
+                if self.path == "/v1/completions":
+                    n, ps = body["n"], body["prompt"]
+                    out = {"choices": [{"index": i * n + j, "text": f"{body['model']}|{p[-3:]}|{j}"}
+                                       for i, p in enumerate(ps) for j in range(n)][::-1]}       # any order
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(json.dumps(out).encode())
+
+        self.httpd = http.server.HTTPServer(("127.0.0.1", 0), H)
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+
+def test_the_rollout_client_loads_each_adapter_once_and_groups_batched_completions():
+    from medha.compounding.rollout_server import RolloutServer
+    stub = _Stub()
+    srv = RolloutServer("Qwen/Qwen3-4B", port=stub.port)
+    assert srv.healthy()
+    assert srv.complete(["aaa", "bbb"], 2, 8, 1.0) == [["Qwen/Qwen3-4B|aaa|0", "Qwen/Qwen3-4B|aaa|1"],
+                                                       ["Qwen/Qwen3-4B|bbb|0", "Qwen/Qwen3-4B|bbb|1"]]   # the base
+    assert srv.load_adapter("/tmp/a0") == "policy-1" and srv.load_adapter("/tmp/a1") == "policy-2"
+    assert srv.complete(["ccc"], 1, 8, 1.0) == [["policy-2|ccc|0"]]                            # the newest adapter
+    paths = [c[0] for c in stub.calls]
+    assert paths.count("/v1/load_lora_adapter") == 2 and paths.count("/v1/unload_lora_adapter") == 1
+    assert ("/v1/unload_lora_adapter", {"lora_name": "policy-1"}) in stub.calls
+    stub.httpd.shutdown()
+
+
+def test_the_rollout_server_is_local_only_and_self_play_jobs_install_vllm():
+    from medha.compounding.rollout_server import RolloutServer
+    from medha.compute import rung
+    import importlib
+    L = importlib.import_module("medha.compute.runners.launch")
+
+    cmd = RolloutServer("m", quantization="bitsandbytes").command()
+    assert cmd[cmd.index("--host") + 1] == "127.0.0.1" and "--enable-lora" in cmd and "--disable-log-requests" not in cmd
+    assert cmd[cmd.index("--quantization") + 1] == "bitsandbytes"
+    src = Path(L.__file__).read_text()
+    assert '"selfplay", "ttt")' in src                                     # vllm is installed for self-play jobs
+    a = rung("selfplay2-canary").steps[0].argv()
+    assert a[a.index("--rollouts") + 1] == "vllm" and a[a.index("--arm") + 1] == "grpo-anchored"
+
+
+def test_anchored_proposals_step_towards_failed_tasks():
+    from medha.compounding.proposer import TaskProposer
+    targets = [Task("t", (), [([1, 2, 3], [6]), ([4], [4]), ([2, 2], [4])], [])]
+    p = TaskProposer(None).prompt(targets, anchored=True)
+    assert "cannot yet solve" in p and "[1, 2, 3] -> [6]" in p and "stepping stone" in p
+    assert "cannot yet solve" not in TaskProposer(None).prompt(targets)
+
+
+def test_entropy_is_recorded_and_a_collapse_stops_the_run(tiny):
+    from medha.compounding.selfplay import SelfPlay, arm_config
+    model, tok = _load(tiny)
+    canned = Canned([REV, SORT, JUNK], seed=4)
+    make = lambda m: Solver(canned, EX, samples=4, max_tokens=8)
+    cfg = arm_config("grpo-world-v2", rounds=3, steps=2, g=4, eval_k=1, lr=1e-3, min_entropy=1e9, lo=0.0, hi=1.0,
+                     eval_rounds=())
+    sp = SelfPlay(model, tok, make, TaskGenerator(3), [], [], cfg, log=lambda *_: None)
+    recs = sp.run()
+    used = [st for r in recs for st in r.steps if st["groups"]]
+    assert used and all(st["entropy"] > 0 for st in used)
+    assert recs[-1].stopped.startswith("entropy collapse") and len(recs) < 3        # stopped before the last round
+
+
+def test_the_amended_rungs_take_250_updates_on_a_rollout_server_one_arm_each():
+    from medha.compute import rung
+    from medha.compounding.selfplay import ARMS
+    assert ARMS["grpo-anchored"]["anchor"] and ARMS["grpo-world-v2"]["beta"] == 0.001
+    for seed in (1, 2, 3):
+        for tag in ("world", "anchored"):
+            (st,) = rung(f"selfplay2-4b-s{seed}-{tag}").steps
+            assert st.cycles * st.sp_steps == 250 and st.sp_rollouts == "vllm" and st.external == 250
+
+
+def test_the_amended_reader_decides_on_the_two_arms(tmp_path):
+    base, world, anch = [0] * 40, [1] * 10 + [0] * 30, [1] * 30 + [0] * 10
+    paths = []
+    for seed in (1, 2, 3):
+        paths += [_report(tmp_path, "m", seed, "grpo-world-v2", base, world), _report(tmp_path, "m", seed, "grpo-anchored",
+                                                                                      base, anch)]
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/eval/selfplay_report.py"), *map(str, paths), "--amended",
+                        "--out", str(tmp_path / "o")], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    v = json.loads((tmp_path / "o" / "verdicts.json").read_text())
+    assert v["headline"] and set(v["verdicts"]["external"]["tests"]) == {"H2 supply", "H4 growth"}

@@ -67,6 +67,7 @@ class Step:
     sp_steps: int = 4
     sp_g: int = 8
     external: int = 0               # selfplay / ttt: list_functions tasks in the yardstick (0: none)
+    sp_rollouts: str = "hf"         # selfplay: "vllm" samples from a local vLLM server that gets each new adapter
 
     @property
     def out(self) -> str:
@@ -102,7 +103,7 @@ class Step:
             return ["python", "scripts/run/run_selfplay.py", "--model", MODELS[self.model].hf_id, "--arm", self.arms[0],
                     "--seed", str(self.seeds[0]), "--rounds", str(self.cycles), "--steps", str(self.sp_steps),
                     "--g", str(self.sp_g), "--heldout", str(self.gate_tasks), "--eval-k", str(self.gate_k), *ext,
-                    "--judge", "vllm", "--out", self.out, *self.extra]
+                    "--judge", "vllm", "--rollouts", self.sp_rollouts, "--out", self.out, *self.extra]
         if self.kind == "ttt":
             ext = ["--external", "data/list_functions"] if self.external else []
             return ["python", "scripts/eval/judge_ttt.py", "--model", MODELS[self.model].hf_id, *ext,
@@ -338,18 +339,21 @@ RUNGS: dict[str, Rung] = {
         Step("selfplay", "qwen3-4b", (1,), cycles=1, gate_k=2, gate_tasks=1, arms=("grpo-selfplay-az",), sp_steps=1,
              sp_g=4, external=20),),
         "self-play canary: proposer, learnability filter, GRPO, proposer reward and the yardstick, end to end on a GPU"),
-    **{f"selfplay-4b-s{seed}": Rung(f"selfplay-4b-s{seed}", tuple(
-        Step("selfplay", "qwen3-4b", (seed,), cycles=6, gate_k=4, gate_tasks=10, arms=(arm,), sp_steps=4, sp_g=8,
-             external=250) for arm in ("grpo-selfplay", "grpo-world", "sft-world", "grpo-library")),
-        f"self-play study, Qwen3-4B seed {seed}: expert iteration vs GRPO vs GRPO + library tasks vs GRPO + own tasks")
-       for seed in (1, 2, 3)},
-    **{f"selfplay-{m}-s1": Rung(f"selfplay-{m}-s1", tuple(
-        Step("selfplay", m, (1,), cycles=4, gate_k=4, gate_tasks=10, arms=(arm,), sp_steps=4, sp_g=8, external=250)
-        for arm in ("grpo-world", "grpo-selfplay")),
-        f"self-play replication on {m} (NF4/QLoRA): GRPO on our world vs GRPO + the model's own tasks")
-       for m in ("qwen3-14b", "qwen25-coder-14b", "phi4-14b")},
-    "ttt-4b": Rung("ttt-4b", (Step("ttt", "qwen3-4b", (0,), gate_k=4, external=60),),
-                   "test-time training vs plain sampling at matched compute, Qwen3-4B, 60 list_functions (pilot)"),
+    # The amended study (research/UNBOUNDED.md 21b, before any self-play data): the v1 arms would have taken ~24 updates,
+    # about 1/1000 of Absolute Zero's training, so they were withdrawn. Now 250 updates of 64 rollouts per arm, sampled by
+    # a local vLLM server that gets each new adapter; one rung per arm, so an overrun cannot lose the comparison arm.
+    # Kaggle's two T4s: the server on one, training on the other (~8.4 h an arm); Colab A100: shared (~2.2 h).
+    # its canary: every path the long arms add (the vLLM rollout server, an adapter hot-loaded after each update, anchored
+    # proposals) on a GPU in well under an hour; scripts/eval/canary_check.py --selfplay checks it
+    "selfplay2-canary": Rung("selfplay2-canary", (
+        Step("selfplay", "qwen3-4b", (1,), cycles=1, gate_k=2, gate_tasks=1, arms=("grpo-anchored",), sp_steps=3,
+             sp_g=4, external=20, sp_rollouts="vllm"),),
+        "amended self-play canary: vLLM rollout server with per-update adapters, anchored proposals, the batched judge"),
+    **{f"selfplay2-4b-s{seed}-{tag}": Rung(f"selfplay2-4b-s{seed}-{tag}", (
+        Step("selfplay", "qwen3-4b", (seed,), cycles=10, gate_k=4, gate_tasks=10, arms=(arm,), sp_steps=25, sp_g=8,
+             external=250, sp_rollouts="vllm"),),
+        f"amended self-play study, Qwen3-4B seed {seed}: {arm} (250 updates, vLLM rollouts)")
+       for seed in (1, 2, 3) for tag, arm in (("world", "grpo-world-v2"), ("anchored", "grpo-anchored"))},
     "listfn-bases": Rung("listfn-bases", tuple(
         Step("listfn", m, (0,), gate_k=8) for m in ("qwen3-4b", "qwen3-14b", "qwen25-coder-14b", "phi4-14b")),
         "external yardstick: BIG-bench list_functions pass@8 for the 4B base and the three 14B bases"),

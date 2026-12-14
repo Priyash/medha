@@ -44,6 +44,18 @@ Known problems:
 
 Answer with the function only, in one ```python block."""
 
+ANCHOR_PROMPT = """You invent practice problems for a programmer who solves list puzzles from input/output examples.
+
+The programmer cannot yet solve these problems:
+{targets}
+
+Write ONE new Python function `solve(xs)`, a stepping stone towards one of them: it should do part of what that problem
+does (one of its steps, or a simpler case of it), be easier to work out from examples, and not compute the same thing.
+It takes a list of small non-negative integers and returns a list of integers.
+Rules: plain Python, no imports, no randomness, no printing, it must finish instantly on lists of up to 10 numbers.
+
+Answer with the function only, in one ```python block."""
+
 
 @dataclass
 class Proposal:
@@ -135,9 +147,12 @@ class TaskProposer:
     def describe(task: Task, pairs: int = 2) -> str:
         return "  " + "; ".join(f"{x} -> {y}" for x, y in list(task.examples)[:pairs])
 
-    def prompt(self, known: list[Task], difficulty: str = "a little harder than") -> str:
-        lines = "\n".join(self.describe(t) for t in known[:8]) or "  (none yet)"
-        return PROPOSE_PROMPT.format(difficulty=difficulty, known=lines)
+    def prompt(self, known: list[Task], difficulty: str = "a little harder than", anchored: bool = False) -> str:
+        """anchored (STP): `known` are tasks the solver fails, and the proposal is a stepping stone towards one of them,
+        so the supply stays relevant to the hard targets instead of drifting to cheap novelty ("add 1", "add 2" ...)."""
+        lines = "\n".join(self.describe(t, 3 if anchored else 2) for t in known[:6 if anchored else 8]) or "  (none yet)"
+        return ANCHOR_PROMPT.format(targets=lines) if anchored else PROPOSE_PROMPT.format(difficulty=difficulty,
+                                                                                           known=lines)
 
     def propose(self, known: list[Task], n: int) -> list[Proposal]:
         comps = self.backend.generate(self.prompt(known), n, self.max_tokens, self.temperature)

@@ -48,6 +48,8 @@ class SelfPlayConfig:
     eval_rounds: tuple = (0, -1)   # when the yardstick is scored: 0 before any update, n after n rounds, -1 after the last
     eval_k: int = 4
     world_grow: int = 2            # routines the growing world adds per round
+    anchor: bool = False           # STP: proposals are stepping stones towards world tasks the policy still fails
+    min_entropy: float = 0.02      # collapse alarm: stop after 3 updates in a row below this (nats per answer token)
     seed: int = 0
 
 
@@ -76,6 +78,11 @@ ARMS: dict[str, dict] = {
     "grpo-library": {"learner": "grpo", "proposer": "library"},                                     # + recombined supply
     "grpo-selfplay": {"learner": "grpo", "proposer": "llm"},                                        # + the model's own tasks
     "grpo-selfplay-az": {"learner": "grpo", "proposer": "llm", "train_proposer": True},             # + proposer trained
+    # the amended study (research/UNBOUNDED.md 21b): the literature's settings (KL 0.001 as DeepSeek-R1; learnability band
+    # (0.1, 0.5] between STP's (0, 1/4] and Absolute Zero's (0, 1)), and anchored proposals for the self-play arm (STP)
+    "grpo-world-v2": {"learner": "grpo", "proposer": "none", "batch_proposed": 0, "batch_world": 8, "beta": 0.001,
+                      "hi": 0.5},
+    "grpo-anchored": {"learner": "grpo", "proposer": "llm", "anchor": True, "beta": 0.001, "hi": 0.5},
 }
 
 
@@ -88,6 +95,7 @@ def arm_config(arm: str, **overrides) -> SelfPlayConfig:
 @dataclass
 class RoundRecord:
     round: int
+    stopped: str = ""
     depths: list = field(default_factory=list)
     proposals: dict = field(default_factory=dict)
     pool: int = 0
@@ -98,7 +106,8 @@ class RoundRecord:
 
 class SelfPlay:
     def __init__(self, model, tok, make_solver, world: TaskGenerator, heldout: list[Task], external: list[Task] = (),
-                 cfg: SelfPlayConfig | None = None, log=print, lora: dict | None = None):
+                 cfg: SelfPlayConfig | None = None, log=print, lora: dict | None = None, on_update=None):
+        """on_update(model): called after every update (scripts hand the new adapter to a vLLM rollout server here)."""
         from .rl import GRPOTrainer
 
         self.cfg = cfg or SelfPlayConfig()
@@ -113,6 +122,9 @@ class SelfPlay:
             self.novelty.add_task(t)
         self.pool: list = []
         self.solved: list[Task] = []
+        self.failed: list[Task] = []      # world tasks no rollout solved: the targets anchored proposals step towards
+        self.on_update = on_update
+        self._low_entropy = 0
         self.records: list[RoundRecord] = []
 
     # ------------------------------------------------------------------ supply
@@ -131,10 +143,12 @@ class SelfPlay:
         cfg, stats, sampled = self.cfg, {"asked": 0, "valid": 0, "new": 0, "learnable": 0}, 0
         if cfg.proposer == "none" or cfg.batch_proposed == 0:
             return stats, 0, []
-        known = (self.solved[-8:] or self._world_batch(4))
+        anchored = cfg.anchor and bool(self.failed)
+        known = self.rng.sample(self.failed[-24:], min(6, len(self.failed[-24:]))) if anchored else \
+            (self.solved[-8:] or self._world_batch(4))
         if cfg.proposer == "llm":
             prop = TaskProposer(solver.backend, solver.executor, seed=self.rng.randrange(1 << 30))
-            prompt = prop.prompt(known)
+            prompt = prop.prompt(known, anchored=anchored)
             comps = solver.backend.generate(prompt, cfg.proposals, prop.max_tokens, prop.temperature)
             sampled += len(comps)
             props = []
@@ -173,6 +187,10 @@ class SelfPlay:
     # ------------------------------------------------------------------ learning
     def _update(self, groups) -> dict:
         rep = self._sft_step(groups) if self.cfg.learner == "sft" else self.trainer.step(groups)
+        if self.on_update is not None and rep.groups:
+            self.on_update(self.model)
+        if rep.groups:
+            self._low_entropy = self._low_entropy + 1 if rep.entropy < self.cfg.min_entropy else 0
         return asdict(rep)
 
     def _sft_step(self, groups):
@@ -245,8 +263,7 @@ class SelfPlay:
                 rec.samples += cfg.g * len(world)
                 for t, (_, _, rs) in zip(world, groups):
                     self.rates.setdefault(t.depth, []).append(sum(1 for x in rs if x >= 1.0) / len(rs))
-                    if any(x >= 1.0 for x in rs):
-                        self.solved.append(t)
+                    (self.solved if any(x >= 1.0 for x in rs) else self.failed).append(t)
                 if self.pool and cfg.batch_proposed:
                     take = [p for p in fresh[:cfg.batch_proposed]]           # first use: the measuring samples
                     fresh = fresh[len(take):]
@@ -265,6 +282,9 @@ class SelfPlay:
                 if s == 0 and prop_groups:
                     groups += prop_groups
                 rec.steps.append(self._update(groups))
+                if self._low_entropy >= 3:
+                    rec.stopped = f"entropy collapse: below {cfg.min_entropy} nats for 3 updates"
+                    break
             self.pool = [p for p in self.pool if p.rate is None or p.rate <= cfg.hi]      # mastered tasks leave
             rec.pool = len(self.pool)
             for _ in range(cfg.world_grow):
@@ -272,7 +292,12 @@ class SelfPlay:
                     self.world.grow()
             if r + 1 in after:
                 rec.eval = self.evaluate()
+            if rec.stopped and not rec.eval and after:
+                rec.eval = self.evaluate()        # a run stopped by the alarm is still scored where it stopped
             self.records.append(rec)
+            if rec.stopped:
+                self.log(f"[selfplay] round {r}: STOPPED ({rec.stopped})")
+                break
             self.log(f"[selfplay] round {r}: depths {rec.depths}, proposals {rec.proposals}, pool {rec.pool}, "
                      f"reward {sum(x['reward_mean'] for x in rec.steps) / max(1, len(rec.steps)):.3f}, "
                      f"samples {rec.samples}" + (f", {self._fmt(rec.eval)}" if rec.eval else ""))

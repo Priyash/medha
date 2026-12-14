@@ -33,6 +33,10 @@ from medha.stats import holm, sign_test  # noqa: E402
 
 HYPOTHESES = {"H1 learner": ("grpo-world", "sft-world"), "H2 supply": ("grpo-selfplay", "grpo-world"),
               "H3 beyond": ("grpo-selfplay", "grpo-library"), "H4 growth": ("grpo-selfplay", "base")}
+# the amended study (research/UNBOUNDED.md 21b): two arms, Holm over H2 and H4
+AMENDED = {"H2 supply": ("grpo-anchored", "grpo-world-v2"), "H4 growth": ("grpo-anchored", "base")}
+BASE_ARM = {"main": "grpo-selfplay", "amended": "grpo-anchored"}
+MODE = {"name": "main"}
 
 
 def load(paths: list[Path]) -> dict:
@@ -51,7 +55,7 @@ def load(paths: list[Path]) -> dict:
 
 def solved(rep: dict, arm: str, kind: str) -> list | None:
     if arm == "base":
-        src = rep.get("grpo-selfplay", {}).get("base")
+        src = rep.get(BASE_ARM[MODE["name"]], {}).get("base")
     else:
         src = rep.get(arm, {}).get("final")
     return (src or {}).get(kind, {}).get("solved")
@@ -59,7 +63,7 @@ def solved(rep: dict, arm: str, kind: str) -> list | None:
 
 def verdict(reps: dict, kind: str, expected: int = 3) -> dict:
     tests, ahead = {}, {}
-    for h, (a, b) in HYPOTHESES.items():
+    for h, (a, b) in (AMENDED if MODE["name"] == "amended" else HYPOTHESES).items():
         xa, xb, per = [], [], []
         for rep in reps.values():
             sa, sb = solved(rep, a, kind), solved(rep, b, kind)
@@ -82,13 +86,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("reports", nargs="+", type=Path)
     ap.add_argument("--replicates", type=int, default=3)
+    ap.add_argument("--amended", action="store_true", help="the amended two-arm study (section 21b)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    MODE["name"] = "amended" if a.amended else "main"
+    lead = BASE_ARM[MODE["name"]]
     reps = load(a.reports)
-    has_ext = any(solved(r, "grpo-selfplay", "external") for r in reps.values())
+    has_ext = any(solved(r, lead, "external") for r in reps.values())
     decide = "external" if has_ext else "heldout"
     v = {k: verdict(reps, k, a.replicates) for k in ("external", "heldout")
-         if any(solved(r, arm, k) for r in reps.values() for arm in ("grpo-selfplay", "grpo-world"))}
+         if any(solved(r, arm, k) for r in reps.values() for arm in (lead, "grpo-world", "grpo-world-v2"))}
     main_v = v.get(decide, {"significant": {}})
     headline = decide == "external" and main_v["significant"].get("H2 supply") and main_v["significant"].get("H4 growth")
     lines = [f"# Self-play study: {len(reps)} replicate(s); decided on the {decide} yardstick", ""]

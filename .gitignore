@@ -6,3 +6,4 @@ __pycache__/
 results/*
 !results/README.md
 .DS_Store
+research/paper/

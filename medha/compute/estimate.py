@@ -132,6 +132,11 @@ class Estimator:
                     ok = False
                     notes.append(str(e))
                     continue
+                served_rollouts = [s for s in r.steps if s.model == key and s.kind == "selfplay" and s.sp_rollouts == "vllm"]
+                if served_rollouts and (p.train_gpus > 1 or (g.gpus < 2 and 0.35 * g.mem_gb < p.weights_gb + 2.0)):
+                    ok = False
+                    notes.append(f"{key}: no room for a vLLM rollout server beside training on {g.gpus} x {g.gpu}")
+                    continue
                 if p.quantized:
                     notes.append(f"{key} in NF4 (QLoRA) for training, judging and serving: 16-bit does not fit")
                 if p.train_gpus > 1:
@@ -263,8 +268,9 @@ class Estimator:
         yard = 8 * step.gate_tasks + step.external
         judge = Workload(loads=1, gen_calls=1, gen_prompts=yard, gen_seqs=yard * step.gate_k,
                          prompt_chars=yard * prompt_chars, max_tokens=384)
-        return (HF_GENERATE * tm.generate_seconds(gen, m, g) + tm.bench_seconds(train, m, g) + 2 * tm.load_seconds(m, 1)
-                + 1.25 * tm.generate_seconds(judge, m, g) + sc.vllm_init_s)
+        engine = 1.0 if step.sp_rollouts == "vllm" else HF_GENERATE    # a vLLM rollout server, or transformers
+        return (engine * tm.generate_seconds(gen, m, g) + tm.bench_seconds(train, m, g) + 2 * tm.load_seconds(m, 1)
+                + 1.25 * tm.generate_seconds(judge, m, g) + sc.vllm_init_s * (2 if step.sp_rollouts == "vllm" else 1))
 
     @staticmethod
     def _ttt_seconds(step, m, g, tm, sc, steps: int = 2, gv: int = 4, variants: int = 4) -> float:
