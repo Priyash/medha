@@ -637,3 +637,33 @@ def test_results_are_saved_while_a_step_is_still_running(tmp_path):
     _, status, names = _run_job(tmp_path, "kaggle", gpu=True, steps=[["python", "-c", check]], sync_every=1)
     assert [s["exit"] for s in status["steps"]] == [0], status            # it saw its own file in the output
     assert status["ok"] and "results/x/early.json" in names
+
+
+def test_every_rung_that_fits_a_free_session_can_be_chosen_in_the_workflow():
+    """The gpu-run dropdown is a hand-written list: on 14 Dec sixteen new rungs (self-play, the generalisation study, the
+    14B replications, the yardstick) were in the plan and not in it, so none could be launched. The paid HF Jobs rungs
+    (rung1, rung2, rung3 ...) are the only ones left out on purpose: they do not fit a free Kaggle session."""
+    import importlib.util
+
+    import yaml
+
+    from medha.compute import RUNGS, rung
+    from medha.compute.runners.launch import LaunchPlan, _hours
+
+    spec = importlib.util.spec_from_file_location("gpu_run", ROOT / "scripts/infra/gpu_run.py")
+    gpu_run = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gpu_run)
+    est = gpu_run.estimator()
+    wf = yaml.safe_load((ROOT / ".github/workflows/gpu-run.yml").read_text())
+    options = wf.get("on", wf.get(True))["workflow_dispatch"]["inputs"]["rung"]["options"]
+    assert set(options) <= set(RUNGS)
+    free = []
+    for name in RUNGS:
+        try:
+            fits, hours, _ = _hours(est, LaunchPlan(rung(name), "x", "src"), "kaggle-t4")
+        except KeyError:            # a rung with no profile yet cannot be priced, so it cannot launch either
+            continue
+        if fits and hours < 11.5:
+            free.append(name)
+    missing = [n for n in free if n not in options]
+    assert not missing, f"rungs that fit a free session but cannot be chosen in gpu-run: {missing}"

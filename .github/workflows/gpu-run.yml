@@ -24,8 +24,8 @@ on:
       rung:
         description: "rungs that fit one Kaggle/Colab session (the full rungs need 21+ GB or days: see docs)"
         type: choice
-        options: [calibrate, gate, facts-fair, facts-ctx1, facts-subject, open, cse, cse-fair, cse-subject, autonomy, open-8b, open-14b, open-4b-awq, open-8b-awq, open-14b-awq, think, open-think, open-think-small, open-think-8b, open-think-8b-awq-small, compile-pilot, selfteach, facts-edit, lead-students]
-        default: calibrate
+        options: [selfplay-canary, listfn-bases, selfplay-4b-s1, selfplay-4b-s2, selfplay-4b-s3, selfteach-14b-canary, selfplay-qwen3-14b-s1, selfplay-qwen25-coder-14b-s1, selfplay-phi4-14b-s1, selfteach5-s1, selfteach5-s2, selfteach5-s3, selfteach3-qwen3-14b-s1, selfteach3-qwen25-coder-14b-s1, selfteach3-phi4-14b-s1, ttt-4b, calibrate, gate, facts-fair, facts-ctx1, facts-subject, open, cse, cse-fair, cse-subject, autonomy, open-8b, open-14b, open-4b-awq, open-8b-awq, open-14b-awq, think, open-think, open-think-small, open-think-8b, open-think-8b-awq-small, compile-pilot, selfteach, facts-edit, lead-students]
+        default: selfplay-canary
       order:
         description: "where to try, in order"
         type: choice
