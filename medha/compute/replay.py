@@ -27,7 +27,7 @@ class ByteTokenizer:
         return bytes(i for i in ids if i < 256).decode(errors="replace")
 
 
-def standin_cortex(max_len_bytes: int = 768, mem_slots: int = 1024):
+def standin_cortex(max_len_bytes: int = 768, mem_slots: int = 1024, intermediate_size: int = 128):
     """A 4-layer random Qwen3 behind the real PretrainedCortex. 768 bytes ~ the real 256-token window."""
     import torch
     from transformers import AutoModelForCausalLM, Qwen3Config
@@ -35,7 +35,7 @@ def standin_cortex(max_len_bytes: int = 768, mem_slots: int = 1024):
     from ..cortex.pretrained import HFTokenizer, PretrainedConfig, PretrainedCortex
 
     torch.manual_seed(0)
-    cfg = Qwen3Config(vocab_size=300, hidden_size=64, intermediate_size=128, num_hidden_layers=4,
+    cfg = Qwen3Config(vocab_size=300, hidden_size=64, intermediate_size=intermediate_size, num_hidden_layers=4,
                       num_attention_heads=4, num_key_value_heads=2, head_dim=16,
                       max_position_embeddings=max_len_bytes)
     lm = AutoModelForCausalLM.from_config(cfg).eval()
@@ -88,7 +88,7 @@ class Replayer:
     def _extrapolate(self, step: Step, force: bool) -> dict[str, Workload] | None:
         import dataclasses
 
-        if step.kind == "gate":
+        if step.kind in ("gate", "compile"):
             return None
         if step.kind == "cac":
             if step.cac_cycles:
@@ -106,6 +106,13 @@ class Replayer:
         return {a: _affine(lo[a], hi[a], x1, x2, x) for a in lo}
 
     def ensure(self, step: Step, force: bool = False) -> dict[str, Workload]:
+        if step.kind == "selfteach":        # priced as the steps it runs
+            for part in step.components():
+                self.ensure(part, force)
+            return {}
+        return self._ensure(step, force)
+
+    def _ensure(self, step: Step, force: bool = False) -> dict[str, Workload]:
         """Workload of one seed for every arm of the step, replaying only what the store lacks."""
         arms = [a for a, _ in step.units()]
         missing = force or any(self.store.get(step.profile_key(a)) is None for a in arms)
@@ -115,8 +122,8 @@ class Replayer:
                 for arm, w in extrapolated.items():
                     self.store.put(step.profile_key(arm), w)
                 return extrapolated
-            self.log(f"profiling {step.kind} {step.bench or step.grammar} ({', '.join(arms)})")
-            got = {"bench": self._bench, "gate": self._gate, "cac": self._cac}[step.kind](step)
+            self.log(f"profiling {step.kind} {step.bench or step.corpus or step.grammar} ({', '.join(arms)})")
+            got = {"bench": self._bench, "gate": self._gate, "cac": self._cac, "compile": self._compile}[step.kind](step)
             for arm, w in got.items():
                 self.store.put(step.profile_key(arm), w)
         return {a: self.store.get(step.profile_key(a)) for a in arms}
@@ -129,9 +136,11 @@ class Replayer:
         for arm, _ in step.units():
             w = Workload()
 
-            def load(w=w):
+            def load(w=w, arm=arm):
                 w.loads += 1
-                return standin_cortex()
+                # certified subject edits need room outside the protected keys' span (Qwen3-4B: 9,728 wide);
+                # at 128 every edit is refused and its work would go uncounted. Only calls are counted, not time.
+                return standin_cortex(intermediate_size=4096 if arm == "edit" else 128)
 
             with tempfile.TemporaryDirectory() as tmp:
                 bench = PretrainedScaleBench(load, "standin", n_writes=step.writes,
@@ -191,6 +200,52 @@ class Replayer:
                 w.wall_seconds = round(time.time() - t0, 1)
                 out[arm] = w
         return out
+
+
+    # -------------------------------------------------------------- expert iteration
+    HF_PROMPTS_PER_CALL = 2   # scripts/run_compile.py --prompts-per-call
+
+    def _compile(self, step: Step) -> dict[str, Workload]:
+        """One generation of expert iteration (scripts/run_compile.py), counted rather than run: the CPU replay
+        and the corpus are built for real and timed (host work); the evaluation prompts and the training rows are
+        the script's own, and their sizes give the GPU work. Sampling is HF generate, several prompts a call;
+        training is LoRA with activation checkpointing (a recompute forward) plus the KL anchor's forward."""
+        import math
+        import statistics
+
+        from ..compounding.backends import NullBackend
+        from ..compounding.expert import (corpus_rows, covered, dream_traces, final_world, replay_record,
+                                          traces_from_record)
+        from ..compounding.library import Library
+        from ..compounding.sandbox import Executor
+        from ..compounding.solver import Solver
+
+        w, chat = Workload(loads=1), 80            # the chat template adds about 80 characters to a prompt
+        with tempfile.TemporaryDirectory() as tmp:
+            t0 = time.time()
+            record = replay_record(tmp, cycles=step.cycles, seed=step.seeds[0], arm=step.replay_arm or "reference")
+            replayed = time.time() - t0
+        t1 = time.time()
+        solver = Solver(NullBackend(), Executor(), step.gate_k, 384, 0.8, primitives=True)
+        traces = (traces_from_record if step.corpus == "experience" else dream_traces)(record, solver)
+        rows = corpus_rows(traces, max(t.cycle for t in traces))
+        tasks = final_world(record).batch([d for d in (step.depths or record["config"]["sealed_depths"])
+                                           for _ in range(step.gate_tasks)])
+        covered(tasks, record)
+        own_replay = step.replay_arm or not step.base_from     # the dreams control reuses the experience replay
+        w.wall_seconds = round((replayed if own_replay else 0.0) + time.time() - t1, 1)
+        evals = 0 if step.no_eval else 1 if step.base_from else 2   # the control reuses the base's scores
+        w.gen_calls = evals * math.ceil(len(tasks) / self.HF_PROMPTS_PER_CALL)
+        w.gen_prompts = evals * len(tasks)
+        w.gen_seqs = w.gen_prompts * step.gate_k
+        w.prompt_chars = evals * sum(len(solver.prompt(t, Library())) + chat for t in tasks)
+        w.max_tokens = 384
+        row = statistics.mean(len(p) + len(y) + chat for p, y, _ in rows)
+        w.train_calls = w.backward_calls = step.distil_steps
+        w.train_tokens = round(step.distil_steps * 4 * row * 1.1)      # batch 4, padded to its longest row
+        w.fwd_calls = 2 * step.distil_steps                             # checkpoint recompute + the KL anchor
+        w.fwd_tokens = 2 * w.train_tokens
+        return {step.corpus: w}
 
 
 def _affine(lo: Workload, hi: Workload, x1: float, x2: float, x: float, keep_wall: bool = False) -> Workload:

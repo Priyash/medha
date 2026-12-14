@@ -1,0 +1,143 @@
+# The four surviving leads (verified knowledge, the self-distilled search policy, the amplification margin,
+# recency tracking), each switched in the real CAC loop with no LLM (scripts/ablate_leads.py), at many seeds and
+# a long horizon, on GitHub's runners (free for a public repo). Paired by seed; scripts/ablate_report.py gives
+# the pre-registered verdicts. Results and the report go to the `lead-results` branch (results only).
+#   study=leads        the four-lead study (results/leads)
+#   study=amp-confirm  the confirmation pre-registered on 12 Dec: reference vs amp-matched-budget on fresh seeds
+#                      (results/amp-confirm; run it with seed_start >= 60, the seeds the exploratory run used)
+#   study=diagnose     the same runs, instrumented (scripts/diagnose_leads.py, results/diagnose): what limits each
+#                      lead (deployed capability at a fixed budget, library cover, retention, exact evaluations by
+#                      phase), plus the causal controls added for the diagnosis (leads.py: recency-100/-300,
+#                      macro-24, mine-32, world-slow). Run it with seed_start 0 so it pairs with the stored study.
+#   study=diagnose-long  the instrumented runs at a long horizon (cycles up to 80, snapshots a quarter of the run apart):
+#                      does a fixed world still get better when the system keeps running (scripts/diagnose_long.py,
+#                      results/diagnose-long). Its seeds are its own: they never pair with the 40-cycle studies.
+name: leads
+on:
+  workflow_dispatch:
+    inputs:
+      study:
+        description: "which study (its own folder on lead-results)"
+        type: choice
+        options: [leads, amp-confirm, diagnose, diagnose-long]
+        default: leads
+      seeds: {description: "seeds per arm (<= 120)", default: "30"}
+      seed_start: {description: "first seed", default: "0"}
+      cycles: {description: "cycles per run (<= 80)", default: "40"}
+      arms:
+        description: "JSON list of arms to run; the others' results already on lead-results are kept and paired"
+        default: '["reference", "no-knowledge", "no-policy", "no-amplification", "amp-2x-budget", "recency", "none"]'
+permissions:
+  contents: write
+concurrency:
+  group: leads
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    outputs:
+      chunks: ${{ steps.p.outputs.chunks }}
+    steps:
+      - id: p
+        name: Check the inputs; 10 seeds a chunk
+        env:
+          N: ${{ inputs.seeds }}
+          START: ${{ inputs.seed_start }}
+          CYCLES: ${{ inputs.cycles }}
+          ARMS: ${{ inputs.arms }}
+        run: |
+          python3 - <<'EOF'
+          import json, math, os, sys
+          n, s, c = os.environ["N"], os.environ["START"], os.environ["CYCLES"]
+          if not (n.isdigit() and s.isdigit() and c.isdigit() and 1 <= int(n) <= 120 and int(s) <= 100000
+                  and 2 <= int(c) <= 80):
+              sys.exit("bad inputs")
+          arms = json.loads(os.environ["ARMS"])
+          if not (isinstance(arms, list) and arms and all(isinstance(a, str) and a.replace("-", "").isalnum() for a in arms)):
+              sys.exit("bad arms")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("chunks=" + json.dumps(list(range(math.ceil(int(n) / 10)))) + "\n")
+          EOF
+  arm:
+    needs: plan
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: ${{ fromJSON(inputs.arms) }}
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    env:
+      STUDY: ${{ inputs.study }}
+      N: ${{ inputs.seeds }}
+      START: ${{ inputs.seed_start }}
+      CYCLES: ${{ inputs.cycles }}
+      ARM: ${{ matrix.arm }}
+      CHUNK: ${{ matrix.chunk }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - name: Install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -e .
+      - name: Run (this chunk's seeds)
+        run: |
+          LO=$((CHUNK * 10)); HI=$(( N < LO + 10 ? N : LO + 10 ))
+          script=ablate_leads.py
+          case "$STUDY" in diagnose|diagnose-long) script=diagnose_leads.py ;; esac
+          python "scripts/$script" --arm "$ARM" --seeds $(seq -s ' ' $((START + LO)) $((START + HI - 1))) \
+            --cycles "$CYCLES" --out results/leads
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: leads-${{ matrix.arm }}-${{ matrix.chunk }}
+          path: results/leads
+          if-no-files-found: ignore
+  report:
+    needs: [plan, arm]
+    if: always() && needs.plan.result == 'success' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    env:
+      STUDY: ${{ inputs.study }}
+      N: ${{ inputs.seeds }}
+      START: ${{ inputs.seed_start }}
+      CYCLES: ${{ inputs.cycles }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - uses: actions/download-artifact@v4
+        with: {path: artifacts}
+      - name: Verdicts (this run's arms merged over the study's results already on lead-results)
+        run: |
+          mkdir -p /tmp/lr/results
+          if git fetch -q origin lead-results 2>/dev/null; then
+            git archive FETCH_HEAD results | tar -x -C /tmp/lr || true
+          fi
+          D="/tmp/lr/results/$STUDY"
+          mkdir -p "$D" && rm -rf "$D/report"
+          for d in artifacts/*/; do cp -r "$d"* "$D"/ 2>/dev/null || true; done
+          if [ "$STUDY" = "diagnose" ]; then
+            python scripts/diagnose_report.py "$D" --out "$D/report" --stored /tmp/lr/results/leads
+          elif [ "$STUDY" = "diagnose-long" ]; then
+            python scripts/diagnose_long.py "$D" --out "$D/report"
+          else
+            flag=(); [ "$STUDY" = "amp-confirm" ] && flag=(--confirm)
+            python scripts/ablate_report.py "$D" --out "$D/report" "${flag[@]}"
+          fi
+          cat "$D/report/report.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Push to lead-results (an orphan branch holding only results, never workflow files; every study kept)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan lead-results
+          git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p results && cp -r /tmp/lr/results/* results/
+          find results -name records -type d -prune -exec rm -rf {} +
+          git add -f results
+          git commit -m "$STUDY: $N seeds from $START x $CYCLES cycles (run $GITHUB_RUN_ID)"
+          git push -f origin lead-results

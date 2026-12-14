@@ -58,6 +58,8 @@ class Config:
     max_tokens: int = 384
     temperature: float = 0.8
     library_max: int = 64
+    oracle_window: int = 0              # DIAGNOSTIC ONLY: > 0 hands the library the world's true routines of the last
+                                        # this-many cycles of growth, read off the generator (LEADS.md, "oracle")
     band: tuple = (0.1, 0.6)            # frontier: depths solved this often are where learning happens
     max_match_factor: float = 8.0       # matched arm: at most this many times the normal sealed samples
     backend_kwargs: dict = field(default_factory=dict)
@@ -74,6 +76,7 @@ class Config:
     search_depth: int = 4               # amplification margin: beyond the deployed solver's reach
     search_budget: int = 600            # symbol evaluations per task
     search_window: int = 30             # tracking: the policy is refit on the last N certified programs (0 = all)
+    search_decay: float = 0.0           # smooth tracking: weight a certified program by decay**(programs since); 0 = off
     # The symbolic library (9 Dec, symbolic.py): mine the search's certified programs, admit by the search
     symbolic_mining: bool = False
     symbolic_window: int = 60           # the most recent certified programs mined each cycle
@@ -86,6 +89,9 @@ class Config:
     # amplification margin for the search channel: wake search at this multiple of the budget (sealed and probe
     # stay at 1x). amp_margin only multiplies LLM samples; in replay a 4x wake search took late reach 6.5 -> 9.4.
     search_wake_mult: int = 1
+    # the self-distilled search policy (a surviving lead): refit on the system's own certified programs every
+    # cycle. False keeps it uniform, for the leave-one-out test (scripts/ablate_leads.py); `frozen` also drops it.
+    search_learn: bool = True
     resolve_failed: bool = False        # after sleep, retry the cycle's failed training tasks with the new library
     resolve_budget_mult: int = 4        # ... at this multiple of the search budget (frontier-targeted amplification:
                                         # at 1x no retry in 28 succeeded; replay, 9 Dec)
@@ -93,6 +99,42 @@ class Config:
     # Learning from failures (9 Dec, conditioned.py): a task-conditioned policy trained on hindsight relabels of
     # failed training searches, certified programs and dreams
     conditioned_policy: bool = False
+    # Policy-pruned expansion (conditioned.TopKSearch): apply only the search_topk cheapest symbols at a node, so a bigger
+    # library does not make every expansion dearer; the ranking costs search_topk_fee evaluations per symbol. 0 = all.
+    search_topk: int = 0
+    search_topk_fee: float = 0.1
+    # Prefix-closed application (13 Dec): applying a macro also tests every prefix of it against the goal. The states are
+    # computed on the way, so it costs no evaluation. A task is cut at its depth, so most end part-way through a routine.
+    # Needs search_topk > 0 (it lives in TopKSearch).
+    search_prefix: bool = False
+    # Finish a routine with one step (13 Dec, conditioned.TopKSearch._finish): the child of a macro is also tried against
+    # every primitive, charged at a 1/E share of an application each, so a task one step past a routine costs about n x 7
+    # evaluations in a library of n macros instead of growing with n squared. Needs search_topk > 0.
+    search_finish: bool = False
+    # Newest first (13 Dec): the symbols the policy has no data on (most macros) are applied newest first, not oldest first. With
+    # `search_finish` a library of n macros costs 7 n evaluations to scan; the routine a task extends is usually the newest. Needs topk.
+    search_newest_first: bool = False
+    # Anchored mining (13 Dec, symbolic.mine_anchored): propose chunks that start where a program starts (or where a known macro
+    # ends) and stop where the continuations scatter, instead of the substrings that save the most description length.
+    # Token-space mining keeps only candidates whose parts stick together (symbolic.mine_token_chunks, assoc): lift >= this; 0 = off
+    hier_assoc: float = 0.0
+    anchored_mining: bool = False
+    mine_min_count: int = 3             # anchored mining: programs a boundary needs behind it
+    # Composition mining (13 Dec, symbolic.mine_compositions): candidates a + b of macros the library has (a among the
+    # `compose_recent` newest), tried on the training tasks the search failed on, prefix-closed. A routine of the world is a
+    # + b of older ones, so what the system cannot write yet is often a composition of what it can. The tests are charged
+    # to the arm's evaluations.
+    compose_mining: bool = False
+    # DIAGNOSTIC ONLY (13 Dec): the miner is perfect. Each sleep the world's true routines born in the last
+    # `oracle_propose` cycles that the library lacks are put to the loop's own admission as candidates (not added: the
+    # gate decides), and what that costs is not charged. oracle_window hands the library the answer; this hands the
+    # MINER the answer and leaves admission, retention and the search as they are: the ceiling of any miner.
+    oracle_propose: int = 0
+    # Mining over programs in a canonical form (13 Dec, symbolic.normalize_program): the program the search returns is the
+    # first it met, one of the orderings that compute the same function, so n-gram support is split over equivalents.
+    normalize_programs: bool = False
+    compose_recent: int = 6
+    compose_hits: int = 2
     # The LLM composes the DSL's primitives (defined helpers in its prompt) instead of writing raw Python
     llm_primitives: bool = False
     # Open-ended runs (the unboundedness test): no built-in ceiling, and a sealed probe that follows the frontier
@@ -106,6 +148,39 @@ class Config:
     # response to a failed 4B gate is to recalibrate the task suite, and with 4 examples 3-20% of tasks are fit by a
     # shorter, wrong program, so not even a perfect solver can be sure of the rule
     n_examples: int = 4
+    # Generations (expert iteration, 12 Dec): a run starts its growing world this many growth steps in, so
+    # generation g continues the world where generation g-1's run ended (a run of C cycles grows it C - 1 times).
+    world_offset: int = 0
+    # Routines the growing world adds per cycle (the default, 2, is what every study so far used). Fewer is a slower
+    # world: the diagnosis of 12 Dec asks whether the plateau is the world outrunning what the library absorbs.
+    world_grow: int = 2
+    # The whole-routine world (13 Dec, dsl.TaskGenerator(whole=True); research/UNBOUNDED.md): a task is a concatenation of
+    # complete routines, never one cut part-way. False (the default) is the cut world every earlier study used.
+    world_whole: bool = False
+    # The ladder world (13 Dec, grammar="ladder"): this many fixed hidden programs, a task being the first `depth` steps of
+    # one. Nothing grows, so the depth the learner can reach is limited only by what it learns.
+    ladder_width: int = 1
+    ladder_len: int = 0                 # steps in each lineage (0 = the default, 96); a seed that cannot build that many raises
+    # Retirement (13 Dec; research/UNBOUNDED.md sections 13 and 14). A macro the search no longer uses is one more application at every
+    # node it expands, and the best-first order tries the hierarchy cheapest-first, so the evaluations a frontier task needs
+    # grow with the square of the library: at depth 52 with 27 macros, 25 of them unused for 20 cycles, 35 evaluations with the
+    # newest alone and over 2,400 with all of them. A macro that no certified training program has used for `retire_after`
+    # cycles leaves the library, and so the search. 0 (the default) never retires: every study before 13 Dec.
+    retire_after: int = 0
+    # The price of retiring is what the system can no longer solve. Every `audit_every` cycles (and at the last one),
+    # `audit_per` fresh tasks at each of up to 16 depths spread over 1..reach are solved with the library as it stands.
+    # Evaluation only: never trained on, and its evaluations are not charged to the run. 0 = off.
+    audit_every: int = 0
+    audit_per: int = 2
+    # Keeping the picture of what is mastered current (12 Dec diagnosis). The curriculum trains at the first depth
+    # below the band's top and the one under it, so the rate of every shallower depth only gets older: when the world
+    # moves, `reach` keeps reporting depths the system can no longer solve, and cycles go to training there at ~0
+    # solved (nothing certified, nothing to learn from) until the sweep walks down a level a cycle.
+    #   refresh      attempts a cycle (of train_per_cycle) re-testing the refresh // 2 depths just below the
+    #                frontier, two attempts each. 0 (the default) is the curriculum of every study so far.
+    #   rate_window  attempts at a depth the solve rate is taken over (the default 20 is the old, fixed value)
+    refresh: int = 0
+    rate_window: int = 20
 
 
 class CACRun:
@@ -130,18 +205,35 @@ class CACRun:
         self.library = Library(cfg.library_max)
         # one hidden grammar per seed, shared by the train, validation and sealed streams
         world = {"grammar": cfg.grammar, "grammar_seed": seed, "irreducible": cfg.irreducible,
-                 "depth_cap": cfg.depth_cap, "n_examples": cfg.n_examples}
+                 "depth_cap": cfg.depth_cap}
+        if cfg.world_whole:     # only when set, so every earlier world is built exactly as before
+            world["whole"] = True
+        if cfg.grammar == "ladder":
+            world["ladder_width"] = cfg.ladder_width
+            if cfg.ladder_len:      # only when set, so the default world is built exactly as before
+                world["ladder_len"] = cfg.ladder_len
+        if cfg.n_examples != 4:   # only when set (Config.n_examples), so every earlier world is built exactly as before
+            world["n_examples"] = cfg.n_examples
         self.train = TaskGenerator(1000 * seed + 1, **world)
         self.valid = TaskGenerator(1000 * seed + 2, **world)
         self.sealed = TaskGenerator(1000 * seed + 3, **world)
         # its own stream, so adding the probe never changes which sealed tasks Stage 1 sees
         self.probe = TaskGenerator(1000 * seed + 4, **world)
+        self.audit = TaskGenerator(1000 * seed + 5, **world) if cfg.audit_every else None
+        self._last_used: dict[str, int] = {}     # macro -> the last cycle a certified training program used it
+        self._cycle_now = 0
+        if cfg.grammar == "growing":
+            for _ in range(cfg.world_offset):
+                for gen in (self.train, self.valid, self.sealed, self.probe):
+                    gen.grow(cfg.world_grow)
         self.meter = UnboundednessMeter()
         self.channel = None
         if cfg.search_channel:
             from .search_channel import SearchChannel
             self.channel = SearchChannel(cfg.search_depth, cfg.search_budget, cfg.search_window,
-                                         conditioned=cfg.conditioned_policy, seed=seed)
+                                         conditioned=cfg.conditioned_policy, seed=seed, decay=cfg.search_decay,
+                                         topk=cfg.search_topk, topk_fee=cfg.search_topk_fee, prefix=cfg.search_prefix,
+                                         finish=cfg.search_finish, newest_first=cfg.search_newest_first)
             if fp is None:
                 from .equivalence import BehaviouralFingerprint
                 fp = BehaviouralFingerprint(self.executor)
@@ -169,7 +261,8 @@ class CACRun:
 
     # ------------------------------------------------------------------ curriculum
     def _rate(self) -> dict[int, float]:
-        return {d: sum(v[-20:]) / len(v[-20:]) for d, v in self.rates.items() if v}
+        w = self.cfg.rate_window
+        return {d: sum(v[-w:]) / len(v[-w:]) for d, v in self.rates.items() if v}
 
     def frontier_depths(self) -> list[int]:
         lo, hi = self.cfg.band
@@ -178,6 +271,11 @@ class CACRun:
         top = self.cfg.max_depth
         nxt = min([d for d in range(1, top + 1) if rate.get(d, 0.0) < hi], default=top)
         pool = sorted(set(in_band + [nxt, max(1, nxt - 1)]))
+        k = self.cfg.refresh
+        below = [d for d in range(nxt - 2, nxt - 2 - max(1, k // 2), -1) if d >= 1]
+        if k and below:
+            return ([pool[i % len(pool)] for i in range(self.cfg.train_per_cycle - k)]
+                    + [below[i % len(below)] for i in range(k)])
         return [pool[i % len(pool)] for i in range(self.cfg.train_per_cycle)]
 
     def reach(self) -> int:
@@ -212,6 +310,8 @@ class CACRun:
         for n in used:
             if n in self.library.entries:
                 self.library.entries[n].uses += 1
+            if learn:       # a training hit keeps a macro alive; an evaluation hit (sealed, probe, audit) never does
+                self._last_used[n] = self._cycle_now
         return Attempt(True, 0, 0, code, used, tuple(str(st) for st in self.channel.steps_of(prog)))
 
     def _resolve(self, c: int, failed) -> int:
@@ -247,29 +347,82 @@ class CACRun:
             return None
         return self._table.chunk_for_outputs(outs)
 
+    def _oracle_sync(self, c: int) -> None:
+        """DIAGNOSTIC ONLY (Config.oracle_window): the library holds, besides what the loop admitted, a macro for each of
+        the world's true routines born in the last `oracle_window` cycles of growth, taken from the generator and
+        dropped once they age out. It is what perfect discovery of the world's recent structure would hand the same
+        search and policy: an upper bound on that lever, never a candidate system."""
+        from .symbolic import macro_code, macro_name
+        ch = self.channel
+        want = {macro_name(r): tuple(r) for r in self.train.routines[-self.cfg.oracle_window * self.cfg.world_grow:]}
+        for name in [n for n, e in self.library.entries.items() if e.evidence.get("oracle") and n not in want]:
+            self.library.remove(name, c)
+            ch.remove_macro(name)
+        for name, chunk in want.items():
+            if name not in self.library.entries:
+                self.library.add(Entry(name, macro_code(name, chunk), c,
+                                       {"oracle": True, "chunk": [str(x) for x in chunk]}))
+                ch.add_macro(name, chunk)
+
     def _symbolic_sleep(self, c: int, validation) -> tuple[int, list, int]:
         """Mine the search's certified programs (symbolic.mine_chunks) and admit by the search (cac) or admit
         all (everything). Returns (admitted, decisions, symbol evaluations spent on admission)."""
-        from .symbolic import expand, heldout_gain, macro_code, macro_name, mine_chunks, mine_token_chunks
+        from .symbolic import (expand, heldout_gain, macro_code, macro_name, mine_anchored, mine_chunks,
+                               mine_token_chunks, normalize_program)
         ch = self.channel
         recent = ch.certified[-self.cfg.symbolic_window:]
         progs = [expand(p, ch.bodies) for p in recent]
+        if self.cfg.normalize_programs and self._table is not None:
+            progs = [normalize_program(p, self._table) for p in progs]
         mined, heldout = progs[-2::-2], progs[::-1][::2]   # interleaved halves: mine one, judge on the other
         known = [m.body for m in ch.macros.values()]
-        chunks = mine_chunks(mined, k=self.cfg.mine_k, max_len=self.cfg.macro_max_len, known=known,
-                             table=self._table)
+        if self.cfg.anchored_mining:
+            chunks = mine_anchored(progs, k=self.cfg.mine_k, max_len=self.cfg.hier_max_steps, known=known,
+                                   table=self._table, min_count=self.cfg.mine_min_count)
+        else:
+            chunks = mine_chunks(mined, k=self.cfg.mine_k, max_len=self.cfg.macro_max_len, known=known,
+                                 table=self._table)
         if self.cfg.hier_mining:   # compositions of macros: absorption of concepts of any depth
             token_progs = list(recent)[-2::-2]
-            for c in mine_token_chunks(token_progs, ch.bodies, k=self.cfg.mine_k, max_steps=self.cfg.hier_max_steps,
-                                       known=known + chunks, table=self._table):
-                if c not in chunks:
-                    chunks.append(c)
-        evals0, admitted, decisions = self.sym_admission.evals, 0, []
+            if self.cfg.search_prefix:
+                # `b~j` is a task cut j steps into the macro b: the evidence is for b whole (the world composes whole
+                # routines: a new one is a + b), so count the pair (a, b) whatever j was, not (a, b~5) and (a, b~7)
+                from .search_channel import base_name
+                token_progs = [tuple(base_name(t) for t in p) for p in token_progs]
+            for chunk in mine_token_chunks(token_progs, ch.bodies, k=self.cfg.mine_k, max_steps=self.cfg.hier_max_steps,
+                                           known=known + chunks, table=self._table, assoc=self.cfg.hier_assoc):
+                if chunk not in chunks:
+                    chunks.append(chunk)
+        evals0 = self.sym_admission.evals       # what this sleep spends, composition tests included
+        if self.cfg.compose_mining and getattr(self, "_failed", None):
+            from .symbolic import mine_compositions
+            by_age = sorted(ch.macros.items(), key=lambda kv: -(self.library.entries[kv[0]].cycle
+                                                                if kv[0] in self.library.entries else 0))
+            parents = [(n, m.body) for n, m in by_age[:self.cfg.compose_recent]]
+            others = [(n, m.body) for n, m in ch.macros.items()]
+            extra, spent = mine_compositions([t.examples for t in self._failed], parents, others, k=self.cfg.mine_k,
+                                             min_hits=self.cfg.compose_hits, known=known + chunks)
+            self.sym_admission.evals += spent
+            self._composition_evals = spent
+            self._composed = [tuple(c) for c in extra]        # what the composition step put on the table (for the trace)
+            chunks += [c for c in extra if c not in chunks]
+        free = set()
+        if self.cfg.oracle_propose > 0:
+            for r in self.train.routines[-self.cfg.oracle_propose * self.cfg.world_grow:]:
+                chunk = tuple(str(x) for x in r)
+                if chunk not in chunks and macro_name(chunk) not in self.library.entries:
+                    chunks.append(chunk)
+                    free.add(chunk)
+        admitted, decisions = 0, []
+        spent_baseline = self.sym_admission.evals
         baseline = self.sym_admission.baseline(validation) if self.arm == "cac" and chunks else None
+        if free and all(c in free for c in chunks):     # only the oracle's candidates: its baseline is not charged either
+            self.sym_admission.evals = spent_baseline
         for chunk in chunks:
             name = macro_name(chunk)
             if name in self.library.entries:
                 continue
+            spent_before = self.sym_admission.evals
             if self.arm == "cac":
                 d = self.sym_admission.decide(name, ch.make_symbol(name, chunk), validation, baseline,
                                               heldout_gain(chunk, heldout) if self.cfg.mdl_admission else 0.0)
@@ -283,10 +436,48 @@ class CACRun:
                 admitted += 1
                 if self.arm == "cac":   # the next candidate must improve on the library including this one
                     baseline = self.sym_admission.baseline(validation)
+            if chunk in free:           # a candidate the oracle proposed is not charged to the arm
+                self.sym_admission.evals = spent_before
         for n in list(ch.macros):      # pruned library entries leave the search too
             if n not in self.library.entries:
                 ch.remove_macro(n)
         return admitted, decisions, self.sym_admission.evals - evals0
+
+    def _retire(self, c: int) -> list[str]:
+        """Retire the macros no certified training program has used for `retire_after` cycles (Config.retire_after). A macro
+        is as old as the cycle it was admitted until a program uses it. Its body stays in the channel's `bodies`, so the
+        certified programs that name it can still be expanded and mined."""
+        cfg, ch = self.cfg, self.channel
+        if cfg.retire_after <= 0 or ch is None or self.arm == "frozen":
+            return []
+        gone = []
+        for name in list(ch.macros):
+            entry = self.library.entries.get(name)
+            born = entry.cycle if entry is not None else c
+            if c - max(born, self._last_used.get(name, born)) > cfg.retire_after:
+                self.library.remove(name, c)
+                ch.remove_macro(name)
+                gone.append(name)
+        return gone
+
+    def _audit(self, reach: int) -> dict:
+        """What the library as it stands still solves (Config.audit_every): fresh tasks at up to 16 depths spread over
+        1..reach, solved at the normal budget and verified like any other. Not charged, not learnt from."""
+        if self.audit is None or self.channel is None or reach < 1:
+            return {}
+        ch = self.channel
+        n = min(16, reach)
+        depths = sorted({max(1, round(1 + i * (reach - 1) / max(n - 1, 1))) for i in range(n)})
+        evals, steps = ch.evals, ch.step_evals
+        out: dict = {}
+        for d in depths:
+            for task in self.audit.batch([d] * self.cfg.audit_per):
+                prog = ch.solve(task, None, learn=False)
+                ok = prog is not None and self.executor.verify(ch.code(prog), task.examples + task.tests).ok
+                s = out.setdefault(str(d), [0, 0])
+                s[0], s[1] = s[0] + int(ok), s[1] + 1
+        ch.evals, ch.step_evals = evals, steps
+        return out
 
     def _attempts(self, tasks, samples: int, sequential: bool = False, learn: bool = True,
                   budget: int | None = None):
@@ -341,14 +532,17 @@ class CACRun:
 
     # ------------------------------------------------------------------ one cycle
     def cycle(self, c: int) -> dict:
+        self._cycle_now = c
         t0, tokens = time.time(), 0
         solved = 0
         rejected_before = dict(self.solver.rejections)
         if self.cfg.grammar == "growing" and c > 1:   # Stage 1b: the hidden grammar grows each cycle
             for gen in (self.train, self.valid, self.sealed, self.probe):
-                gen.grow()
+                gen.grow(self.cfg.world_grow)
         wake = self.cfg.samples * max(1, self.cfg.amp_margin)
-        if self.channel is not None and self.arm != "frozen":
+        if self.cfg.oracle_window > 0 and self.channel is not None:
+            self._oracle_sync(c)
+        if self.channel is not None and self.arm != "frozen" and self.cfg.search_learn:
             self.channel.refit()
         # verified information: a solve the executor certified, worth -log2 of how likely a solve at that depth
         # was before this cycle (Laplace-smoothed). Solving what was already routine is worth ~0 bits.
@@ -385,6 +579,7 @@ class CACRun:
         for d, r in rates_now.items():
             self._best_rate[d] = max(self._best_rate.get(d, 0.0), r)
         admitted, decisions, admission_tokens, admission_evals = 0, [], 0, 0
+        self._failed = failed
         gate = self._structure_gate()
         validation = None
         if (self.arm in ("cac", "everything") and self.sym_admission is not None and self.channel.certified
@@ -419,6 +614,7 @@ class CACRun:
                     if self.channel is not None:
                         self.channel.add_macro(name, self._chunk_of_helper(name, src))
         resolved = self._resolve(c, failed)
+        retired = self._retire(c)
         samples = self.cfg.samples
         if self.arm in MATCHED:  # spend what cac spent on sleep as extra sealed samples
             ref = self.match_to["cycles"][c - 1] if c <= len(self.match_to["cycles"]) else None
@@ -443,6 +639,8 @@ class CACRun:
             reused += bool(at.solved and at.used)
         reach = self.reach()
         probe, probe_tokens = self._probe(reach)
+        audit = self._audit(reach) if self.cfg.audit_every and (c % self.cfg.audit_every == 0
+                                                               or c == self.cfg.cycles) else {}
         depths = {d for d, _ in cost_at_depth}
         slope = _ols([d for d, _ in cost_at_depth], [c for _, c in cost_at_depth]) if len(depths) >= 2 else None
         self._best_reach = max(self._best_reach, reach)
@@ -461,6 +659,8 @@ class CACRun:
                "decisions": decisions, "structure_gate": gate, "wake_samples": wake,
                "search_evals": self.channel.evals if self.channel else 0,
                "search_solved_total": self._search_hits,
+               "search_steps": self.channel.step_evals if self.channel else 0,
+               "retired": retired, "audit": audit,
                "verified_bits": round(bits, 3), "novel_bits": round(novel, 3), "depth_cost_slope": slope,
                "reach": reach,
                "probe": probe, "probe_tokens": probe_tokens,

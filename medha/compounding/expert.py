@@ -18,6 +18,9 @@ run one generation:
 
 from __future__ import annotations
 
+import hashlib
+import random
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .compile import CompileCorpus, Trace
@@ -50,6 +53,66 @@ def traces_from_record(record: dict, solver, primitives: bool | None = None) -> 
     return out
 
 
+def replay_record(out, cycles: int = 20, seed: int = 0, preset: str = "kaggle", world_offset: int = 0,
+                  arm: str = "reference") -> dict:
+    """A CAC run with no LLM (NullBackend) on a CPU: the open-ended configuration with every lead, i.e. the
+    `open` rung's cac arm. Its verified training solves are what the symbolic search and library found and the
+    model never wrote (on 8 Dec the model solved 1 of 519): the corpus that tests whether the system's own
+    experience can flow into the weights. Written to <out>/cac__s<seed>.json."""
+    from .backends import NullBackend
+    from .leads import lead_config
+    from .loop import CACRun
+
+    cfg = lead_config(arm, cycles, preset)     # arm: one of the four leads switched (medha/compounding/leads.py)
+    if world_offset:
+        import dataclasses
+        cfg = dataclasses.replace(cfg, world_offset=world_offset)
+    random.seed(seed)
+    return CACRun(cfg, "cac", seed, out, backend=NullBackend()).run(log=lambda *_: None)
+
+
+def _length(v: dict) -> int:
+    """Steps of the verified program (its task's depth when only code was kept)."""
+    return len(v["program"]) if v.get("program") else v["depth"]
+
+
+def dream_tasks(record: dict, stream: int = 7) -> list[Task]:
+    """One task per verified solve, of the same length, from the DSL's prior (grammar "iid": each step drawn
+    independently, none of the run's world routines), on a stream the run never used."""
+    cfg = record["config"]
+    gen = TaskGenerator(1000 * record["seed"] + stream, grammar="iid", irreducible=cfg.get("irreducible", False),
+                        depth_cap=cfg.get("depth_cap", 4))
+    return [gen.task(_length(v)) for v in record.get("verified", [])]
+
+
+def dream_traces(record: dict, solver, primitives: bool | None = None, stream: int = 7) -> list[Trace]:
+    """The control corpus for expert iteration: dream_tasks' programs with the same cycle and sample weights as
+    the solves they stand for, shown and rendered exactly as the experience corpus is. Distilling it measures
+    what the model gains from learning the DSL as such; the experience corpus beats it only if what the system
+    found at its frontier (the world's routines) teaches more than random programs of equal length."""
+    if primitives is None:
+        primitives = bool(record.get("config", {}).get("llm_primitives"))
+    empty, out = Library(), []
+    for v, task in zip(record.get("verified", []), dream_tasks(record, stream)):
+        shown = Task("d", (), task.examples, [])
+        code = render_program([str(s) for s in task.steps], primitives)
+        out.append(Trace(solver.prompt(shown, empty), f"```python\n{code}```", v["cycle"], max(1, v["samples"])))
+    return out
+
+
+def corpus_lengths(record: dict) -> dict[int, int]:
+    """How many verified programs the corpus holds at each length."""
+    return dict(sorted(Counter(_length(v) for v in record.get("verified", [])).items()))
+
+
+def task_fingerprint(tasks) -> str:
+    """Names an evaluation set, so a base score measured once is reused only on exactly the same tasks."""
+    h = hashlib.sha256()
+    for t in tasks:
+        h.update(repr((t.depth, t.examples, t.tests)).encode())
+    return h.hexdigest()[:16]
+
+
 def final_world(record: dict, stream: int = 5) -> TaskGenerator:
     """A fresh sealed stream (`1000 * seed + stream`, never used by the run) of the run's world, grown to its
     last cycle, so the student is judged on tasks it never saw, at the world's final structure."""
@@ -58,19 +121,61 @@ def final_world(record: dict, stream: int = 5) -> TaskGenerator:
                         irreducible=cfg.get("irreducible", False), depth_cap=cfg.get("depth_cap", 4),
                         n_examples=cfg.get("n_examples", 4))
     if cfg["grammar"] == "growing":
-        for _ in range(max(0, len(record.get("cycles", [])) - 1)):
+        for _ in range(cfg.get("world_offset", 0) + max(0, len(record.get("cycles", [])) - 1)):
             gen.grow()
     return gen
 
 
+def merge_records(records: list[dict]) -> dict:
+    """Several runs' verified solves as one corpus (expert iteration trains each generation from the base on
+    everything gathered so far). Cycles are renumbered run after run, so recency weighting still favours the
+    latest generation; the world, depths and seed are the last run's (the student is judged where the system
+    now is)."""
+    if not records:
+        raise ValueError("no records")
+    last = records[-1]
+    if len(records) == 1:
+        return last
+    verified, offset = [], 0
+    for r in records:
+        verified += [{**v, "cycle": v["cycle"] + offset} for v in r.get("verified", [])]
+        offset += len(r.get("cycles", []))
+    return {**last, "verified": verified, "merged_from": len(records)}
+
+
 def pass_at_k(solver, tasks, k: int) -> dict:
-    """Share of tasks solved within k samples, per depth and overall (no library)."""
+    """Share of tasks solved within k samples, per depth and overall (no library), and each task's outcome in
+    order (`solved`), so two students judged on the same tasks can be compared task by task."""
     by_depth: dict[int, list[int]] = {}
+    solved = []
     for t, at in zip(tasks, solver.attempt_many(tasks, Library(), samples=k)):
         by_depth.setdefault(t.depth, []).append(int(at.solved))
+        solved.append(int(at.solved))
     per = {d: sum(v) / len(v) for d, v in sorted(by_depth.items())}
-    allv = [x for v in by_depth.values() for x in v]
-    return {"by_depth": per, "overall": sum(allv) / max(1, len(allv))}
+    return {"by_depth": per, "overall": sum(solved) / max(1, len(solved)), "solved": solved}
+
+
+def covered(tasks, record: dict) -> list[bool]:
+    """Whether some verified program of the run already computes each task (on its shown examples and its hidden
+    tests): a student that solves only covered tasks recalls what it was taught; solving uncovered ones is
+    generalisation to compositions it never saw."""
+    from .depth import run_fast
+
+    progs = {tuple(v["program"]) for v in record.get("verified", []) if v.get("program")}
+    steps = [[parse_step(s) for s in p] for p in progs]
+    out = []
+    for t in tasks:
+        pairs = list(t.examples) + list(t.tests)
+        out.append(any(all(run_fast(st, list(xs)) == list(ys) for xs, ys in pairs) for st in steps))
+    return out
+
+
+def split_by(result: dict, flags: list[bool]) -> dict:
+    """pass@k on the tasks a flag marks and on the rest."""
+    yes = [s for s, f in zip(result["solved"], flags) if f]
+    no = [s for s, f in zip(result["solved"], flags) if not f]
+    return {"covered": sum(yes) / len(yes) if yes else None, "n_covered": len(yes),
+            "uncovered": sum(no) / len(no) if no else None, "n_uncovered": len(no)}
 
 
 @dataclass
@@ -95,3 +200,41 @@ def corpus_rows(traces, current: int, chat=None, eos: str = "") -> list[tuple[st
     the model sees it at generation time, `eos` ends each target."""
     rows = CompileCorpus(window=None).build(traces, current)
     return [((chat(p) if chat else p), y + eos, w) for p, y, w in rows]
+
+
+# ---------------------------------------------------------------- generations: the judge (12 Dec)
+
+def model_reach(by_depth: dict, bar: float = 0.5) -> int:
+    """The deepest depth up to which every depth is solved at pass@k >= bar (0: not even depth 1)."""
+    reach = 0
+    for d in sorted(int(x) for x in by_depth):
+        if by_depth.get(d, by_depth.get(str(d), 0.0)) < bar:
+            break
+        reach = d
+    return reach
+
+
+def judge(models, tasks, k: int) -> dict:
+    """Every model on the same tasks. `models`: (name, make_solver) pairs, made one at a time, so a GPU holds
+    one adapter at a time. Returns each model's pass@k (overall, by depth, task by task) and its reach."""
+    out = {}
+    for name, make in models:
+        r = pass_at_k(make(), tasks, k)
+        r["reach"] = model_reach(r["by_depth"])
+        out[name] = r
+    return out
+
+
+def selfteach_verdict(scores: dict, generations: list[str], margin: float = 0.05) -> dict:
+    """The pre-registered rules for a multi-generation run, judged on one fresh task set of the final world.
+    growth: the last generation's student beats the first by >= margin overall. compounding: the last student
+    beats the frozen control (the same generations of experience gathered by the search alone, in the same
+    worlds, distilled the same way) by >= margin. PASS needs both."""
+    first, last = scores[generations[0]]["overall"], scores[generations[-1]]["overall"]
+    frozen = scores["frozen"]["overall"] if "frozen" in scores else None
+    growth = last >= first + margin
+    compounding = frozen is not None and last >= frozen + margin
+    return {"growth": growth, "compounding": compounding, "pass": growth and compounding,
+            "overall": {n: scores[n]["overall"] for n in scores}, "reach": {n: scores[n]["reach"] for n in scores},
+            "monotone": all(scores[a]["overall"] <= scores[b]["overall"] + 1e-9
+                            for a, b in zip(generations, generations[1:]))}

@@ -119,6 +119,16 @@ def gate_verdict(path: Path) -> str:
         return "unreadable"
 
 
+def resolve_adapter(adapter_from: str | None, adapter: str | None) -> str | None:
+    """A generation's run uses the adapter the previous compile step chose (its next_adapter.txt); an empty or
+    missing file means the base, unless --adapter names one."""
+    if adapter_from:
+        f = Path(adapter_from)
+        chosen = f.read_text().strip() if f.exists() else ""
+        return chosen or adapter
+    return adapter
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preset", default="smoke", choices=sorted(PRESETS))
@@ -138,9 +148,17 @@ def main():
                     help="Qwen3 thinking mode for every generation (4,096-token answers, temperature 0.6)")
     ap.add_argument("--open", action="store_true",
                     help="the unboundedness test: growing world, no depth ceiling, a sealed probe at the frontier")
+    ap.add_argument("--adapter-from", default=None,
+                    help="a next_adapter.txt written by scripts/run_compile.py: run on the adapter it names (empty "
+                         "or missing: the base, or --adapter)")
+    ap.add_argument("--world-offset", type=int, default=0,
+                    help="start the growing world this many growth steps in (generation g continues g-1's world)")
     ap.add_argument("--adapter", default=None,
                     help="a LoRA adapter (an expert-iteration student from scripts/run_compile.py): the next "
                          "generation runs on the base plus this adapter")
+    ap.add_argument("--examples", type=int, default=None,
+                    help="examples shown per task (default 4, what every registered study used); a rung that gates "
+                         "with --examples must run with the same number")
     ap.add_argument("--conditioned", action="store_true",
                     help="learning from failures: a task-conditioned search policy trained on hindsight relabels "
                          "of failed searches, certified programs and dreams (needs --all-leads)")
@@ -161,9 +179,13 @@ def main():
             sys.exit(EXIT_GATE_NOT_PASSED)
     cfg = configure(args.preset, model=args.model, cycles=args.cycles, grammar=args.grammar,
                     alias_check=not args.no_alias_check, cac_r=args.cac_r, all_leads=args.all_leads,
-                    open_ended=args.open, thinking=args.thinking, conditioned=args.conditioned)
+                    open_ended=args.open, thinking=args.thinking, conditioned=args.conditioned,
+                    examples=args.examples)
+    args.adapter = resolve_adapter(args.adapter_from, args.adapter)
     if args.adapter:
         cfg = dataclasses.replace(cfg, backend_kwargs={**cfg.backend_kwargs, "adapter": args.adapter})
+    if args.world_offset:
+        cfg = dataclasses.replace(cfg, world_offset=args.world_offset)
     out = Path(args.out or f"results/cac/{args.preset}")
     backend = None
     arms = sorted(args.arms, key=lambda a: a in ("matched", "frozen"))  # cac first: the controls match its compute

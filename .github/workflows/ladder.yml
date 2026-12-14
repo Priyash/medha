@@ -1,0 +1,154 @@
+# The ladder study (research/UNBOUNDED.md, sections 7b and 11): does the price of a level stay flat when the world is a fixed set of
+# hidden programs and depth is the only thing that grows? Each arm runs the real CAC loop with no LLM
+# (scripts/diagnose_leads.py), at many seeds, on GitHub's runners (free for a public repo). The report is
+# scripts/cost_per_level.py: price per level, its slope with a bootstrap interval, the pre-registered class, and the
+# contrasts paired by seed. It has its own concurrency group and its own results branch, so it never queues behind or
+# replaces a run of the `leads` workflow, and never races it for the `lead-results` branch.
+#   tag     the study's folder on `ladder-results` (letters, digits and dashes); runs with the same tag merge by arm
+#   seeds   seeds per arm, seed_start the first (confirmation: fresh seeds 100-119; the pilots used 0-2)
+#   cycles  40 is the registered length of confirm2 (sections 7 to 11); 100 that of confirm3 (section 14, retirement); 140 that of
+#           confirm4 (section 16, finishing a routine with one step; seeds 120-139); up to 200
+name: ladder
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {description: "folder of this study on ladder-results", default: "confirm3"}
+      seeds: {description: "seeds per arm (<= 120)", default: "20"}
+      seed_start: {description: "first seed", default: "100"}
+      cycles: {description: "cycles per run (<= 200)", default: "100"}
+      arms:
+        description: "JSON list of arms to run"
+        default: '["ladder-w1-hier-retire", "ladder-w1-hier-audit", "ladder-w1-hier-retire4", "ladder-w1-hier-retire16", "ladder-w1-retire", "ladder-w4-hier-retire", "ladder-w4-hier-audit", "iid-hier-retire", "ladder-w1-nk-audit"]'
+permissions:
+  contents: write
+concurrency:
+  group: ladder
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    outputs:
+      chunks: ${{ steps.p.outputs.chunks }}
+    steps:
+      - id: p
+        name: Check the inputs; 10 seeds a chunk
+        env:
+          N: ${{ inputs.seeds }}
+          START: ${{ inputs.seed_start }}
+          CYCLES: ${{ inputs.cycles }}
+          ARMS: ${{ inputs.arms }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          python3 - <<'PY'
+          import json, math, os, re, sys
+          n, s, c = os.environ["N"], os.environ["START"], os.environ["CYCLES"]
+          if not (n.isdigit() and s.isdigit() and c.isdigit() and 1 <= int(n) <= 120 and int(s) <= 100000
+                  and 2 <= int(c) <= 200):
+              sys.exit("bad inputs")
+          if not re.fullmatch(r"[A-Za-z0-9-]{1,40}", os.environ["TAG"]):
+              sys.exit("bad tag")
+          arms = json.loads(os.environ["ARMS"])
+          if not (isinstance(arms, list) and arms and all(isinstance(a, str) and a.replace("-", "").isalnum() for a in arms)):
+              sys.exit("bad arms")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("chunks=" + json.dumps(list(range(math.ceil(int(n) / 10)))) + "\n")
+          PY
+  arm:
+    needs: plan
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        arm: ${{ fromJSON(inputs.arms) }}
+        chunk: ${{ fromJSON(needs.plan.outputs.chunks) }}
+    env:
+      N: ${{ inputs.seeds }}
+      START: ${{ inputs.seed_start }}
+      CYCLES: ${{ inputs.cycles }}
+      ARM: ${{ matrix.arm }}
+      CHUNK: ${{ matrix.chunk }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - name: Install
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install -e .
+      - name: Run (this chunk's seeds)
+        run: |
+          LO=$((CHUNK * 10)); HI=$(( N < LO + 10 ? N : LO + 10 ))
+          python scripts/diagnose_leads.py --arm "$ARM" --seeds $(seq -s ' ' $((START + LO)) $((START + HI - 1))) \
+            --cycles "$CYCLES" --out results/ladder
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ladder-${{ matrix.arm }}-${{ matrix.chunk }}
+          path: results/ladder
+          if-no-files-found: ignore
+  report:
+    needs: [plan, arm]
+    if: always() && needs.plan.result == 'success' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      N: ${{ inputs.seeds }}
+      START: ${{ inputs.seed_start }}
+      CYCLES: ${{ inputs.cycles }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.12"}
+      - uses: actions/download-artifact@v4
+        with: {path: artifacts}
+      - name: Price per level (this run's arms merged over the tag's results already on ladder-results)
+        run: |
+          mkdir -p /tmp/lr/results
+          if git fetch -q origin ladder-results 2>/dev/null; then
+            git archive FETCH_HEAD results | tar -x -C /tmp/lr || true
+          fi
+          D="/tmp/lr/results/$TAG"
+          mkdir -p "$D" && rm -rf "$D/report"
+          for d in artifacts/*/; do cp -r "$d"* "$D"/ 2>/dev/null || true; done
+          mkdir -p "$D/report"
+          ARMS=$(cd "$D" && ls -d */ | grep -v '^report/$' | tr -d / | tr '\n' ' ')
+          python scripts/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit \
+            --contrast ladder-w1-hier:ladder-w1-nk ladder-w1-hier:ladder-w1 ladder-w1-hier:iid-hier ladder-w1:ladder-w1-nk ladder-w1:iid-cond-topk \
+                       ladder-w1-prefix:ladder-w1 ladder-w1-cap24:ladder-w1 ladder-w1-hier:ladder-w1-cap24 \
+                       ladder-w1-hier-long:ladder-w1-hier ladder-w1-hier-prefix:ladder-w1-hier \
+                       ladder-w2:ladder-w1 ladder-w4:ladder-w1 ladder-w8:ladder-w1 ladder-w4:ladder-w4-nk \
+                       ladder-w2-hier:ladder-w1-hier ladder-w4-hier:ladder-w1-hier ladder-w8-hier:ladder-w1-hier \
+                       ladder-w4-hier:ladder-w4-nk \
+                       ladder-w1-hier-retire:ladder-w1-hier-audit ladder-w1-hier-retire4:ladder-w1-hier-retire \
+                       ladder-w1-hier-retire16:ladder-w1-hier-retire ladder-w1-hier-retire:ladder-w1-retire \
+                       ladder-w1-hier-retire:ladder-w1-nk-audit ladder-w1-hier-retire:iid-hier-retire \
+                       ladder-w4-hier-retire:ladder-w4-hier-audit ladder-w4-hier-retire:ladder-w1-hier-retire \
+                       ladder-w1-hier-audit:ladder-w1-nk-audit \
+                       ladder-w1-hier-finish-new:ladder-w1-hier-audit256 ladder-w1-hier-finish-new:ladder-w1-hier-retire \
+                       ladder-w1-hier-finish-new:ladder-w1-hier-finish256 ladder-w1-hier-finish256:ladder-w1-hier-audit256 \
+                       ladder-w1-hier-finish-new:iid-hier-finish-new ladder-w4-hier-finish-new:ladder-w4-hier-audit256 \
+                       ladder-w1-hier-audit256:ladder-w1-hier-audit \
+            --json "$D/report/cost_per_level.json" | tee "$D/report/report.txt"
+          # the same study charged in what the runs spent (search plus the admission tests) and in primitive steps (section 13)
+          for U in total steps; do
+            python scripts/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit --compute $U \
+              --contrast ladder-w1-hier-retire:ladder-w1-hier-audit ladder-w4-hier-retire:ladder-w4-hier-audit \
+                         ladder-w1-hier-retire:ladder-w1-nk-audit \
+                         ladder-w1-hier-finish-new:ladder-w1-hier-audit256 ladder-w1-hier-finish-new:ladder-w1-hier-retire \
+              --json "$D/report/cost_per_level_$U.json" > "$D/report/report_$U.txt" || true
+          done
+          { echo '```'; cat "$D/report/report.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Push to ladder-results (an orphan branch holding only results, never workflow files; every tag kept)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ladder-results
+          git rm -rq --cached . && find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          mkdir -p results && cp -r /tmp/lr/results/* results/
+          find results -name records -type d -prune -exec rm -rf {} +
+          git add -f results
+          git commit -m "ladder $TAG: $N seeds from $START x $CYCLES cycles (run $GITHUB_RUN_ID)"
+          git push -f origin ladder-results

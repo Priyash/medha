@@ -1,6 +1,7 @@
 """Where completions come from. One interface, four providers:
 
     ScriptedBackend   deterministic stand-in for tests and smoke runs (no model; NOT evidence)
+    NullBackend       never answers: a CAC run on it is the symbolic search alone (CPU replays, expert iteration)
     HFBackend         Hugging Face transformers on CUDA, Apple MPS or CPU (Mac or Colab)
     MLXBackend        mlx-lm on Apple Silicon: the fast path on a Mac
     VLLMBackend       vLLM on an NVIDIA GPU: the fast path on Colab / H100
@@ -10,6 +11,7 @@ Every call returns the completions and the token counts, because CAC's endpoint 
 
 from __future__ import annotations
 
+import os
 import random
 import re
 import zlib
@@ -36,9 +38,22 @@ class LLMBackend:
         return [self.generate(p, n, max_tokens, temperature) for p in prompts]
 
 
+class NullBackend(LLMBackend):
+    """An LLM that never writes a usable solve(). A CAC run on it is the symbolic search and library alone:
+    the 8 Dec Qwen3-4B run solved 1 of 519 tasks, and a run on this double reproduces it cycle for cycle on a
+    CPU. scripts/run_compile.py uses such a replay as the source of verified programs (expert iteration)."""
+
+    name = "null"
+
+    def generate(self, prompt, n, max_tokens, temperature):
+        return [Completion("", len(prompt) // 4, 50) for _ in range(n)]
+
+
 def make_backend(kind: str, model: str | None = None, **kw) -> LLMBackend:
     if kind == "scripted":
         return ScriptedBackend(**kw)
+    if kind == "null":
+        return NullBackend()
     if kind in ("hf", "mlx", "vllm"):
         from ..cortex.pretrained.registry import open_model
 
@@ -81,12 +96,47 @@ class HFBackend(LLMBackend):
         self.device = next(model.parameters()).device
         return self
 
+    # >1: that many prompts share one generate call, left-padded (decoding is memory-bound, so 2 prompts x n
+    # samples cost about what 1 does). 1 keeps the one-prompt-at-a-time path. scripts/run_compile.py sets 2.
+    prompts_per_call = 1
+
+    def _text(self, prompt: str) -> str:
+        return self.tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
+                                            add_generation_prompt=True, enable_thinking=self.thinking) \
+            if self.tok.chat_template else prompt
+
+    def generate_batch(self, prompts, n, max_tokens, temperature):
+        k = max(1, int(getattr(self, "prompts_per_call", 1)))
+        if k == 1:
+            return super().generate_batch(prompts, n, max_tokens, temperature)
+        out = []
+        for i in range(0, len(prompts), k):
+            out.extend(self._generate_many(prompts[i:i + k], n, max_tokens, temperature))
+        return out
+
+    def _generate_many(self, prompts, n, max_tokens, temperature):
+        import torch
+
+        if self.tok.pad_token_id is None:
+            self.tok.pad_token = self.tok.eos_token
+        side, self.tok.padding_side = self.tok.padding_side, "left"
+        try:
+            enc = self.tok([self._text(p) for p in prompts], return_tensors="pt", padding=True).to(self.device)
+        finally:
+            self.tok.padding_side = side
+        with torch.no_grad():
+            out = self.model.generate(**enc, do_sample=temperature > 0, temperature=max(temperature, 1e-5),
+                                      top_p=0.95, max_new_tokens=max_tokens, num_return_sequences=n,
+                                      pad_token_id=self.tok.pad_token_id)
+        plen, lens = enc["input_ids"].shape[1], enc["attention_mask"].sum(1).tolist()
+        return [[Completion(self.tok.decode(o[plen:], skip_special_tokens=True), int(lens[j]),
+                            int((o[plen:] != self.tok.pad_token_id).sum())) for o in out[j * n:(j + 1) * n]]
+                for j in range(len(prompts))]
+
     def generate(self, prompt, n, max_tokens, temperature):
         import torch
 
-        text = self.tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
-                                            add_generation_prompt=True, enable_thinking=self.thinking) \
-            if self.tok.chat_template else prompt
+        text = self._text(prompt)
         enc = self.tok(text, return_tensors="pt").to(self.device)
         with torch.no_grad():
             out = self.model.generate(**enc, do_sample=temperature > 0, temperature=max(temperature, 1e-5),
@@ -121,6 +171,30 @@ class MLXBackend(LLMBackend):
         return outs
 
 
+def merge_adapter(model: str, adapter: str, out: str | None = None) -> str:
+    """A LoRA adapter folded into a copy of its base: merged in fp32 on the CPU (a 4B model: ~16 GB of RAM, which
+    Kaggle and Colab have; the GPU stays free for vLLM), saved in fp16 with the tokenizer and its chat template.
+    The copy is deleted when the process exits. Returns its folder."""
+    import atexit
+    import gc
+    import shutil
+    import tempfile
+
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    out = out or tempfile.mkdtemp(prefix="medha-merged-")
+    base = AutoModelForCausalLM.from_pretrained(model, torch_dtype=torch.float32, low_cpu_mem_usage=True)
+    merged = PeftModel.from_pretrained(base, adapter).merge_and_unload()
+    merged.half().save_pretrained(out, safe_serialization=True)
+    AutoTokenizer.from_pretrained(model).save_pretrained(out)
+    del merged, base
+    gc.collect()
+    atexit.register(shutil.rmtree, out, True)
+    return out
+
+
 class VLLMBackend(LLMBackend):
     name = "vllm"
 
@@ -133,12 +207,19 @@ class VLLMBackend(LLMBackend):
         from vllm import LLM
 
         ctx, util, tp = self.fit_context(model, gpu_memory_utilization, long_answers=thinking)
-        lora = {"enable_lora": True, "max_lora_rank": 64} if adapter else {}
-        self.llm = LLM(model=model, gpu_memory_utilization=util, dtype=self.dtype(),
+        # An expert-iteration student (scripts/run_compile.py) is served with its adapter folded into a copy of
+        # the base weights: vLLM's LoRA kernels are not shown to run on a T4 (vLLM 0.4 failed there with "no
+        # kernel image is available"; today's Triton kernels may exceed Turing's 64 KB shared memory), and a
+        # merged model needs none. MEDHA_VLLM_LORA=1 serves the adapter through vLLM's LoRA instead.
+        lora_kernels = bool(adapter) and os.environ.get("MEDHA_VLLM_LORA") == "1"
+        served = merge_adapter(model, adapter) if adapter and not lora_kernels else model
+        lora = {"enable_lora": True, "max_lora_rank": 64} if lora_kernels else {}
+        self.llm = LLM(model=served, gpu_memory_utilization=util, dtype=self.dtype(),
                        max_model_len=max_model_len or ctx, tensor_parallel_size=tp, **lora)
         self.thinking = thinking
         self.lora_request = None
-        if adapter:   # an expert-iteration student: the base with its LoRA adapter (scripts/run_compile.py)
+        self.served = served
+        if lora_kernels:
             from vllm.lora.request import LoRARequest
             self.lora_request = LoRARequest("student", 1, adapter)
 

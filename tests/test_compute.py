@@ -232,3 +232,89 @@ def test_8b_thinking_gates_fit_where_they_are_meant_to_run():
             assert argv[argv.index("--examples") + 1] == "8" and "--primitives" in argv and "--irreducible" in argv
             assert argv[argv.index("--k") + 1] == t[t.index("--k") + 1]
             assert argv[argv.index("--tasks") + 1] == t[t.index("--tasks") + 1]
+
+
+def test_the_expert_iteration_pilot_fits_a_free_session_and_its_control_reuses_the_base():
+    """compile-pilot (12 Dec): LoRA training on one GPU fits a T4 and a Colab L4 run under 8 units; the dreams
+    control distils from the experience step's own replay and reuses its base scores, so both students are judged
+    on the same tasks and the base is measured once."""
+    from pathlib import Path
+
+    from medha.compute.runners.launch import RATES
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    r = rung("compile-pilot")
+    t4 = est.estimate(r, flavor("kaggle-t4"))
+    assert t4.fits and t4.hours("pessimistic") < 11.75 - 2
+    l4 = est.estimate(r, flavor("colab-l4")).hours("pessimistic")
+    assert l4 < 5.3 and l4 * RATES["L4"] <= 9
+    exp, ctl = r.steps
+    assert (exp.corpus, ctl.corpus) == ("experience", "dreams") and ctl.base_from == exp.out
+    a, b = exp.argv(), ctl.argv()
+    assert "--replay-cycles" in a and "--run" not in a and a[a.index("--model") + 1] == "Qwen/Qwen3-4B"
+    assert b[b.index("--run") + 1] == f"{exp.out}/replay/cac__s0.json"
+    assert b[b.index("--base-report") + 1] == f"{exp.out}/report.json"
+    assert a[a.index("--depths") + 1:a.index("--out")] == [str(d) for d in range(1, 9)]
+    assert exp.profile_key("experience") != ctl.profile_key("dreams")
+
+
+def test_the_multi_generation_run_is_priced_as_what_it_runs_and_fits_one_kaggle_session():
+    """selfteach (12 Dec): generation 1's compile, then per later generation a CAC run with the student in the
+    loop and a compile, then the frozen control's compile, all without evaluation, and one judge at the end."""
+    import pytest
+    from pathlib import Path
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    r = rung("selfteach")
+    st = r.steps[0]
+    parts = st.components()
+    assert [p.kind for p in parts] == ["compile", "cac", "compile", "cac", "compile", "compile"]
+    assert parts[0].cycles == 20 and parts[2].cycles == 10 and all(p.no_eval for p in parts if p.kind == "compile")
+    assert parts[1].arms == ("cac",) and parts[1].cac_cycles == 10 and parts[1].open_ended and parts[1].all_leads
+    t4 = est.estimate(r, flavor("kaggle-t4"))
+    assert t4.fits and t4.hours("pessimistic") < 11.75 - 2
+    pilot = est.estimate(rung("compile-pilot"), flavor("kaggle-t4")).hours("expected")
+    assert pilot < t4.hours("expected") < 5 * pilot
+    a = st.argv()
+    assert a[1] == "scripts/run_selfteach.py" and a[a.index("--generations") + 1] == "3"
+    assert a[a.index("--depths") + 1:a.index("--out")] == [str(d) for d in range(1, 11)]
+    with pytest.raises(ValueError):
+        st.profile_key("selfteach")
+
+
+def test_certified_subject_edits_run_alone_on_the_facts_bench_and_fit_a_free_session():
+    """facts-edit (12 Dec): only the new arm runs (CPS and LoRA were measured on the same facts that morning);
+    its optimisation is counted (it goes through the cortex), so the price is not just the reads."""
+    from pathlib import Path
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    r = rung("facts-edit")
+    st = r.steps[0]
+    assert st.units() == [("edit", 2)]
+    a = st.argv()
+    assert a[a.index("--arms") + 1:a.index("--out")] == ["edit"] and a[a.index("--bench") + 1] == "facts"
+    assert est.workload(st, "edit", 2).backward_calls > 0
+    t4 = est.estimate(r, flavor("kaggle-t4"))
+    assert t4.fits and t4.hours("pessimistic") < 6
+    assert rung("facts-fair").steps[0].units() == [("cps", 2), ("cps-sft", 2), ("lora-replay", 2)]  # unchanged
+
+
+def test_the_four_leads_at_the_model_level_are_one_free_session_judged_on_the_same_tasks():
+    """lead-students (12 Dec): a student per lead switched, each from its own no-LLM replay; every ablated
+    student reuses the reference student's base scores, which the fingerprint allows only on the same tasks."""
+    from pathlib import Path
+
+    est = Estimator(ProfileStore(Path(__file__).resolve().parents[1] / "infra/hf/workloads.json"))
+    r = rung("lead-students")
+    arms = [s.replay_arm for s in r.steps]
+    assert arms == ["reference", "no-knowledge", "no-policy", "no-amplification", "recency"]
+    ref, rest = r.steps[0], r.steps[1:]
+    assert not ref.base_from and "--base-report" not in ref.argv()
+    for st in rest:
+        a = st.argv()
+        assert a[a.index("--replay-arm") + 1] == st.replay_arm and "--run" not in a
+        assert a[a.index("--base-report") + 1] == f"{ref.out}/report.json"
+        assert st.out == f"results/compile/qwen3-4b-experience-{st.replay_arm}"
+    assert len({s.profile_key("experience") for s in r.steps}) == 5
+    t4 = est.estimate(r, flavor("kaggle-t4"))
+    assert t4.fits and t4.hours("pessimistic") < 11.75 - 2

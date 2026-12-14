@@ -18,11 +18,13 @@ handing them to the search as macros of any length took reach from 6 to 11-13 in
 
 from __future__ import annotations
 
+import random
 import re
 import zlib
 from collections import Counter
 from dataclasses import dataclass
 
+from .depth import run_fast
 from .dsl import Step
 
 
@@ -42,15 +44,27 @@ def expand(program, macros: dict) -> tuple[str, ...]:
 
 
 def mine_token_chunks(programs, bodies: dict, k: int = 8, max_tokens: int = 4, max_steps: int = 32,
-                      known=(), table=None) -> list[tuple]:
+                      known=(), table=None, assoc: float = 0.0) -> list[tuple]:
     """Hierarchical mining: repeated chunks of certified programs in TOKEN space (macro names kept), so a new macro
     can be a composition of existing macros of any primitive length up to `max_steps`. Flat mining (mine_chunks
     over primitive steps, at most 12) could never absorb a concept longer than 12 steps, and token depth grows
     with concept depth unless macros compose (the simulator's absorption threshold). Returns primitive-step chunks
-    (expanded, normal form where the depth table knows a shorter one) of candidates that contain a macro."""
+    (expanded, normal form where the depth table knows a shorter one) of candidates that contain a macro.
+
+    assoc > 0 (13 Dec): keep a candidate only if its parts stick together: for every split into a left and a right part, the
+    candidate occurs at least `assoc` times as often as the parts would meet by chance (the WordPiece score count(ab) /
+    (count(a) count(b)) where BPE counts count(ab)). The programs are concatenations of routines drawn independently, so two
+    routines that merely often stand next to each other have lift ~1 and a routine that is a + b has lift >> 1."""
     counts: Counter = Counter()
+    occ: Counter = Counter()            # every n-gram of 1..max_tokens tokens, counted at each position (for the lift)
+    slots = 0
     for p in programs:
         seen = set()
+        slots += len(p)
+        if assoc > 0:
+            for n in range(1, min(max_tokens, len(p)) + 1):
+                for i in range(len(p) - n + 1):
+                    occ[tuple(p[i:i + n])] += 1
         for n in range(2, min(max_tokens, len(p)) + 1):
             for i in range(len(p) - n + 1):
                 c = tuple(p[i:i + n])
@@ -69,6 +83,8 @@ def mine_token_chunks(programs, bodies: dict, k: int = 8, max_tokens: int = 4, m
             short = table.min_depth([parse_step(s) for s in steps])
             if short is not None and short < len(steps):
                 continue
+        if assoc > 0 and any(occ[c] * slots < assoc * occ[c[:j]] * occ[c[j:]] for j in range(1, len(c))):
+            continue
         gain = n * (len(c) - 1) - len(c)          # in tokens: what the search saves
         if gain > 0:
             scored.append((gain, len(steps), steps))
@@ -129,6 +145,193 @@ def mine_chunks(programs, k: int = 8, min_len: int = 2, max_len: int = 12, known
     return chosen
 
 
+_NORMAL: dict = {}
+_VERIFY: list = []
+
+
+def _verification_inputs() -> list:
+    """Inputs a rewrite must agree on before it is made: the table decides equivalence on its 30 probe lists, which is
+    enough to find candidates and not to trust them (2 of 150 random programs came out computing something else)."""
+    if not _VERIFY:
+        rng = random.Random(11)
+        _VERIFY.extend([[], [0], [1], [9], [3, 3, 3], [0, 9, 0, 9, 1], list(range(20)), list(range(12, 0, -1))])
+        _VERIFY.extend([rng.randint(0, 9) for _ in range(rng.randint(5, 8))] for _ in range(48))      # the tasks' inputs
+        _VERIFY.extend([rng.randint(0, 60) for _ in range(rng.randint(0, 11))] for _ in range(48))    # what a middle step sees
+    return _VERIFY
+
+
+def _same_function(a, b) -> bool:
+    sa, sb = [parse_step(x) for x in a], [parse_step(x) for x in b]
+    try:
+        return all(run_fast(sa, list(x)) == run_fast(sb, list(x)) for x in _verification_inputs())
+    except Exception:  # noqa: BLE001 - a window that fails on an input is not shown to be equal
+        return False
+
+
+def normalize_program(steps, table) -> tuple:
+    """A program in the canonical form its behaviour allows, window by window.
+
+    A certified program is whichever one the search met first, not the one the task was made from: `cumsum mul(3) cumsum
+    mul(3)` and `cumsum mul(3) mul(3) cumsum` do the same thing (mul commutes with the linear cumsum), and the search
+    returns either. Counting n-grams over such programs spreads one routine's support over its orderings (13 Dec: of 62
+    certified programs none was textually the task's hidden program). Every window of at most `table.max_len` steps is
+    replaced by the table's witness for its behaviour: the lexicographically least of the shortest programs with that
+    behaviour (the table is built breadth first in lexicographic order, so the first program to reach a behaviour is
+    that one). A replacement always lowers (length, lexicographic order), so this stops; the result computes the same
+    function, is never longer, and is unchanged by a second pass."""
+    p = tuple(str(s) for s in steps)
+    if table is None or len(p) < 2:
+        return p
+    cache = _NORMAL.setdefault(id(table), {})
+
+    def canon(w):
+        c = cache.get(w)
+        if c is None:
+            c = table.witness.get(table.key([parse_step(x) for x in w]))
+            c = w if c is None else tuple(str(x) for x in c)
+            if c != w and not _same_function(w, c):
+                c = w
+            cache[w] = c
+        return c
+
+    changed = True
+    while changed:
+        changed = False
+        for n in range(min(table.max_len, len(p)), 1, -1):
+            for i in range(len(p) - n + 1):
+                w = p[i:i + n]
+                c = canon(w)
+                if c != w:
+                    p = p[:i] + c + p[i + n:]
+                    changed = True
+                    break
+            if changed:
+                break
+    return p
+
+
+def mine_compositions(orphans, parents, others, k: int = 8, min_hits: int = 2, max_steps: int = 32, known=()) -> tuple[list, int]:
+    """Candidate macros made by composing two the library already has, tested on what it failed to solve.
+
+    The world grows by composition (a routine is a + b of older ones), so a routine the system cannot write yet is very
+    often a composition of two it can. For every parent a (a recently admitted macro) and every other macro b, the chunk
+    a + b is tried on each orphan, a task the search failed on: the orphan's inputs are run through a and then through b
+    one step at a time, and the orphan is a hit if the goal appears after any step of b (the prefix-closed reading: a
+    task is cut at its depth, so most end part-way through a routine). Sharing a's state across the b's keeps it to one
+    evaluation per (a, b, orphan) plus one per (a, orphan).
+
+    orphans: example lists [(input, output), ...]. parents, others: [(name, body)] with body a tuple of step names.
+    Returns (chunks, evaluations): up to k chunks (tuples of step names) with at least `min_hits` orphans, most hits
+    first, none already `known`; and what the tests cost."""
+    from .depth import run_bounded
+
+    evals, hits = 0, {}
+    known = {tuple(c) for c in known}
+    steps_of = {}
+
+    def steps(body):
+        if body not in steps_of:
+            steps_of[body] = [parse_step(x) for x in body]
+        return steps_of[body]
+
+    for ex in orphans:
+        inputs = [list(x) for x, _ in ex]
+        goal = tuple(tuple(y) for _, y in ex)
+        for _, abody in parents:
+            evals += 1
+            try:
+                mid = [run_bounded(steps(abody), xs) for xs in inputs]
+            except Exception:  # noqa: BLE001 - a parent that fails on an input does not apply
+                continue
+            for _, bbody in others:
+                evals += 1
+                cur = [list(m) for m in mid]
+                try:
+                    for st in steps(bbody):
+                        cur = [run_bounded((st,), xs) for xs in cur]
+                        if tuple(tuple(x) for x in cur) == goal:
+                            chunk = tuple(abody) + tuple(bbody)
+                            hits[chunk] = hits.get(chunk, 0) + 1
+                            break
+                except Exception:  # noqa: BLE001
+                    continue
+    ranked = sorted(((n, c) for c, n in hits.items() if n >= min_hits and c not in known and len(c) <= max_steps),
+                    key=lambda t: (-t[0], len(t[1]), t[1]))
+    return [c for _, c in ranked[:k]], evals
+
+
+def mine_anchored(programs, k: int = 8, min_len: int = 2, max_len: int = 32, min_count: int = 3, branch: float = 0.75,
+                  known=(), table=None) -> list[tuple]:
+    """Chunks that start where a program starts (or where a known macro ends) and stop where the continuations scatter.
+
+    A task is a concatenation of routines from its start, cut at its depth. So the first routine starts at step 0, the next
+    where the last one ends, and what follows a routine is another routine or a random primitive: the continuations after
+    a routine's end SCATTER (successor variety, Harris 1955), while inside a routine the continuation is the same every
+    time. `mine_chunks` scores every substring by n x (len - 1) - len and so proposes pieces of a routine, or chunks
+    spanning two; this reads the boundary off the data instead.
+
+    programs: sequences of primitive step names. Known macros (`known`, tuples of steps) are peeled off the front, longest
+    first, so a routine that follows a known one is anchored too. Every anchored remainder goes into a trie; a node is a
+    boundary if it has support >= min_count and either the dominant continuation holds < `branch` of the programs that
+    continue past it (they scatter) or no continuation has support >= min_count (the deepest point the data reaches). A
+    program that merely ENDS at a node (the task was cut there) is not a continuation. The chunk is the path from the
+    anchor; it is scored like mine_chunks (n x (len - 1) - len, n = the programs through the node), reduced to its shortest
+    equivalent by `table`, and chunks equal to a known one or longer than max_len are dropped."""
+    macros = sorted({tuple(b) for b in known if len(b) >= 2}, key=len, reverse=True)
+    root: dict = {"n": 0, "end": 0, "kids": {}}
+
+    def add(seq):
+        node = root
+        node["n"] += 1
+        for st in seq[:max_len]:
+            node = node["kids"].setdefault(st, {"n": 0, "end": 0, "kids": {}})
+            node["n"] += 1
+        node["end"] += 1
+
+    for p in programs:
+        p, at = tuple(p), 0
+        while at < len(p):
+            add(p[at:])
+            hit = next((m for m in macros if p[at:at + len(m)] == m), None)
+            if hit is None:
+                break
+            at += len(hit)
+    known_set = {tuple(b) for b in known}
+    cands, stack = [], [((), root)]
+    while stack:
+        path, node = stack.pop()
+        kids = node["kids"]
+        for st, child in kids.items():
+            stack.append((path + (st,), child))
+        if len(path) < min_len or node["n"] < min_count:
+            continue
+        cont = node["n"] - node["end"]
+        top = max((c["n"] for c in kids.values()), default=0)
+        scattered = cont > 0 and top < branch * cont
+        frontier = top < min_count
+        if scattered or frontier:
+            cands.append((node["n"] * (len(path) - 1) - len(path), len(path), path, node["n"]))
+    out_scored = []
+    for gain, _, c, n in cands:
+        if table is not None and len(c) <= table.max_len:
+            short = table.min_depth([parse_step(x) for x in c])
+            if short is not None and short < len(c):
+                if short < 2:
+                    continue
+                c = tuple(str(x) for x in table.witness[table.key([parse_step(x) for x in c])])
+        gain = n * (len(c) - 1) - len(c)
+        if gain > 0 and c not in known_set:
+            out_scored.append((gain, len(c), c))
+    out_scored.sort(key=lambda t: (-t[0], -t[1], t[2]))
+    out: list[tuple] = []
+    for _, _, c in out_scored:
+        if c not in out:
+            out.append(c)
+        if len(out) >= k:
+            break
+    return out
+
+
 def _contains(big: tuple, small: tuple) -> bool:
     return any(big[i:i + len(small)] == small for i in range(len(big) - len(small) + 1))
 
@@ -184,7 +387,10 @@ class SearchAdmission:
         three replayed seeds stalled at reach 4 with most candidates rejected."""
         base_solved, base_evals = baseline
         solved, evals, progs = self._run(tasks, self.channel.symbols() + [symbol])
-        uses = sum(1 for p in progs if name in p)
+        # a prefix-closed search returns `macro~j` for a macro used only up to its j-th step: that is a use of the macro
+        # (13 Dec: counting only the bare name made every candidate used only through its prefixes fail "used" and
+        # be rejected, whatever it did for the validation tasks)
+        uses = sum(1 for p in progs if any(x == name or x.partition("~")[0] == name for x in p))
         ev = {"base_solved": base_solved, "base_evals": base_evals, "solved": solved, "evals": evals, "uses": uses,
               "heldout_gain": heldout_gain, "source": "symbolic"}
         if solved < base_solved:

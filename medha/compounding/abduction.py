@@ -49,9 +49,11 @@ class BoundedSearch:
 
     def __init__(self, depth: int = 2):
         self.depth, self.evals = depth, 0
+        self.step_evals = 0     # primitive steps run: a macro of n steps is one evaluation but n steps of work
 
     def _apply(self, sym, state):
         self.evals += 1
+        self.step_evals += len(sym.body)
         try:
             return _key([sym.fn(list(x)) for x in state])
         except Exception:  # noqa: BLE001 - a symbol that fails on an input is just not applicable

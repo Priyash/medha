@@ -6,6 +6,7 @@ invocation; `units()` splits it into the (arm, seed) runs whose workload is prof
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass, field, replace
 
 from .models import MODELS
@@ -20,7 +21,7 @@ OPEN_ARMS = ("cac", "exemplars", "matched", "frozen")
 
 @dataclass(frozen=True)
 class Step:
-    kind: str                       # "bench" | "gate" | "cac"
+    kind: str                       # "bench" | "gate" | "cac" | "compile" | "selfteach"
     model: str                      # a key of medha.compute.models.MODELS
     seeds: tuple[int, ...] = (0,)
     bench: str = ""                 # bench steps
@@ -39,12 +40,30 @@ class Step:
     extra: tuple[str, ...] = field(default_factory=tuple)
     require_gate: str = ""          # cac steps: run only if this gate result says PROCEED (set by `gated`)
     max_tokens: int = 0             # gate steps: override the answer budget (0: the preset's, or thinking's 4,096)
+    examples: int = 0               # gate / cac steps: examples shown per task (0: the default 4, every registered study)
     baseline: str = ""              # gate steps: a gate result on the same tasks to compare with (paired sign test)
+    # compile steps (scripts/run_compile.py, one generation of expert iteration): the corpus ("experience": what
+    # a CPU replay of the open-ended loop verified; "dreams": as many random programs of the same lengths), the
+    # distillation steps, the depths judged, and the experience step whose replay and base scores a control reuses
+    corpus: str = ""
+    distil_steps: int = 200
+    depths: tuple[int, ...] = ()
+    base_from: str = ""
+    no_eval: bool = False           # compile: distil and save only (a selfteach generation; the judge scores it)
+    replay_arm: str = ""            # compile: the replay with one lead switched (medha/compounding/leads.py)
+    # selfteach steps (scripts/run_selfteach.py): generations of expert iteration; `cycles` is generation 1's
+    # no-LLM replay, gen_cycles each later generation's CAC run with the latest student in the loop
+    generations: int = 3
+    gen_cycles: int = 10
 
     @property
     def out(self) -> str:
         if self.kind == "bench":
             return f"results/scale/{self.model}"
+        if self.kind == "compile":
+            return f"results/compile/{self.model}-{self.corpus}" + (f"-{self.replay_arm}" if self.replay_arm else "")
+        if self.kind == "selfteach":
+            return f"results/selfteach/{self.model}"
         size = "" if self.model == "qwen3-4b" else f"_{self.model}"     # 4B keeps the paths it always had
         think = "_think" if self.thinking else ""
         if self.kind == "gate":   # an open-ended rung's gate measures the open-ended stream, in its own file
@@ -58,27 +77,68 @@ class Step:
             size = {"facts": ["--writes", str(self.writes)], "evolve": ["--budget", str(self.budget)],
                     "autonomy": ["--cycles", str(self.cycles), "--budget", str(self.budget)]}[self.bench]
             return ["python", "scripts/validate_at_scale.py", "--model", self.model, "--bench", self.bench, *size,
-                    "--seeds", *seeds, "--out", self.out, *self.extra]
+                    "--seeds", *seeds, *(["--arms", *self.arms] if self.arms else []), "--out", self.out, *self.extra]
+        if self.kind == "selfteach":
+            return ["python", "scripts/run_selfteach.py", "--model", MODELS[self.model].hf_id, "--seed",
+                    str(self.seeds[0]), "--generations", str(self.generations), "--first-cycles", str(self.cycles),
+                    "--cycles", str(self.gen_cycles), "--steps", str(self.distil_steps), "--tasks",
+                    str(self.gate_tasks), "--k", str(self.gate_k), "--depths", *map(str, self.depths),
+                    "--out", self.out, *self.extra]
+        if self.kind == "compile":   # cycles: the replay's; the control reuses the experience step's replay and base
+            if self.replay_arm:       # its own replay (one lead switched); the base's scores reused, same tasks
+                src = ["--replay-cycles", str(self.cycles), "--seed", str(self.seeds[0]), "--replay-arm",
+                       self.replay_arm, *(["--base-report", f"{self.base_from}/report.json"] if self.base_from else [])]
+            elif self.base_from:      # the dreams control: the experience step's replay and base
+                src = ["--run", f"{self.base_from}/replay/cac__s{self.seeds[0]}.json",
+                       "--base-report", f"{self.base_from}/report.json"]
+            else:
+                src = ["--replay-cycles", str(self.cycles), "--seed", str(self.seeds[0])]
+            return ["python", "scripts/run_compile.py", *src, "--model", MODELS[self.model].hf_id, "--corpus",
+                    self.corpus, "--steps", str(self.distil_steps), "--tasks", str(self.gate_tasks), "--k",
+                    str(self.gate_k), *(["--depths", *map(str, self.depths)] if self.depths else []),
+                    *(["--no-eval"] if self.no_eval else []), "--out", self.out, *self.extra]
         # the step's model is the one that runs (the preset fixes only the experiment's sizes), so a scale-up
         # changes nothing but the model, and the cost model prices what actually runs
         model = ["--model", MODELS[self.model].hf_id, *(["--thinking"] if self.thinking else [])]
         if self.kind == "gate":
-            stream = (["--grammar", "growing", "--irreducible", "--primitives", "--examples", "8"]
-                      if self.open_ended else [])
+            stream = ["--grammar", "growing", "--irreducible", "--primitives"] if self.open_ended else []
             return ["python", "scripts/cac_gate.py", "--preset", self.preset, *model, "--k", str(self.gate_k),
                     "--tasks", str(self.gate_tasks), *stream,
+                    *(["--examples", str(self.examples)] if self.examples else []),
                     *(["--max-tokens", str(self.max_tokens)] if self.max_tokens else []),
                     *(["--baseline", self.baseline] if self.baseline else []), "--out", self.out]
         return ["python", "scripts/run_cac.py", "--preset", self.preset, *model, "--grammar", self.grammar,
                 "--seeds", *seeds, *(["--all-leads"] if self.all_leads else []),
                 *(["--open"] if self.open_ended else []), *(["--arms", *self.arms] if self.arms else []),
                 *(["--require-gate", self.require_gate] if self.require_gate else []),
+                *(["--examples", str(self.examples)] if self.examples else []),
                 "--out", self.out, *self.extra]
+
+    def components(self) -> list["Step"]:
+        """What a selfteach step runs, for pricing: generation 1's compile (with its no-LLM replay), then per later
+        generation a CAC run with the student in the loop and a compile (each with a no-LLM replay of the same
+        world: the frozen control's experience), and the frozen control's compile. The closing judge is priced by
+        the estimator. Any other step is its own component."""
+        if self.kind != "selfteach":
+            return [self]
+        first = Step("compile", self.model, self.seeds, cycles=self.cycles, gate_k=self.gate_k,
+                     gate_tasks=self.gate_tasks, corpus="experience", distil_steps=self.distil_steps,
+                     depths=self.depths, no_eval=True)
+        later = dataclasses.replace(first, cycles=self.gen_cycles)
+        cac = Step("cac", self.model, self.seeds, preset="kaggle", grammar="growing", all_leads=True,
+                   open_ended=True, arms=("cac",), cac_cycles=self.gen_cycles)
+        return [first] + [cac, later] * (self.generations - 1) + ([later] if self.generations > 1 else [])
 
     def profile_key(self, arm: str) -> str:
         """Workloads depend on the step's sizes and arm, not on the model or the seed."""
         if self.kind == "bench":
             return f"bench|{self.bench}|{arm}|w{self.writes}|b{self.budget}|c{self.cycles}"
+        if self.kind == "compile":
+            evals = "noeval" if self.no_eval else "reuse" if self.base_from else "base"
+            return (f"compile|{self.corpus}|c{self.cycles}|k{self.gate_k}|t{self.gate_tasks}|d{len(self.depths)}"
+                    f"|s{self.distil_steps}|{evals}" + (f"|{self.replay_arm}" if self.replay_arm else ""))
+        if self.kind == "selfteach":
+            raise ValueError("a selfteach step is priced as its components(), not profiled itself")
         think = "|think" if self.thinking else ""
         if self.kind == "gate":
             return f"gate|{self.preset}|k{self.gate_k}|t{self.gate_tasks}{think}"
@@ -90,7 +150,11 @@ class Step:
         """(arm, how many seeds) pairs this step runs."""
         if self.kind == "gate":
             return [("gate", 1)]
-        arms = BENCH_ARMS[self.bench] if self.kind == "bench" else (self.arms or CAC_ARMS)
+        if self.kind == "compile":
+            return [(self.corpus, 1)]
+        if self.kind == "selfteach":
+            return [("selfteach", 1)]
+        arms = (self.arms or BENCH_ARMS[self.bench]) if self.kind == "bench" else (self.arms or CAC_ARMS)
         return [(a, len(self.seeds)) for a in arms]
 
 
@@ -114,9 +178,10 @@ def _benches(m: str, seeds, writes: int, budget: int, cycles: int, auto_budget: 
 
 def _paired_think_gate(model: str, k: int, tasks: int) -> tuple:
     """A thinking gate with its own baseline: the same model without thinking on the same tasks first."""
-    base = Step("gate", model, preset="kaggle", gate_k=k, gate_tasks=tasks, open_ended=True, max_tokens=1024)
+    base = Step("gate", model, preset="kaggle", gate_k=k, gate_tasks=tasks, open_ended=True, max_tokens=1024,
+                examples=8)
     return (base, Step("gate", model, preset="kaggle", gate_k=k, gate_tasks=tasks, thinking=True, open_ended=True,
-                       baseline=base.out))
+                       baseline=base.out, examples=8))
 
 
 def _cac(seeds):
@@ -145,6 +210,11 @@ RUNGS: dict[str, Rung] = {
     "facts-subject": Rung("facts-subject", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30,
                                                  extra=("--cps-context", "1", "--cps-key", "subject")),),
                           "facts-fair with subject-keyed CPS memories: recall under an untaught phrasing?"),
+    # certified subject edits (12 Dec): the fact written into the subject's representation at a mid-layer MLP
+    # (ROME's site), every protected key in the edit's null space (AlphaEdit), exact rollback. facts-subject: CPS
+    # keyed on the subject learned 98-100% of taught phrasings and 0% of untaught ones; LoRA 23% at 22% damage.
+    "facts-edit": Rung("facts-edit", (Step("bench", "qwen3-4b", (0, 1), bench="facts", writes=30, arms=("edit",)),),
+                       "facts with certified subject edits: recall under an untaught phrasing, damage, rollback"),
     "cse-subject": Rung("cse-subject", (Step("bench", "qwen3-4b", (0, 1), bench="evolve", budget=60,
                                              extra=("--cps-context", "1", "--cps-key", "subject")),),
                         "cse-fair with subject-keyed CPS memories: can CSE's held-out self-test now pass?"),
@@ -159,6 +229,38 @@ RUNGS: dict[str, Rung] = {
                           Step("cac", "qwen3-4b", (0,), preset="kaggle", grammar="growing", all_leads=True,
                                open_ended=True, arms=OPEN_ARMS)),
                  "CAC gate, then open-ended CAC on Qwen3-4B (T4-sized): does reach keep rising vs matched compute?"),
+    # can the system's experience flow into the weights? One generation of expert iteration on Qwen3-4B (LoRA):
+    # the corpus is what the symbolic search and library verified in a CPU replay of the open-ended loop (on 8 Dec
+    # the model itself solved 1 of 519); the control distils as many random programs of the same lengths. Both are
+    # judged on the same fresh tasks of the run's final world, no library, no search, depths 1-8 (base measured
+    # once). Pre-registered pass: experience beats the base by >= 0.10 and the control by >= 0.05 overall.
+    "compile-pilot": Rung("compile-pilot", (
+        Step("compile", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, corpus="experience",
+             depths=tuple(range(1, 9))),
+        Step("compile", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, corpus="dreams",
+             depths=tuple(range(1, 9)), base_from="results/compile/qwen3-4b-experience")),
+        "expert iteration pilot: distil what the search verified into Qwen3-4B (LoRA) vs random programs"),
+    # does the model keep improving on its own experience? Generation 1 is the compile-pilot (passed 12 Dec:
+    # 0.562 vs base 0.115 vs random-program control 0.219); generations 2-3 put the latest student in the loop
+    # on the continued world and distil again from everything gathered. One judge at the end scores the base,
+    # every student and the frozen control (the same generations of experience from the search alone) on the
+    # same fresh tasks of the final world, depths 1-10. Pre-registered: the last generation beats the first by
+    # >= 0.05 (growth) and the frozen control by >= 0.05 (compounding).
+    "selfteach": Rung("selfteach", (
+        Step("selfteach", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, depths=tuple(range(1, 11)),
+             generations=3, gen_cycles=10),),
+        "expert iteration over 3 generations on Qwen3-4B: the student in the loop vs the frozen control"),
+    # the four surviving leads at the model level (12 Dec): what does each lead's experience teach the model?
+    # One student per arm, each distilled from a no-LLM replay with that lead switched (the same world, so the
+    # same fresh tasks), all judged no-library/no-search at depths 1-8 against the base measured once. Pre-
+    # registered: for knowledge, policy and amplification the reference student beats the ablated one task by
+    # task (sign test, Holm across the four, p < 0.05); for recency the recency student beats the reference.
+    "lead-students": Rung("lead-students", tuple(
+        Step("compile", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, corpus="experience",
+             depths=tuple(range(1, 9)), replay_arm=arm,
+             base_from="" if arm == "reference" else "results/compile/qwen3-4b-experience-reference")
+        for arm in ("reference", "no-knowledge", "no-policy", "no-amplification", "recency")),
+        "the four leads at the model level: a student per lead switched, judged on the same tasks"),
     # the scale-up: the same open-ended test with only the model changed (same sizes, seeds and arms), so
     # "the horizon grows with model size" is a like-for-like comparison. 8B fits a 24 GB L4; 14B needs 40 GB+.
     **{f"open-{m.split('-')[1]}": Rung(f"open-{m.split('-')[1]}", (
