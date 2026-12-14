@@ -183,14 +183,22 @@ class LibraryProposer:
 
 
 def graded_reward(executor: Executor, task: Task, text: str, library_src: str = "", names=()) -> float:
-    """A completion's reward: the share of the task's examples and hidden tests its solve() gets right (0 if it does not
-    parse or fails the static check). Graded, not pass/fail: a near miss teaches the policy something."""
+    """A completion's reward: 1.0 if its solve() gets every example and hidden test right; otherwise the share of the
+    HIDDEN tests it gets right (0 if it does not parse or fails the static check). Graded, so a near miss teaches the
+    policy something, but the shown examples earn nothing on their own: a solve() that hard-codes them (the shortcut RL
+    finds first) passes no hidden test and scores 0. One sandbox run per completion."""
     program = solution_source(text)
-    if program is None:
+    if program is None or static_check(library_src + "\n" + program, names):
         return 0.0
-    cases = list(task.examples) + list(task.tests)
-    v = executor.verify(program, cases, library_src, names)
-    return 1.0 if v.ok else v.passed / max(1, v.total)
+    examples, tests = list(task.examples), list(task.tests)
+    outs = executor.run(library_src + "\n" + program, [list(x) for x, _ in examples + tests])
+    if outs is None or len(outs) != len(examples) + len(tests):
+        return 0.0
+    ok = [o == list(y) for o, (_, y) in zip(outs, examples + tests)]
+    if all(ok):
+        return 1.0
+    hidden = ok[len(examples):]
+    return sum(hidden) / len(hidden) if hidden else 0.0
 
 
 def measure(solver, task: Task, k: int) -> tuple[float, list[tuple[str, float]]]:

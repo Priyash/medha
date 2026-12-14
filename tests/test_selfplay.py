@@ -81,11 +81,14 @@ def test_measure_gives_the_pass_rate_and_graded_rewards_and_the_filter_keeps_the
     assert proposer_reward(0.25) == 0.75 and proposer_reward(0.0) == 0.0 and proposer_reward(1.0) == 0.0
 
 
-def test_graded_reward_counts_the_share_of_cases():
+def test_graded_reward_counts_hidden_tests_and_pays_nothing_for_hard_coding_the_examples():
     t = Task("t", (), [([1, 2], [2, 1]), ([3, 4], [4, 3])], [([5, 6], [6, 5]), ([1, 1], [1, 1])])
     assert graded_reward(EX, t, REV) == 1.0
-    assert graded_reward(EX, t, SORT) == 0.25                             # only [1, 1] -> [1, 1]
+    assert graded_reward(EX, t, SORT) == 0.5                              # one of two hidden tests ([1, 1])
     assert graded_reward(EX, t, JUNK) == 0.0
+    cheat = ("```python\ndef solve(xs):\n    if xs == [1, 2]:\n        return [2, 1]\n    if xs == [3, 4]:\n"
+             "        return [4, 3]\n    return [0]\n```")
+    assert graded_reward(EX, t, cheat) == 0.0                             # the examples alone earn nothing
 
 
 def test_the_library_proposer_recombines_known_pieces():
