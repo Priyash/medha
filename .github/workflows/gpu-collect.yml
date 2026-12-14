@@ -1,0 +1,73 @@
+# Collect finished GPU runs by themselves: every 20 minutes, any Kaggle run launched by gpu-run and not yet collected is
+# collected (scripts/infra/auto_collect.py) and published to the gpu-results branch, exactly as `gpu-run collect` would.
+# A run still going is left for the next tick; nothing is ever relaunched. Manual `gpu-run collect` still works.
+# It shares gpu-run's concurrency group, so it never races a launch or a manual collect on the gpu-results branch.
+#
+# Secrets: KAGGLE_USERNAME, KAGGLE_API_TOKEN (or KAGGLE_KEY), the ones gpu-run uses. No token leaves GitHub.
+name: gpu-collect
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gpu-run
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.repository == 'Priyash/medha'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write          # results are committed to the gpu-results branch
+    steps:
+      - uses: actions/checkout@v7
+      - name: Anything to collect? (no install when nothing is pending)
+        id: look
+        run: |
+          if ! git ls-remote --exit-code origin gpu-results >/dev/null; then echo "pending=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git fetch -q origin gpu-results
+          git worktree add -q /tmp/results origin/gpu-results
+          n=$(python3 - <<'EOF'
+          import json, pathlib
+          n = 0
+          for f in pathlib.Path("/tmp/results/runs").glob("*/launch.json"):
+              d = json.loads(f.read_text())
+              if d.get("backend") == "kaggle" and d.get("state") in ("running", "queued") and not (f.parent / "status.json").exists():
+                  n += 1
+          print(n)
+          EOF
+          )
+          echo "pending=$n" >> "$GITHUB_OUTPUT"
+          echo "runs waiting to be collected: $n"
+      - uses: actions/setup-python@v7
+        if: steps.look.outputs.pending != '0'
+        with: {python-version: "3.12", cache: pip}
+      - name: Install
+        if: steps.look.outputs.pending != '0'
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]" transformers peft "kaggle>=1.7" six
+      - name: Collect the finished ones
+        if: steps.look.outputs.pending != '0'
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: python scripts/infra/auto_collect.py --results /tmp/results --workdir gpu-run > collected.txt; cat collected.txt
+      - name: Publish to gpu-results
+        if: steps.look.outputs.pending != '0' && hashFiles('collected.txt') != ''
+        run: |
+          [ -s collected.txt ] || { echo "nothing finished yet"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd /tmp/results
+          git checkout -q -B gpu-results origin/gpu-results
+          while read -r name; do
+            mkdir -p "runs/$name" && cp -r "$GITHUB_WORKSPACE/gpu-run/out/$name/." "runs/$name/"
+            git add -f "runs/$name"
+            git commit -q -m "GPU run $name (auto-collect)" || echo "nothing new for $name"
+          done < "$GITHUB_WORKSPACE/collected.txt"
+          git push -q origin HEAD:gpu-results
+          { echo "## Collected"; sed 's/^/- /' "$GITHUB_WORKSPACE/collected.txt"; } >> "$GITHUB_STEP_SUMMARY"

@@ -667,3 +667,32 @@ def test_every_rung_that_fits_a_free_session_can_be_chosen_in_the_workflow():
             free.append(name)
     missing = [n for n in free if n not in options]
     assert not missing, f"rungs that fit a free session but cannot be chosen in gpu-run: {missing}"
+
+
+def test_auto_collect_picks_only_kaggle_runs_launched_and_not_yet_collected(tmp_path):
+    import importlib.util
+
+    import yaml
+
+    spec = importlib.util.spec_from_file_location("auto_collect", ROOT / "scripts/infra/auto_collect.py")
+    ac = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ac)
+
+    def run(name, launch, status=False):
+        d = tmp_path / "runs" / name
+        d.mkdir(parents=True)
+        (d / "launch.json").write_text(json.dumps(launch))
+        if status:
+            (d / "status.json").write_text("{}")
+
+    run("selfplay2-canary-20261214-120000", {"state": "running", "backend": "kaggle"})          # pending
+    run("selfplay-canary-20261214-110619", {"state": "complete", "backend": "kaggle"}, True)     # collected
+    run("listfn-bases-20261214-130000", {"state": "queued", "backend": "kaggle"})               # pending
+    run("selfteach-20261212-113121", {"state": "running", "backend": "colab"})                  # watched by its launch
+    run("no-such-rung-20261214-140000", {"state": "running", "backend": "kaggle"})              # never guessed
+    from medha.compute import RUNGS
+    assert ac.pending(tmp_path, RUNGS) == [("listfn-bases-20261214-130000", "listfn-bases"),
+                                           ("selfplay2-canary-20261214-120000", "selfplay2-canary")]
+    wf = yaml.safe_load((ROOT / ".github/workflows/gpu-collect.yml").read_text())
+    assert wf["concurrency"]["group"] == "gpu-run"                       # never races gpu-run on gpu-results
+    assert "auto_collect.py" in (ROOT / ".github/workflows/gpu-collect.yml").read_text()
