@@ -111,8 +111,10 @@ Concretely, in this repository:
    time), GRPO on the verifier's graded reward, against expert iteration on the same rollouts, scored on `list_functions`.
    **Amended before any data (section 21b), after reading the papers:** 250 updates per arm with a local vLLM rollout
    server (the v1 arms had ~1/1000 of Absolute Zero's training and were withdrawn unrun), STP-style anchored proposals,
-   KL 0.001, two arms. Order: `selfplay2-canary`, then `selfplay2-4b-s{1,2,3}-{world,anchored}`; 14B (Coder, Colab
-   A100) only after a positive 4B headline.
+   KL 0.001, two arms. Order: `selfplay2-canary`, then `selfplay2-4b-s{1,2,3}-{world,anchored}`. **Scale-up decided
+   14 Dec:** only if the 4B arms give the signal, Qwen3-8B in NF4 on a Colab A100 40 GB (training and the rollout server
+   share it; ~$1.5 an arm, ~$10 for the study; the base loses a little absolute precision, every comparison stays paired
+   on the same NF4 base). Not built until then: a per-rung precision setting and its canary (~1 h, ~$2).
    *Go* (to scale and to longer runs) if the headline is made; *no-go* means the model's own tasks do not teach beyond our
    world at this scale, and the next lever is the proposer itself (train it: `grpo-selfplay-az`) or a bigger model.
 5. **Only then** the scaling curve (4B -> 8B -> 14B -> 32B in NF4 on 2 T4s), which is the figure a breakthrough claim needs.
