@@ -1,0 +1,9 @@
+{
+ "state": "failed",
+ "attempts": [
+  {
+   "backend": "colab",
+   "result": "the rung fits none of the Colab GPUs asked for"
+  }
+ ]
+}
