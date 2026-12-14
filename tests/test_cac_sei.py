@@ -7,7 +7,6 @@ from medha.autonomy import HeuristicSpace, ProtectedFiles, Trial, adopt, holm
 from medha.compounding.compile_metrics import CollapseGuard, entropy, estimate_eta
 from medha.compounding.dsl import PRIMITIVES, Step, TaskGenerator
 from medha.compounding.equivalence import BehaviouralFingerprint
-from medha.compounding.harness import ModelTestFilter
 from medha.compounding.mdl import Library, compress, heldout_delta_dl, rewrite
 from medha.compounding.sandbox import Executor
 from medha.compounding.structure import StreamCompressibilityProbe
@@ -48,17 +47,6 @@ def test_behavioural_aliases_are_rejected():
     from medha.compounding.library import Entry
     same = "def sort_evens(xs):\n    return [x for x in sorted(xs) if x % 2 == 0]\n"
     assert "evens_sorted" in fp.alias("sort_evens", same, {"evens_sorted": Entry("evens_sorted", new, 0)})
-
-
-def test_model_tests_reject_only_when_the_reference_confirms():
-    f = ModelTestFilter(Executor())
-    ref = "def solve(xs):\n    return sorted(xs)\n"
-    good = "def solve(xs):\n    return sorted(xs)\n"
-    bad = "def solve(xs):\n    return xs\n"
-    wrong_oracle = [([3, 1], [3, 1])]  # the model's expected output is itself wrong
-    r = f.check(good, ref, wrong_oracle)
-    assert not r.rejected and r.oracle_errors == 1
-    assert f.check(bad, ref, [([3, 1], [1, 3])]).rejected
 
 
 def test_eta_and_collapse_guard():

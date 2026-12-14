@@ -1,6 +1,6 @@
 # Where to run the ladder: cheapest options, with and without a guaranteed GPU
 
-Produced by `python scripts/hf_job.py compare --rung <rung>`. The work is counted the same way as on HF
+Produced by `python scripts/infra/hf_job.py compare --rung <rung>`. The work is counted the same way as on HF
 Jobs (docs/GPU_ON_HF_JOBS.md) and priced on each provider's GPU. "Guaranteed" means two things: you get
 the GPU you asked for, and it is not taken away mid-run. Prices were read on 2026-12-03 and marketplace
 prices move daily. Only HF Jobs has a launcher in this repo so far.

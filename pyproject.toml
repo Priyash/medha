@@ -1,7 +1,7 @@
 [project]
 name = "medha"
 version = "0.1.0"
-description = "A brain-like language model that keeps learning (wake/sleep), stays private, and tests itself before every self-update."
+description = "A research testbed for self-improving systems with an exact verifier: abstraction compounding (CAC), certified memory slots (CPS) and self-directed consolidation (CSE)."
 requires-python = ">=3.10"
 license = "Apache-2.0"
 dependencies = ["torch>=2.2"]
@@ -10,7 +10,7 @@ dependencies = ["torch>=2.2"]
 dev = ["pytest>=8", "matplotlib>=3.7"]
 models = ["transformers>=4.50"]
 mac = ["transformers>=4.50", "mlx-lm>=0.20"]
-gpu = ["transformers>=4.50", "vllm>=0.8"]
+gpu = ["transformers>=4.51", "vllm>=0.8", "peft", "accelerate", "bitsandbytes>=0.45"]
 
 [tool.setuptools.packages.find]
 include = ["medha*"]

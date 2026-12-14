@@ -291,7 +291,7 @@ def test_merged_records_keep_every_solve_and_the_last_world():
 def test_a_generation_runs_on_the_adapter_the_last_compile_chose(tmp_path):
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("run_cac", Path(__file__).parents[1] / "scripts/run_cac.py")
+    spec = importlib.util.spec_from_file_location("run_cac", Path(__file__).parents[1] / "scripts/run/run_cac.py")
     run_cac = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(run_cac)
     f = tmp_path / "next_adapter.txt"

@@ -1,4 +1,4 @@
-"""scripts/cost_per_level.py: the price of a level must be flat when the compute per level is flat, and its slope must be
+"""scripts/eval/cost_per_level.py: the price of a level must be flat when the compute per level is flat, and its slope must be
 what the construction says when the price doubles at each window (13 Dec; research/UNBOUNDED.md)."""
 
 import importlib.util
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, next((ROOT / "scripts").glob(f"*/{name}.py")))
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
     spec.loader.exec_module(mod)

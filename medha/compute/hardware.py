@@ -24,6 +24,16 @@ class Flavor:
     guaranteed: bool = True   # on-demand and never preempted once running
     session_hours: float = 0  # hard cap on one session (0: none); longer runs must resume across sessions
     note: str = ""
+    ram_gb: float = 0.0       # host RAM (0: not recorded; compute.memory then assumes 4 GB a GPU GB)
+
+    @property
+    def host_ram_gb(self) -> float:
+        return self.ram_gb or 4 * self.total_mem_gb
+
+    @property
+    def bf16(self) -> bool:
+        """Native bf16 (compute capability 8.0+): not on a T4 or a V100."""
+        return self.gpu not in ("T4", "V100")
 
     @property
     def total_mem_gb(self) -> float:
@@ -67,14 +77,14 @@ OTHER: dict[str, Flavor] = {f.id: f for f in [
     Flavor("runpod-l40s", "L40S", 1, 48, 1.09, 362, 0.86, "RunPod", note="Secure Cloud, per-second"),
     Flavor("runpod-a100", "A100 80GB", 1, 80, 2.09, 312, 1.94, "RunPod", note="Secure Cloud, per-second"),
     Flavor("colab-t4", "T4", 1, 15, 0.12, 65, 0.32, "Colab (compute units)", False, 24,
-           "1.19 units/h at $0.10/unit; GPU type not reserved; background runs up to 24 h on Pro+"),
+           "1.19 units/h at $0.10/unit; GPU type not reserved; background runs up to 24 h on Pro+", 12.7),
     Flavor("colab-l4", "L4", 1, 22.5, 0.17, 121, 0.30, "Colab (compute units)", False, 24,
-           "1.71 units/h; not reserved"),
+           "1.71 units/h; not reserved", 53),
     Flavor("colab-a100", "A100 40GB", 1, 40, 0.54, 312, 1.555, "Colab (compute units)", False, 24,
-           "5.4 units/h; not reserved, often unavailable"),
+           "5.4 units/h; not reserved, often unavailable", 83),
     Flavor("kaggle-t4", "T4", 2, 16, 0.0, 65, 0.32, "Kaggle (free)", False, 12,
            "2x T4 per session (training uses one; vLLM splits a model too big for one), ~30 GPU-h/week quota, "
-           "12 h sessions"),
+           "12 h sessions", 31),
     Flavor("mac-m2max", "M2 Max", 1, 32, 0.0, 27, 0.40, "your MacBook", True, 0,
            "unified memory; MPS bf16 for benches, MLX for CAC (no vLLM)"),
 ]}

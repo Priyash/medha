@@ -1,4 +1,4 @@
-"""scripts/student_report.py: the model-level verdicts (lead-students, selfteach) from the GPU runs' JSON."""
+"""scripts/eval/student_report.py: the model-level verdicts (lead-students, selfteach) from the GPU runs' JSON."""
 
 import importlib.util
 import json
@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("student_report", ROOT / "scripts" / "student_report.py")
+spec = importlib.util.spec_from_file_location("student_report", ROOT / "scripts" / "eval" / "student_report.py")
 sr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sr)
 
@@ -96,7 +96,7 @@ def test_selfteach_without_a_judge_says_so(tmp_path):
 
 def test_the_script_writes_report_and_verdicts(tmp_path):
     _selfteach(tmp_path, {"base": 0.1, "g1": 0.4, "g3": 0.5, "frozen": 0.3})
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/student_report.py"), "selfteach", str(tmp_path), "--out",
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/eval/student_report.py"), "selfteach", str(tmp_path), "--out",
                         str(tmp_path / "rep")], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert json.loads((tmp_path / "rep" / "verdicts.json").read_text())["verdict"]["pass"] is True

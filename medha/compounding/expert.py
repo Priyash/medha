@@ -2,7 +2,7 @@
 
 Until 9 Dec nothing in any real run changed the model: the LLM's weights were the same in cycle 20 as in cycle 1,
 and the parts that learned were a bigram over 25 symbols and memory slots. compile.py (the CAC-G compile step:
-CompileCorpus, ReachPreservingDistiller) existed but no script called it. This module and scripts/run_compile.py
+CompileCorpus, ReachPreservingDistiller) existed but no script called it. This module and scripts/run/run_compile.py
 run one generation:
 
   1. traces_from_record   every verified TRAINING solve of a CAC run as (the solver's prompt without a library,
@@ -140,7 +140,8 @@ def merge_records(records: list[dict]) -> dict:
     for r in records:
         verified += [{**v, "cycle": v["cycle"] + offset} for v in r.get("verified", [])]
         offset += len(r.get("cycles", []))
-    return {**last, "verified": verified, "merged_from": len(records)}
+    library = {k: v for r in records for k, v in r.get("library", {}).items()}   # every record's helpers
+    return {**last, "verified": verified, "library": library, "merged_from": len(records)}
 
 
 def pass_at_k(solver, tasks, k: int) -> dict:
@@ -155,19 +156,88 @@ def pass_at_k(solver, tasks, k: int) -> dict:
     return {"by_depth": per, "overall": sum(solved) / max(1, len(solved)), "solved": solved}
 
 
-def covered(tasks, record: dict) -> list[bool]:
+def covered(tasks, record: dict, executor=None) -> list[bool]:
     """Whether some verified program of the run already computes each task (on its shown examples and its hidden
     tests): a student that solves only covered tasks recalls what it was taught; solving uncovered ones is
-    generalisation to compositions it never saw."""
+    generalisation to compositions it never saw. A solve the model wrote (code, no step program) is run in the
+    sandbox on every task's inputs at once (`executor`, made if needed), so what the student itself wrote in an
+    earlier generation counts as taught too."""
     from .depth import run_fast
 
-    progs = {tuple(v["program"]) for v in record.get("verified", []) if v.get("program")}
+    verified = record.get("verified", [])
+    progs = {tuple(v["program"]) for v in verified if v.get("program")}
     steps = [[parse_step(s) for s in p] for p in progs]
     out = []
     for t in tasks:
         pairs = list(t.examples) + list(t.tests)
         out.append(any(all(run_fast(st, list(xs)) == list(ys) for xs, ys in pairs) for st in steps))
+    codes = sorted({v["code"] for v in verified if not v.get("program") and v.get("code")})
+    if codes and not all(out):
+        from .sandbox import Executor
+        from .solver import PRIMITIVE_SOURCE
+        executor = executor or Executor(timeout=30.0)
+        # a model-written solve may call the DSL's primitives and the run's library helpers: run it with both
+        # (the helpers every merged record ended with; one retired before the end is missing, which can only
+        # make a task look uncovered, never covered)
+        prelude = PRIMITIVE_SOURCE + "\n" + "\n".join(e["code"] for e in record.get("library", {}).values()
+                                                     if isinstance(e, dict) and e.get("code"))
+        open_ = [i for i, c in enumerate(out) if not c]
+        for code in (prelude + "\n" + c for c in codes):
+            if not open_:
+                break
+            open_ = _code_open(executor, code, tasks, open_)
+        still = set(open_)
+        out = [c or i not in still for i, c in enumerate(out)]
     return out
+
+
+def _code_computes(executor, code: str, tasks) -> list[bool]:
+    """For each task, whether `code` (a solve()) maps every example and test input to its output."""
+    pairs = [list(t.examples) + list(t.tests) for t in tasks]
+    outs = executor.run(code, [list(xs) for ps in pairs for xs, _ in ps])
+    if outs is None:
+        return [False] * len(tasks)
+    res, i = [], 0
+    for ps in pairs:
+        res.append(all(o == list(y) for o, (_, y) in zip(outs[i:i + len(ps)], ps)))
+        i += len(ps)
+    return res
+
+
+def _code_open(executor, code: str, tasks, open_: list[int]) -> list[int]:
+    """The tasks of `open_` that `code` does not compute: all at once, task by task if the batch fails (one
+    crashing input must not hide the tasks the code does compute)."""
+    sub = [tasks[i] for i in open_]
+    pairs = [list(t.examples) + list(t.tests) for t in sub]
+    if executor.run(code, [list(xs) for ps in pairs for xs, _ in ps]) is None:
+        return [i for i in open_ if not _code_computes(executor, code, tasks[i:i + 1])[0]]
+    return [i for i, ok in zip(open_, _code_computes(executor, code, sub)) if not ok]
+
+
+def select_judge_tasks(gen, depths, record: dict, uncovered: int, covered_n: int, pool: int, executor=None):
+    """The judge's tasks for the generalisation test: per depth, `pool` fresh tasks drawn in order from `gen`,
+    then the first `uncovered` that no verified program of `record` computes and the first `covered_n` that one
+    does (fewer if the pool has fewer). Fixed before any student is scored (it depends on the corpora and the
+    world only), so a depth where the world repeats itself contributes few uncovered tasks rather than none being
+    looked for. Returns (tasks, covered flags), depth by depth in the order given."""
+    tasks, flags = [], []
+    for d in depths:
+        drawn = [gen.task(d) for _ in range(pool)]
+        cov = covered(drawn, record, executor)
+        unc = [t for t, c in zip(drawn, cov) if not c][:uncovered]
+        cv = [t for t, c in zip(drawn, cov) if c][:covered_n]
+        tasks += unc + cv
+        flags += [False] * len(unc) + [True] * len(cv)
+    return tasks, flags
+
+
+def contribution(record: dict) -> dict:
+    """Who found a run's verified training solves: the model (code) or the symbolic search (a step program).
+    Records written before 14 Dec carry no source; their solves are counted by whether a program was kept."""
+    n = Counter(v.get("source") or ("symbolic" if v.get("program") else "llm") for v in record.get("verified", []))
+    llm = [v["depth"] for v in record.get("verified", []) if (v.get("source") or ("symbolic" if v.get("program")
+                                                                                   else "llm")) == "llm"]
+    return {"llm": n.get("llm", 0), "symbolic": n.get("symbolic", 0), "llm_max_depth": max(llm, default=0)}
 
 
 def split_by(result: dict, flags: list[bool]) -> dict:
@@ -225,16 +295,53 @@ def judge(models, tasks, k: int) -> dict:
     return out
 
 
-def selfteach_verdict(scores: dict, generations: list[str], margin: float = 0.05) -> dict:
+def selfteach_verdict(scores: dict, generations: list[str], margin: float = 0.05, covered_flags=None) -> dict:
     """The pre-registered rules for a multi-generation run, judged on one fresh task set of the final world.
     growth: the last generation's student beats the first by >= margin overall. compounding: the last student
     beats the frozen control (the same generations of experience gathered by the search alone, in the same
-    worlds, distilled the same way) by >= margin. PASS needs both."""
+    worlds, distilled the same way) by >= margin. PASS needs both.
+
+    With `covered_flags` (14 Dec, the generalisation study) the same rules are also read on the tasks no program
+    of any corpus computes (`uncovered`), and against the random-program control (`dreams`) if it was judged:
+    pass_uncovered needs growth and compounding there (and beating dreams, when present). The 12 Dec selfteach
+    run passed overall while its students solved 1-2 of the 30 uncovered tasks: overall pass mostly measures
+    recall of what the search had already found, so the uncovered reading is the one the 14 Dec study decides on
+    (pooled over seeds by scripts/eval/selfteach_report.py)."""
     first, last = scores[generations[0]]["overall"], scores[generations[-1]]["overall"]
     frozen = scores["frozen"]["overall"] if "frozen" in scores else None
     growth = last >= first + margin
     compounding = frozen is not None and last >= frozen + margin
-    return {"growth": growth, "compounding": compounding, "pass": growth and compounding,
-            "overall": {n: scores[n]["overall"] for n in scores}, "reach": {n: scores[n]["reach"] for n in scores},
-            "monotone": all(scores[a]["overall"] <= scores[b]["overall"] + 1e-9
-                            for a, b in zip(generations, generations[1:]))}
+    out = {"growth": growth, "compounding": compounding, "pass": growth and compounding,
+           "overall": {n: scores[n]["overall"] for n in scores}, "reach": {n: scores[n]["reach"] for n in scores},
+           "monotone": all(scores[a]["overall"] <= scores[b]["overall"] + 1e-9
+                           for a, b in zip(generations, generations[1:]))}
+    if covered_flags is not None and any(not c for c in covered_flags):
+        unc = {n: _uncovered_rate(s["solved"], covered_flags) for n, s in scores.items() if "solved" in s}
+        f, l = unc.get(generations[0]), unc.get(generations[-1])
+        g = f is not None and l is not None and l >= f + margin
+        c = "frozen" in unc and l is not None and l >= unc["frozen"] + margin
+        d = "dreams" not in unc or (l is not None and l >= unc["dreams"] + margin)
+        out.update({"uncovered": unc, "n_uncovered": sum(not x for x in covered_flags), "growth_uncovered": g,
+                    "compounding_uncovered": c, "beats_dreams_uncovered": d, "pass_uncovered": g and c and d})
+    return out
+
+
+def _uncovered_rate(solved, flags) -> float:
+    xs = [s for s, f in zip(solved, flags) if not f]
+    return sum(xs) / len(xs)
+
+
+ATTENTION_TARGETS = (["q_proj", "k_proj", "v_proj", "o_proj"],    # Qwen, Llama, Gemma (every 4B study)
+                     ["qkv_proj", "o_proj"])                        # Phi-3/Phi-4: one fused projection
+
+
+def lora_targets(model) -> list[str]:
+    """The attention projections LoRA adapts, by the names this model actually has (Phi-4 fuses q, k and v into
+    qkv_proj; adapting only o_proj there would be a silently different, weaker student)."""
+    if model is None:
+        return ATTENTION_TARGETS[0]
+    names = {n.rsplit(".", 1)[-1] for n, _ in model.named_modules()}
+    for targets in ATTENTION_TARGETS:
+        if all(t in names for t in targets):
+            return targets
+    raise ValueError(f"no known attention projections among {sorted(names)[:20]}...")

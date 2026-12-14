@@ -1,5 +1,5 @@
 """The four surviving leads as switches on the real loop's configuration (one place, shared by the CPU study
-scripts/ablate_leads.py and the model-level study: expert.replay_record / scripts/run_compile.py --replay-arm).
+scripts/run/ablate_leads.py and the model-level study: expert.replay_record / scripts/run/run_compile.py --replay-arm).
 
 verified knowledge = the symbolic library; the self-distilled search policy = refitting the search policy on the
 system's own certified programs; the amplification margin = the 2x wake search; recency tracking = refitting on the
@@ -20,7 +20,7 @@ ARMS = {
     # Exploratory: the pre-registered control was amp-2x-budget, which spent 22% more than the reference.
     "amp-matched-budget": {"search_wake_mult": 1, "search_budget": 950},
     "recency": {"search_window": 30},
-    # added on 12 Dec for the diagnosis (scripts/diagnose_leads.py); every one exploratory:
+    # added on 12 Dec for the diagnosis (scripts/run/diagnose_leads.py); every one exploratory:
     #   recency-100/-300   the recency window's dose-response: if a 30-program window hurts because it forgets the
     #                      shallow programs and collapses the policy onto long macros, a longer one should hurt less
     #   macro-24           macros up to 24 steps (a whole routine; the reference caps a macro at 12)
@@ -274,6 +274,30 @@ ARMS = {
     "ladder160-w1-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 320,
                                      "grammar": "ladder", "ladder_len": 160, "max_depth": 160, "search_finish": True,
                                      "search_newest_first": True, "library_max": 256, "audit_every": 10},
+    # ROUTINES WITH PARAMETERS (14 Dec; research/UNBOUNDED.md section 20). Templates (constants as holes, mined by anti-unification,
+    # admitted by the same search test) added to the confirm4 finishing arm, in the worlds where the oracle says they can and cannot
+    # matter: 8 and 4 lineages (20% / 3% of 8-step windows recur in another lineage up to constants, 0.3% / 0% exactly), one lineage
+    # (nothing to share: the no-harm check), the growing world (94% recurs exactly: nothing for templates) and the iid control.
+    "ladder-w8-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                  "grammar": "ladder", "ladder_width": 8, "max_depth": 96, "search_finish": True,
+                                  "search_newest_first": True, "library_max": 256, "audit_every": 10},
+    **{f"{arm}-tpl": {**cfg, "templates": True} for arm, cfg in {
+        "ladder-w8-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True,
+                                      "hier_max_steps": 128, "grammar": "ladder", "ladder_width": 8, "max_depth": 96,
+                                      "search_finish": True, "search_newest_first": True, "library_max": 256,
+                                      "audit_every": 10},
+        "ladder-w4-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True,
+                                      "hier_max_steps": 128, "grammar": "ladder", "ladder_width": 4, "max_depth": 96,
+                                      "search_finish": True, "search_newest_first": True, "library_max": 256,
+                                      "audit_every": 10},
+        "ladder-w1-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True,
+                                      "hier_max_steps": 128, "grammar": "ladder", "max_depth": 96, "search_finish": True,
+                                      "search_newest_first": True, "library_max": 256, "audit_every": 10},
+        "iid-hier-finish-new": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "hier_max_steps": 128,
+                                "grammar": "iid", "max_depth": 96, "search_finish": True, "search_newest_first": True,
+                                "library_max": 256, "audit_every": 10},
+        "cond-topk": {"conditioned_policy": True, "search_topk": 12},
+    }.items()},
     "iid-cond-topk": {"conditioned_policy": True, "search_topk": 12, "grammar": "iid", "max_depth": 96},
     # the negative control with the whole mechanism on: macros of macros in a world with no structure to reuse
     "iid-hier": {"conditioned_policy": True, "search_topk": 12, "hier_mining": True, "grammar": "iid", "max_depth": 96},

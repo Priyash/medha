@@ -66,7 +66,7 @@ jobs:
       - name: Capability gate
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-        run: python scripts/cac_gate.py --preset "$PRESET" --k 32 --tasks 10 | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python scripts/run/cac_gate.py --preset "$PRESET" --k 32 --tasks 10 | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -94,7 +94,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           ARM: ${{ matrix.arm }}
           SEED: ${{ matrix.seed }}
-        run: python scripts/run_cac.py --preset "$PRESET" --arms "$ARM" --seeds "$SEED" --out "results/cac/$PRESET"
+        run: python scripts/run/run_cac.py --preset "$PRESET" --arms "$ARM" --seeds "$SEED" --out "results/cac/$PRESET"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -124,7 +124,7 @@ jobs:
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           SEED: ${{ matrix.seed }}
-        run: python scripts/run_cac.py --preset "$PRESET" --arms matched --seeds "$SEED" --out "results/cac/$PRESET"
+        run: python scripts/run/run_cac.py --preset "$PRESET" --arms matched --seeds "$SEED" --out "results/cac/$PRESET"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -147,7 +147,7 @@ jobs:
           path: results/cac/${{ inputs.preset }}
           merge-multiple: true
       - name: Pre-registered comparison
-        run: python scripts/run_cac.py --report "results/cac/$PRESET" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python scripts/run/run_cac.py --report "results/cac/$PRESET" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: cac-${{ inputs.preset }}-report

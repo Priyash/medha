@@ -18,11 +18,13 @@ from .policy_search import BigramPolicy, GuidedSearch
 
 
 PREFIX_SEP = "~"       # `macro~j`: the first j steps of a macro (conditioned.TopKSearch with prefix=True)
+PARAM_SEP = "@"        # `tpl@i`: the i-th filled-in version of a template (a routine with parameters)
 
 
 def base_name(name: str) -> str:
-    """The symbol a program element stands for: a partial use `macro~j` is a use of `macro`."""
-    return name.partition(PREFIX_SEP)[0]
+    """The symbol a program element stands for: a partial use `macro~j` is a use of `macro`, and a version `tpl@i` of a
+    template is a use of `tpl`."""
+    return name.partition(PREFIX_SEP)[0].partition(PARAM_SEP)[0]
 
 
 def body_of(name: str, bodies: dict) -> tuple:
@@ -51,7 +53,7 @@ class SearchChannel:
                  newest_first: bool = False):
         """window: the policy is refit on only the last `window` certified programs (tracking, CAC-R C3):
         a short window held the frontier ~7 generations longer and roughly halved the compute growth needed
-        to keep it flat (research_notes/Unbounded.md). 0 = every certified program. With a symbolic library
+        to keep it flat (research/archive/notes/Unbounded.md). 0 = every certified program. With a symbolic library
         a short window is harmful: refit only on recent deep, macro-built programs, the policy put nearly all
         its mass on long macros and solved 0 of 24 fresh depth 2-5 tasks at budget 600 (15-16 of 24 when
         refit on all history; CPU replay, 9 Dec).
@@ -77,6 +79,7 @@ class SearchChannel:
         self.evals = 0
         self.step_evals = 0     # the primitive steps those evaluations ran (a macro is one evaluation, many steps)
         self.macros: dict[str, Symbol] = {}
+        self.templates: dict[str, list] = {}    # template name -> its filled-in versions (Symbols)
         # every macro body this channel ever had, by name: certified programs keep the names of macros that may
         # later be pruned, and expanding them must still give primitive steps
         self.bodies: dict[str, tuple] = {}
@@ -102,13 +105,29 @@ class SearchChannel:
             self.macros[name] = self.make_symbol(name, chunk)
             self.bodies[name] = self.macros[name].body
 
+    def add_template(self, name: str, pattern) -> None:
+        """A routine with parameters (symbolic.mine_templates): its filled-in versions `name@i` reach the search as
+        symbols; `macros` keeps a placeholder under `name`, so retirement, the library cap and the reuse audit treat the
+        template as one helper."""
+        from .symbolic import template_instances
+        if name in self.macros:
+            return
+        self.macros[name] = Symbol(name, tuple(str(x) for x in pattern), None)
+        self.templates[name] = []
+        for i, chunk in enumerate(template_instances(pattern)):
+            sym = self.make_symbol(f"{name}{PARAM_SEP}{i}", chunk)
+            self.templates[name].append(sym)
+            self.bodies[sym.name] = sym.body
+
     def remove_macro(self, name: str) -> None:
         self.macros.pop(name, None)
+        self.templates.pop(name, None)
 
     def refit(self) -> None:
         recent = self.certified[-self.window:] if self.window else self.certified
         # a partial use `macro~j` teaches the policy about `macro`
-        self.policy.fit([tuple(base_name(n) for n in p) for p in recent] if self.prefix else recent,
+        # a partial use `macro~j` teaches the policy about `macro`, a version `tpl@i` about `tpl`
+        self.policy.fit([tuple(base_name(n) for n in p) for p in recent] if self.prefix or self.templates else recent,
                         decay=self.decay or None)
         if self.cond is None:
             return
@@ -126,11 +145,16 @@ class SearchChannel:
                          trajectories(prog, [x for x, _ in ex], fns, goal=[y for _, y in ex])]
         data = real + self.hindsight[-self.hindsight_cap:] + dreams(self.dreams_per_refit, self.symbols(),
                                                                     self.policy, self._rng)
+        if self.templates:      # the conditioned policy, like the bigram, learns a template as one unit
+            data = [(f, base_name(n)) for f, n in data]
         self._rng.shuffle(data)
         self.cond.train(data[:4000], seed=self._rng.randrange(1 << 30))
 
     def symbols(self) -> list[Symbol]:
-        return self.base + list(self.macros.values())
+        if not self.templates:
+            return self.base + list(self.macros.values())
+        return (self.base + [m for n, m in self.macros.items() if n not in self.templates]
+                + [v for n in self.macros if n in self.templates for v in self.templates[n]])
 
     def searcher(self, budget: int | None = None):
         if self.topk:

@@ -917,6 +917,156 @@ terms, behaviour past level 96, or anything about worlds whose structure the loo
 weakens there); the 160-step runs of section 18 (two seeds, exploratory) saw the price rise about 2.2 times over 150 levels and retention fall to
 0.62-0.78 past ~110-130 routines.
 
+## 20. Routines with parameters: the oracle, the mechanism, and the registration (14 Dec; written before any template run)
+
+**Why.** Every library so far holds fixed step sequences. A fixed routine helps only a task that contains exactly that
+sequence, which is why width costs so much (`ladder-w8-hier` ends 17.6 levels below `ladder-w1-hier`, section 12) and why
+the iid control never climbs. DreamCoder's abstractions take arguments; these do not.
+
+**The oracle first (`scripts/template_oracle.py`, ground truth from the generators, 5 grammar seeds each).** The share of
+a lineage's (or routine's) windows that recur in ANOTHER one, exactly / with the same operations and different constants
+only / with one whole step different:
+
+| world | 6-step windows | 8-step windows |
+|---|---|---|
+| ladder, 2 lineages | 0.0% / 2.2% / 1.6% | 0.0% / 0.4% / 0.0% |
+| ladder, 4 lineages | 0.1% / 11.9% / 5.3% | 0.0% / 3.4% / 0.1% |
+| ladder, 8 lineages | 1.6% / 30.2% / 8.8% | 0.3% / 20.2% / 0.6% |
+| growing world, 40 grows | 96.6% / 0.1% / 2.3% | 94.2% / 0.1% / 3.2% |
+
+At 8 steps a chance match of the operations is about one in 430 million, so the wide ladders share structure up to
+constants that no fixed routine can use, and the growing world shares it exactly (macros of macros already take it).
+
+**The mechanism (`symbolic.mine_templates`, `SearchChannel.add_template`, `Config.templates`).** Windows of 3 to 12 steps with
+the same operations in at least 3 certified programs and at least 2 constant settings are anti-unified into a template
+(a hole where the constants differ). Score: support x (length - 1 - log2 versions) - length, versions at most 15. Each
+filled-in version is a search symbol; the policy (bigram and conditioned) sees the template as one unit; naming the
+constants costs log(versions) in the search's ranking. Admission is the macro test unchanged: at the same budget, the
+search with all versions must solve more validation tasks or the same with fewer evaluations, and use it. A template is
+also a helper with one argument per hole for the LLM. Off by default; every earlier study is unchanged (tested).
+
+**Arms (`medha/compounding/leads.py`, each the confirm4 finishing arm plus `templates`, against itself without):**
+`ladder-w8-hier-finish-new(-tpl)`, `ladder-w4-hier-finish-new(-tpl)`, `ladder-w1-hier-finish-new(-tpl)`,
+`iid-hier-finish-new(-tpl)`, and the cut world's `cond-topk(-tpl)`.
+
+**Pilot:** seeds 0-2, 40 cycles, exploratory; it may change nothing below except to stop the study if templates break
+the loop. **Confirmation:** fresh seeds 140-159, 140 cycles, depth cap 96, read with `scripts/cost_per_level.py` (paired by
+seed, bootstrap intervals), as confirm4 was.
+
+**Predictions for the confirmation (probabilities are mine, written now):**
+
+| | statement | p |
+|---|---|---|
+| T1 | `ladder-w8-hier-finish-new-tpl` minus `ladder-w8-hier-finish-new`, final level: at least +2, interval above 0 | 45% |
+| T2 | the same for 4 lineages: at least +1, interval above 0 | 35% |
+| T3 | one lineage: the difference's interval includes 0 or lies within [-2, +2] (no harm where nothing is shared) | 70% |
+| T4 | `iid-hier-finish-new-tpl` ends at or below 5 (no structure, no climb) | 90% |
+| T5 | `cond-topk-tpl` minus `cond-topk` (cut world): interval includes 0 (the world shares exactly, not up to constants) | 75% |
+| T6 | in `ladder-w8-...-tpl`, a template is admitted and used by certified programs in at least 15 of 20 seeds | 60% |
+
+**Headline, if and only if T1, T3 and T4 hold:** "in a world whose programs share structure up to constants, routines
+with parameters let what was learnt on one lineage transfer to others, at no cost where nothing is shared." If T1 fails
+the headline is not made, and the oracle's 20% is structure this mechanism does not reach. Either way it says nothing
+about worlds without such structure, and the ladder generator, not nature, put it there.
+
+### 20b. Amendment after the pilot (14 Dec, written before any confirmation job): the premise is false at the depth the loop reaches
+
+**Pilot (seeds 0-2, 40 cycles, exploratory).** Every `-tpl` arm equals its control record for record: final levels
+w8 11/13/9, w4 10/19/19, w1 30/30/30 with and without templates, and the same search evaluations to the last one. Not one
+template was mined in any of the nine runs, so none was ever put to the admission test.
+
+**Why: the oracle above measured the wrong thing.** It compared windows anywhere in the full 96-step lineages. The loop sees
+only what it has certified, the first ~10-20 steps of each lineage, and there the shared structure is absent
+(`scripts/template_oracle.py`, restricted to the first D steps of each lineage, 5 grammar seeds):
+
+| 6-step windows recurring in another lineage up to constants | D = 12 | D = 24 | D = 48 | D = 96 |
+|---|---|---|---|---|
+| 4 lineages | 0.0% | 1.1% | 1.6% | 11.9% |
+| 8 lineages | 0.0% | 0.8% | 4.1% | 30.2% |
+
+In the last 60 certified programs of a w8 run there is no window of 3 or more steps that occurs with two constant settings.
+To see the structure a template could share, the loop must already have climbed past the depth where it stalls: the same
+wall the 13 Dec investigation found from the other side ("what limits the miners is what a solved program shows").
+
+**Consequence for the registration.** The confirmation (seeds 140-159) is not run: its premise, shared structure up to
+constants at the frontier, is false in these worlds, so T1, T2 and T6 are recorded as **not tested (premise false)**,
+neither passed nor failed. T3-T5 would be trivially true (the mechanism is inert). The mechanism stays in the code, off by
+default, tested; it is the right tool only for a world, or a real task distribution, whose shallow programs share
+operations with different constants.
+
+**What it says about the programme.** Two independent routes (miners over solved programs, 13 Dec; abstraction with
+arguments, 14 Dec) stop at the same place: a learner that only abstracts what it has already solved cannot reach structure
+that first appears deeper than it can solve. The systems that escape this get their structure from outside the frontier:
+a model pretrained on human code (which already writes `x + k` for any k: the compile-pilot student solved 11 of 36
+tasks no corpus program computed), a human task corpus (AlphaProof's auto-formalised problems), or proposals by a model
+that reads the whole world (the oracle's +0.26, 13 Dec). That is the argument for making the model-level study
+(`research/FRONTIER_REVIEW.md`, section 4, step 1) the main line.
+
+## 21. Registration of the self-play study: the model proposes, the verifier rewards, the weights learn (14 Dec; written before any self-play run)
+
+**Why.** `research/FRONTIER_REVIEW.md` lists what every system that worked has and Medha lacked: a learner that generalises
+inside the loop (3), a task supply that does not run out (4), learning from the verifier's reward rather than from
+successes only, and test-time training (5), and studies powered and replicated enough to mean something (6). Section 20b
+showed why the symbolic route stalls (it cannot abstract structure beyond its own frontier); a pretrained model carries
+structure from outside the frontier, so here the learning goes into its weights.
+
+**The mechanism (code and tests in the repository before this section was written).**
+- `medha/compounding/proposer.py`: the model proposes `solve(xs)` programs. The sandbox runs them, so each task is correct by construction. A proposal is refused if it is trivial, unsafe or a behavioural duplicate of anything seen or of the yardstick, and kept only if the current solver passes it 10-60% of the time.
+- `medha/compounding/rl.py`: GRPO on the graded verdict (the share of examples and hidden tests passed), with a k3 KL to the base (adapters off). A group whose answers all score the same is skipped.
+- `medha/compounding/selfplay.py`: the loop, with arms differing by one switch each, and the frozen yardstick.
+- `medha/compounding/ttt.py` with `scripts/eval/judge_ttt.py`: test-time training against plain sampling at matched samples.
+- `scripts/eval/selfplay_report.py`: the judge below, as code. `medha/stats.py` has the power analysis.
+
+**Arms** (same updates per round, same rollouts per update):
+- `sft-world`: rejection-sampling fine-tuning on the world's frontier tasks (expert iteration, the learner Medha had).
+- `grpo-world`: GRPO on the same tasks.
+- `grpo-library`: GRPO plus tasks recombined from the library.
+- `grpo-selfplay`: GRPO plus tasks the model proposes.
+
+**Yardstick**, frozen before round 1 (`selfplay.yardstick`): 80 fresh world tasks (depths 1-8, a stream training never draws) and BIG-bench `list_functions` (250 human-written functions). It is scored pass@4 with no library and no search, on the base (round 0) and on each arm's final adapter, in one batched pass (`scripts/eval/judge_selfplay.py`).
+
+**Replicates.** Qwen3-4B, seeds 1-3, all four arms (`selfplay-4b-s1..s3`). Then Qwen3-14B, Qwen2.5-Coder-14B and Phi-4 (NF4 on 2 T4s), two arms each (`selfplay-<family>-s1`: `grpo-world`, `grpo-selfplay`). The `selfplay-canary` rung runs first, and nothing else is launched until it passes.
+
+**Hypotheses, decided on `list_functions`** (the held-out world tasks are reported, not decided on). Each test is an exact two-sided sign test on tasks exactly one side solves, pooled over the replicates of a model size, with Holm across H1-H4. A hypothesis is significant if its Holm p < 0.05, wins exceed losses, and it is ahead in at least 2 of 3 replicates:
+- H1 (learner): `grpo-world` beats `sft-world`.
+- H2 (supply): `grpo-selfplay` beats `grpo-world`.
+- H3 (beyond the library): `grpo-selfplay` beats `grpo-library`.
+- H4 (growth): `grpo-selfplay` beats its base.
+- H5 (test-time training, `ttt-4b`, a pilot): TTT beats plain sampling at matched samples on 60 functions (p < 0.05, more wins). It has power 0.31 for a 0.75 win share at 20% discordance, so a null here is uninformative by design.
+
+**HEADLINE**, if and only if H2 and H4 are significant on `list_functions` for the 4B seeds: "a model that proposes its own tasks and learns from the verifier improves on a benchmark it was not built for, beyond what our world gives." The replication sentence ("…and it holds across three 14B families") needs H2 and H4 significant again over the 14B families. A missing arm or replicate fails whatever needs it, and no arm is re-run to rescue a result.
+
+**Power (exact, `medha.stats.sign_test_power`; 750 pooled tasks, Holm over 4).** The first number in each cell is the discordance (the share of tasks exactly one side solves); the second is the win share among those tasks.
+
+| discordance \ win share | 0.60 | 0.65 | 0.70 | 0.75 | 0.80 |
+|---|---|---|---|---|---|
+| 0.05 | 0.07 | 0.20 | 0.43 | 0.68 | 0.88 |
+| 0.10 | 0.19 | 0.50 | 0.82 | 0.97 | 1.00 |
+| 0.20 | 0.45 | 0.87 | 0.99 | 1.00 | 1.00 |
+
+So the design detects a 70/30 split of discordant tasks once one task in ten is discordant, and misses anything smaller.
+For comparison, the 12 Dec self-teaching run had power 0.33 for its own compounding comparison and 0.15 for growth: "not significant" there was close to uninformative.
+
+**Predictions (probabilities mine, written now):**
+
+| | statement | p |
+|---|---|---|
+| P1 | the canary passes every path (NF4 not involved at 4B; vLLM's LoRA kernels on a T4 are the risk) | 70% |
+| P2 | the proposer keeps at least 3 learnable new tasks per round on average in `grpo-selfplay` (4B) | 50% |
+| P3 | H4 (growth on list_functions, 4B) | 45% |
+| P4 | H1 (GRPO beats expert iteration) | 40% |
+| P5 | H2 (own tasks beat world-only) | 25% |
+| P6 | H3 (beyond the library) | 20% |
+| P7 | the headline (H2 and H4) | 15% |
+| P8 | the held-out world tasks improve more than list_functions for every arm (training is closer to them) | 75% |
+
+**A known issue found while building this (not fixed, because fixing it changes every registered world).**
+`dsl._VIABILITY_INPUTS` makes each probe list with a fresh random generator per element, so all 12 lists are constant
+(for example `[6, 6, 6, 6, 6]`). The world's viability filter (outputs must be varied and non-empty) has therefore been testing
+routines on constant inputs, where sort, reverse and dedupe all act like the identity. The worlds stay valid, since tasks are
+still checked on real random inputs, but the filter is weaker than its docstring says. Any new world should build these
+inputs with one generator, as `proposer.PROBES` now does.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/

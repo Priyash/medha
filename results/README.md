@@ -1,13 +1,10 @@
-# Results
+# results/ — run outputs (not tracked)
 
-All runs use the continual fact-writing benchmark (`medha/experiments/fact_stream.py`) on the 1.2M-parameter test-bench cortex (`base_world.pt`, not committed; recreate it with `scripts/pretrain_world.py`). Each folder holds one JSON file per method and seed, a `summary.md` and a figure.
+Everything a run writes lands here, and none of it is committed: results are artifacts, not source.
 
-| Folder | What it shows |
-| --- | --- |
-| `final/` | **Headline.** 100 sequential writes. The old-knowledge probes are held out of every method's anchor and bank. Final Medha recipe and best baseline: 6 seeds; other baselines: 3. |
-| `paraphrase_B100/` | Facts written in 2 question forms, then asked in an unseen 3rd form (first CPS version, without the two-position address). |
-| `fact_stream_B100/` | Ablations at 100 writes: CPS without conjunctive gates (`*-nonconj`), with conjunctive gates but one-position addresses and 6 siblings (`*-v1`), and the baselines. |
-| `fixed_steps_check/` | Fairness check: the best baseline with a fixed 20-step budget gives the same result as with train-until-learned. |
-| `fact_stream_protocolA/` | The first head-to-head (40 writes, probes inside the anchor). Includes the first Medha recipe (`medha-v0`: dream into TF-IDF slots with weakest-first replay), which lost to LoRA + replay. |
-
-Tuning note: the final CPS settings (two-position address, 48 sibling copies) were tuned on seeds 1–2 and 99. Seeds 3–5 were never used for tuning. On those three seeds alone: Medha keeps 0.999 of facts and 0.971 of held-out old knowledge; LoRA + replay keeps 0.661 and 0.171.
+Where finished results live:
+- GPU runs (Kaggle / Colab): the orphan branch `gpu-results` (`runs/<run-name>/`), written by the gpu-run workflow's collect step.
+- Ladder and lead studies (GitHub runners): the orphan branches `ladder-results` and `lead-results`.
+- Everything that was committed here before 14 Dec 2026 (the CAC simulator v2-v30, the c2_* and unboundedness_* sweeps,
+  fact-stream and self-evolution runs): the tag `archive/pre-restructure-2026-12-14`, e.g.
+  `git show archive/pre-restructure-2026-12-14:results/cac_scale_sim_v8/...` or `git worktree add /tmp/archive archive/pre-restructure-2026-12-14`.

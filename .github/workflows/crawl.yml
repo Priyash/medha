@@ -48,7 +48,7 @@ jobs:
                 --since "$SINCE" --source "$SOURCE" --out research_notes/crawl)
           if [ -n "$TOPICS" ]; then ARGS+=(--topics $TOPICS); fi
           if [ "$MERGE" = "true" ]; then ARGS+=(--merge /tmp/earlier.jsonl); fi
-          python research/literature_crawler.py "${ARGS[@]}"
+          python scripts/infra/literature_crawler.py "${ARGS[@]}"
       - name: Push results to the crawl-results branch
         run: |
           git config user.name "github-actions[bot]"

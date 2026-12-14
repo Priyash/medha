@@ -5,7 +5,11 @@ from pathlib import Path
 import pytest
 import torch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+# the scripts, by folder (scripts/run, eval, infra, analysis), so a test can import one as a module
+for _folder in ("run", "eval", "infra", "analysis"):
+    sys.path.insert(1, str(ROOT / "scripts" / _folder))
 
 from medha.config import CortexConfig  # noqa: E402
 from medha.cortex import Cortex  # noqa: E402

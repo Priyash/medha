@@ -1,4 +1,4 @@
-"""scripts/diagnose_leads.py and diagnose_report.py: instrumenting a run must not change it, and the measures must
+"""scripts/run/diagnose_leads.py and diagnose_report.py: instrumenting a run must not change it, and the measures must
 mean what they say."""
 
 import importlib.util
@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 
 def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, next((ROOT / "scripts").glob(f"*/{name}.py")))
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
@@ -145,7 +145,7 @@ def test_the_report_pairs_arms_by_seed_checks_reproduction_and_writes_files(tmp_
                 (stored / arm).mkdir(parents=True, exist_ok=True)
                 old = dict(m, reach=m["reach"][:-1] + [m["reach"][-1] + (1 if s == 0 else 0)])
                 (stored / arm / f"s{s}.json").write_text(json.dumps(old))
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/diagnose_report.py"), str(tmp_path), "--out",
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/eval/diagnose_report.py"), str(tmp_path), "--out",
                         str(tmp_path / "report"), "--stored", str(stored)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     data = json.loads((tmp_path / "report" / "diagnosis.json").read_text())

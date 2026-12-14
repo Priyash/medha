@@ -63,7 +63,7 @@ jobs:
       - name: Estimate
         run: |
           BUDGET=(); [ "$ACTION" = launch ] && BUDGET=(--max-usd "$MAX_USD")   # only launch enforces the budget
-          python scripts/hf_job.py estimate --rung "$RUNG" --flavor "$FLAVOR" "${BUDGET[@]}" \
+          python scripts/infra/hf_job.py estimate --rung "$RUNG" --flavor "$FLAVOR" "${BUDGET[@]}" \
             --markdown estimate.md --json estimate.json
           cat estimate.md >> "$GITHUB_STEP_SUMMARY"
       - name: Pre-flight with HF_TOKEN (free)
@@ -73,7 +73,7 @@ jobs:
         run: |
           test -n "$HF_TOKEN" || { echo "::error::add the HF_TOKEN repository secret first"; exit 1; }
           pip install "huggingface_hub>=1.0"
-          python scripts/hf_job.py check --rung "$RUNG" --flavor "$FLAVOR" | tee check.txt
+          python scripts/infra/hf_job.py check --rung "$RUNG" --flavor "$FLAVOR" | tee check.txt
           { echo '```'; cat check.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Tests (must pass before any GPU money is spent)
         if: inputs.action == 'launch'
@@ -100,7 +100,7 @@ jobs:
       - name: Launch on HF Jobs
         run: |
           test -n "$HF_TOKEN" || { echo "::error::add the HF_TOKEN repository secret first"; exit 1; }
-          python scripts/hf_job.py launch --rung "$RUNG" --flavor "$FLAVOR" --max-usd "$MAX_USD" \
+          python scripts/infra/hf_job.py launch --rung "$RUNG" --flavor "$FLAVOR" --max-usd "$MAX_USD" \
             ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee launch.json
           {
             echo "### Launched \`$RUNG\` on \`$FLAVOR\` (budget \$$MAX_USD)"
@@ -128,10 +128,10 @@ jobs:
       - name: Status / cancel / download
         run: |
           case "$ACTION" in
-            status)  python scripts/hf_job.py status --run-name "$RUN_NAME" --logs 60 ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt ;;
-            cancel)  python scripts/hf_job.py cancel --run-name "$RUN_NAME" ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt ;;
-            collect) python scripts/hf_job.py status --run-name "$RUN_NAME" ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt
-                     python scripts/hf_job.py collect --run-name "$RUN_NAME" --out /tmp/gpu ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} ;;
+            status)  python scripts/infra/hf_job.py status --run-name "$RUN_NAME" --logs 60 ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt ;;
+            cancel)  python scripts/infra/hf_job.py cancel --run-name "$RUN_NAME" ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt ;;
+            collect) python scripts/infra/hf_job.py status --run-name "$RUN_NAME" ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} | tee out.txt
+                     python scripts/infra/hf_job.py collect --run-name "$RUN_NAME" --out /tmp/gpu ${HF_RESULTS_REPO:+--results-repo "$HF_RESULTS_REPO"} ;;
           esac
           { echo '```'; cat out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Publish to gpu-results (orphan branch holding only results)

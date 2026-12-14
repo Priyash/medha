@@ -13,7 +13,7 @@ from medha.compute.timing import SCENARIOS, TimeModel
 
 def test_plan_argv_matches_scripts():
     s = Step("bench", "qwen3-4b", (0, 1), bench="autonomy", cycles=10, budget=20)
-    assert s.argv()[:6] == ["python", "scripts/validate_at_scale.py", "--model", "qwen3-4b", "--bench", "autonomy"]
+    assert s.argv()[:6] == ["python", "scripts/run/validate_at_scale.py", "--model", "qwen3-4b", "--bench", "autonomy"]
     assert "--cycles" in s.argv() and s.argv()[s.argv().index("--seeds") + 1:][:2] == ["0", "1"]
     c = Step("cac", "qwen3-4b", (0,), grammar="iid", all_leads=True)
     assert "--all-leads" in c.argv() and c.out.endswith("colab-iid-all")
@@ -186,7 +186,7 @@ def test_job_boot_command_is_valid_shell_and_runs_the_rung():
     import subprocess
     from pathlib import Path
 
-    spec = importlib.util.spec_from_file_location("hf_job", Path(__file__).parents[1] / "scripts/hf_job.py")
+    spec = importlib.util.spec_from_file_location("hf_job", Path(__file__).parents[1] / "scripts/infra/hf_job.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     cmd = mod.boot_command("https://codeload.github.com/o/r/tar.gz/abc", "models,dev", "rung1", "rung1-l40sx1-x", "u/res")
@@ -276,7 +276,7 @@ def test_the_multi_generation_run_is_priced_as_what_it_runs_and_fits_one_kaggle_
     pilot = est.estimate(rung("compile-pilot"), flavor("kaggle-t4")).hours("expected")
     assert pilot < t4.hours("expected") < 5 * pilot
     a = st.argv()
-    assert a[1] == "scripts/run_selfteach.py" and a[a.index("--generations") + 1] == "3"
+    assert a[1] == "scripts/run/run_selfteach.py" and a[a.index("--generations") + 1] == "3"
     assert a[a.index("--depths") + 1:a.index("--out")] == [str(d) for d in range(1, 11)]
     with pytest.raises(ValueError):
         st.profile_key("selfteach")

@@ -1,6 +1,6 @@
 # CAC Stage 1: does each new skill get cheaper to learn?
 
-**Certified Abstraction Compounding (CAC)** is the primary lead from the research report *Unbounded self-evolving intelligence* (29 Nov 2026). Stage 1 tests its central claim on list-program synthesis: a loop that mines abstractions and admits them under ground truth makes later tasks cheaper to solve. Code: `medha/compounding/`, runner: `scripts/run_cac.py`.
+**Certified Abstraction Compounding (CAC)** is the primary lead from the research report *Unbounded self-evolving intelligence* (29 Nov 2026). Stage 1 tests its central claim on list-program synthesis: a loop that mines abstractions and admits them under ground truth makes later tasks cheaper to solve. Code: `medha/compounding/`, runner: `scripts/run/run_cac.py`.
 
 This file is the **pre-registration**. It was written before any real-model run. Do not change the hypotheses or endpoints after seeing results; record any deviation at the bottom.
 
@@ -49,7 +49,7 @@ This file is the **pre-registration**. It was written before any real-model run.
 - **H4.** `everything` has a higher β than `cac`. Bloat costs tokens, so admission must matter.
 - **H5 (anti-sharpening check, Colab main run only).** On 50 sealed depth-5 tasks after cycle 20, pass@64 with the library exceeds the base model's pass@64 without it. If not, gains are only sharpening, as in Yue et al. 2025.
 
-**Analysis.** Mean β over seeds is reported with per-seed bootstrap CIs (`scripts/run_cac.py --report`). No outlier removal; every seed and arm is reported, including failed runs.
+**Analysis.** Mean β over seeds is reported with per-seed bootstrap CIs (`scripts/run/run_cac.py --report`). No outlier removal; every seed and arm is reported, including failed runs.
 
 ## How to run
 
@@ -57,7 +57,7 @@ This file is the **pre-registration**. It was written before any real-model run.
 
 ```bash
 pip install -e ".[dev]"
-python scripts/run_cac.py --preset smoke --seeds 0 1
+python scripts/run/run_cac.py --preset smoke --seeds 0 1
 ```
 
 The `scripted` backend is a test double that reads the hidden program. It exists only to check the machinery.
@@ -66,9 +66,9 @@ The `scripted` backend is a test double that reads the hidden program. It exists
 
 ```bash
 pip install -e ".[dev]" mlx-lm
-python scripts/run_cac.py --preset mac --seeds 0          # Qwen3-1.7B 4-bit via MLX, ~1 day for 3 arms
+python scripts/run/run_cac.py --preset mac --seeds 0          # Qwen3-1.7B 4-bit via MLX, ~1 day for 3 arms
 # without MLX: transformers on MPS (slower)
-PYTORCH_ENABLE_MPS_FALLBACK=1 python scripts/run_cac.py --preset mac-hf --seeds 0
+PYTORCH_ENABLE_MPS_FALLBACK=1 python scripts/run/run_cac.py --preset mac-hf --seeds 0
 ```
 
 - Leave the Mac plugged in, and run in `tmux` or `caffeinate -i` so it doesn't sleep.
@@ -105,7 +105,7 @@ Minutes: standard runners are free for public repositories; if the repository is
 ### Compare arms
 
 ```bash
-python scripts/run_cac.py --report results/cac/colab
+python scripts/run/run_cac.py --report results/cac/colab
 ```
 
 ## Safety
@@ -123,7 +123,7 @@ A positive result here shows compounding *in one infinite but simple domain* wit
 
 Added after the *CAC at scale* research. It found that LLM library-learning gains mostly vanished under compute matching (Berlot-Attwell et al. 2024; LEGO-Prover and TroVE rarely reused their libraries), and that self-improvement loops only work above a capability threshold. No informative run existed when this was added, so no result could have shaped it.
 
-- **Capability gate.** Before any experiment, `scripts/cac_gate.py` measures pass@64 on the sealed depths with no library.
+- **Capability gate.** Before any experiment, `scripts/run/cac_gate.py` measures pass@64 on the sealed depths with no library.
   - Proceed if it is ≥ 0.20.
   - If it is < 0.10 for a 4B-class model, recalibrate the task suite, not the loop.
   - The default Mac and T4 presets now use Qwen3-4B.

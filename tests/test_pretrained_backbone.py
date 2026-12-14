@@ -78,7 +78,7 @@ def test_sleep_write_changes_only_memory_slots(cortex):
 
 
 def test_scale_bench_runs_end_to_end_on_a_tiny_random_model(tmp_path):
-    """Plumbing for scripts/validate_at_scale.py: the bench must run, record and summarise.
+    """Plumbing for scripts/run/validate_at_scale.py: the bench must run, record and summarise.
     (A random model knows no facts, so only the shape of the result is checked here.)"""
     from medha.experiments.pretrained_stream import PretrainedScaleBench
 

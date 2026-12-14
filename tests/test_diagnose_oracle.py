@@ -1,4 +1,4 @@
-"""scripts/diagnose_oracle.py: the oracle study's pre-registered readings (Q1-Q6), judged on a seed window by code."""
+"""scripts/analysis/diagnose_oracle.py: the oracle study's pre-registered readings (Q1-Q6), judged on a seed window by code."""
 
 import json
 import sys

@@ -11,6 +11,7 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import memory
 from .hardware import Flavor
 from .models import ModelSpec, model
 from .plan import Rung, Step
@@ -79,8 +80,10 @@ class Calibration:
         self.path = Path(path) if path else None
         self.factors: dict[str, float] = json.loads(self.path.read_text()) if self.path and self.path.exists() else {}
 
-    def factor(self, g: Flavor, m: ModelSpec) -> float | None:
-        return self.factors.get(f"{g.id}|{m.key}")
+    def factor(self, g: Flavor, m: ModelSpec, kind: str = "") -> float | None:
+        """`flavor|model` for bench compute; `flavor|model|selfteach` for a whole selfteach run (measured step
+        seconds over the expected-scenario prediction, set from a finished run's status.json)."""
+        return self.factors.get(f"{g.id}|{m.key}" + (f"|{kind}" if kind else ""))
 
     def fit(self, results: Path, g: Flavor, m: ModelSpec, step: Step, store: ProfileStore) -> float:
         """Ratio of measured seconds (results/*.json 'final.seconds') to the expected-scenario prediction."""
@@ -102,6 +105,9 @@ class Calibration:
         return k
 
 
+# steps whose models load through the backends' placement (compute.memory)
+PLACED = ("compile", "selfteach", "listfn", "selfplay", "ttt")
+
 # steps that train on one GPU through HF (train memory, model loads), not vLLM generation
 TRAINS = ("bench", "compile")
 # HF generate against the vLLM time model: no paged attention or fused sampling, Python per decode step. Not yet
@@ -117,6 +123,22 @@ class Estimator:
         notes, ok = [], True
         for key in r.models():
             m = model(key)
+            # expert iteration (compile, selfteach) loads through the backends, which follow compute.memory's
+            # placement: 16-bit when it fits, else spread over the GPUs, else NF4 for training and serving alike
+            if any(s.kind in PLACED and s.model == key for s in r.steps):
+                try:
+                    p = memory.plan(m, g.mem_gb, g.gpus, g.bf16, g.host_ram_gb)
+                except ValueError as e:
+                    ok = False
+                    notes.append(str(e))
+                    continue
+                if p.quantized:
+                    notes.append(f"{key} in NF4 (QLoRA) for training, judging and serving: 16-bit does not fit")
+                if p.train_gpus > 1:
+                    notes.append(f"{key} trained across {p.train_gpus} GPUs (layers split)")
+                if p.vllm_tp > 1:
+                    notes.append(f"{key} split over {p.vllm_tp} GPUs by vLLM (tensor parallel)")
+                continue
             # benches train (train memory); the gate and CAC only generate with vLLM, which may take up to 92%
             benches = any((s.kind in TRAINS or s.kind == "selfteach") and s.model == key for s in r.steps)
             generates = any(s.kind not in TRAINS and s.model == key for s in r.steps)
@@ -140,10 +162,22 @@ class Estimator:
             notes.append("T4 has no bf16: runs fall back to fp16")
         return ok, "; ".join(notes)
 
+    @staticmethod
+    def served(step: Step, g: Flavor) -> ModelSpec:
+        """The step's model as its placement runs it: NF4 memory and dequantisation cost when expert iteration
+        has to quantize on this flavor (compute.memory), else the registry's 16-bit spec."""
+        m = model(step.model)
+        if step.kind not in PLACED:
+            return m
+        try:
+            return memory.as_served(m, memory.plan(m, g.mem_gb, g.gpus, g.bf16, g.host_ram_gb).weights)
+        except ValueError:
+            return m
+
     def workload(self, step: Step, arm: str, seeds: int) -> Workload:
         w = self.store.get(step.profile_key(arm))
         if w is None:
-            raise KeyError(f"no profile for {step.profile_key(arm)}: run scripts/hf_job.py profile first")
+            raise KeyError(f"no profile for {step.profile_key(arm)}: run scripts/infra/hf_job.py profile first")
         return w.scaled(seeds)
 
     def estimate(self, r: Rung, g: Flavor) -> Estimate:
@@ -164,13 +198,20 @@ class Estimator:
                     over += sc.vllm_init_s
             est.overhead[name] = over
         for step in r.steps:
-            m, secs = model(step.model), {}
-            k = self.cal.factor(g, m) if step.kind == "bench" else None
+            m, secs = self.served(step, g), {}
+            k = (self.cal.factor(g, m) if step.kind == "bench"
+                 else self.cal.factor(g, m, "selfteach") if step.kind == "selfteach" else None)
             for name, sc in SCENARIOS.items():
                 tm, total = TimeModel(sc), 0.0
                 if step.kind == "selfteach":
-                    total = self._selfteach_seconds(step, m, g, tm, sc)
-                for arm, n in (step.units() if step.kind != "selfteach" else ()):
+                    total = self._selfteach_seconds(step, m, g, tm, sc) * (k or 1.0)
+                elif step.kind == "listfn":
+                    total = self._listfn_seconds(step, m, g, tm, sc)
+                elif step.kind == "selfplay":
+                    total = self._selfplay_seconds(step, m, g, tm, sc)
+                elif step.kind == "ttt":
+                    total = self._ttt_seconds(step, m, g, tm, sc)
+                for arm, n in (step.units() if step.kind not in ("selfteach", "listfn", "selfplay", "ttt") else ()):
                     total += self._seconds(step, self.workload(step, arm, n), m, g, tm, sc, k)
                 secs[name] = total
             est.calibrated |= k is not None
@@ -180,6 +221,9 @@ class Estimator:
                      else f"{step.model} expert iteration ({step.corpus} corpus)" if step.kind == "compile"
                      else f"{step.model} expert iteration over {step.generations} generations"
                      if step.kind == "selfteach"
+                     else f"{step.model} list_functions (pass@{step.gate_k})" if step.kind == "listfn"
+                     else f"{step.model} self-play arm {step.arms[0]} ({step.cycles} rounds)" if step.kind == "selfplay"
+                     else f"{step.model} test-time training vs matched sampling" if step.kind == "ttt"
                      else f"{step.model} CAC {step.grammar}{' all-leads' if step.all_leads else ''}")
             est.steps.append(StepCost(f"{label}, {len(step.seeds)} seed(s)" if step.kind != "gate" else label, secs))
         return est
@@ -194,9 +238,49 @@ class Estimator:
         # LLM time plus host-side execution/search, measured on the profiling CPU
         return tm.generate_seconds(w, m, g, step.thinking) + w.wall_seconds * sc.host_factor
 
+    @staticmethod
+    def _listfn_seconds(step, m, g, tm, sc, functions: int = 250) -> float:
+        """The external yardstick: one vLLM load and pass@k on every function (prompts ~700 characters, 512-token answers),
+        plus the sandbox checks on the host."""
+        w = Workload(loads=1, gen_calls=functions, gen_prompts=functions, gen_seqs=functions * step.gate_k,
+                     prompt_chars=functions * 700, max_tokens=512)
+        return tm.generate_seconds(w, m, g) + functions * step.gate_k * 0.05 * sc.host_factor   # vLLM's start: overhead
+
+    @staticmethod
+    def _selfplay_seconds(step, m, g, tm, sc, answer_chars: int = 700, prompt_chars: int = 1300) -> float:
+        """One self-play arm: in-process HF sampling (rollouts and proposals, two prompts a call), the LoRA updates
+        (policy forward and backward, reference forward), and the yardstick scored once on vLLM in one batch for the
+        adapter (and, shared by a seed's four arms, the base: a quarter of one more pass each)."""
+        rounds, steps, g_, batch = step.cycles, step.sp_steps, step.sp_g, 8
+        props = 0 if step.arms and step.arms[0] in ("sft-world", "grpo-world") else 24
+        prompts = rounds * (steps * batch + props // 2)
+        gen = Workload(loads=1, gen_calls=max(1, prompts // 2) + rounds, gen_prompts=prompts + rounds,
+                       gen_seqs=rounds * (steps * batch * g_ + props + props // 2 * g_),
+                       prompt_chars=prompts * prompt_chars, max_tokens=384)
+        n = rounds * steps * batch * g_
+        train = Workload(train_calls=max(1, n // 4), train_tokens=n * (prompt_chars + answer_chars),
+                         fwd_calls=max(1, n // 4), fwd_tokens=n * (prompt_chars + answer_chars))
+        yard = 8 * step.gate_tasks + step.external
+        judge = Workload(loads=1, gen_calls=1, gen_prompts=yard, gen_seqs=yard * step.gate_k,
+                         prompt_chars=yard * prompt_chars, max_tokens=384)
+        return (HF_GENERATE * tm.generate_seconds(gen, m, g) + tm.bench_seconds(train, m, g) + 2 * tm.load_seconds(m, 1)
+                + 1.25 * tm.generate_seconds(judge, m, g) + sc.vllm_init_s)
+
+    @staticmethod
+    def _ttt_seconds(step, m, g, tm, sc, steps: int = 2, gv: int = 4, variants: int = 4) -> float:
+        """Per task: `steps` GRPO steps on its leave-one-out variants, k samples, and plain sampling at matched samples."""
+        tasks = step.external or step.gate_tasks
+        per = steps * variants * gv + step.gate_k
+        gen = Workload(loads=1, gen_calls=tasks * (steps * variants + 2), gen_prompts=tasks * (steps * variants + 2),
+                       gen_seqs=tasks * 2 * per, prompt_chars=tasks * (steps * variants + 2) * 1300, max_tokens=384)
+        train = Workload(train_calls=tasks * steps, train_tokens=tasks * steps * variants * gv * 2000,
+                         fwd_calls=tasks * steps, fwd_tokens=tasks * steps * variants * gv * 2000)
+        return HF_GENERATE * tm.generate_seconds(gen, m, g) + tm.bench_seconds(train, m, g) + tm.load_seconds(m, 1)
+
     def _selfteach_seconds(self, step, m, g, tm, sc) -> float:
         """The steps a selfteach run makes (Step.components), each with its own load, plus the closing judge:
-        the base, every generation's student and the frozen control on one task set (HF sampling)."""
+        the base, every generation's student, the frozen control (and the dreams control) on one task set (HF
+        sampling)."""
         import math
 
         total = 0.0
@@ -207,11 +291,13 @@ class Estimator:
                 total += tm.load_seconds(m, w.loads) if part.kind in TRAINS else sc.vllm_init_s
                 if part.kind == "cac":   # the student merged into a copy of the weights first (VLLMBackend)
                     total += 2 * tm.load_seconds(m, 1)
-        evals = step.generations + 2 if step.generations > 1 else 2
-        tasks = step.gate_tasks * max(1, len(step.depths))
+        evals = (step.generations + 2 if step.generations > 1 else 2) + int(step.dreams)
+        per_depth = step.uncovered + step.judge_covered if step.uncovered else step.gate_tasks
+        tasks = per_depth * max(1, len(step.depths))
         judge = Workload(loads=1, gen_calls=evals * math.ceil(tasks / 2), gen_prompts=evals * tasks,
                          gen_seqs=evals * tasks * step.gate_k, prompt_chars=evals * tasks * 1300, max_tokens=384)
-        return total + tm.load_seconds(m, 1) + HF_GENERATE * tm.generate_seconds(judge, m, g)
+        engine = 1.0 if step.judge_engine == "vllm" else HF_GENERATE    # multi-LoRA on vLLM, or transformers
+        return total + tm.load_seconds(m, 1) + engine * tm.generate_seconds(judge, m, g)
 
 
 __all__ = ["Estimate", "Estimator", "Calibration", "StepCost"]

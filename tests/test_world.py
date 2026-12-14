@@ -130,7 +130,7 @@ def test_open_rungs_run_cac_only_after_their_gate_passes():
 def _run_cac(tmp_path, verdict):
     gate = tmp_path / "gate.json"
     gate.write_text(json.dumps({"verdict": verdict}))
-    return subprocess.run([sys.executable, "scripts/run_cac.py", "--preset", "smoke", "--cycles", "1", "--arms", "cac",
+    return subprocess.run([sys.executable, "scripts/run/run_cac.py", "--preset", "smoke", "--cycles", "1", "--arms", "cac",
                            "--require-gate", str(gate), "--out", str(tmp_path / "out")],
                           cwd=ROOT, capture_output=True, text=True, timeout=300, check=False)
 

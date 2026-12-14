@@ -1,9 +1,9 @@
 # Check what GPU Colab and Kaggle give this account, using tokens kept as repository secrets.
 # Manual dispatch, owner only. Secret values are never printed (GitHub masks them, and the script redacts
-# anything token-shaped). See scripts/gpu_probe.py for what each check does.
+# anything token-shaped). See scripts/infra/gpu_probe.py for what each check does.
 #
 # Secrets it reads: every common Kaggle/Colab name (secret or repository variable; the list is in
-# scripts/gpu_probe.py), plus any exact names given in the kaggle_secret / colab_secret inputs.
+# scripts/infra/gpu_probe.py), plus any exact names given in the kaggle_secret / colab_secret inputs.
 # Formats are recognised by value:
 #   Kaggle: an API token (KGAT_...), the contents of kaggle.json, or a legacy 32-hex key + KAGGLE_USERNAME.
 #   Colab:  the application-default credentials JSON written by
@@ -46,7 +46,7 @@ jobs:
         run: pip install -q kaggle six google-colab-cli   # kaggle imports six without declaring it
       - name: Probe
         env:
-          # GENERATED from the name lists in scripts/gpu_probe.py (tests/test_gpu_probe.py checks they match).
+          # GENERATED from the name lists in scripts/infra/gpu_probe.py (tests/test_gpu_probe.py checks they match).
           # Each common Kaggle/Colab name is read as a secret and as a repository variable (VAR__ prefix);
           # only names that are set ever reach the CLIs, and values are never printed.
           CUSTOM_KAGGLE: ${{ inputs.kaggle_secret != '' && secrets[inputs.kaggle_secret] || '' }}
@@ -175,5 +175,5 @@ jobs:
           [ "$PROBE_KAGGLE_RUN" = "true" ] || ARGS+=(--no-kaggle-probe)
           [ "$PROBE_COLAB_ALLOCATE" = "true" ] && ARGS+=(--colab-allocate)
           [ -n "$PROBE_KAGGLE_USER" ] && ARGS+=(--kaggle-username "$PROBE_KAGGLE_USER")
-          python scripts/gpu_probe.py "${ARGS[@]}"
+          python scripts/infra/gpu_probe.py "${ARGS[@]}"
           cat probe.md >> "$GITHUB_STEP_SUMMARY"

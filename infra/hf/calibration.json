@@ -1,3 +1,4 @@
 {
- "kaggle-t4|qwen3-4b": 1.078
+ "kaggle-t4|qwen3-4b": 1.078,
+ "kaggle-t4|qwen3-4b|selfteach": 0.924
 }

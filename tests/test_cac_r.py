@@ -77,32 +77,6 @@ def test_domain_gate_needs_an_externally_certified_verifier():
     assert not gate.decide("tiny", lambda c: True, labelled[:50]).admit  # too few labels to certify
 
 
-def test_schema_router_two_speeds_and_absorption_budget():
-    from medha.compounding.dsl import PRIMITIVES, Step, TaskGenerator
-    from medha.compounding.mdl import Library, compress
-    from medha.compounding.schema import SchemaRouter
-
-    vocab = {str(Step(op, k)) for op, (ks, _) in PRIMITIVES.items() for k in ks}
-    gen = TaskGenerator(1, grammar="latent", grammar_seed=0)
-    progs = [tuple(str(s) for s in gen.task(5).steps) for _ in range(120)]
-    lib, admitted = compress(progs[:60], progs[60:], vocab, n_boot=100)
-    assert admitted
-    known = progs[0]
-    novel = ("reverse", "take(3)", "cumsum", "dedupe", "mul(2)")  # unlikely to be explained by the library
-    from medha.compounding.schema import consistency
-    mid = (consistency(known, lib, progs[:60]) + consistency(novel, lib, progs[:60])) / 2
-    router = SchemaRouter(threshold=mid, replay_cycles=2)
-    out = router.route([("known", known), ("novel", novel)], lib, progs[:60], cycle=1)
-    assert out["scores"][0] > out["scores"][1]
-    assert out["fast"] == ["known"] and out["slow"] == ["novel"]
-    b1 = router.replay_batch()
-    assert b1 == ["novel", "known"] and len(router.pending) == 1  # interleaved with its nearest neighbour
-    router.replay_batch()
-    assert not router.pending and any(i == "novel" for i, _ in router.consolidated)  # graduated
-    assert router.absorption_budget(4) >= 4
-    assert Library(vocab).cost() == 0
-
-
 def test_accumulating_corpus_and_targeted_kl_and_reset():
     transformers = pytest.importorskip("transformers")
     acc = CompileCorpus(window=None, hard_won=0.0, anchor_share=0.0)

@@ -3,5 +3,5 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 .venv/
-results/*.pt
-!results/.gitkeep
+results/*
+!results/README.md

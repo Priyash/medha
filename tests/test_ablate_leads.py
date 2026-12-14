@@ -1,4 +1,4 @@
-"""The four-lead study (scripts/ablate_leads.py, scripts/ablate_report.py): each arm changes exactly its switch,
+"""The four-lead study (scripts/run/ablate_leads.py, scripts/eval/ablate_report.py): each arm changes exactly its switch,
 the policy switch really keeps the policy uniform, runs write their metrics, and the report's statistics
 (paired differences, bootstrap CI, sign-flip p, Holm, the amplification compute control) say what they should."""
 
@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, next((ROOT / "scripts").glob(f"*/{name}.py")))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -101,7 +101,7 @@ def test_the_report_script_writes_the_confirmation(tmp_path):
     import subprocess
     import sys
 
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/ablate_report.py"), str(tmp_path), "--out",
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/eval/ablate_report.py"), str(tmp_path), "--out",
                         str(tmp_path / "report"), "--confirm"], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     text = (tmp_path / "report" / "report.md").read_text()
@@ -125,7 +125,7 @@ def test_the_report_script_writes_a_table_and_verdicts(tmp_path):
     import subprocess
     import sys
 
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/ablate_report.py"), str(tmp_path), "--out",
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/eval/ablate_report.py"), str(tmp_path), "--out",
                         str(tmp_path / "report")], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert "| knowledge |" in (tmp_path / "report" / "report.md").read_text()

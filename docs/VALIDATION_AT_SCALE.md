@@ -9,7 +9,7 @@ Every lead in this repo is tested on tiny models in CI. That proves the machiner
 | C1 | CPS | New facts are learned (plasticity ≥ 0.9) and kept (retention ≥ 0.9 after 100+ writes). What the base already knew is unchanged (`known_bank` drop ≤ 0.01 *and* bit-identical logits on the bank). Held-out text loss drift ≤ 0.02 nats. It must beat LoRA + replay on retention at equal writes. | `--bench facts` |
 | C2 | CSE | Self-evolution from raw episodes, no labels: true facts learned ≥ 0.6, rumours adopted ≤ 0.02. Consolidate-everything (`stream` arm) adopts more rumours. | `--bench evolve` |
 | C3 | WACS | Unattended cycles. Copy-farm rumours adopted ≤ 0.01 by `wacs`, and > 0.5 by `doc-vote` and `cse`. Write precision ≥ 0.95. Zero halts on clean data. Every rollback exact. Ledger verifies. | `--bench autonomy` |
-| C4 | CAC | On the **latent** (structured) stream, the library arm beats compute-matched sampling (H1 + H6 + H7 in `docs/experiments/CAC_STAGE1.md`) with β < 0. On the **iid** (null) stream, the guardrail refuses to mine and no arm differs. | `scripts/run_cac.py` |
+| C4 | CAC | On the **latent** (structured) stream, the library arm beats compute-matched sampling (H1 + H6 + H7 in `docs/experiments/CAC_STAGE1.md`) with β < 0. On the **iid** (null) stream, the guardrail refuses to mine and no arm differs. | `scripts/run/run_cac.py` |
 | C5 | CEI-LCG | Compiling the library into weights (restart from base) transfers: η̂₁ lower CI > 0, with η measured, not assumed. Stop rules from `compounding/compile_metrics.py`. | *compile step, Phase 2* |
 
 C1–C4 can run today. The C5 compile step (`compounding/compile.py`) is implemented and tested on tiny models. Its first real run is Rung 1: Qwen3-4B, LoRA-sized batches, with the `--cac-r` loop supplying traces.
@@ -31,14 +31,14 @@ A rung **fails** when any criterion in the claims table misses on the mean of 3 
 
 ```bash
 # one bench, one model, three seeds (any machine with the GPU)
-python scripts/validate_at_scale.py --model qwen3-4b   --bench facts    --writes 100 --seeds 0 1 2
-python scripts/validate_at_scale.py --model qwen3-4b   --bench evolve   --budget 60  --seeds 0 1 2
-python scripts/validate_at_scale.py --model qwen3-4b   --bench autonomy --cycles 10 --budget 20 --seeds 0 1 2
-python scripts/validate_at_scale.py --model gemma4-12b --bench facts    --writes 300 --seeds 0 1 2
+python scripts/run/validate_at_scale.py --model qwen3-4b   --bench facts    --writes 100 --seeds 0 1 2
+python scripts/run/validate_at_scale.py --model qwen3-4b   --bench evolve   --budget 60  --seeds 0 1 2
+python scripts/run/validate_at_scale.py --model qwen3-4b   --bench autonomy --cycles 10 --budget 20 --seeds 0 1 2
+python scripts/run/validate_at_scale.py --model gemma4-12b --bench facts    --writes 300 --seeds 0 1 2
 
 # CAC, structured vs null stream (set grammar in the preset or Config: "latent" / "iid")
-python scripts/cac_gate.py --preset colab
-python scripts/run_cac.py  --preset colab --seeds 0 1 2
+python scripts/run/cac_gate.py --preset colab
+python scripts/run/run_cac.py  --preset colab --seeds 0 1 2
 ```
 
 Results land in `results/scale/<model>/` as one JSON per (bench, arm, seed), plus `summary.md`. Autonomy runs also write a hash-chained `*.ledger.jsonl`.
@@ -50,7 +50,7 @@ GPU prices as of 30 Nov 2026. Prices move weekly, so check before booking.
 | Option | Good for | Approximate cost | Notes |
 |---|---|---|---|
 | **Your M2 Max (MLX)** | Rung 1 CAC (Qwen3-4B 4-bit), and short autonomy runs | free | `presets.py: mac`. Not for 12B+ training, and no CUDA. |
-| **Google Colab** (L4/A100) | Rung 1 | free tier, or about ₹1,000/month for Pro | Sessions time out, so use the checkpointed sub-runs in `notebooks/`. It cannot hold a 30-cycle unattended run. |
+| **Google Colab** (L4/A100) | Rung 1 | free tier, or about ₹1,000/month for Pro | Sessions time out: launch through the `gpu-run` workflow, which syncs results as it goes and stops before the deadline. It cannot hold a 30-cycle unattended run. |
 | **IndiaAI Compute Portal** | Rungs 2–3, subsidised | about ₹65–92 per GPU-hour (H100 class), after the subsidy of up to 40% | For Indian researchers and startups. Apply with this protocol as the work plan. Best value for Rung 3. |
 | **RunPod** | Rungs 1–3 | H100 about $2.69/hr (community), $3.99/hr (secure) | Use secure cloud for long autonomy runs. |
 | **Vast.ai** | Rungs 1–2 | H100 about $2–3/hr | Cheapest. Hosts vary, so pin the image (`infra/Dockerfile`). |

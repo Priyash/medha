@@ -1,16 +1,16 @@
 # The four surviving leads (verified knowledge, the self-distilled search policy, the amplification margin,
-# recency tracking), each switched in the real CAC loop with no LLM (scripts/ablate_leads.py), at many seeds and
-# a long horizon, on GitHub's runners (free for a public repo). Paired by seed; scripts/ablate_report.py gives
+# recency tracking), each switched in the real CAC loop with no LLM (scripts/run/ablate_leads.py), at many seeds and
+# a long horizon, on GitHub's runners (free for a public repo). Paired by seed; scripts/eval/ablate_report.py gives
 # the pre-registered verdicts. Results and the report go to the `lead-results` branch (results only).
 #   study=leads        the four-lead study (results/leads)
 #   study=amp-confirm  the confirmation pre-registered on 12 Dec: reference vs amp-matched-budget on fresh seeds
 #                      (results/amp-confirm; run it with seed_start >= 60, the seeds the exploratory run used)
-#   study=diagnose     the same runs, instrumented (scripts/diagnose_leads.py, results/diagnose): what limits each
+#   study=diagnose     the same runs, instrumented (scripts/run/diagnose_leads.py, results/diagnose): what limits each
 #                      lead (deployed capability at a fixed budget, library cover, retention, exact evaluations by
 #                      phase), plus the causal controls added for the diagnosis (leads.py: recency-100/-300,
 #                      macro-24, mine-32, world-slow). Run it with seed_start 0 so it pairs with the stored study.
 #   study=diagnose-long  the instrumented runs at a long horizon (cycles up to 80, snapshots a quarter of the run apart):
-#                      does a fixed world still get better when the system keeps running (scripts/diagnose_long.py,
+#                      does a fixed world still get better when the system keeps running (scripts/eval/diagnose_long.py,
 #                      results/diagnose-long). Its seeds are its own: they never pair with the 40-cycle studies.
 name: leads
 on:
@@ -122,12 +122,12 @@ jobs:
           mkdir -p "$D" && rm -rf "$D/report"
           for d in artifacts/*/; do cp -r "$d"* "$D"/ 2>/dev/null || true; done
           if [ "$STUDY" = "diagnose" ]; then
-            python scripts/diagnose_report.py "$D" --out "$D/report" --stored /tmp/lr/results/leads
+            python scripts/eval/diagnose_report.py "$D" --out "$D/report" --stored /tmp/lr/results/leads
           elif [ "$STUDY" = "diagnose-long" ]; then
-            python scripts/diagnose_long.py "$D" --out "$D/report"
+            python scripts/eval/diagnose_long.py "$D" --out "$D/report"
           else
             flag=(); [ "$STUDY" = "amp-confirm" ] && flag=(--confirm)
-            python scripts/ablate_report.py "$D" --out "$D/report" "${flag[@]}"
+            python scripts/eval/ablate_report.py "$D" --out "$D/report" "${flag[@]}"
           fi
           cat "$D/report/report.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Push to lead-results (an orphan branch holding only results, never workflow files; every study kept)

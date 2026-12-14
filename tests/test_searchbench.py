@@ -1,4 +1,4 @@
-"""scripts/searchbench.py: the teacher's decomposition of a task into library symbols, and one tiny bench run."""
+"""scripts/analysis/searchbench.py: the teacher's decomposition of a task into library symbols, and one tiny bench run."""
 import sys
 from pathlib import Path
 

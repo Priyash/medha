@@ -1569,6 +1569,34 @@
   "train_tokens": 1191417,
   "wall_seconds": 40.5
  },
+ "compile|experience|c2|k4|t4|d4|s20|noeval": {
+  "backward_calls": 20,
+  "fwd_calls": 40,
+  "fwd_tokens": 221638,
+  "gen_calls": 0,
+  "gen_prompts": 0,
+  "gen_seqs": 0,
+  "loads": 1,
+  "max_tokens": 384,
+  "prompt_chars": 0,
+  "train_calls": 20,
+  "train_tokens": 110819,
+  "wall_seconds": 3.6
+ },
+ "compile|experience|c4|k4|t4|d4|s20|noeval": {
+  "backward_calls": 20,
+  "fwd_calls": 40,
+  "fwd_tokens": 221394,
+  "gen_calls": 0,
+  "gen_prompts": 0,
+  "gen_seqs": 0,
+  "loads": 1,
+  "max_tokens": 384,
+  "prompt_chars": 0,
+  "train_calls": 20,
+  "train_tokens": 110697,
+  "wall_seconds": 13.4
+ },
  "gate|colab|k64|t20": {
   "backward_calls": 0,
   "fwd_calls": 0,

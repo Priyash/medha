@@ -522,7 +522,7 @@ def test_workflow_withdraw_and_the_kaggle_then_colab_policy_reach_the_script():
     import subprocess
     import sys
     for cmd in (["launch", "--withdraw-queued", "--kaggle-wait", "20"], ["withdraw"]):
-        out = subprocess.run([sys.executable, str(ROOT / "scripts/gpu_run.py"), cmd[0], "--help"],
+        out = subprocess.run([sys.executable, str(ROOT / "scripts/infra/gpu_run.py"), cmd[0], "--help"],
                              capture_output=True, text=True)
         assert out.returncode == 0 and all(f in out.stdout for f in cmd[1::2] if f.startswith("--"))
 

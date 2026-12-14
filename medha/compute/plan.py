@@ -21,7 +21,7 @@ OPEN_ARMS = ("cac", "exemplars", "matched", "frozen")
 
 @dataclass(frozen=True)
 class Step:
-    kind: str                       # "bench" | "gate" | "cac" | "compile" | "selfteach"
+    kind: str                       # "bench" | "gate" | "cac" | "compile" | "selfteach" | "listfn" | "selfplay" | "ttt"
     model: str                      # a key of medha.compute.models.MODELS
     seeds: tuple[int, ...] = (0,)
     bench: str = ""                 # bench steps
@@ -42,7 +42,7 @@ class Step:
     max_tokens: int = 0             # gate steps: override the answer budget (0: the preset's, or thinking's 4,096)
     examples: int = 0               # gate / cac steps: examples shown per task (0: the default 4, every registered study)
     baseline: str = ""              # gate steps: a gate result on the same tasks to compare with (paired sign test)
-    # compile steps (scripts/run_compile.py, one generation of expert iteration): the corpus ("experience": what
+    # compile steps (scripts/run/run_compile.py, one generation of expert iteration): the corpus ("experience": what
     # a CPU replay of the open-ended loop verified; "dreams": as many random programs of the same lengths), the
     # distillation steps, the depths judged, and the experience step whose replay and base scores a control reuses
     corpus: str = ""
@@ -51,10 +51,22 @@ class Step:
     base_from: str = ""
     no_eval: bool = False           # compile: distil and save only (a selfteach generation; the judge scores it)
     replay_arm: str = ""            # compile: the replay with one lead switched (medha/compounding/leads.py)
-    # selfteach steps (scripts/run_selfteach.py): generations of expert iteration; `cycles` is generation 1's
+    # selfteach steps (scripts/run/run_selfteach.py): generations of expert iteration; `cycles` is generation 1's
     # no-LLM replay, gen_cycles each later generation's CAC run with the latest student in the loop
     generations: int = 3
     gen_cycles: int = 10
+    # the generalisation study (14 Dec): the judge picks per depth `uncovered` tasks no corpus program computes and
+    # `judge_covered` that one does (0: the 12 Dec judge, gate_tasks drawn in order); `dreams` adds the
+    # random-program student as a second control
+    uncovered: int = 0
+    judge_covered: int = 4
+    dreams: bool = False
+    judge_engine: str = ""          # selfteach: "vllm" judges every student on one copy of the base (multi-LoRA)
+    # selfplay steps (scripts/run/run_selfplay.py; arms[0] names the arm, cycles the rounds, gate_k the yardstick's k,
+    # gate_tasks the held-out world tasks per depth): updates per round, answers per task, external functions judged
+    sp_steps: int = 4
+    sp_g: int = 8
+    external: int = 0               # selfplay / ttt: list_functions tasks in the yardstick (0: none)
 
     @property
     def out(self) -> str:
@@ -62,8 +74,15 @@ class Step:
             return f"results/scale/{self.model}"
         if self.kind == "compile":
             return f"results/compile/{self.model}-{self.corpus}" + (f"-{self.replay_arm}" if self.replay_arm else "")
-        if self.kind == "selfteach":
-            return f"results/selfteach/{self.model}"
+        if self.kind == "listfn":      # the external yardstick (scripts/eval/bench_listfn.py), one folder per model
+            return f"results/listfn/{self.model}"
+        if self.kind == "selfplay":
+            return f"results/selfplay/{self.model}-{self.arms[0]}-s{self.seeds[0]}"
+        if self.kind == "ttt":
+            return f"results/ttt/{self.model}"
+        if self.kind == "selfteach":   # the 12 Dec run keeps its path; any other seed or length has its own
+            plain = self.seeds[0] == 0 and self.generations == 3 and not self.uncovered
+            return f"results/selfteach/{self.model}" + ("" if plain else f"-g{self.generations}-s{self.seeds[0]}")
         size = "" if self.model == "qwen3-4b" else f"_{self.model}"     # 4B keeps the paths it always had
         think = "_think" if self.thinking else ""
         if self.kind == "gate":   # an open-ended rung's gate measures the open-ended stream, in its own file
@@ -76,13 +95,30 @@ class Step:
         if self.kind == "bench":
             size = {"facts": ["--writes", str(self.writes)], "evolve": ["--budget", str(self.budget)],
                     "autonomy": ["--cycles", str(self.cycles), "--budget", str(self.budget)]}[self.bench]
-            return ["python", "scripts/validate_at_scale.py", "--model", self.model, "--bench", self.bench, *size,
+            return ["python", "scripts/run/validate_at_scale.py", "--model", self.model, "--bench", self.bench, *size,
                     "--seeds", *seeds, *(["--arms", *self.arms] if self.arms else []), "--out", self.out, *self.extra]
+        if self.kind == "selfplay":
+            ext = ["--external", "data/list_functions", "--external-limit", str(self.external)] if self.external else []
+            return ["python", "scripts/run/run_selfplay.py", "--model", MODELS[self.model].hf_id, "--arm", self.arms[0],
+                    "--seed", str(self.seeds[0]), "--rounds", str(self.cycles), "--steps", str(self.sp_steps),
+                    "--g", str(self.sp_g), "--heldout", str(self.gate_tasks), "--eval-k", str(self.gate_k), *ext,
+                    "--judge", "vllm", "--out", self.out, *self.extra]
+        if self.kind == "ttt":
+            ext = ["--external", "data/list_functions"] if self.external else []
+            return ["python", "scripts/eval/judge_ttt.py", "--model", MODELS[self.model].hf_id, *ext,
+                    "--limit", str(self.external or self.gate_tasks), "--k", str(self.gate_k), "--out", self.out,
+                    *self.extra]
+        if self.kind == "listfn":
+            return ["python", "scripts/eval/bench_listfn.py", "--model", MODELS[self.model].hf_id, "--engine", "vllm",
+                    "--k", str(self.gate_k), "--out", self.out, *self.extra]
         if self.kind == "selfteach":
-            return ["python", "scripts/run_selfteach.py", "--model", MODELS[self.model].hf_id, "--seed",
+            return ["python", "scripts/run/run_selfteach.py", "--model", MODELS[self.model].hf_id, "--seed",
                     str(self.seeds[0]), "--generations", str(self.generations), "--first-cycles", str(self.cycles),
                     "--cycles", str(self.gen_cycles), "--steps", str(self.distil_steps), "--tasks",
                     str(self.gate_tasks), "--k", str(self.gate_k), "--depths", *map(str, self.depths),
+                    *(["--uncovered", str(self.uncovered), "--judge-covered", str(self.judge_covered)]
+                      if self.uncovered else []), *(["--dreams"] if self.dreams else []),
+                    *(["--judge-engine", self.judge_engine] if self.judge_engine else []),
                     "--out", self.out, *self.extra]
         if self.kind == "compile":   # cycles: the replay's; the control reuses the experience step's replay and base
             if self.replay_arm:       # its own replay (one lead switched); the base's scores reused, same tasks
@@ -93,7 +129,7 @@ class Step:
                        "--base-report", f"{self.base_from}/report.json"]
             else:
                 src = ["--replay-cycles", str(self.cycles), "--seed", str(self.seeds[0])]
-            return ["python", "scripts/run_compile.py", *src, "--model", MODELS[self.model].hf_id, "--corpus",
+            return ["python", "scripts/run/run_compile.py", *src, "--model", MODELS[self.model].hf_id, "--corpus",
                     self.corpus, "--steps", str(self.distil_steps), "--tasks", str(self.gate_tasks), "--k",
                     str(self.gate_k), *(["--depths", *map(str, self.depths)] if self.depths else []),
                     *(["--no-eval"] if self.no_eval else []), "--out", self.out, *self.extra]
@@ -102,12 +138,12 @@ class Step:
         model = ["--model", MODELS[self.model].hf_id, *(["--thinking"] if self.thinking else [])]
         if self.kind == "gate":
             stream = ["--grammar", "growing", "--irreducible", "--primitives"] if self.open_ended else []
-            return ["python", "scripts/cac_gate.py", "--preset", self.preset, *model, "--k", str(self.gate_k),
+            return ["python", "scripts/run/cac_gate.py", "--preset", self.preset, *model, "--k", str(self.gate_k),
                     "--tasks", str(self.gate_tasks), *stream,
                     *(["--examples", str(self.examples)] if self.examples else []),
                     *(["--max-tokens", str(self.max_tokens)] if self.max_tokens else []),
                     *(["--baseline", self.baseline] if self.baseline else []), "--out", self.out]
-        return ["python", "scripts/run_cac.py", "--preset", self.preset, *model, "--grammar", self.grammar,
+        return ["python", "scripts/run/run_cac.py", "--preset", self.preset, *model, "--grammar", self.grammar,
                 "--seeds", *seeds, *(["--all-leads"] if self.all_leads else []),
                 *(["--open"] if self.open_ended else []), *(["--arms", *self.arms] if self.arms else []),
                 *(["--require-gate", self.require_gate] if self.require_gate else []),
@@ -127,7 +163,9 @@ class Step:
         later = dataclasses.replace(first, cycles=self.gen_cycles)
         cac = Step("cac", self.model, self.seeds, preset="kaggle", grammar="growing", all_leads=True,
                    open_ended=True, arms=("cac",), cac_cycles=self.gen_cycles)
-        return [first] + [cac, later] * (self.generations - 1) + ([later] if self.generations > 1 else [])
+        # the dreams control is one more distillation (a fixed number of steps, so priced as the frozen one is)
+        return ([first] + [cac, later] * (self.generations - 1) + ([later] if self.generations > 1 else [])
+                + ([later] if self.dreams else []))
 
     def profile_key(self, arm: str) -> str:
         """Workloads depend on the step's sizes and arm, not on the model or the seed."""
@@ -139,6 +177,8 @@ class Step:
                     f"|s{self.distil_steps}|{evals}" + (f"|{self.replay_arm}" if self.replay_arm else ""))
         if self.kind == "selfteach":
             raise ValueError("a selfteach step is priced as its components(), not profiled itself")
+        if self.kind in ("listfn", "selfplay", "ttt"):
+            raise ValueError(f"a {self.kind} step is priced by formula (Estimator), not profiled")
         think = "|think" if self.thinking else ""
         if self.kind == "gate":
             return f"gate|{self.preset}|k{self.gate_k}|t{self.gate_tasks}{think}"
@@ -154,6 +194,8 @@ class Step:
             return [(self.corpus, 1)]
         if self.kind == "selfteach":
             return [("selfteach", 1)]
+        if self.kind in ("listfn", "selfplay", "ttt"):
+            return [(self.kind, 1)]
         arms = (self.arms or BENCH_ARMS[self.bench]) if self.kind == "bench" else (self.arms or CAC_ARMS)
         return [(a, len(self.seeds)) for a in arms]
 
@@ -250,6 +292,67 @@ RUNGS: dict[str, Rung] = {
         Step("selfteach", "qwen3-4b", (0,), cycles=20, gate_k=8, gate_tasks=12, depths=tuple(range(1, 11)),
              generations=3, gen_cycles=10),),
         "expert iteration over 3 generations on Qwen3-4B: the student in the loop vs the frozen control"),
+    # the generalisation study (14 Dec; pre-registered in scripts/eval/selfteach_report.py and research/LEADS.md before
+    # any job ran). The 12 Dec run passed overall, but its students solved 1-2 of the 30 judge tasks no corpus
+    # program computes: the gain was recall. Here 5 generations a seed, fresh seeds 1-3 (one Kaggle launch each,
+    # about 7.5 h), the judge picks per depth 10 tasks no program of any corpus computes and 4 that one does, and
+    # the random-program student is judged too. Decided pooled over the three seeds on the uncovered tasks: the
+    # last generation beats g1 (growth), the frozen control (compounding) and dreams (beyond the DSL), each by a
+    # sign test, Holm across the three, and ahead in at least 2 of 3 seeds.
+    **{f"selfteach5-s{seed}": Rung(f"selfteach5-s{seed}", (
+        Step("selfteach", "qwen3-4b", (seed,), cycles=20, gate_k=8, gate_tasks=12, depths=tuple(range(1, 11)),
+             generations=5, gen_cycles=10, uncovered=10, judge_covered=4, dreams=True,
+             extra=("--reserve-min", "260")),),
+        f"generalisation study, seed {seed}: 5 generations of expert iteration on Qwen3-4B, judged on tasks no "
+        "corpus program computes, against the frozen and random-program controls")
+       for seed in (1, 2, 3)},
+    # 14B (14 Dec). The canary first: a two-generation run small enough for an hour that goes through every path
+    # a 14B run adds -- NF4 (QLoRA) training split over both T4s, vLLM serving the student from NF4 weights with
+    # LoRA kernels inside the CAC loop, and the multi-LoRA judge -- so a 7 h run never finds a broken path at
+    # hour 5. Checked by scripts/eval/canary_check.py (exit 0, every model judged, NF4 recorded everywhere).
+    "selfteach-14b-canary": Rung("selfteach-14b-canary", (
+        Step("selfteach", "qwen3-14b", (1,), cycles=4, gate_k=4, gate_tasks=4, depths=(1, 2, 3, 4),
+             generations=2, gen_cycles=2, distil_steps=20, uncovered=2, judge_covered=1, dreams=True,
+             judge_engine="vllm", extra=("--generation-min", "45", "--reserve-min", "60")),),
+        "14B canary: QLoRA training on 2 T4s, NF4 + LoRA serving in vLLM, the multi-LoRA judge, end to end"),
+    # The generalisation study replicated across three 14B families (each one Kaggle session, ~7.5 h; 3
+    # generations, since 5 would not fit a 12 h session): Qwen3-14B, Qwen2.5-Coder-14B-Instruct (a code
+    # specialist; the tasks are Python), Phi-4 (another lab's lineage). Read with scripts/eval/selfteach_report.py
+    # over the three models as replicates, with the same H1-H3 rule as the 4B seeds. Launch after the canary.
+    **{f"selfteach3-{m}-s1": Rung(f"selfteach3-{m}-s1", (
+        Step("selfteach", m, (1,), cycles=20, gate_k=8, gate_tasks=12, depths=tuple(range(1, 11)),
+             generations=3, gen_cycles=10, uncovered=10, judge_covered=4, dreams=True, judge_engine="vllm",
+             extra=("--generation-min", "110", "--reserve-min", "240")),),
+        f"generalisation study on {m} (NF4/QLoRA on 2 T4s): 3 generations, judged on tasks no corpus program "
+        "computes, against the frozen and random-program controls")
+       for m in ("qwen3-14b", "qwen25-coder-14b", "phi4-14b")},
+    # The external yardstick, measured on the bases first (14 Dec; research/FRONTIER_REVIEW.md section 4): BIG-bench
+    # list_functions, 250 human-written list functions, pass@8 with no library and no search, on the placement the
+    # students will be judged in. Needs data/list_functions (scripts/infra/fetch_list_functions.py, committed).
+    # SELF-PLAY WITH A VERIFIER (14 Dec; research/UNBOUNDED.md section 21, registered before any run). Items 3-6 of
+    # research/FRONTIER_REVIEW.md: the model proposes tasks (kept if new and learnable), GRPO on the verifier's graded
+    # reward, compared arm by arm at the same updates x rollouts, scored on a yardstick frozen before round 1 (held-out
+    # world tasks and BIG-bench list_functions). The canary first (every path on a GPU in under an hour), then three 4B
+    # seeds with all four registered arms (one Kaggle session each), then two arms on each 14B family (the replication).
+    "selfplay-canary": Rung("selfplay-canary", (
+        Step("selfplay", "qwen3-4b", (1,), cycles=1, gate_k=2, gate_tasks=1, arms=("grpo-selfplay-az",), sp_steps=1,
+             sp_g=4, external=20),),
+        "self-play canary: proposer, learnability filter, GRPO, proposer reward and the yardstick, end to end on a GPU"),
+    **{f"selfplay-4b-s{seed}": Rung(f"selfplay-4b-s{seed}", tuple(
+        Step("selfplay", "qwen3-4b", (seed,), cycles=6, gate_k=4, gate_tasks=10, arms=(arm,), sp_steps=4, sp_g=8,
+             external=250) for arm in ("grpo-selfplay", "grpo-world", "sft-world", "grpo-library")),
+        f"self-play study, Qwen3-4B seed {seed}: expert iteration vs GRPO vs GRPO + library tasks vs GRPO + own tasks")
+       for seed in (1, 2, 3)},
+    **{f"selfplay-{m}-s1": Rung(f"selfplay-{m}-s1", tuple(
+        Step("selfplay", m, (1,), cycles=4, gate_k=4, gate_tasks=10, arms=(arm,), sp_steps=4, sp_g=8, external=250)
+        for arm in ("grpo-world", "grpo-selfplay")),
+        f"self-play replication on {m} (NF4/QLoRA): GRPO on our world vs GRPO + the model's own tasks")
+       for m in ("qwen3-14b", "qwen25-coder-14b", "phi4-14b")},
+    "ttt-4b": Rung("ttt-4b", (Step("ttt", "qwen3-4b", (0,), gate_k=4, external=60),),
+                   "test-time training vs plain sampling at matched compute, Qwen3-4B, 60 list_functions (pilot)"),
+    "listfn-bases": Rung("listfn-bases", tuple(
+        Step("listfn", m, (0,), gate_k=8) for m in ("qwen3-4b", "qwen3-14b", "qwen25-coder-14b", "phi4-14b")),
+        "external yardstick: BIG-bench list_functions pass@8 for the 4B base and the three 14B bases"),
     # the four surviving leads at the model level (12 Dec): what does each lead's experience teach the model?
     # One student per arm, each distilled from a no-LLM replay with that lead switched (the same world, so the
     # same fresh tasks), all judged no-library/no-search at depths 1-8 against the base measured once. Pre-
@@ -295,7 +398,7 @@ RUNGS: dict[str, Rung] = {
         "thinking-mode gate on the open-ended stream (Qwen3-4B, pass@16, 20 tasks a depth)"),
     # The small thinking gates, each a paired experiment (10 Dec): the same model WITHOUT thinking first, on the same
     # tasks (same seed and stream, a 1,024-token budget so it is rarely cut off), then with thinking, compared task
-    # by task with an exact sign test (scripts/cac_gate.py --baseline). "Thinking helps" then means more tasks solved
+    # by task with an exact sign test (scripts/run/cac_gate.py --baseline). "Thinking helps" then means more tasks solved
     # only with it than only without, beyond chance, not a number set beside an older run on other tasks.
     #   open-think-small        Qwen3-4B; sized for Colab when Kaggle's weekly hours run out (max_units 8)
     #   open-think-8b           Qwen3-8B in full precision: 16.4 GB of weights split over Kaggle's two T4s leave

@@ -20,6 +20,7 @@ class ModelSpec:
     layers: int
     kv_kb_per_token: float = 144.0 # KV cache per token, bf16: 2 x layers x kv_heads x head_dim x 2 bytes
     bytes_per_param: float = 2.0   # bf16
+    embed_b: float = 0.0           # embedding + output-head parameters (stay 16-bit under NF4; compute.memory)
 
     @property
     def weights_gb(self) -> float:
@@ -65,15 +66,22 @@ class ModelSpec:
 
 
 MODELS: dict[str, ModelSpec] = {m.key: m for m in [
-    ModelSpec("qwen3-4b", "Qwen/Qwen3-4B", 4.0, 4.0, 36, kv_kb_per_token=144),   # 36 x 8 KV heads x 128
-    ModelSpec("qwen3-8b", "Qwen/Qwen3-8B", 8.2, 8.2, 36, kv_kb_per_token=144),    # 36 x 8 KV heads x 128
-    ModelSpec("qwen3-14b", "Qwen/Qwen3-14B", 14.8, 14.8, 40, kv_kb_per_token=160),  # 40 x 8 x 128
-    ModelSpec("qwen3-32b", "Qwen/Qwen3-32B", 32.8, 32.8, 64, kv_kb_per_token=256),  # 64 x 8 x 128
+    # embed_b: vocabulary 151,936 x hidden size; Qwen3-4B ties its head to the embeddings, 8B and up do not
+    ModelSpec("qwen3-4b", "Qwen/Qwen3-4B", 4.0, 4.0, 36, kv_kb_per_token=144, embed_b=0.39),     # 36 x 8 KV x 128
+    ModelSpec("qwen3-8b", "Qwen/Qwen3-8B", 8.2, 8.2, 36, kv_kb_per_token=144, embed_b=1.24),     # 36 x 8 KV x 128
+    ModelSpec("qwen3-14b", "Qwen/Qwen3-14B", 14.8, 14.8, 40, kv_kb_per_token=160, embed_b=1.56),  # 40 x 8 x 128
+    ModelSpec("qwen3-32b", "Qwen/Qwen3-32B", 32.8, 32.8, 64, kv_kb_per_token=256, embed_b=1.56),  # 64 x 8 x 128
     # Qwen's own 4-bit AWQ builds (Apache 2.0, like the bases): ~0.7 bytes a parameter with the fp16 embeddings
     # and scales. compute_b x1.5: dequantisation overhead where no Marlin kernel runs (T4); conservative elsewhere.
     *(ModelSpec(f"{k}-awq", f"{hf}-AWQ", b * 1.5, b, n, kv_kb_per_token=kv, bytes_per_param=0.7)
       for k, hf, b, n, kv in (("qwen3-4b", "Qwen/Qwen3-4B", 4.0, 36, 144), ("qwen3-8b", "Qwen/Qwen3-8B", 8.2, 36, 144),
                               ("qwen3-14b", "Qwen/Qwen3-14B", 14.8, 40, 160), ("qwen3-32b", "Qwen/Qwen3-32B", 32.8, 64, 256))),
+    # two more 14B families for replication across lineages (expert iteration; compute.memory places them):
+    # Qwen2.5-Coder-14B-Instruct (Apache 2.0; 48 layers, 8 KV heads x 128, vocabulary 152,064 x 5,120, untied)
+    # and Phi-4 (MIT; 40 layers, 10 KV heads x 128, vocabulary 100,352 x 5,120, untied)
+    ModelSpec("qwen25-coder-14b", "Qwen/Qwen2.5-Coder-14B-Instruct", 14.7, 14.7, 48, kv_kb_per_token=192,
+              embed_b=1.56),
+    ModelSpec("phi4-14b", "microsoft/phi-4", 14.7, 14.7, 40, kv_kb_per_token=200, embed_b=1.03),
     ModelSpec("gemma4-e4b", "google/gemma-4-E4B", 4.5, 8.0, 42),
     ModelSpec("gemma4-12b", "google/gemma-4-12B", 11.95, 11.95, 48),
     ModelSpec("gemma4-31b", "google/gemma-4-31B", 30.7, 30.7, 60),

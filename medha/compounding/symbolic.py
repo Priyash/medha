@@ -332,6 +332,121 @@ def mine_anchored(programs, k: int = 8, min_len: int = 2, max_len: int = 32, min
     return out
 
 
+# ---------------------------------------------------------------- routines with parameters (14 Dec)
+# A template is a step chunk whose constants may vary: `add(?)` is a hole over add's parameter values. It is mined by
+# anti-unification (the DreamCoder/Stitch idea in this DSL, where an abstraction's only arguments are constants): runs of
+# steps with the same operations in several certified programs, with different constants, become one template whose holes
+# are the positions where the constants differ. The search uses each filled-in version as a symbol, the policy sees the
+# template as one unit, and naming the constants costs log(number of versions) (the description length of the arguments).
+# The oracle that motivated it (research/UNBOUNDED.md section 20): in the 8-lineage ladder 20% of 8-step windows recur in
+# another lineage with the same operations and different constants, against 0.3% exactly; in the growing world 94% recur
+# exactly and 0.1% only up to constants.
+
+HOLE = "(?)"
+
+
+def is_template(pattern) -> bool:
+    return any(str(s).endswith(HOLE) for s in pattern)
+
+
+def n_instances(pattern) -> int:
+    from .dsl import PRIMITIVES
+
+    n = 1
+    for s in pattern:
+        if str(s).endswith(HOLE):
+            n *= len(PRIMITIVES[str(s)[:-len(HOLE)]][0])
+    return n
+
+
+def template_instances(pattern) -> list[tuple]:
+    """Every filled-in version of a template, holes varying fastest at the right."""
+    import itertools
+
+    from .dsl import PRIMITIVES
+
+    holes = [i for i, s in enumerate(pattern) if str(s).endswith(HOLE)]
+    values = [PRIMITIVES[str(pattern[i])[:-len(HOLE)]][0] for i in holes]
+    out = []
+    for combo in itertools.product(*values):
+        c = list(pattern)
+        for i, v in zip(holes, combo):
+            c[i] = f"{str(pattern[i])[:-len(HOLE)]}({v})"
+        out.append(tuple(c))
+    return out
+
+
+def mine_templates(programs, k: int = 4, min_len: int = 3, max_len: int = 12, max_inst: int = 15,
+                   min_support: int = 3, known=()) -> list[tuple]:
+    """Up to k templates that would shorten these programs the most, counting what naming their constants costs.
+
+    programs: sequences of primitive step names. Windows of `min_len`..`max_len` steps are grouped by their operations; a
+    group with at least two distinct windows in at least `min_support` programs is anti-unified into a template (a hole
+    wherever the constants differ). gain = support x (len - 1 - log2(versions)) - len, where versions is the number of
+    filled-in templates (at most `max_inst`, which bounds what one template adds to the search). A group with one variant
+    is a flat macro's business and is skipped; so is a template inside a chosen one."""
+    import math
+
+    groups: dict = {}
+    for pi, p in enumerate(programs):
+        p = tuple(p)
+        for n in range(min_len, min(max_len, len(p)) + 1):
+            for i in range(len(p) - n + 1):
+                w = p[i:i + n]
+                ops = tuple(parse_step(x).op for x in w)
+                groups.setdefault(ops, {}).setdefault(w, set()).add(pi)
+    known = {tuple(x) for x in known}
+    scored = []
+    for ops, wins in groups.items():
+        if len(wins) < 2:
+            continue
+        support = len(set().union(*wins.values()))
+        if support < min_support:
+            continue
+        ws = list(wins)
+        pattern = tuple(ws[0][j] if len({w[j] for w in ws}) == 1 else f"{ops[j]}{HOLE}" for j in range(len(ops)))
+        if pattern in known or not is_template(pattern):
+            continue
+        versions = n_instances(pattern)
+        if versions > max_inst:
+            continue
+        gain = support * (len(pattern) - 1 - math.log2(versions)) - len(pattern)
+        if gain > 0:
+            scored.append((gain, support, pattern))
+    scored.sort(key=lambda t: (-t[0], -len(t[2]), t[2]))
+    chosen: list[tuple] = []
+    for _gain, _support, pattern in scored:
+        if len(chosen) >= k:
+            break
+        if any(_contains(o, pattern) for o in chosen):
+            continue
+        chosen.append(pattern)
+    return chosen
+
+
+def template_name(pattern) -> str:
+    ops = [re.sub(r"\W", "", str(s).replace("(?)", "K").replace("(", "")) for s in pattern[:3]]
+    tag = zlib.crc32(" ".join(str(s) for s in pattern).encode()) % 0xFFFF
+    return f"tpl_{'_'.join(ops)}_{len(pattern)}s_{tag:04x}"
+
+
+def template_code(name: str, pattern) -> str:
+    """A template as a helper with one argument per hole (the LLM can call it with its own constants)."""
+    from .dsl import PRIMITIVES
+
+    args, lines = [], []
+    for s in pattern:
+        st = str(s)
+        if st.endswith(HOLE):
+            op = st[:-len(HOLE)]
+            arg = f"k{len(args)}"
+            args.append(arg)
+            lines.append("    xs = " + PRIMITIVES[op][1].replace("{k}", arg))
+        else:
+            lines.append(f"    xs = {parse_step(st).code()}")
+    return f"def {name}(xs, {', '.join(args)}):\n" + "\n".join(lines) + "\n    return xs\n"
+
+
 def _contains(big: tuple, small: tuple) -> bool:
     return any(big[i:i + len(small)] == small for i in range(len(big) - len(small) + 1))
 
@@ -386,11 +501,13 @@ class SearchAdmission:
         Utility alone was too strict: 8 validation tasks at the frontier rarely show a strict gain, and one of
         three replayed seeds stalled at reach 4 with most candidates rejected."""
         base_solved, base_evals = baseline
-        solved, evals, progs = self._run(tasks, self.channel.symbols() + [symbol])
+        cands = list(symbol) if isinstance(symbol, (list, tuple)) else [symbol]   # a template: all its versions
+        solved, evals, progs = self._run(tasks, self.channel.symbols() + cands)
         # a prefix-closed search returns `macro~j` for a macro used only up to its j-th step: that is a use of the macro
         # (13 Dec: counting only the bare name made every candidate used only through its prefixes fail "used" and
         # be rejected, whatever it did for the validation tasks)
-        uses = sum(1 for p in progs if any(x == name or x.partition("~")[0] == name for x in p))
+        from .search_channel import base_name
+        uses = sum(1 for p in progs if any(x == name or base_name(x) == name for x in p))
         ev = {"base_solved": base_solved, "base_evals": base_evals, "solved": solved, "evals": evals, "uses": uses,
               "heldout_gain": heldout_gain, "source": "symbolic"}
         if solved < base_solved:

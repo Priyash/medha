@@ -1,5 +1,5 @@
 # Run a rung on GPUs: Kaggle's free T4s first, Colab's prepaid units if Kaggle cannot take it.
-# Manual dispatch, owner only. See scripts/gpu_run.py and medha/compute/runners/ for every guard.
+# Manual dispatch, owner only. See scripts/infra/gpu_run.py and medha/compute/runners/ for every guard.
 #
 #   action=check    free: sign-ins, Kaggle GPU hours left, Colab balance, whether the rung fits each GPU
 #   action=launch   tests first, then Kaggle; Colab only if Kaggle refuses or fails early, and only if the run
@@ -125,12 +125,12 @@ jobs:
           common=(--rung "$RUNG" --max-units "$MAX_UNITS" --gpus "$GPUS" --summary summary.md)
           set +e
           case "$ACTION" in
-            check)   python scripts/gpu_run.py check "${common[@]}" ;;
+            check)   python scripts/infra/gpu_run.py check "${common[@]}" ;;
             launch)  extra=(--kaggle-wait "$KAGGLE_WAIT"); [ "$WITHDRAW" = "true" ] && extra+=(--withdraw-queued)
-                     python scripts/gpu_run.py launch "${common[@]}" --order "$ORDER" --run-name "$RUN_NAME" "${extra[@]}" ;;
+                     python scripts/infra/gpu_run.py launch "${common[@]}" --order "$ORDER" --run-name "$RUN_NAME" "${extra[@]}" ;;
             collect) extra=(); [ "$FALLBACK" = "true" ] && extra=(--fallback-colab)
-                     python scripts/gpu_run.py collect "${common[@]}" --run-name "$RUN_NAME" "${extra[@]}" ;;
-            withdraw) python scripts/gpu_run.py withdraw "${common[@]}" ;;
+                     python scripts/infra/gpu_run.py collect "${common[@]}" --run-name "$RUN_NAME" "${extra[@]}" ;;
+            withdraw) python scripts/infra/gpu_run.py withdraw "${common[@]}" ;;
           esac
           code=$?
           [ -f summary.md ] && cat summary.md >> "$GITHUB_STEP_SUMMARY"

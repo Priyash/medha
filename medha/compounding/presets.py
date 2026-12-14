@@ -13,7 +13,7 @@ PRESETS = {
     # Apple Silicon (M2 Max 32 GB): mlx-lm, 4-bit Qwen3-4B (the research's capability threshold: 4B class).
     "mac": Config(backend="mlx", model="mlx-community/Qwen3-4B-4bit", cycles=20, train_per_cycle=24,
                   validation_per_cycle=8, sealed_per_cycle=10, samples=8, admission_samples=4),
-    # smaller and faster Mac pilot (likely below the threshold: check with scripts/cac_gate.py first)
+    # smaller and faster Mac pilot (likely below the threshold: check with scripts/run/cac_gate.py first)
     "mac-small": Config(backend="mlx", model="mlx-community/Qwen3-1.7B-4bit", cycles=20, train_per_cycle=24,
                         validation_per_cycle=8, sealed_per_cycle=10, samples=8, admission_samples=4),
     # Mac without mlx-lm: transformers on MPS (slower)
@@ -56,7 +56,7 @@ def configure(preset: str, *, model: str | None = None, cycles: int | None = Non
               alias_check: bool = True, cac_r: bool = False, all_leads: bool = False,
               open_ended: bool = False, thinking: bool = False, conditioned: bool = False,
               examples: int | None = None) -> Config:
-    """The run configuration scripts/run_cac.py builds from its flags (shared with the cost profiler).
+    """The run configuration scripts/run/run_cac.py builds from its flags (shared with the cost profiler).
 
     open_ended: the unboundedness test. The world keeps growing (grammar "growing": new routines built on the
     newest ones every cycle), the curriculum has no practical depth ceiling, and a sealed probe follows the

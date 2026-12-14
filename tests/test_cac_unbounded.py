@@ -173,7 +173,7 @@ def test_gate_with_thinking_records_per_task_counts(tmp_path):
 
     root = Path(__file__).resolve().parents[1]
     out = tmp_path / "gate.json"
-    r = subprocess.run([sys.executable, str(root / "scripts/cac_gate.py"), "--preset", "smoke", "--thinking",
+    r = subprocess.run([sys.executable, str(root / "scripts/run/cac_gate.py"), "--preset", "smoke", "--thinking",
                         "--k", "4", "--tasks", "3", "--out", str(out)], capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, r.stderr[-2000:]
     d = json.loads(out.read_text())

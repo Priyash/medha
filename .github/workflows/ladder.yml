@@ -1,7 +1,7 @@
 # The ladder study (research/UNBOUNDED.md, sections 7b and 11): does the price of a level stay flat when the world is a fixed set of
 # hidden programs and depth is the only thing that grows? Each arm runs the real CAC loop with no LLM
-# (scripts/diagnose_leads.py), at many seeds, on GitHub's runners (free for a public repo). The report is
-# scripts/cost_per_level.py: price per level, its slope with a bootstrap interval, the pre-registered class, and the
+# (scripts/run/diagnose_leads.py), at many seeds, on GitHub's runners (free for a public repo). The report is
+# scripts/eval/cost_per_level.py: price per level, its slope with a bootstrap interval, the pre-registered class, and the
 # contrasts paired by seed. It has its own concurrency group and its own results branch, so it never queues behind or
 # replaces a run of the `leads` workflow, and never races it for the `lead-results` branch.
 #   tag     the study's folder on `ladder-results` (letters, digits and dashes); runs with the same tag merge by arm
@@ -81,7 +81,7 @@ jobs:
       - name: Run (this chunk's seeds)
         run: |
           LO=$((CHUNK * 10)); HI=$(( N < LO + 10 ? N : LO + 10 ))
-          python scripts/diagnose_leads.py --arm "$ARM" --seeds $(seq -s ' ' $((START + LO)) $((START + HI - 1))) \
+          python scripts/run/diagnose_leads.py --arm "$ARM" --seeds $(seq -s ' ' $((START + LO)) $((START + HI - 1))) \
             --cycles "$CYCLES" --out results/ladder
       - uses: actions/upload-artifact@v7
         if: always()
@@ -115,7 +115,7 @@ jobs:
           for d in artifacts/*/; do cp -r "$d"* "$D"/ 2>/dev/null || true; done
           mkdir -p "$D/report"
           ARMS=$(cd "$D" && ls -d */ | grep -v '^report/$' | tr -d / | tr '\n' ' ')
-          python scripts/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit \
+          python scripts/eval/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit \
             --contrast ladder-w1-hier:ladder-w1-nk ladder-w1-hier:ladder-w1 ladder-w1-hier:iid-hier ladder-w1:ladder-w1-nk ladder-w1:iid-cond-topk \
                        ladder-w1-prefix:ladder-w1 ladder-w1-cap24:ladder-w1 ladder-w1-hier:ladder-w1-cap24 \
                        ladder-w1-hier-long:ladder-w1-hier ladder-w1-hier-prefix:ladder-w1-hier \
@@ -134,7 +134,7 @@ jobs:
             --json "$D/report/cost_per_level.json" | tee "$D/report/report.txt"
           # the same study charged in what the runs spent (search plus the admission tests) and in primitive steps (section 13)
           for U in total steps; do
-            python scripts/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit --compute $U \
+            python scripts/eval/cost_per_level.py "$D" --arms $ARMS --seeds "$START" $((START + N - 1)) --max-depth 96 --fit --compute $U \
               --contrast ladder-w1-hier-retire:ladder-w1-hier-audit ladder-w4-hier-retire:ladder-w4-hier-audit \
                          ladder-w1-hier-retire:ladder-w1-nk-audit \
                          ladder-w1-hier-finish-new:ladder-w1-hier-audit256 ladder-w1-hier-finish-new:ladder-w1-hier-retire \

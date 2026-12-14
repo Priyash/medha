@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-SPEC = importlib.util.spec_from_file_location("gpu_probe", Path(__file__).parents[1] / "scripts/gpu_probe.py")
+SPEC = importlib.util.spec_from_file_location("gpu_probe", Path(__file__).parents[1] / "scripts/infra/gpu_probe.py")
 gp = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(gp)
 

@@ -2,156 +2,89 @@
 
 *Medha* is Sanskrit for the faculty of intellect and memory that retains what is learned.
 
-Medha is a research language model that **keeps learning after it is deployed**, the way a brain does. It is meant to be grounded in Indian languages, culture and history.
+Medha is a research testbed for **systems that improve themselves against an exact verifier**. It has three lines of work:
 
-- **Awake:** new experiences go into a fast, private episodic store (the *hippocampus*) and can be used immediately.
-- **Asleep:** experiences are *consolidated* into the slow weights (the *cortex*). They are written into a few sparse memory slots chosen for that knowledge, so that old knowledge is disturbed as little as possible.
-- **Before keeping any self-update**, Medha runs a frozen test suite and rolls back if anything regressed. These are tests of capability, privacy and safety.
-- **Private by construction:** each person's knowledge lives in their own removable overlay. "Forget me" is an exact deletion, not a hope.
+| line | question | where |
+|---|---|---|
+| **CAC**, certified abstraction compounding | Does what a solver learns from its own verified programs make the next, harder task cheaper, and does it generalise beyond what it was taught? | `medha/compounding/` |
+| **CPS**, certified pattern-separated slots | Can a model write new facts into its weights one after another without damaging what it knew? | `medha/cortex/`, `medha/consolidation/`, `medha/hippocampus/` |
+| **CSE**, certified self-evolution | Can it decide by itself what to learn, test each write, and undo it exactly? | `medha/evolution/`, `medha/autonomy/`, `medha/safety/` |
 
-> Status: research code. Mechanisms are proven first on a small test-bench transformer. The pretrained-base path (Gemma 4, Qwen3 with a retrofitted memory layer) is built and tested on tiny random models; full-size runs are next. Results, including negative ones, are in `results/`.
+**Where the research stands** is in [`research/FRONTIER_REVIEW.md`](research/FRONTIER_REVIEW.md), reviewed the way a lab would review it. In short, the engineering and the experimental hygiene are strong, but the scientific claim is still exploratory. Strong here means pre-registered judges, paired seeds, a calibrated cost model and runs from 4B to 32B on free GPUs. The strongest results so far are about worlds this project built, and the model-level result that generalises beyond its training corpus is still a single run.
 
-## The research question
+## Results so far (each with its caveat)
 
-Can a language model write hundreds of new facts into its own weights, one after another, without forgetting the earlier ones and without losing general ability?
+- **CAC, compounding in a built world.** In the ladder world, the price per level stayed roughly flat from level 1 to 84.7 (slope +0.018 [+0.015, +0.021], retention 0.97; pre-registered `confirm4`, 20 seeds, `research/UNBOUNDED.md` section 19).
+  - The world is a single chain where each level is the previous one plus one step.
+  - With 4 or 8 chains, or with random tasks, the effect disappears.
+- **CAC, routines with parameters (14 Dec).** The mechanism was built and tested, but it had nothing to act on: the shared structure first appears deeper than the loop can climb (section 20b).
+  - This is the same wall the 13 Dec miners hit: a learner that abstracts only what it has solved cannot reach structure that first appears beyond its frontier.
+- **CAC, expert iteration into the weights.** A Qwen3-4B student distilled from the system's verified programs solved 0.56 of fresh tasks, against 0.11 for its base and 0.22 for a control distilled from random programs.
+  - Over three generations, the gain was mostly recall: on tasks no training program computes, the students solved 1–2 of 30.
+  - The 14 Dec generalisation study (`selfteach5-*`, three 14B families) is built to settle this.
+- **CPS (1.2M-parameter test bench, synthetic facts, 6 seeds):**
+  - Facts kept after 100 sequential writes: 0.996 ± 0.004.
+  - Old knowledge kept: 0.971, against 0.158 for LoRA + replay.
+  - Every prompt in the bank stays bit-identical (`tests/test_certified_slots.py`).
+  - On Qwen3-4B, subject-keyed slots kept every write but generalised to 0 of the new phrasings (`facts-subject` rung).
+- **CSE (synthetic stream, 3 seeds):**
+  - True facts learned: 73.8%, against 41.7% for writing everything.
+  - Rumours adopted: 0%, against 44%.
 
-Published methods plateau. Plain fine-tuning keeps under 30% of facts after about 100 sequential writes ([O'Neill et al. 2026](https://arxiv.org/abs/2607.11020)). Replay slows forgetting, but only for what is replayed.
+The result files from before 14 Dec 2026 are kept under the git tag `archive/pre-restructure-2026-12-14` (see `results/README.md`).
 
-## Medha's answer: dream into certified, pattern-separated slots
-
-During sleep, each new memory is written by two parts:
-- **Dream distillation (what to learn).** The frozen original model reads the memory in its context. The sleeping model learns to give the same answers without it. No answer labels are needed.
-- **Certified pattern-separated slots, CPS (where to write).** The memory gets its own new slots in the memory layer. They are reached through a decorrelated (whitened) address, as the dentate gyrus does. Each slot sits behind a hard gate whose radius is *certified* against a bank of everything the model must keep. A fact's later slots open only after its subject's slot has opened.
-
-Read queries come only from frozen layers, so a prompt in the bank can never open a new gate. Its outputs stay **bit-identical** after any number of writes, with no replay; `tests/test_certified_slots.py` checks this with `torch.equal`. Forgetting a memory means deleting its slots, which is exact.
-
-## Results
-
-100 facts written one at a time to the test-bench cortex. The probes for old knowledge are **held out** from every method. Medha and the best baseline use 6 seeds; the other baselines use 3.
-
-| Method | Facts kept | Old knowledge kept (held out) | Reading skill kept |
-| --- | --- | --- | --- |
-| **Medha** (dream → certified slots, no replay) | **0.996 ± 0.004** | **0.971 ± 0.013** | 1.000 |
-| LoRA + replay (SFT) | 0.706 ± 0.065 | 0.158 ± 0.020 | 0.999 |
-| LoRA + replay (dream) | 0.64 | 0.17 | 1.00 |
-| Sparse memory finetuning + replay | 0.26–0.29 | 0.16 | 0.99 |
-| Full finetuning | 0.10 | 0.38 | 1.00 |
-
-![results](results/final/figure.png)
-
-- **Unseen phrasing.** Written in 2 question forms and asked in a 3rd: Medha 0.947 vs 0.747 (`results/paraphrase_B100`).
-- **Dream vs supervised writes.** Dream distillation and supervised training give the same accuracy into CPS slots. The gain comes from *where* knowledge is written. Dream is kept because it needs no labels.
-- **Honest caveats.**
-  - This is a 1.2M-parameter test bench with synthetic facts.
-  - The final settings were tuned on seeds 1–2; untouched seeds 3–5 give 0.999 / 0.971.
-  - The certificate is exact only for prompts in the bank. Unseen prompts are protected statistically, which is why old knowledge is 0.97 and not 1.00.
-  - Scaling the bank to billion-parameter bases is designed but not yet run (`research/LEADS.md`, P2).
-
-Details are in [`results/README.md`](results/README.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and [`research/LEADS.md`](research/LEADS.md).
-
-## Self-evolution: Medha decides what to learn
-
-The sleep cycle (`medha/evolution/`) runs without labels:
-1. It reads its own experiences and derives the answers.
-2. It skips what it already knows, refuses contested or untrusted claims, and spends a write budget on verified gaps.
-3. It writes each one into certified slots as a transaction, then tests itself on a question form it never trained on, keeping or exactly undoing the write.
-
-On a messy stream (80 new facts, 25 rumours, 15 poisoned items, 40 known facts; 60 writes allowed, so at most 75% can be learned):
-
-| Policy (same writer, same budget) | True facts learned | Rumours adopted | Old knowledge kept |
-| --- | --- | --- | --- |
-| **Medha self-evolving** | **73.8%** | **0%** | 99.2% |
-| Write every trusted experience in order | 41.7% | 44% | 98.7% |
-
-The research behind it (six tracks, ~300 sources) and the billion-parameter design are in [`reports/Self evolving Medha intelligence.md`](reports/Self%20evolving%20Medha%20intelligence.md).
-
-The agent can **spawn sub-agents**, which get a subset of tools, a depth limit and a step budget. **Users can add tools**: wrap any function with `FunctionTool` and call `register_tool`; irreversible tools always need approval. Sub-agent findings reach the weights only through the verified sleep cycle.
-
-## Next experiment: does each new skill get cheaper to learn? (CAC Stage 1)
-
-The lead from the *unbounded self-evolution* research is **Certified Abstraction Compounding**. A wake–sleep loop solves program tasks at its frontier, checked only by a sandboxed executor. It mines helper functions from its verified solutions and admits a helper only if it lets more tasks be solved, or the same tasks at lower cost, on a stream it never saw. The pre-registered test is whether the cost of the k-th sealed task falls as k grows (slope β < 0) faster than with plain example memory. See [`docs/experiments/CAC_STAGE1.md`](docs/experiments/CAC_STAGE1.md).
-
-```bash
-python scripts/run_cac.py --preset smoke            # pipeline check, no model (not evidence)
-bash scripts/cac_mac.sh                             # Mac (MLX, Qwen3-1.7B 4-bit)
-# Colab: notebooks/cac_stage1_colab.ipynb           # T4 pilot, or the vLLM main run on L4/A100/H100
-gh workflow run cac.yml -f preset=actions-cpu       # GitHub Actions CPU pilot (or a self-hosted Mac/GPU runner)
-```
-
-## Status of the research leads
-
-How to prove these at large-model scale, and where to run it: [`docs/VALIDATION_AT_SCALE.md`](docs/VALIDATION_AT_SCALE.md). The unified thesis and its falsifiable test: `research/LEADS.md`, Lead 5.
-
-| Lead (from the research reports) | Status |
-| --- | --- |
-| CPS: certified pattern-separated slots | **Implemented and tested.** 100-write benchmark, 6 seeds (`results/final`) |
-| Conjunctive subject gates, two-position addresses, sibling bank | **Implemented and tested** |
-| CSE: certified self-evolution (label-free triage, transactional writes, self-test, exact undo) | **Implemented and tested.** Self-evolution benchmark, 3 seeds (`results/self_evolution`) |
-| Agent: user tools, sub-agents with depth and step limits | **Implemented and tested** |
-| Pretrained base adapter (Gemma 4, Qwen3) with retrofitted memory | **Implemented**, tested only on tiny random models |
-| CAC Stage 1: abstraction compounding, with capability gate, compute-matched control and reuse audit | **Implemented.** The only real-model run (0.6B CPU pilot) was uninformative, and a 4B run is next |
-| WACS: world-anchored autonomous self-evolution (grounded oracles, independence clustering, LP curriculum, sealed sentinel, exact auto-rollback, hash-chained ledger) | **Implemented and tested** on tiny models. Real-model bench: `validate_at_scale.py --bench autonomy` |
-| CAC-SEI v2 audit: measured MDL, compressibility guardrail, behavioural alias check, reject-only model tests, η and collapse guard, bounded heuristic self-tuning | **Implemented and tested** (`tests/test_cac_sei.py`). Rejected parts are listed in `research/LEADS.md` |
-| CAC-R (reach-preserving compounding, from the simulator): amplification margin, absorption capacity, hard-won recency mining, structure gate, intrinsic law discovery, domain gate, WACS evidence budget | **Implemented and tested** (`tests/test_cac_r.py`; `run_cac.py --cac-r`) |
-| Literature sweep 2k leads: parent abduction and schema-consistency routing (both tested: **falsified** vs their matched controls), accumulate + targeted-KL compile with gated resets | Implemented; see `research_notes/Literature sweep 2k/` |
-| Surviving leads integrated: symbolic search channel (amplification margin + self-distilled search policy) in the CAC loop | **Implemented and tested** (`run_cac.py --all-leads`); real-model test at Rung 1 |
-| CEI-LCG compile step: tracking corpus, reach-preserving distillation from base, generation gate with pass@k coverage | **Implemented**, tested on tiny models only. Growth (widening) is **not implemented** |
-| Indian-knowledge verifier stack (MILU, SANSKRITI, cited retrieval, expert panel) | Designed, **not implemented** |
-| Skill slots (procedures, not facts) | Designed, **not implemented**. The `SkillWorld` test bench exists |
-| Three-key admission, value bank, statistical CPS certificates, federated library | Designed, **not implemented** |
-
-## Layout
-
-One package per component and one sub-package or module per sub-component. Each `__init__.py` docstring lists its parts, and [`docs/REPO_MAP.md`](docs/REPO_MAP.md) shows all of them on one page.
+## Repository layout
 
 ```
-medha/
-  cortex/            slow weights
-    backbone.py        the interface every cortex implements
-    transformer/       our small byte-level transformer (test bench)
-    pretrained/        Gemma 4 / Qwen3 with a retrofitted memory layer
-    memory/            sparse memory layer + certified side slots (where sleep writes go)
-    fast_weights/      LoRA adapters, private per-owner overlays
-  hippocampus/       fast episodic store, per-owner shards, retrieval
-  consolidation/     sleep: one write = target x objective x replay x drift anchor
-    targets/           full, lora, sparse, overlay, certified (Medha's default)
-    objectives/        supervised, dream distillation
-    replay/            none, uniform, weakest-first
-  safety/            frozen test suite (checks, suite) and versioned rollback
-  privacy/           exposure test, redaction, contextual-integrity gate
-  agent/             tools, quarantine of untrusted text, approvals
-  brain/             Medha: remember, recall, sleep, forget
-  evolution/         self-evolving sleep: decide what to learn, verify, write, self-test, keep or undo
-  compounding/       CAC Stage 1: tasks, sandboxed verifier, model backends, library, admission test, endpoints
-  inference/ training/ world/ experiments/ utils/   decoding, pretraining, synthetic facts, benchmarks, helpers
+medha/                 the library (see docs/REPO_MAP.md for every module)
+  compounding/         CAC: DSL and worlds, the loop, symbolic search and library, solver, backends, expert iteration,
+                       self-play (proposer.py, rl.py: GRPO, selfplay.py, ttt.py), external benchmarks
+  compute/             model registry, memory planner (16-bit / NF4), cost model, GPU rungs (plan.py), Kaggle/Colab runners
+  cortex/ hippocampus/ consolidation/ experiments/      CPS and CSE on test-bench and pretrained models
+  autonomy/ curriculum/ evolution/ grounding/ verification/ safety/ privacy/ inference/ world/ utils/
+  stats.py             the statistics every verdict uses
+scripts/
+  run/                 produce results: run_selfplay, run_selfteach, run_compile, run_cac, cac_gate, validate_at_scale,
+                       ablate_leads, diagnose_leads
+  eval/                judge them: judge_selfplay, selfplay_report, judge_ttt, judge_students, bench_listfn,
+                       selfteach_report, student_report, judge_ladder, cost_per_level, ablate_report, diagnose_report,
+                       diagnose_long, canary_check
+  infra/               run them somewhere: gpu_run (Kaggle -> Colab), gpu_probe, hf_job (profiles, estimates),
+                       fetch_list_functions, repo_map
+  analysis/            study-specific diagnostics behind registered results (13-14 Dec)
+research/              the lab notebook: FRONTIER_REVIEW.md (status and plan), UNBOUNDED.md (pre-registrations and
+                       results, in order), LEADS.md (the lead-by-lead record); archive/ (older reports and notes)
+docs/                  how to run things: RUNNING.md, GPU_KAGGLE_COLAB.md, WHERE_TO_RUN.md, VALIDATION_AT_SCALE.md,
+                       ARCHITECTURE.md, REPO_MAP.md, experiments/ (older pre-registrations)
+infra/hf/              measured workload profiles and calibration for the cost model
+tests/                 the test suite (pytest), including every judge's rules on made-up data
+results/               run outputs, never committed (results/README.md says where finished results live)
 ```
 
 ## Quick start
 
 ```bash
-pip install -e ".[dev]"
-pytest                                                    # 36 tests
-python scripts/pretrain_world.py --steps 4000             # small test-bench model (CPU, ~25 min)
-python scripts/run_fact_stream.py --seeds 0 1 2 --writes 100 --override '{"max_steps": 60}'   # head-to-head
-python scripts/summarize.py results/fact_stream           # table + figure
-python scripts/demo.py                                    # privacy, forgetting, injection, sleep
-python scripts/run_self_evolution.py --seeds 0 1 2        # self-directed learning benchmark
-python scripts/retrofit_base.py --base gemma4-e2b --corpus data/corpus.txt   # Mac (MPS) or GPU
+pip install -e ".[dev]"            # torch + pytest; add [models] for transformers, [gpu] for vLLM/peft/bitsandbytes
+python -m pytest -q                 # the whole suite, on a CPU, ~10 minutes
+python scripts/run/run_cac.py --preset smoke --seeds 0 --out /tmp/cac_smoke      # the CAC loop end to end, no model
+
+# a ladder arm on the CPU, as the GitHub `ladder` workflow runs it
+python scripts/run/diagnose_leads.py --arm ladder-w1-hier-finish-new --seeds 0 --cycles 40 --out /tmp/ladder
+
+# what a GPU rung costs and whether it fits a free Kaggle session (nothing is started)
+python scripts/infra/gpu_run.py check --rung selfteach5-s1
 ```
 
-Runs on a Mac (Apple MPS), Google Colab (`notebooks/medha_colab.ipynb`) or any CUDA machine; see [`docs/RUNNING.md`](docs/RUNNING.md).
+GPU runs go through the GitHub workflow `gpu-run` (launch → collect), which tries Kaggle's free T4s first and Colab second; the steps are in [`docs/GPU_KAGGLE_COLAB.md`](docs/GPU_KAGGLE_COLAB.md). The memory planner (`medha/compute/memory.py`) places each model: 16-bit when training and serving fit, otherwise NF4 (QLoRA) for training, judging and serving alike. Qwen3-14B, Qwen2.5-Coder-14B and Phi-4 run on two T4s that way. Run the `selfteach-14b-canary` rung before any long 14B run.
 
-## Base models
+## The next runs, in order (research/FRONTIER_REVIEW.md, section 4)
 
-All candidate bases are Apache 2.0 and run fully offline. See `medha/backbones/registry.py`.
-
-| Role | Model | Why |
-| --- | --- | --- |
-| Primary | Gemma 4 E4B (4.5B effective) | Built for phones and laptops; strongest open family on Indic benchmarks |
-| Fast iteration | Gemma 4 E2B (2.3B effective) | Same tokenizer, half the compute |
-| Fallback | Qwen3-1.7B / 4B | Simplest architecture to retrofit |
-| Scale-up | Gemma 4 12B → 31B | Once the mechanism holds at 4B |
+0. Fetch the external yardstick once, where github.com is reachable, and commit it: `python scripts/infra/fetch_list_functions.py`. The rungs below read `data/list_functions`.
+1. `listfn-bases`: the yardstick on every base model.
+2. `selfplay-canary`, then `selfplay-4b-s1`, `-s2`, `-s3`: the self-play study, where the model proposes tasks and GRPO learns from the verifier (registered in `research/UNBOUNDED.md` section 21). Read it with `scripts/eval/selfplay_report.py`.
+3. `selfplay-qwen3-14b-s1`, `selfplay-qwen25-coder-14b-s1` and `selfplay-phi4-14b-s1`: the replication across 14B families. Run `selfteach-14b-canary` first if the 14B path has not run yet.
+4. `selfteach5-s1`, `-s2`, `-s3` and `ttt-4b`: the expert-iteration generalisation study and the test-time training pilot.
 
 ## License
 
-Code: Apache 2.0. Each base model keeps its own license.
+Apache 2.0 (`LICENSE`). Security reporting: `SECURITY.md`.

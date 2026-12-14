@@ -104,7 +104,7 @@ fixed for the `facts-fair` rung:
 | `rung1-benches` | no: Gemma E4B needs ~21 GB | no | no (22 GB is too tight) |
 | `rung1-cac` | no: ~150 h, more than a 12-hour session | no: ~180 h | no: ~90 h |
 
-These are the cost model's numbers (`python scripts/hf_job.py compare`). The full rungs need either
+These are the cost model's numbers (`python scripts/infra/hf_job.py compare`). The full rungs need either
 larger GPUs (docs/WHERE_TO_RUN.md) or splitting into session-sized pieces, which is not built yet.
 CAC on a T4 (vLLM, fp16) has never been run, so the `gate` rung is the first real test of it. vLLM reserves
 KV cache for one sequence of the model's full context and refuses to start if it does not fit: Qwen3-4B's
@@ -163,7 +163,7 @@ T4s have no native bf16. Medha now uses fp16 there instead of the bf16 that PyTo
   primitives the LLM may call, written to `gate_<preset>_open.json`.
 - **New rungs:** `facts-ctx1` (facts-fair with a one-position CPS address, about 1.1 h) and `cse-fair` (CSE against
   consolidate-everything, both taught the same two forms, held-out form reported, about 2.5 h).
-- **Expert iteration** (`scripts/run_compile.py`) runs one generation on an open run's verified solves (LoRA, so a
+- **Expert iteration** (`scripts/run/run_compile.py`) runs one generation on an open run's verified solves (LoRA, so a
   4B model fits a T4) and saves a promoted student as an adapter for `run_cac.py --adapter`. It is not a rung
   yet: the cost model needs a profiled workload for the compile step first.
 
@@ -244,7 +244,7 @@ What changed for these runs, all tested:
 
 In every real run so far the model's weights never changed, and the model solved 1 of 519 tasks; the symbolic search
 and library solved the rest. `compile-pilot` tests whether that experience can flow into the weights (one generation
-of expert iteration, `scripts/run_compile.py`):
+of expert iteration, `scripts/run/run_compile.py`):
 
 1. **experience** (step 1): a CPU replay of the open-ended loop with no LLM (20 cycles, about 50 s; 345 verified
    programs of 1-11 steps) is the corpus. Qwen3-4B is measured once without it (no library, no search, pass@8 on 12
@@ -266,7 +266,7 @@ the vLLM time model (`HF_GENERATE`, not yet measured: the first run's `timing` i
 **12 Dec result:** passed. Experience 0.562, base 0.115, control 0.219; generalisation on uncovered tasks 0.306
 against 0. Details are in research/LEADS.md.
 
-## `selfteach`: generations of expert iteration (scripts/run_selfteach.py)
+## `selfteach`: generations of expert iteration (scripts/run/run_selfteach.py)
 
 - **Generation 1:** the compile-pilot's experience step, without its evaluation.
 - **Generation g > 1:** two steps.
@@ -274,7 +274,7 @@ against 0. Details are in research/LEADS.md.
      continued from where the last run ended.
   2. A student distilled from the base on every generation's solves, recent generations weighted more.
 - **Frozen control:** a no-LLM replay of each later generation's world and cycles, distilled the same way.
-- **Judge:** at the end, `scripts/judge_students.py` scores the base, g1-g3 and the frozen control on one fresh
+- **Judge:** at the end, `scripts/eval/judge_students.py` scores the base, g1-g3 and the frozen control on one fresh
   task set of the final world (depths 1-10, 12 tasks a depth, pass@8, hidden tests).
 - **Deadline:** the step reads `MEDHA_DEADLINE`. It starts a generation only if that generation and the closing
   judge still fit (80 + 150 min), so partial runs still end judged.

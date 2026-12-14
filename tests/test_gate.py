@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _gate_module():
-    spec = importlib.util.spec_from_file_location("cac_gate_under_test", ROOT / "scripts" / "cac_gate.py")
+    spec = importlib.util.spec_from_file_location("cac_gate_under_test", ROOT / "scripts" / "run" / "cac_gate.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

@@ -41,7 +41,7 @@ class LLMBackend:
 class NullBackend(LLMBackend):
     """An LLM that never writes a usable solve(). A CAC run on it is the symbolic search and library alone:
     the 8 Dec Qwen3-4B run solved 1 of 519 tasks, and a run on this double reproduces it cycle for cycle on a
-    CPU. scripts/run_compile.py uses such a replay as the source of verified programs (expert iteration)."""
+    CPU. scripts/run/run_compile.py uses such a replay as the source of verified programs (expert iteration)."""
 
     name = "null"
 
@@ -72,7 +72,7 @@ class HFBackend(LLMBackend):
 
     def __init__(self, model: str, device: str | None = None, dtype: str | None = None, thinking: bool = False,
                  adapter: str | None = None):
-        """adapter: a LoRA adapter directory (an expert-iteration student, scripts/run_compile.py)."""
+        """adapter: a LoRA adapter directory (an expert-iteration student, scripts/run/run_compile.py)."""
         import torch
 
         self.thinking = thinking
@@ -82,8 +82,17 @@ class HFBackend(LLMBackend):
 
         self.device = pick_device(device)
         self.tok = AutoTokenizer.from_pretrained(model)
-        self.model = AutoModelForCausalLM.from_pretrained(
-            model, dtype=getattr(torch, dtype or pick_dtype(self.device))).to(self.device).eval()
+        # where the weights go and at what precision (compute.memory): 16-bit on one GPU when it fits, else
+        # spread over the GPUs, else NF4 (QLoRA) -- the same placement training, the judge and vLLM use
+        from ..compute.memory import hf_load_kwargs, host, placement_for
+        self.placement = placement_for(model) if dtype is None and self.device.startswith("cuda") else None
+        kw = hf_load_kwargs(self.placement, host()[0])
+        if "device_map" in kw:     # accelerate places the layers; inputs go to the first GPU
+            self.model = AutoModelForCausalLM.from_pretrained(model, **kw).eval()
+            self.device = "cuda:0"
+        else:
+            self.model = AutoModelForCausalLM.from_pretrained(
+                model, dtype=kw.get("dtype") or getattr(torch, dtype or pick_dtype(self.device))).to(self.device).eval()
         if adapter:
             from peft import PeftModel
             self.model = PeftModel.from_pretrained(self.model, adapter).eval()
@@ -94,10 +103,11 @@ class HFBackend(LLMBackend):
         self = cls.__new__(cls)
         self.model, self.tok, self.thinking = model, tok, thinking
         self.device = next(model.parameters()).device
+        self.placement = None
         return self
 
     # >1: that many prompts share one generate call, left-padded (decoding is memory-bound, so 2 prompts x n
-    # samples cost about what 1 does). 1 keeps the one-prompt-at-a-time path. scripts/run_compile.py sets 2.
+    # samples cost about what 1 does). 1 keeps the one-prompt-at-a-time path. scripts/run/run_compile.py sets 2.
     prompts_per_call = 1
 
     def _text(self, prompt: str) -> str:
@@ -199,41 +209,69 @@ class VLLMBackend(LLMBackend):
     name = "vllm"
 
     def __init__(self, model: str, gpu_memory_utilization: float = 0.85, thinking: bool = False,
-                 max_model_len: int | None = None, adapter: str | None = None):
-        """max_model_len: vLLM reserves KV cache for one sequence of the model's full context (Qwen3-4B: 40,960
+                 max_model_len: int | None = None, adapter: str | None = None, lora_slots: bool = False):
+        """lora_slots: start with vLLM's LoRA enabled and no adapter, so `use_adapter` can switch students per
+        request on one copy of the base (multi-LoRA serving: the judge of a multi-generation run).
+        max_model_len: vLLM reserves KV cache for one sequence of the model's full context (Qwen3-4B: 40,960
         tokens, about 5.6 GiB) and refuses to start if it does not fit. On a 16 GB T4 about 3.5 GiB is left after
         the fp16 weights. CAC prompts with a full 64-entry library are about 3k tokens, so the context is fitted
         to the GPU (`fit_context`) between 4k and 16k unless given."""
         from vllm import LLM
 
-        ctx, util, tp = self.fit_context(model, gpu_memory_utilization, long_answers=thinking)
-        # An expert-iteration student (scripts/run_compile.py) is served with its adapter folded into a copy of
-        # the base weights: vLLM's LoRA kernels are not shown to run on a T4 (vLLM 0.4 failed there with "no
-        # kernel image is available"; today's Triton kernels may exceed Turing's 64 KB shared memory), and a
-        # merged model needs none. MEDHA_VLLM_LORA=1 serves the adapter through vLLM's LoRA instead.
-        lora_kernels = bool(adapter) and os.environ.get("MEDHA_VLLM_LORA") == "1"
+        from ..compute.memory import placement_for
+
+        # compute.memory: 16-bit when training and serving both fit, else NF4 for both -- an adapter is served on
+        # the weights it was trained against (bitsandbytes NF4 here, never AWQ)
+        self.placement = placement = placement_for(model, long_answers=thinking)
+        weights = placement.weights if placement else "16bit"
+        ctx, util, tp = self.fit_context(model, gpu_memory_utilization, long_answers=thinking, weights=weights)
+        # An expert-iteration student (scripts/run/run_compile.py) is served with its adapter folded into a copy of
+        # the base weights when that is possible and the host has the RAM for an fp32 merge: vLLM's LoRA kernels
+        # are not shown to run on a T4 (vLLM 0.4 failed there with "no kernel image is available"; today's Triton
+        # kernels may exceed Turing's 64 KB shared memory), and a merged model needs none. Otherwise (NF4
+        # weights, which cannot take a merge without changing them, or too little RAM) vLLM's LoRA kernels serve
+        # it; the selfteach-14b-canary rung checks that path on a T4 before any long run depends on it.
+        # MEDHA_VLLM_LORA=1 forces the kernels.
+        lora_kernels = lora_slots or (bool(adapter) and (os.environ.get("MEDHA_VLLM_LORA") == "1" or
+                                                         (placement is not None and placement.serve_adapter == "lora")))
         served = merge_adapter(model, adapter) if adapter and not lora_kernels else model
         lora = {"enable_lora": True, "max_lora_rank": 64} if lora_kernels else {}
+        quant = {"quantization": "bitsandbytes", "load_format": "bitsandbytes"} if weights == "nf4" else {}
         self.llm = LLM(model=served, gpu_memory_utilization=util, dtype=self.dtype(),
-                       max_model_len=max_model_len or ctx, tensor_parallel_size=tp, **lora)
+                       max_model_len=max_model_len or ctx, tensor_parallel_size=tp, **lora, **quant)
         self.thinking = thinking
         self.lora_request = None
         self.served = served
-        if lora_kernels:
-            from vllm.lora.request import LoRARequest
-            self.lora_request = LoRARequest("student", 1, adapter)
+        self._lora_ids: dict[str, int] = {}
+        if lora_kernels and adapter:
+            self.use_adapter(adapter)
+
+    def use_adapter(self, path: str | None) -> None:
+        """Serve the next requests with this LoRA adapter (None: the base). Needs the LoRA kernels on
+        (`lora_slots`, or an adapter served through them). Each adapter keeps one id, so vLLM caches it."""
+        if path is None:
+            self.lora_request = None
+            return
+        from vllm.lora.request import LoRARequest
+
+        ids = self.__dict__.setdefault("_lora_ids", {})
+        ids.setdefault(path, len(ids) + 1)
+        self.lora_request = LoRARequest(f"student{ids[path]}", ids[path], path)
 
     @staticmethod
     def fit_context(model: str, utilisation: float = 0.85, cap: int = 16384,
-                    floor: int = 4096, long_answers: bool = False) -> tuple[int, float, int]:
+                    floor: int = 4096, long_answers: bool = False, weights: str = "16bit") -> tuple[int, float, int]:
         """(max_model_len, gpu_memory_utilization, tensor_parallel_size) for the GPUs present, by the cost
         model's rules (compute.models): one GPU unless the model does not fit one or would leave room for
         less than a full context there (then two, if there are two: Kaggle gives two T4s); the roomier
         memory share for a big model on a small GPU; and 80% of the KV room, in steps of 1024, 4k to 16k.
         long_answers (thinking mode): both GPUs when there are two, for the KV pool (ModelSpec.vllm_tp)."""
+        from ..compute.memory import as_served
         from ..compute.models import MODELS
 
         spec = next((m for m in MODELS.values() if m.hf_id == model), None)
+        if spec is not None:
+            spec = as_served(spec, weights)       # NF4 weights leave more of the GPU to the KV cache
         try:
             import torch
 

@@ -1,4 +1,4 @@
-"""scripts/judge_ladder.py: the conditions of research/UNBOUNDED.md section 16 (and 14), as code, judged on made-up reports."""
+"""scripts/eval/judge_ladder.py: the conditions of research/UNBOUNDED.md section 16 (and 14), as code, judged on made-up reports."""
 
 import importlib.util
 import json
@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, next((ROOT / "scripts").glob(f"*/{name}.py")))
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
     spec.loader.exec_module(mod)

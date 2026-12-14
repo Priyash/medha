@@ -22,11 +22,13 @@ from __future__ import annotations
 import heapq
 import math
 import random
+from collections import Counter
 from itertools import pairwise
 
 from .abduction import _key
 from .depth import run_bounded
 from .policy_search import GuidedSearch
+from .search_channel import PARAM_SEP, base_name
 from .symbolic import parse_step
 
 PREFIX_SEP = "~"       # `macro~j` names the first j steps of a macro: the partial use the search found for free
@@ -275,6 +277,14 @@ class TopKSearch(ConditionedSearch):
         cond = self.conditioned if self.conditioned is not None and self.conditioned.trained else None
         known = None if cond is not None else {s for c in self.policy.counts.values() for s in c}
         alpha = self.policy.alpha
+        # routines with parameters (search_channel.add_template): the policy scores a version `tpl@i` as its template `tpl`,
+        # and naming its constants costs log(versions); with no template every name is its own and nothing changes
+        pol, pcost, n_pol = names, [0.0] * n, n
+        if any(PARAM_SEP in nm for nm in names):
+            pol = [base_name(nm) for nm in names]
+            versions = Counter(p for nm, p in zip(names, pol) if PARAM_SEP in nm)
+            pcost = [math.log(versions[p]) if PARAM_SEP in nm else 0.0 for nm, p in zip(names, pol)]
+            n_pol = len(set(pol))
         prims = [s for s in symbols if len(s.body) == 1 and s.body[0] == s.name] if self.finish else ()
         heap, seen = [(0.0, 0, start, ())], {start}
         while heap and spent < self.budget:
@@ -283,16 +293,16 @@ class TopKSearch(ConditionedSearch):
                 self.expanded.append((prog, state))
             if len(prog) >= self.depth:
                 continue
-            prev = prog[-1] if prog else "<s>"
+            prev = (base_name(prog[-1]) if pol is not names else prog[-1]) if prog else "<s>"
             c = self.policy.counts.get(prev) or {}
-            total = sum(c.values()) + alpha * n
-            steps = [-math.log((c.get(nm, 0) + alpha) / total) for nm in names]
+            total = sum(c.values()) + alpha * n_pol
+            steps = [-math.log((c.get(nm, 0) + alpha) / total) + pc for nm, pc in zip(pol, pcost)]
             if cond is not None:
-                adj = cond.adjustment(features(state, goal), names)
-                steps = [st + self.beta * adj.get(nm, 0.0) for st, nm in zip(steps, names)]
-                novel = [i for i, nm in enumerate(names) if nm not in adj]
+                adj = cond.adjustment(features(state, goal), pol)
+                steps = [st + self.beta * adj.get(nm, 0.0) for st, nm in zip(steps, pol)]
+                novel = [i for i, nm in enumerate(pol) if nm not in adj]
             else:
-                novel = [i for i, nm in enumerate(names) if nm not in known]
+                novel = [i for i, nm in enumerate(pol) if nm not in known]
             if self.k < n:
                 order = sorted(range(n), key=steps.__getitem__)
                 # newest_first: the symbols the policy has no data on are applied newest macro first (the library lists them

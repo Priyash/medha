@@ -1,6 +1,6 @@
 """UnboundednessMeter: turns "unbounded self-evolution" into numbers that can fail (Governance).
 
-The four conditions for a horizon that keeps growing (research_notes/Unbounded.md):
+The four conditions for a horizon that keeps growing (research/archive/notes/Unbounded.md):
   C1 information  new VERIFIED information per cycle V_t is not summable: fit V_t ~ t^a; need a > -1
   C2 reach        reach cost grows sub-exponentially with depth: the depth-cost slope must fall over time
   C3 capacity     no accumulated interference: the sealed frontier never drops (exact rollback guarantees

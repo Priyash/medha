@@ -65,7 +65,7 @@ class Config:
     backend_kwargs: dict = field(default_factory=dict)
     grammar: str = "iid"                # "iid" = null stream; "latent" = structured; "growing" = Stage 1b
     alias_check: bool = False           # reject helpers that behave exactly like a primitive or an entry
-    # CAC-R (reports/CAC at scale.md), each backed by a measured simulator failure:
+    # CAC-R (research/archive/reports/CAC at scale.md), each backed by a measured simulator failure:
     amp_margin: int = 1                 # C1 reach: wake solves with amp_margin x samples (charged in tokens)
     mine_k: int = 3                     # C4 absorption capacity: candidates proposed per cycle
     mine_window: int = 12               # C3 tracking: mine only the most recent verified solutions ...
@@ -86,11 +86,17 @@ class Config:
     # macro_max_len and could never be one macro, and no macro was ever built from other macros
     hier_mining: bool = False           # also mine in token space: macros composed of macros (up to hier_max_steps)
     hier_max_steps: int = 32
+    # Routines with parameters (14 Dec; symbolic.mine_templates): chunks whose constants vary across certified programs become
+    # one template with holes, admitted by the same search test as a macro. Off by default: every earlier study is unchanged.
+    templates: bool = False
+    template_k: int = 4                 # templates mined per sleep
+    template_max_inst: int = 15         # filled-in versions one template may add to the search
+    template_min_support: int = 3       # certified programs a template must shorten
     # amplification margin for the search channel: wake search at this multiple of the budget (sealed and probe
     # stay at 1x). amp_margin only multiplies LLM samples; in replay a 4x wake search took late reach 6.5 -> 9.4.
     search_wake_mult: int = 1
     # the self-distilled search policy (a surviving lead): refit on the system's own certified programs every
-    # cycle. False keeps it uniform, for the leave-one-out test (scripts/ablate_leads.py); `frozen` also drops it.
+    # cycle. False keeps it uniform, for the leave-one-out test (scripts/run/ablate_leads.py); `frozen` also drops it.
     search_learn: bool = True
     resolve_failed: bool = False        # after sleep, retry the cycle's failed training tasks with the new library
     resolve_budget_mult: int = 4        # ... at this multiple of the search budget (frontier-targeted amplification:
@@ -251,7 +257,7 @@ class CACRun:
         self.corpus: list[str] = []
         self.corpus_meta: list[dict] = []   # per verified solution: cycle, samples needed, depth, hidden steps
         # verified TRAINING solves with their task's examples: the corpus expert iteration compiles into the
-        # weights (expert.py, scripts/run_compile.py). Sealed and probe solves never enter it.
+        # weights (expert.py, scripts/run/run_compile.py). Sealed and probe solves never enter it.
         self.verified: list[dict] = []
         self.sealed_costs: list[float] = []
         self.cycles: list[dict] = []
@@ -333,7 +339,7 @@ class CACRun:
             self.corpus_meta.append({"cycle": c, "samples": 1, "depth": task.depth,
                                      "steps": tuple(str(s) for s in task.steps)})
             self.verified.append({"cycle": c, "depth": task.depth, "samples": 1, "examples": task.examples,
-                                  "code": at.code, "program": list(at.program)})
+                                  "code": at.code, "program": list(at.program), "source": "symbolic"})
         return n
 
     def _chunk_of_helper(self, name: str, src: str):
@@ -398,8 +404,9 @@ class CACRun:
             from .symbolic import mine_compositions
             by_age = sorted(ch.macros.items(), key=lambda kv: -(self.library.entries[kv[0]].cycle
                                                                 if kv[0] in self.library.entries else 0))
+            by_age = [(n, m) for n, m in by_age if n not in ch.templates]     # templates have holes, not one body
             parents = [(n, m.body) for n, m in by_age[:self.cfg.compose_recent]]
-            others = [(n, m.body) for n, m in ch.macros.items()]
+            others = [(n, m.body) for n, m in ch.macros.items() if n not in ch.templates]
             extra, spent = mine_compositions([t.examples for t in self._failed], parents, others, k=self.cfg.mine_k,
                                              min_hits=self.cfg.compose_hits, known=known + chunks)
             self.sym_admission.evals += spent
@@ -438,10 +445,45 @@ class CACRun:
                     baseline = self.sym_admission.baseline(validation)
             if chunk in free:           # a candidate the oracle proposed is not charged to the arm
                 self.sym_admission.evals = spent_before
+        if self.cfg.templates:
+            a, more = self._admit_templates(c, mined, validation, baseline)
+            admitted += a
+            decisions += more
         for n in list(ch.macros):      # pruned library entries leave the search too
             if n not in self.library.entries:
                 ch.remove_macro(n)
         return admitted, decisions, self.sym_admission.evals - evals0
+
+    def _admit_templates(self, c: int, mined, validation, baseline) -> tuple[int, list]:
+        """Routines with parameters (Config.templates): mine templates from the same certified programs as the macros and
+        admit each by the same compute-matched search test, with all its filled-in versions as the candidate."""
+        from .symbolic import mine_templates, template_code, template_instances, template_name
+        ch, cfg = self.channel, self.cfg
+        known = [tuple(m.body) for n, m in ch.macros.items() if n in ch.templates]
+        patterns = mine_templates(mined, k=cfg.template_k, max_len=cfg.macro_max_len, max_inst=cfg.template_max_inst,
+                                  min_support=cfg.template_min_support, known=known)
+        if patterns and self.arm == "cac" and baseline is None:
+            baseline = self.sym_admission.baseline(validation)
+        admitted, decisions = 0, []
+        for pattern in patterns:
+            name = template_name(pattern)
+            if name in self.library.entries:
+                continue
+            versions = [ch.make_symbol(f"{name}@{i}", chunk) for i, chunk in enumerate(template_instances(pattern))]
+            if self.arm == "cac":
+                d = self.sym_admission.decide(name, versions, validation, baseline)
+                ok, reason, ev = d.admitted, d.reason, d.evidence
+            else:
+                ok, reason, ev = True, "admitted", {"source": "symbolic"}
+            decisions.append({"name": name, "admitted": ok, "reason": reason, "template": list(pattern),
+                              "versions": len(versions), **ev})
+            if ok:
+                self.library.add(Entry(name, template_code(name, pattern), c, {**ev, "template": list(pattern)}))
+                ch.add_template(name, pattern)
+                admitted += 1
+                if self.arm == "cac":
+                    baseline = self.sym_admission.baseline(validation)
+        return admitted, decisions
 
     def _retire(self, c: int) -> list[str]:
         """Retire the macros no certified training program has used for `retire_after` cycles (Config.retire_after). A macro
@@ -572,8 +614,11 @@ class CACRun:
                 self.corpus.append(note + at.code)
                 self.corpus_meta.append({"cycle": c, "samples": at.samples, "depth": task.depth,
                                          "steps": tuple(str(s) for s in task.steps)})
+                # source: who found it (the model writes code; the symbolic search finds a step program), so a
+                # run with a student in the loop shows what the student itself contributed
                 self.verified.append({"cycle": c, "depth": task.depth, "samples": at.samples,
-                                      "examples": task.examples, "code": at.code, "program": list(at.program)})
+                                      "examples": task.examples, "code": at.code, "program": list(at.program),
+                                      "source": "symbolic" if at.program else "llm"})
         rates_now = self._rate()
         novel = sum(b for d, b in frontier_bits.items() if rates_now.get(d, 0.0) > best_rate_before.get(d, 0.0) + 1e-9)
         for d, r in rates_now.items():

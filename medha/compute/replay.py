@@ -106,6 +106,8 @@ class Replayer:
         return {a: _affine(lo[a], hi[a], x1, x2, x) for a in lo}
 
     def ensure(self, step: Step, force: bool = False) -> dict[str, Workload]:
+        if step.kind in ("listfn", "selfplay", "ttt"):   # priced by formula (Estimator)
+            return {}
         if step.kind == "selfteach":        # priced as the steps it runs
             for part in step.components():
                 self.ensure(part, force)
@@ -171,7 +173,7 @@ class Replayer:
         backend = CountingBackend(ScriptedBackend(0), w)
         solver = Solver(backend, Executor(), step.gate_k, cfg.max_tokens, cfg.temperature, reveal_reference=False)
         gen, empty = TaskGenerator(3), Library()
-        for d in cfg.sealed_depths:   # as scripts/cac_gate.py: one batched call per depth
+        for d in cfg.sealed_depths:   # as scripts/run/cac_gate.py: one batched call per depth
             tasks = gen.batch([d] * step.gate_tasks)
             backend.generate_batch([solver.prompt(t, empty) for t in tasks], step.gate_k, cfg.max_tokens, cfg.temperature)
         return {"gate": w}
@@ -203,10 +205,10 @@ class Replayer:
 
 
     # -------------------------------------------------------------- expert iteration
-    HF_PROMPTS_PER_CALL = 2   # scripts/run_compile.py --prompts-per-call
+    HF_PROMPTS_PER_CALL = 2   # scripts/run/run_compile.py --prompts-per-call
 
     def _compile(self, step: Step) -> dict[str, Workload]:
-        """One generation of expert iteration (scripts/run_compile.py), counted rather than run: the CPU replay
+        """One generation of expert iteration (scripts/run/run_compile.py), counted rather than run: the CPU replay
         and the corpus are built for real and timed (host work); the evaluation prompts and the training rows are
         the script's own, and their sizes give the GPU work. Sampling is HF generate, several prompts a call;
         training is LoRA with activation checkpointing (a recompute forward) plus the KL anchor's forward."""

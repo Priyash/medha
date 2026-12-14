@@ -1,4 +1,4 @@
-"""The multi-generation loop (scripts/run_selfteach.py), orchestrated on a CPU: the GPU scripts are replaced
+"""The multi-generation loop (scripts/run/run_selfteach.py), orchestrated on a CPU: the GPU scripts are replaced
 by a runner that writes what they would write, so the chain itself is what is tested: worlds continue,
 adapters are handed on, corpora grow, the frozen control mirrors the generations, the judge sees everyone."""
 
@@ -11,7 +11,7 @@ from pathlib import Path
 from medha.compounding.expert import model_reach, selfteach_verdict
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("run_selfteach", ROOT / "scripts/run_selfteach.py")
+spec = importlib.util.spec_from_file_location("run_selfteach", ROOT / "scripts/run/run_selfteach.py")
 st = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(st)
 
@@ -39,11 +39,11 @@ class Fake:
         if script in self.fail:
             return 1
         out.mkdir(parents=True, exist_ok=True)
-        if script == "scripts/run_cac.py":
+        if script == "scripts/run/run_cac.py":
             (out / "cac__s0.json").write_text("{}")
-        elif script == "scripts/run_compile.py":
+        elif script == "scripts/run/run_compile.py":
             (out / "next_adapter.txt").write_text(str(out / "adapter"))
-        elif script == "scripts/judge_students.py":
+        elif script == "scripts/eval/judge_students.py":
             names = ["base"] + [a.split("=")[0] for a in argv[argv.index("--adapters") + 1:argv.index("--corpus")]]
             overall = {"base": 0.1, "g1": 0.5, "g2": 0.6, "g3": 0.7, "frozen": 0.55}
             (out / "judge.json").write_text(json.dumps({"scores": {
@@ -65,7 +65,7 @@ def runs_of(argv):
 def test_generations_continue_the_world_and_hand_on_their_students(tmp_path):
     f = Fake()
     s = st.selfteach(args(tmp_path), run=f, replay=f.replay)
-    scripts = [c[0].split("/")[1] for c in f.calls]
+    scripts = [c[0].rsplit("/", 1)[-1] for c in f.calls]
     assert scripts == ["run_compile.py", "run_cac.py", "run_compile.py", "run_cac.py", "run_compile.py",
                        "run_compile.py", "judge_students.py"]
     cac2, cac3 = f.calls[1], f.calls[3]
@@ -98,10 +98,10 @@ def test_a_generation_that_does_not_fit_before_the_deadline_is_skipped_but_the_j
 
 
 def test_a_failed_run_stops_the_generations_and_the_judge_uses_the_last_completed_world(tmp_path):
-    f = Fake(fail={"scripts/run_cac.py"})
+    f = Fake(fail={"scripts/run/run_cac.py"})
     s = st.selfteach(args(tmp_path), run=f, replay=f.replay)
     assert "generation 2: the CAC run failed" in s["stopped"]
-    assert [c[0].split("/")[1] for c in f.calls] == ["run_compile.py", "run_cac.py", "judge_students.py"]
+    assert [c[0].rsplit("/", 1)[-1] for c in f.calls] == ["run_compile.py", "run_cac.py", "judge_students.py"]
     judge = f.calls[-1]
     assert Path(f.opt(judge, "--world")).parent.name == "g1-replay"
     assert judge[judge.index("--adapters") + 1:judge.index("--corpus")][0].startswith("g1=")

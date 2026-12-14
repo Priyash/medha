@@ -37,7 +37,7 @@ jobs:
       - name: Tests
         run: python -m pytest -q -x tests
       - name: Run
-        run: python scripts/validate_at_scale.py --model "$MODEL" --bench "$BENCH" --seeds $SEEDS --out "results/scale/$MODEL"
+        run: python scripts/run/validate_at_scale.py --model "$MODEL" --bench "$BENCH" --seeds $SEEDS --out "results/scale/$MODEL"
       - uses: actions/upload-artifact@v7
         with:
           name: scale-${{ inputs.bench }}-${{ github.run_id }}

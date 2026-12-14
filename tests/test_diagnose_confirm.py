@@ -1,4 +1,4 @@
-"""scripts/diagnose_confirm.py: the pre-registered confirmation (C1-C4) is judged by code, on the seed window only."""
+"""scripts/analysis/diagnose_confirm.py: the pre-registered confirmation (C1-C4) is judged by code, on the seed window only."""
 
 import json
 import sys

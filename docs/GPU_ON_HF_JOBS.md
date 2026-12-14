@@ -1,7 +1,7 @@
 # Running the ladder on Hugging Face Jobs from GitHub Actions
 
-Everything here is computed by `scripts/hf_job.py` from **counted work**, not guessed. Regenerate with
-`python scripts/hf_job.py estimate --rung <rung>`; prices are the HF Jobs table read on 2026-12-01
+Everything here is computed by `scripts/infra/hf_job.py` from **counted work**, not guessed. Regenerate with
+`python scripts/infra/hf_job.py estimate --rung <rung>`; prices are the HF Jobs table read on 2026-12-01
 (`hf jobs hardware` / the workflow's `check` action shows live prices).
 
 ## How the estimate is made

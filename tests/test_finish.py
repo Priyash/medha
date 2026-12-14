@@ -72,10 +72,13 @@ def test_it_only_exists_with_the_pruned_search_and_is_off_everywhere_it_was_not_
     with pytest.raises(ValueError):
         SearchChannel(4, 600, 30, conditioned=True, topk=0, finish=True)
     on = [a for a in ARMS if lead_config(a, 4).search_finish]
+    tpl = ["ladder-w8-hier-finish-new", "ladder-w8-hier-finish-new-tpl", "ladder-w4-hier-finish-new-tpl",
+           "ladder-w1-hier-finish-new-tpl", "iid-hier-finish-new-tpl"]       # the template study (14 Dec, section 20)
     assert on == ["ladder-w1-hier-finish", "ladder-w1-hier-finish256", "ladder-w1-hier-finish-new", "ladder-w1-hier-finish-retire",
-                  "iid-hier-finish-new", "ladder-w4-hier-finish-new", "ladder160-w1-hier-finish-new"]
+                  "iid-hier-finish-new", "ladder-w4-hier-finish-new", "ladder160-w1-hier-finish-new", *tpl]
     assert [a for a in ARMS if lead_config(a, 4).search_newest_first] == ["ladder-w1-hier-finish-new", "iid-hier-finish-new",
-                                                                           "ladder-w4-hier-finish-new", "ladder160-w1-hier-finish-new"]
+                                                                           "ladder-w4-hier-finish-new", "ladder160-w1-hier-finish-new",
+                                                                           *tpl]
     with pytest.raises(ValueError):
         SearchChannel(4, 600, 30, conditioned=True, topk=0, newest_first=True)
 

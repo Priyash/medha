@@ -1,4 +1,4 @@
-"""scripts/diagnose_long.py: growth of a fixed world across the later cycles of a long run."""
+"""scripts/eval/diagnose_long.py: growth of a fixed world across the later cycles of a long run."""
 
 import json
 import sys

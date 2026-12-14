@@ -37,7 +37,7 @@ def tiny(tmp_path_factory):
 
 
 def script(name, *argv):
-    r = subprocess.run([sys.executable, str(ROOT / "scripts" / name), *map(str, argv)], cwd=ROOT,
+    r = subprocess.run([sys.executable, str(next((ROOT / "scripts").glob(f"*/{name}"))), *map(str, argv)], cwd=ROOT,
                        capture_output=True, text=True, timeout=900)
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
     return r.stdout
