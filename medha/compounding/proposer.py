@@ -147,12 +147,17 @@ class TaskProposer:
     def describe(task: Task, pairs: int = 2) -> str:
         return "  " + "; ".join(f"{x} -> {y}" for x, y in list(task.examples)[:pairs])
 
-    def prompt(self, known: list[Task], difficulty: str = "a little harder than", anchored: bool = False) -> str:
+    def prompt(self, known: list[Task], difficulty: str = "a little harder than", anchored: bool = False,
+               avoid: list[Task] = ()) -> str:
         """anchored (STP): `known` are tasks the solver fails, and the proposal is a stepping stone towards one of them,
         so the supply stays relevant to the hard targets instead of drifting to cheap novelty ("add 1", "add 2" ...)."""
         lines = "\n".join(self.describe(t, 3 if anchored else 2) for t in known[:6 if anchored else 8]) or "  (none yet)"
-        return ANCHOR_PROMPT.format(targets=lines) if anchored else PROPOSE_PROMPT.format(difficulty=difficulty,
+        text = ANCHOR_PROMPT.format(targets=lines) if anchored else PROPOSE_PROMPT.format(difficulty=difficulty,
                                                                                            known=lines)
+        if avoid:      # problems already proposed: name them so the next one differs (Absolute Zero's references)
+            text += "\n\nAlready proposed (yours must compute something different):\n" + "\n".join(
+                self.describe(t) for t in avoid)
+        return text
 
     def propose(self, known: list[Task], n: int) -> list[Proposal]:
         comps = self.backend.generate(self.prompt(known), n, self.max_tokens, self.temperature)

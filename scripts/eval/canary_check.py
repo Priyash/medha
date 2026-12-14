@@ -78,6 +78,10 @@ def check_selfplay(folder: Path) -> list[str]:
         failed.append("a round took no updates")
     if not any((x.get("proposals") or {}).get("asked") for x in trained):
         failed.append("the proposer was never asked")
+    valid = sum((x.get("proposals") or {}).get("valid", 0) for x in trained)
+    new = sum((x.get("proposals") or {}).get("new", 0) for x in trained)
+    if valid and new / valid < 0.25:       # 14 Dec canary: 3 new of 24 valid from one prompt -- a supply of repeats
+        failed.append(f"only {new} of {valid} valid proposals were new: the supply is mostly repeats")
     roll = r.get("rollouts") or {}
     if roll.get("engine") == "vllm":
         updates = sum(1 for x in trained for st in x.get("steps", []) if st.get("groups"))

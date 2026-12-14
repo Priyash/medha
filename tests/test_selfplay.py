@@ -205,11 +205,11 @@ def test_the_self_play_loop_runs_every_part_and_records_it(tiny):
     canned = Canned([REV, SORT, JUNK, "```python\ndef solve(xs):\n    return [x + 3 for x in xs]\n```"], seed=2)
     make = lambda m: Solver(canned, EX, samples=4, max_tokens=8)
     held = TaskGenerator(5).batch([1, 2, 1, 2])
-    cfg = arm_config("grpo-selfplay-az", rounds=2, steps=2, g=4, proposals=6, eval_k=2, lr=1e-3, lo=0.0, hi=1.0)
+    cfg = arm_config("grpo-selfplay-az", rounds=2, steps=2, g=4, proposals=8, eval_k=2, lr=1e-3, lo=0.0, hi=1.0)
     sp = SelfPlay(model, tok, make, TaskGenerator(3, grammar="growing"), held, [], cfg, log=lambda *_: None)
     recs = sp.run()
     assert [r.round for r in recs] == [-1, 0, 1] and recs[0].eval and recs[-1].eval and not recs[1].eval
-    assert recs[1].proposals["asked"] == 6 and recs[1].proposals["valid"] >= 1
+    assert recs[1].proposals["asked"] == 8 and recs[1].proposals["valid"] >= 1          # 2 prompts x 4
     assert all(len(r.steps) == 2 for r in recs[1:]) and all(r.samples > 0 for r in recs[1:])
     assert "heldout" in recs[-1].eval and len(recs[-1].eval["heldout"]["solved"]) == 4
 
@@ -305,13 +305,17 @@ def test_the_selfplay_canary_check_needs_proposals_updates_and_both_yardstick_pa
     d = tmp_path / "c"
     (d / "adapter").mkdir(parents=True)
     ev = {"heldout": {"solved": [0, 1]}, "external": {"solved": [1, 0, 0]}}
-    good = {"rounds": [{"round": -1, "eval": ev}, {"round": 0, "steps": [{}], "proposals": {"asked": 6}, "eval": ev}]}
+    good = {"rounds": [{"round": -1, "eval": ev}, {"round": 0, "steps": [{}], "proposals": {"asked": 6, "valid": 6,
+                                                                                       "new": 3}, "eval": ev}]}
     (d / "report.json").write_text(json.dumps(good))
     assert cc.check_selfplay(d) == []
     bad = {"rounds": [{"round": 0, "steps": [], "proposals": {}, "eval": {"heldout": {"solved": [0]}}}]}
     (d / "report.json").write_text(json.dumps(bad))
     f = cc.check_selfplay(d)
     assert any("round -1" in x for x in f) and any("no updates" in x for x in f) and any("proposer" in x for x in f)
+    good["rounds"][1]["proposals"] = {"asked": 24, "valid": 24, "new": 3}      # the 14 Dec canary's funnel
+    (d / "report.json").write_text(json.dumps(good))
+    assert any("mostly repeats" in x for x in cc.check_selfplay(d))
 
 
 # ------------------------------------------------------------------ the vLLM rollout server (a local stub of its API)
@@ -424,3 +428,23 @@ def test_the_amended_reader_decides_on_the_two_arms(tmp_path):
     assert r.returncode == 0, r.stderr
     v = json.loads((tmp_path / "o" / "verdicts.json").read_text())
     assert v["headline"] and set(v["verdicts"]["external"]["tests"]) == {"H2 supply", "H4 growth"}
+
+
+def test_proposals_are_spread_over_prompts_with_their_own_anchors_and_avoid_lists(tiny):
+    from medha.compounding.selfplay import SelfPlay, arm_config
+
+    seen = []
+
+    class Rec(Canned):
+        def generate_batch(self, prompts, n, max_tokens, temperature):
+            seen.extend(prompts)
+            return super().generate_batch(prompts, n, max_tokens, temperature)
+
+    model, tok = _load(tiny)
+    rec = Rec(["```python\ndef solve(xs):\n    return [x * 3 for x in xs]\n```"])
+    sp = SelfPlay(model, tok, lambda m: Solver(rec, EX, samples=4, max_tokens=8), TaskGenerator(3), [], [],
+                  arm_config("grpo-anchored", proposals=24, eval_rounds=()), log=lambda *_: None)
+    sp.failed = TaskGenerator(9).batch([2, 3, 4, 5, 2, 3, 4, 5])
+    stats, sampled, _ = sp._refill(Solver(rec, EX, samples=4, max_tokens=8))
+    props = [p for p in seen if "cannot yet solve" in p]
+    assert len(props) == 6 and len(set(props)) > 1 and stats["asked"] == 24     # 6 prompts x 4, not one prompt

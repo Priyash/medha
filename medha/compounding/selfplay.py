@@ -37,6 +37,7 @@ class SelfPlayConfig:
     batch_proposed: int = 4        # proposed tasks per update (0 when the proposer is off)
     g: int = 8                     # answers per task (the GRPO group, and the pass-rate sample)
     proposals: int = 24            # proposals asked per round
+    proposals_per_prompt: int = 4  # answers per proposer prompt (each prompt gets its own anchors / references)
     pool_max: int = 32
     lo: float = 0.1
     hi: float = 0.6
@@ -144,24 +145,32 @@ class SelfPlay:
         if cfg.proposer == "none" or cfg.batch_proposed == 0:
             return stats, 0, []
         anchored = cfg.anchor and bool(self.failed)
-        known = self.rng.sample(self.failed[-24:], min(6, len(self.failed[-24:]))) if anchored else \
-            (self.solved[-8:] or self._world_batch(4))
         if cfg.proposer == "llm":
+            # many prompts, each with its own sample of anchors and the recent proposals to avoid (Absolute Zero shows
+            # each proposal different references): one prompt for all 24 gave 3 behaviourally new proposals of 24 in the
+            # 14 Dec canary, the model writing the same few functions again and again
             prop = TaskProposer(solver.backend, solver.executor, seed=self.rng.randrange(1 << 30))
-            prompt = prop.prompt(known, anchored=anchored)
-            comps = solver.backend.generate(prompt, cfg.proposals, prop.max_tokens, prop.temperature)
+            per = max(1, cfg.proposals_per_prompt)
+            prompts = []
+            for _ in range(max(1, -(-cfg.proposals // per))):      # whole prompts: ceil(proposals / per)
+                pool = self.failed[-48:] if anchored else (self.solved[-32:] or self._world_batch(8))
+                known = self.rng.sample(pool, min(4 if anchored else 6, len(pool)))
+                avoid = [p.task for p in self.rng.sample(self.pool, min(3, len(self.pool)))]
+                prompts.append(prop.prompt(known, anchored=anchored, avoid=avoid))
+            batches = solver.backend.generate_batch(prompts, per, prop.max_tokens, prop.temperature)
+            comps = [(pi, c) for pi, cs in enumerate(batches) for c in cs]
             sampled += len(comps)
             props = []
-            for c in comps:
+            for _, c in comps:
                 code = solution_source(c.text)
                 props.append(task_from_program(code, prop.executor, prop.rng) if code else None)
-            texts = [c.text for c in comps]
         else:
+            known = self.solved[-8:] or self._world_batch(4)
             routines = [tuple(t.steps) for t in self.solved if t.steps][-16:]
             props = LibraryProposer(routines, solver.executor, seed=self.rng.randrange(1 << 30)).propose(known,
                                                                                                         cfg.proposals)
-            texts, prompt = None, None
-        stats["asked"] = cfg.proposals
+            comps, prompts = [], []
+        stats["asked"] = len(comps) if comps else cfg.proposals
         rewards = []
         for p in props:
             r = 0.0
@@ -176,7 +185,11 @@ class SelfPlay:
                         stats["learnable"] += 1
                         self.pool.append(p)
             rewards.append(r)
-        groups = [(self._seen(solver, prompt), texts, rewards)] if (cfg.train_proposer and texts) else []
+        groups = []
+        if cfg.train_proposer and comps:     # one GRPO group per prompt: its answers and their learnability rewards
+            for pi, prompt in enumerate(prompts):
+                idx = [i for i, (q, _) in enumerate(comps) if q == pi]
+                groups.append((self._seen(solver, prompt), [comps[i][1].text for i in idx], [rewards[i] for i in idx]))
         return stats, sampled, groups
 
     @staticmethod
