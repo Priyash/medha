@@ -1,0 +1,102 @@
+"""Problem 6.2 of Georgiev, Gomez-Serrano, Tao and Wagner (2025): the autocorrelation inequality, upper bound.
+
+C_{6.2} is the largest constant with  max_{|t|<=1/2} (f*f)(t) >= C (int_{-1/4}^{1/4} f)^2  for every non-negative f
+supported on (-1/4, 1/4). Any such f gives the upper bound C_{6.2} <= R(f) = max_t (f*f)(t) / (int f)^2, so the
+search minimises R (research/digests/math_discovery_at_scale.md, L733-760 of the paper's text).
+
+Construction: n >= 1 non-negative heights a_0..a_{n-1} of a step function on n equal intervals of (-1/4, 1/4), width
+h = 1/(2n). Then f*f is piecewise linear with knots at t_k = -1/2 + (k+1)h, where it equals h * c_k with
+c = a (*) a, the discrete autoconvolution. Its maximum is at a knot, so exactly
+
+    R(a) = max_k c_k / (h (sum a)^2) = 2n * max(a (*) a) / (sum a)^2.
+
+Checks: a constant f gives 2; f = (2x + 1/2)^(-1/2) gives pi/2 in the limit (the bound once conjectured optimal).
+`certify` recomputes R with exact rational arithmetic, for record claims.
+"""
+
+from __future__ import annotations
+
+import math
+from fractions import Fraction
+
+import numpy as np
+
+from ..problem import Problem, Score
+
+MAX_STEPS = 200_000
+EXACT_MAX_STEPS = 4_000
+DIRECT_MAX_STEPS = 4_096      # np.convolve below this, FFT above (relative error ~1e-13 at n = 200,000)
+
+
+def autoconvolution(a: np.ndarray) -> np.ndarray:
+    n = len(a)
+    if n <= DIRECT_MAX_STEPS:
+        return np.convolve(a, a)
+    size = 1 << (2 * n - 2).bit_length()
+    spec = np.fft.rfft(a, size)
+    return np.fft.irfft(spec * spec, size)[: 2 * n - 1]
+
+
+def ratio(a) -> float:
+    a = np.asarray(a, dtype=np.float64)
+    return float(2 * len(a) * autoconvolution(a).max() / a.sum() ** 2)
+
+
+def certify(a) -> Fraction:
+    """R(a) exactly: every float is a dyadic rational, so the convolution is computed in integers."""
+    if len(a) > EXACT_MAX_STEPS:
+        raise ValueError(f"exact certification is implemented up to {EXACT_MAX_STEPS} steps")
+    fr = [Fraction(float(x)) for x in a]
+    den = max(f.denominator for f in fr)                      # a power of two: every denominator divides it
+    ints = [int(f * den) for f in fr]
+    n = len(ints)
+    best = max(sum(ints[i] * ints[k - i] for i in range(max(0, k - n + 1), min(k, n - 1) + 1)) for k in range(2 * n - 1))
+    return Fraction(2 * n * best, sum(ints) ** 2)
+
+
+class Autocorrelation62(Problem):
+    key = "6.2"
+    title = "autocorrelation inequality (upper bound on C_6.2)"
+    direction = "min"
+    prior_best = 1.50992          # Matolcsi and Vinuesa, via the paper (L741-743)
+    best_known = 1.5032           # AlphaEvolve (L759-760)
+    source = "Georgiev, Gomez-Serrano, Tao, Wagner 2025, Problem 6.2"
+    hints = (
+        "Restrict to step functions with a fixed number n of equal steps on (-1/4, 1/4); n = 10 already beats pi/2, "
+        "the records use hundreds of steps or more.",
+        "A Newton-type method works well: pick an intelligent direction in which to perturb the heights, then move "
+        "optimally along it (AlphaEvolve's best heuristics used cubic backtracking line searches).",
+    )
+
+    def describe(self) -> str:
+        return (
+            "Find a non-negative step function f on (-1/4, 1/4) that makes R(f) = max_t (f*f)(t) / (integral of f)^2 as "
+            "small as possible, where (f*f)(t) is the autoconvolution of f.\n"
+            "A construction is a list of n non-negative floats a_0..a_{n-1} (1 <= n <= 200000): the heights of f on n "
+            "equal intervals. Its score is exactly R = 2n * max(np.convolve(a, a)) / sum(a)^2 (scale does not matter). "
+            "A constant function scores 2.0.")
+
+    def baseline(self) -> list[float]:
+        return [1.0] * 600
+
+    def evaluate(self, construction) -> Score:
+        if not isinstance(construction, (list, tuple)) or not construction:
+            return Score.invalid("not a non-empty list of numbers")
+        if len(construction) > MAX_STEPS:
+            return Score.invalid(f"more than {MAX_STEPS} steps")
+        try:
+            a = np.asarray(construction, dtype=np.float64)
+        except (TypeError, ValueError):
+            return Score.invalid("not a list of numbers")
+        if a.ndim != 1 or not np.all(np.isfinite(a)):
+            return Score.invalid("heights must be finite numbers")
+        if np.any(a < 0):
+            return Score.invalid("heights must be non-negative")
+        total = a.sum()
+        if not total > 0 or not math.isfinite(total):
+            return Score.invalid("the heights sum to zero")
+        a = a / a.max()                                       # scale-free: keeps the FFT well conditioned
+        return Score(True, ratio(a), detail={"steps": len(a), "support": float(np.count_nonzero(a) / len(a))})
+
+
+__all__ = ["Autocorrelation62", "autoconvolution", "ratio", "certify"]

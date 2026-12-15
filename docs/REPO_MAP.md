@@ -24,8 +24,13 @@ medha/                         Medha: verifier-driven machine learning with an e
         licenses.py                Base models Medha is planned to run on, with the reason for each choice (checked Nov 2026)
         rl.py                      Reinforcement learning from verifiable rewards: GRPO on the sandbox's verdicts (14 Dec)
         rollout_server.py          Fast rollouts for GRPO: a vLLM server generates, the trainer hands it each new LoRA adapter (14 Dec)
+        runner.py                  Running a model-written program that may use numpy, under a time and memory budget, in a separate process
         sandbox.py                 Running model-written code safely: the ground-truth verifier for CAC
         stats.py                   The statistics every verdict uses, in one place (they lived in scripts and were imported script to script)
+    discovery/                     Discovery: an AlphaEvolve-style loop in which an open LLM proposes search programs and an exact scorer judges them
+        problem.py                 What a discovery problem is: an exact scorer, the record to beat, and how a search program talks to it
+        problems/                  The registry of discovery problems: one module per problem family, one class per problem
+            autocorrelation.py     Problem 6.2 of Georgiev, Gomez-Serrano, Tao and Wagner (2025): the autocorrelation inequality, upper bound
     selfplay/                      Self-play study 1: the model proposes tasks; GRPO on the verifier's reward (research/UNBOUNDED.md 21-21e)
         loop.py                    Self-play with a verifier: the model proposes tasks, solves them, and its weights change inside the loop (14 Dec)
         proposer.py                A task supply that does not run out: tasks the model proposes itself, kept only if they teach (14 Dec)

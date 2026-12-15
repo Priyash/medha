@@ -1,0 +1,118 @@
+"""The discovery track's foundations: the problem interface, problem 6.2's exact scorer, and the program runner."""
+
+import math
+
+import numpy as np
+import pytest
+
+from medha.core.runner import ProgramRunner
+from medha.discovery.problem import SEARCH_ENTRY, Score
+from medha.discovery.problems import PROBLEMS, get
+from medha.discovery.problems.autocorrelation import autoconvolution, certify, ratio
+
+P62 = get("6.2")
+
+
+# ---------------------------------------------------------------- problem 6.2
+def test_a_constant_function_scores_two_whatever_its_size_or_scale():
+    for n in (1, 7, 600, 5000):
+        assert P62.evaluate([3.5] * n).value == pytest.approx(2.0, abs=1e-12)
+    assert P62.evaluate(P62.baseline()).value == pytest.approx(2.0)
+
+
+def test_the_inverse_square_root_function_approaches_pi_over_two():
+    """f(x) = (2x + 1/2)^(-1/2) on (-1/4, 1/4) gives exactly pi/2 (the paper, L752-755). Sampled at cell midpoints the
+    step functions converge to it from above (slowly: f is singular at -1/4). Cell AVERAGES do not: the first cell's
+    mass makes the first knot of f*f equal 2 for every n, so a search must not start from that discretisation."""
+    def at(n):
+        x = -0.25 + (np.arange(n) + 0.5) / (2 * n)
+        return P62.evaluate(((2 * x + 0.5) ** -0.5).tolist()).value
+    scores = [at(n) for n in (100, 1000, 10_000, 100_000)]
+    assert all(a > b > math.pi / 2 for a, b in zip(scores, scores[1:]))
+    assert scores[-1] == pytest.approx(math.pi / 2, abs=2e-3)
+
+
+def test_the_fft_path_equals_the_direct_convolution_and_the_exact_certificate():
+    rng = np.random.default_rng(0)
+    a = rng.random(5000)
+    assert np.allclose(autoconvolution(a), np.convolve(a, a), rtol=1e-11, atol=1e-9)
+    b = rng.random(300)
+    assert float(certify(b.tolist())) == pytest.approx(ratio(b), rel=1e-12)
+    assert certify([1.0, 1.0]) == 2
+
+
+def test_a_record_is_judged_in_the_problems_direction():
+    rng = np.random.default_rng(1)
+    s = P62.evaluate((1 + 0.1 * rng.random(50)).tolist())
+    assert s.valid and 1.0 < s.value < 2.1 and s.detail["steps"] == 50
+    assert P62.beats(1.50) and not P62.beats(1.5032) and not P62.beats(1.6)
+    assert P62.fitness(Score(True, 1.6)) > P62.fitness(Score(True, 1.7)) > P62.fitness(Score.invalid("x"))
+
+
+@pytest.mark.parametrize("bad", [[], [-1.0, 2.0], [0.0, 0.0], [1.0, float("nan")], ["a", "b"], "1,2", [[1.0], [2.0]],
+                                 [1.0] * 200_001])
+def test_invalid_constructions_are_refused_with_a_reason(bad):
+    s = P62.evaluate(bad)
+    assert not s.valid and s.reason and math.isnan(s.value)
+
+
+def test_the_prompt_states_the_problem_and_shows_hints_only_when_asked():
+    plain, hinted = P62.prompt_block(), P62.prompt_block(hints=True)
+    assert "1.50992" in plain and "1.5032" in plain and SEARCH_ENTRY in plain and "Hint:" not in plain
+    assert hinted.count("Hint:") == len(P62.hints) == 2
+    assert set(PROBLEMS) == {"6.2"}
+    with pytest.raises(ValueError):
+        get("9.99")
+
+
+# ---------------------------------------------------------------- the program runner
+RUN = ProgramRunner()
+
+LOCAL_SEARCH = '''
+import numpy as np, time
+
+def search(best, budget_s, seed):
+    rng = np.random.default_rng(seed)
+    a = np.array(best, dtype=float)
+    def r(x):
+        c = np.convolve(x, x)
+        return 2 * len(x) * c.max() / x.sum() ** 2
+    cur, t0 = r(a), time.time()
+    while time.time() - t0 < budget_s:
+        b = np.clip(a + 0.05 * rng.standard_normal(len(a)), 0, None)
+        if b.sum() > 0 and r(b) < cur:
+            a, cur = b, r(b)
+    return a.tolist()
+'''
+
+
+def test_a_numpy_search_program_runs_and_its_result_is_scored_by_the_problem():
+    out = RUN.call(LOCAL_SEARCH, SEARCH_ENTRY, [[1.0] * 40, 1.0, 0], budget_s=1.0)
+    assert out.ok, out.reason
+    s = P62.evaluate(out.value)
+    assert s.valid and s.value < 1.95 and out.seconds < 1.0 + 5.0      # local search beats the constant start
+
+
+@pytest.mark.parametrize("src, why", [
+    ("import os\ndef search(b, t, s):\n    return os.listdir('/')", "not allowed"),
+    ("def search(b, t, s):\n    return open('/etc/hosts').read()", "TypeError"),        # open is gone
+    ("def search(b, t, s):\n    return [float('nan')]", "not JSON"),
+    ("def search(b, t, s):\n    raise RuntimeError('boom')", "boom"),
+    ("def other(b, t, s):\n    return b", "no function search"),
+    ("def search(b, t, s)\n    return b", "SyntaxError"),
+])
+def test_bad_programs_fail_with_a_reason_and_never_crash_the_runner(src, why):
+    out = RUN.call(src, SEARCH_ENTRY, [[1.0], 1.0, 0], budget_s=2.0)
+    assert not out.ok and why in out.reason, out.reason
+
+
+def test_a_program_that_overruns_its_budget_is_killed():
+    out = RUN.call("def search(b, t, s):\n    while True:\n        pass", SEARCH_ENTRY, [[1.0], 0.5, 0], budget_s=0.5)
+    assert not out.ok and ("timed out" in out.reason or "killed" in out.reason) and out.seconds < 8
+
+
+def test_a_program_cannot_write_files(tmp_path):
+    target = tmp_path / "leak.txt"
+    src = f"import numpy as np\ndef search(b, t, s):\n    np.save({str(target)!r}, np.zeros(3))\n    return b"
+    out = RUN.call(src, SEARCH_ENTRY, [[1.0], 1.0, 0], budget_s=2.0)
+    assert not out.ok and not target.exists() and not (tmp_path / "leak.txt.npy").exists()
