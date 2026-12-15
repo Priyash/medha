@@ -1,0 +1,95 @@
+{
+ "problem": "6.2",
+ "title": "autocorrelation inequality (upper bound on C_6.2)",
+ "direction": "min",
+ "models": [
+  "Qwen/Qwen3-4B"
+ ],
+ "hints": true,
+ "seed": 0,
+ "proposer": "gateway",
+ "driver": "langgraph",
+ "client": "langchain",
+ "gateway": {
+  "propose": {
+   "calls": 8,
+   "tokens": 14869,
+   "seconds": 132.83,
+   "cost": 14869,
+   "failures": 0,
+   "by_label": {
+    "fast@t0.8": 8
+   }
+  }
+ },
+ "router": "fixed",
+ "arms": null,
+ "best_value": 1.98755227057822,
+ "prior_best": 1.50992,
+ "best_known": 1.5032,
+ "beats_prior": false,
+ "beats_record": false,
+ "generations": 2,
+ "programs": 8,
+ "valid_share": 0.875,
+ "ledger": {
+  "llm_calls": 8,
+  "tokens": 14869,
+  "gen_seconds": 132.82909377,
+  "eval_seconds": 45.092074686999126,
+  "evaluations": 10,
+  "failures": {
+   "IndexError": 1
+  }
+ },
+ "history": [
+  {
+   "generation": 1,
+   "best": 1.9991049778746692,
+   "llm_calls": 4,
+   "tokens": 5418,
+   "eval_seconds": 14.43,
+   "valid_children": 0
+  },
+  {
+   "generation": 2,
+   "best": 1.98755227057822,
+   "llm_calls": 8,
+   "tokens": 14869,
+   "eval_seconds": 45.09,
+   "valid_children": 0
+  }
+ ],
+ "seconds": 348,
+ "config": {
+  "problem": "6.2",
+  "model": [
+   "Qwen/Qwen3-4B"
+  ],
+  "router": "fixed",
+  "temperatures": "0.8",
+  "scripted": false,
+  "driver": "graph",
+  "generations": 2,
+  "islands": 2,
+  "children": 2,
+  "inspirations": 2,
+  "budget_s": 5.0,
+  "smoke_s": 2.0,
+  "workers": 0,
+  "hints": true,
+  "reset_every": 20,
+  "reflect_every": 5,
+  "max_llm_calls": 0,
+  "max_tokens": 2048,
+  "max_model_len": 8192,
+  "minutes": 0,
+  "reserve_min": 10,
+  "seed": 0,
+  "out": "results/discovery/6.2-qwen3-4b-s0-hints"
+ },
+ "certified": {
+  "exact": "511798583983629532611957171958030620672/257501949286967215661473182368134388329",
+  "value": 1.9875522705782207
+ }
+}

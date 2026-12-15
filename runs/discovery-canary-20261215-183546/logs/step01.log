@@ -1,0 +1,4 @@
+[discovery] starting vLLM for Qwen/Qwen3-4B (16bit, tp=1, port 8011)
+[discovery/graph] generation 1: best 1.9991, 4 LLM calls
+[discovery/graph] generation 2: best 1.98755, 8 LLM calls
+[discovery] best 1.98755 (prior 1.50992, record 1.5032); beats prior: False, beats record: False
