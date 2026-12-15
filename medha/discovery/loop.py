@@ -7,7 +7,8 @@ One generation:
     propose    the LLM pool answers every prompt in one batch
     check      extract the program; refuse exact repeats (embedding novelty: step 3)
     evaluate   the cascade, in parallel worker processes, each child starting from the best construction so far
-    archive    record every child; update the best construction; count the parent's children
+    archive    record every child; update the best construction; count the parent's children; tell the model router
+               (if the proposer is one) whether each child beat its parent
     reflect    every `reflect_every` generations, notes for later prompts (a summary of what worked; step 3: by the LLM)
     reset      every `reset_every` generations, the worst half of the islands restart from a good one
 """
@@ -135,8 +136,11 @@ class Loop:
         return [(k, by.get(id(k))) for k in kids]
 
     def node_archive(self, st: RunState, results) -> RunState:
+        learn = getattr(self.proposer, "feedback", None)       # a router learns which model / temperature pays off
         for k, ev in results:
-            self._record(st, k, ev)
+            p = self._record(st, k, ev)
+            if learn is not None and k.model:
+                learn(k.model, 1.0 if p.valid and p.fitness > st.by_id(k.parent).fitness else 0.0)
         st.generation += 1
         valid = [p for p in st.programs if p.generation == st.generation and p.valid]
         st.history.append({"generation": st.generation, "best": st.best_value, "llm_calls": st.ledger.llm_calls,

@@ -30,7 +30,6 @@ medha/                         Medha: verifier-driven machine learning with an e
     discovery/                     Discovery: an AlphaEvolve-style loop in which an open LLM proposes search programs and an exact scorer judges them
         evaluate.py                Scoring a proposed program: a cascade of cheaper checks before the expensive run (AlphaEvolve, L408-413)
         graph.py                   The discovery loop as a LangGraph StateGraph: the same nodes as loop.Loop, wired as a graph
-        llm.py                     LLM pools through LangChain: any chat model LangChain can drive becomes a discovery Proposer
         loop.py                    The discovery loop as nodes over one RunState. Each node is a plain function, so it can be tested, switched off for
         problem.py                 What a discovery problem is: an exact scorer, the record to beat, and how a search program talks to it
         problems/                  The registry of discovery problems: one module per problem family, one class per problem
@@ -39,6 +38,11 @@ medha/                         Medha: verifier-driven machine learning with an e
         propose.py                 Where proposals come from: one interface for every LLM pool, and a scripted stand-in for tests
         select.py                  Which programs the next prompts are built from: parent selection, inspirations, and island resets
         state.py                   The run's shared state: every program tried, the islands that hold them, the best construction, and the cost ledger
+    gateway/                       The model gateway: every LLM call goes through it, and the router picks the model before the call
+        client.py                  Talking to one served model: the reply type every caller gets, and two clients for an OpenAI-compatible endpoint
+        gateway.py                 Gateway.complete(role, prompts): route each prompt to a model, call it, fail over, enforce budgets, keep the ledger
+        registry.py                What models are being served, under which alias and tier, at what relative cost
+        router.py                  Choosing the model for a call, before it is made
     selfplay/                      Self-play study 1: the model proposes tasks; GRPO on the verifier's reward (research/UNBOUNDED.md 21-21e)
         loop.py                    Self-play with a verifier: the model proposes tasks, solves them, and its weights change inside the loop (14 Dec)
         proposer.py                A task supply that does not run out: tasks the model proposes itself, kept only if they teach (14 Dec)

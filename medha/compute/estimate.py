@@ -147,7 +147,8 @@ class Estimator:
         w = Workload(loads=1, gen_calls=step.cycles, gen_prompts=step.cycles * kids, gen_seqs=step.cycles * kids,
                      prompt_chars=step.cycles * kids * prompt_chars, max_tokens=2048)
         per_gen = math.ceil(kids / cores) * (smoke_s + step.budget_s + 2.0)
-        return tm.generate_seconds(w, m, g) + step.cycles * per_gen * sc.host_factor
+        total = tm.generate_seconds(w, m, g) + step.cycles * per_gen * sc.host_factor
+        return min(total, step.minutes * 60 + per_gen) if step.minutes else total
 
     @staticmethod
     def _census_seconds(step, m, g, tm, sc, depths: int = 10) -> float:

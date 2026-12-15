@@ -3,9 +3,11 @@
     python scripts/run/run_discovery.py --problem 6.2 --model Qwen/Qwen3-4B --generations 60 --hints --out results/discovery/x
     python scripts/run/run_discovery.py --problem 6.2 --scripted --generations 2 --out /tmp/d      # the pipeline, no GPU
 
-The vLLM server runs on this machine (127.0.0.1) and speaks the OpenAI API. The model pool is LangChain's ChatOpenAI over
-it, and the loop is the LangGraph graph (medha/discovery/graph.py). Without those packages it falls back to the standard
-library client and the plain driver, which run the same nodes, and the report records which ran.
+Each --model gets its own vLLM server on this machine (127.0.0.1, OpenAI API). Every LLM call goes through the model
+gateway (medha/gateway): the router (--router fixed | rules | bandit) picks the model and temperature before the call,
+with failover between servers. The clients are LangChain's ChatOpenAI, and the loop is the LangGraph graph
+(medha/discovery/graph.py). Without those packages it falls back to the standard-library client and the plain driver,
+which run the same nodes; the report records which ran.
 
 Writes into --out:
   - state.json: every program, saved after each generation (a rerun with the same --out resumes from it);
@@ -46,32 +48,59 @@ def search(best, budget_s, seed):
 '''
 
 
-def start_server(model: str, out: Path, max_model_len: int):
-    """A vLLM server for `model` on this machine's GPUs, placed by the memory planner (16-bit, or NF4 if it must)."""
+def parse_models(specs: list[str]) -> list[tuple[str, str]]:
+    """--model "Qwen/Qwen3-4B" or "Qwen/Qwen3-14B@heavy": (hf id, tier). The first model's default tier is fast."""
+    out = []
+    for i, spec in enumerate(specs):
+        model, _, tier = spec.partition("@")
+        out.append((model, tier or ("fast" if i == 0 else "heavy")))
+    return out
+
+
+def start_servers(models: list[tuple[str, str]], out: Path, max_model_len: int):
+    """One vLLM server per model, placed by the memory planner (16-bit, or NF4 if it must). With two models on a
+    two-GPU machine each gets its own GPU, so a model must then fit one GPU."""
+    import torch
+
     from medha.compute.memory import placement_for
     from medha.core.device import cuda_native_bf16
     from medha.core.rollout_server import RolloutServer
 
-    p = placement_for(model)
-    srv = RolloutServer(model, memory=0.88, max_model_len=max_model_len, enable_lora=False,
-                        tensor_parallel=p.vllm_tp if p is not None else 1,
-                        quantization="bitsandbytes" if p is not None and p.quantized else None,
-                        dtype="auto" if cuda_native_bf16() else "half", log=str(out / "vllm-server.log"))
-    print(f"[discovery] starting vLLM for {model} ({p.weights if p else '16bit'}, tp={srv.tensor_parallel})", flush=True)
-    return srv.start()
+    gpus = torch.cuda.device_count()
+    if len(models) > max(1, gpus):
+        sys.exit(f"{len(models)} models need {len(models)} GPUs here; this machine has {gpus}")
+    servers = []
+    for i, (model, _) in enumerate(models):
+        p = placement_for(model)
+        tp = p.vllm_tp if p is not None else 1
+        if len(models) > 1 and tp > 1:
+            sys.exit(f"{model} needs {tp} GPUs, so it cannot share this machine with another model")
+        srv = RolloutServer(model, port=8011 + i, gpu=str(i) if len(models) > 1 else None, memory=0.88,
+                            max_model_len=max_model_len, enable_lora=False, tensor_parallel=tp,
+                            quantization="bitsandbytes" if p is not None and p.quantized else None,
+                            dtype="auto" if cuda_native_bf16() else "half", log=str(out / f"vllm-server-{i}.log"))
+        print(f"[discovery] starting vLLM for {model} ({p.weights if p else '16bit'}, tp={tp}, port {srv.port})",
+              flush=True)
+        servers.append(srv.start())
+    return servers
 
 
-def make_proposer(a, base_url: str):
-    """LangChain over the local server, or the standard-library client if LangChain is not installed."""
-    try:
-        from medha.discovery.llm import LangChainProposer, local_vllm
+def make_gateway(a, models: list[tuple[str, str]], urls: list[str]):
+    """The model gateway over the served models, with the chosen router policy."""
+    from medha.compute.models import MODELS
+    from medha.gateway.gateway import Gateway
+    from medha.gateway.registry import Endpoint, Registry
+    from medha.gateway.router import Arm, BanditPolicy, FixedPolicy, RulesPolicy
 
-        chat = local_vllm(a.model, base_url=base_url, temperature=a.temperature, max_tokens=a.max_tokens)
-        return LangChainProposer(chat, name=a.model), "langchain"
-    except ImportError:
-        from medha.discovery.propose import ChatServerProposer
-
-        return ChatServerProposer(a.model, base_url, a.temperature, a.max_tokens), "stdlib"
+    temps = tuple(float(t) for t in a.temperatures.split(","))
+    weight = {m.hf_id: m.compute_b for m in MODELS.values()}
+    base = weight.get(models[0][0], 4.0)
+    reg = Registry([Endpoint(tier, model, url, tier, round(weight.get(model, base) / base, 2), temps, a.max_tokens)
+                    for (model, tier), url in zip(models, urls)])
+    first = reg.endpoints[0]
+    policy = {"fixed": lambda: FixedPolicy(Arm(first.alias, temps[0])), "rules": lambda: RulesPolicy(reg),
+              "bandit": lambda: BanditPolicy(reg, seed=a.seed)}[a.router]()
+    return Gateway(reg, policy), policy
 
 
 def run_loop(loop: Loop, state, save_to: Path, driver: str):
@@ -87,7 +116,7 @@ def run_loop(loop: Loop, state, save_to: Path, driver: str):
 
 def report(problem, st: RunState, a, used: dict, seconds: float) -> dict:
     kids = [p for p in st.programs if p.patch not in ("seed", "migrant")]
-    rep = {"problem": problem.key, "title": problem.title, "direction": problem.direction, "model": a.model,
+    rep = {"problem": problem.key, "title": problem.title, "direction": problem.direction, "models": a.model,
            "hints": a.hints, "seed": a.seed, **used, "best_value": st.best_value, "prior_best": problem.prior_best,
            "best_known": problem.best_known, "beats_prior": problem.beats(st.best_value, problem.prior_best),
            "beats_record": problem.beats(st.best_value), "generations": st.generation, "programs": len(kids),
@@ -106,7 +135,11 @@ def report(problem, st: RunState, a, used: dict, seconds: float) -> dict:
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--problem", required=True, choices=sorted(PROBLEMS))
-    ap.add_argument("--model", default="Qwen/Qwen3-4B")
+    ap.add_argument("--model", action="append", default=None,
+                    help='a served model, "hf-id" or "hf-id@heavy"; repeat for a pool (default: Qwen/Qwen3-4B)')
+    ap.add_argument("--router", default="fixed", choices=["fixed", "rules", "bandit"],
+                    help="how the gateway picks the model before each call")
+    ap.add_argument("--temperatures", default="0.8", help="comma-separated: the router's temperature arms")
     ap.add_argument("--scripted", action="store_true", help="a scripted model, no GPU: tests the pipeline only")
     ap.add_argument("--driver", default="graph", choices=["graph", "plain"])
     ap.add_argument("--generations", type=int, default=10)
@@ -120,9 +153,10 @@ def main():
     ap.add_argument("--reset-every", type=int, default=20)
     ap.add_argument("--reflect-every", type=int, default=5)
     ap.add_argument("--max-llm-calls", type=int, default=0)
-    ap.add_argument("--temperature", type=float, default=0.8)
     ap.add_argument("--max-tokens", type=int, default=2048)
     ap.add_argument("--max-model-len", type=int, default=8192)
+    ap.add_argument("--minutes", type=float, default=0,
+                    help="stop starting generations after this many minutes (the bake-off's equal GPU time; 0: none)")
     ap.add_argument("--reserve-min", type=float, default=10, help="minutes kept before MEDHA_DEADLINE for the report")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", required=True)
@@ -132,20 +166,26 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     problem = get(a.problem)
     deadline = float(os.environ.get("MEDHA_DEADLINE") or 0)
+    deadline = deadline - a.reserve_min * 60 if deadline else 0.0
+    if a.minutes:
+        deadline = min(deadline or float("inf"), time.time() + a.minutes * 60)
     cfg = LoopConfig(islands=a.islands, children_per_island=a.children, inspirations=a.inspirations,
                      generations=a.generations, budget_s=a.budget_s, smoke_s=a.smoke_s,
                      workers=a.workers or os.cpu_count() or 2, hints=a.hints, reset_every=a.reset_every,
                      reflect_every=a.reflect_every, max_llm_calls=a.max_llm_calls, seed=a.seed,
-                     deadline=deadline - a.reserve_min * 60 if deadline else 0.0)
-    server, t0 = None, time.time()
+                     deadline=deadline)
+    a.model = a.model or ["Qwen/Qwen3-4B"]
+    models = parse_models(a.model)
+    servers, policy, t0 = [], None, time.time()
     try:
         if a.scripted:
             from medha.discovery.propose import ScriptedProposer
 
             proposer, used = ScriptedProposer([SCRIPTED.replace("STEP", s) for s in ("0.2", "0.05", "0.01")]), "scripted"
         else:
-            server = start_server(a.model, out, a.max_model_len)
-            proposer, used = make_proposer(a, server.base + "/v1")
+            servers = start_servers(models, out, a.max_model_len)
+            proposer, policy = make_gateway(a, models, [srv.base + "/v1" for srv in servers])
+            used = "gateway"
         loop = Loop(problem, proposer, cfg)
         state_path = out / "state.json"
         st = RunState.load(state_path) if state_path.exists() else None
@@ -153,13 +193,17 @@ def main():
             print(f"[discovery] resuming at generation {st.generation} from {state_path}", flush=True)
         st, driver = run_loop(loop, st, state_path, a.driver)
         (out / "best.json").write_text(json.dumps(st.best_construction))
-        rep = report(problem, st, a, {"proposer": used, "driver": driver}, time.time() - t0)
+        extra = {"proposer": used, "driver": driver}
+        if hasattr(proposer, "ledger"):
+            extra.update(client=proposer.kind, gateway=proposer.ledger(), router=a.router,
+                         arms=policy.table() if hasattr(policy, "table") else None)
+        rep = report(problem, st, a, extra, time.time() - t0)
         (out / "report.json").write_text(json.dumps(rep, indent=1, allow_nan=True))
         print(f"[discovery] best {st.best_value:.6g} (prior {problem.prior_best}, record {problem.best_known}); "
               f"beats prior: {rep['beats_prior']}, beats record: {rep['beats_record']}", flush=True)
     finally:
-        if server is not None:
-            server.close()
+        for srv in servers:
+            srv.close()
 
 
 if __name__ == "__main__":
