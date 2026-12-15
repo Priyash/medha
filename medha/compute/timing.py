@@ -21,7 +21,7 @@ from dataclasses import dataclass
 
 from .hardware import Flavor
 from .models import ModelSpec
-from .profile import Workload
+from .workload import Workload
 
 
 @dataclass(frozen=True)

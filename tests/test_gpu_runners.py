@@ -10,9 +10,8 @@ import tarfile
 import time
 from pathlib import Path
 
-import pytest
 
-from medha.compute import Estimator, ProfileStore, rung
+from medha.compute import Estimator, rung
 from medha.compute.plan import Rung, Step
 from medha.compute.runners import ColabRunner, KaggleRunner, LaunchPlan, launch
 from medha.compute.runners.colab import RATES, clean
@@ -64,7 +63,7 @@ def _run_job(tmp: Path, platform: str, gpu: bool, fail_second=False, deadline_in
     (fake / "torch/__init__.py").write_text(FAKE_TORCH)
     out = tmp / "out"
     steps = steps or [["python", "scripts/one.py"], ["python", "scripts/two.py"]]
-    script = render(run_name="run-1", rung="calibrate", platform=platform, src=_code_tarball(tmp, fail_second),
+    script = render(run_name="run-1", rung="tiny", platform=platform, src=_code_tarball(tmp, fail_second),
                     steps=steps, out=str(out), deadline=time.time() + deadline_in,
                     install=[sys.executable, "-c", "print('installed')"], budget_s=budget_s, **render_kw)
     job = tmp / "job.py"
@@ -200,8 +199,8 @@ def test_kaggle_ready_checks_sign_in_quota_and_session_length():
 
 def test_kaggle_push_is_private_gpu_internet_and_names_no_accelerator(tmp_path):
     fake = FakeKaggle()
-    o = _kaggle(fake).submit("calibrate", "print(1)", 3600, tmp_path)
-    assert o.state == "queued" and o.ref == "priyash11/medha-calibrate"
+    o = _kaggle(fake).submit("tiny", "print(1)", 3600, tmp_path)
+    assert o.state == "queued" and o.ref == "priyash11/medha-tiny"
     m = fake.pushed
     assert (m["is_private"], m["enable_gpu"], m["enable_internet"], m["kernel_type"]) == ("true", "true", "true", "script")
     push = next(c for c in fake.calls if c[:2] == ["kernels", "push"])
@@ -210,22 +209,22 @@ def test_kaggle_push_is_private_gpu_internet_and_names_no_accelerator(tmp_path):
 
 def test_kaggle_refused_push_is_reported(tmp_path):
     fake = FakeKaggle(push="Kernel push error: Maximum batch GPU session count of 2 reached.", push_code=0)
-    o = _kaggle(fake).submit("calibrate", "print(1)", 3600, tmp_path)
+    o = _kaggle(fake).submit("tiny", "print(1)", 3600, tmp_path)
     assert o.state == "refused" and "Maximum batch GPU session" in o.message
 
 
 def test_kaggle_stale_finished_state_is_not_believed():
     fake = FakeKaggle(statuses=["complete", "queued", "running", "complete"])   # first one is the old version's
-    o = _kaggle(fake).watch("priyash11/medha-calibrate", ("complete", "error", "cancelled"), 3600)
+    o = _kaggle(fake).watch("priyash11/medha-tiny", ("complete", "error", "cancelled"), 3600)
     assert o.state == "complete" and o.seen[:3] == ["complete", "queued", "running"]
 
 
 def test_kaggle_collect_rejects_another_runs_output(tmp_path):
     fake = FakeKaggle(output_status={"run_name": "older-run", "finished": True, "ok": True})
-    o = _kaggle(fake).collect("priyash11/medha-calibrate", tmp_path / "o", "run-1")
+    o = _kaggle(fake).collect("priyash11/medha-tiny", tmp_path / "o", "run-1")
     assert o.state == "unknown" and "older-run" in o.message
     fake = FakeKaggle(output_status={"run_name": "run-1", "finished": True, "ok": True})
-    assert _kaggle(fake).collect("priyash11/medha-calibrate", tmp_path / "p", "run-1").state == "complete"
+    assert _kaggle(fake).collect("priyash11/medha-tiny", tmp_path / "p", "run-1").state == "complete"
 
 
 # ---------------------------------------------------------------- Colab
@@ -234,7 +233,7 @@ class FakeColab:
 
     def __init__(self, grant=None, balance=90.0, foreign=(), job_tail="MEDHA-DONE", job_ok=True, late=None,
                  usage_ok=True, listable=True):
-        self.grant = grant or {"T4": True}
+        self.grant = grant or {"T4": True, "L4": True}
         self.balance, self.usage_ok, self.listable = balance, usage_ok, listable
         self.vms = [dict(v) for v in foreign]
         self.job_tail, self.job_ok, self.late = job_tail, job_ok, late
@@ -338,11 +337,15 @@ def test_clean_hides_account_email():
 
 # ---------------------------------------------------------------- launch order
 def _est():
-    return Estimator(ProfileStore(ROOT / "infra/hf/workloads.json"))
+    return Estimator()
+
+
+# a small census (one model, a handful of tasks): cheap on every GPU, so the launch tests are about the launcher
+TINY = Rung("tiny", (Step("census", "qwen3-4b", (1,), gate_k=8, gate_tasks=1, external=10),))
 
 
 def _plan(tmp_path, r=None, **kw):
-    return LaunchPlan(r or rung("calibrate"), "run-1", "https://codeload.github.com/Priyash/medha/tar.gz/abc",
+    return LaunchPlan(r or TINY, "run-1", "https://codeload.github.com/Priyash/medha/tar.gz/abc",
                       workdir=tmp_path / "w", job_deadline=time.time() + 5 * 3600, **kw)
 
 
@@ -350,11 +353,11 @@ def test_launch_kaggle_refused_falls_back_to_colab(tmp_path):
     k = _kaggle(FakeKaggle(push="Kernel push error: Maximum batch GPU session count of 2 reached."))
     c = _colab(FakeColab())
     res = launch(_plan(tmp_path), _est(), k, c, log=lambda *a: None)
-    assert res["state"] == "complete" and res["backend"] == "colab" and res["gpu"] == "T4"
+    assert res["state"] == "complete" and res["backend"] == "colab" and res["gpu"] == "L4"   # vLLM jobs skip Colab's T4
     assert "Maximum batch GPU session" in res["attempts"][0]["result"]
 
 
-def test_vllm_is_installed_only_for_rungs_that_generate(tmp_path):
+def test_every_job_installs_vllm_and_bitsandbytes_only_when_a_model_is_nf4(tmp_path):
     import base64
     import re
 
@@ -365,18 +368,18 @@ def test_vllm_is_installed_only_for_rungs_that_generate(tmp_path):
         cfg = json.loads(base64.b64decode(re.search(r'b64decode\("([^"]+)"\)', script).group(1)))
         return cfg["packages"]
 
-    assert "vllm" not in pushed_packages(rung("calibrate"))
-    assert "vllm" in pushed_packages(rung("gate"))
-    pilot = pushed_packages(rung("compile-pilot"))       # LoRA training and HF sampling: peft, no vLLM
-    assert "vllm" not in pilot and "peft" in pilot
-    gens = pushed_packages(rung("selfteach"))          # CAC runs (vLLM with the adapter) and LoRA training
-    assert "vllm" in gens and "peft" in gens
+    small = pushed_packages(TINY)
+    bnb = lambda pkgs: any(x.startswith("bitsandbytes") for x in pkgs)  # noqa: E731
+    assert "vllm" in small and not bnb(small)
+    arm = pushed_packages(rung("selfplay2-4b-s1-world"))   # the rollout server and the judge, and LoRA training
+    assert "vllm" in arm and "peft" in arm
+    assert bnb(pushed_packages(rung("census")))                # the 14B bases are NF4 on T4s
 
 
 def test_vllm_gets_half_precision_on_a_t4(monkeypatch):
     import torch
 
-    from medha.compounding.backends import VLLMBackend
+    from medha.core.backends import VLLMBackend
 
     monkeypatch.setattr(torch.cuda, "get_device_capability", lambda i=0: (7, 5))
     assert VLLMBackend.dtype() == "half"
@@ -392,7 +395,7 @@ def test_vllm_context_fits_a_t4_kv_cache(monkeypatch):
 
     import torch
 
-    from medha.compounding.backends import VLLMBackend
+    from medha.core.backends import VLLMBackend
     from medha.compute import flavor
     from medha.compute.models import MODELS
 
@@ -412,7 +415,7 @@ def test_vllm_context_and_memory_share_are_fitted_to_the_gpu(monkeypatch):
 
     import torch
 
-    from medha.compounding.backends import VLLMBackend
+    from medha.core.backends import VLLMBackend
 
     def on(gb, gpus=1):
         props = mock.Mock(total_memory=gb * 1e9)
@@ -432,7 +435,8 @@ def test_vllm_context_and_memory_share_are_fitted_to_the_gpu(monkeypatch):
 
 def test_colab_fallback_for_a_vllm_rung_skips_the_t4(tmp_path):
     fc = FakeColab(grant={"T4": True, "L4": True})
-    res = launch(_plan(tmp_path, r=rung("gate"), order=("colab",)), _est(), None, _colab(fc), log=lambda *a: None)
+    r14 = Rung("tiny14", (Step("census", "qwen3-14b", (1,), gate_k=8, gate_tasks=1, external=10),))   # 14B: an L4, not a T4
+    res = launch(_plan(tmp_path, r=r14, order=("colab",)), _est(), None, _colab(fc), log=lambda *a: None)
     asked = [c[c.index("--gpu") + 1] for c in fc.calls if c and c[0] == "new"]
     assert res["state"] == "complete" and asked == ["L4"]
 
@@ -464,7 +468,7 @@ def test_launch_withdraws_a_never_started_kaggle_run_then_uses_colab(tmp_path):
     fk = FakeKaggle(statuses=["queued"])
     fc = FakeColab()
     res = launch(_plan(tmp_path, withdraw_queued=True), _est(), _kaggle(fk), _colab(fc), log=lambda *a: None)
-    assert fk.deleted == "priyash11/medha-calibrate"
+    assert fk.deleted == "priyash11/medha-tiny"
     assert res["state"] == "complete" and res["backend"] == "colab" and "withdrawn" in res["attempts"][0]["result"]
 
 
@@ -499,7 +503,7 @@ def test_launch_colab_not_started_when_run_cannot_finish_within_cap(tmp_path):
 
 
 def test_launch_skips_kaggle_for_a_rung_too_big_for_a_t4(tmp_path):
-    big = Rung("big", (Step("bench", "gemma4-12b", (0,), bench="facts", writes=10),))
+    big = Rung("big", (Step("selfplay", "qwen3-14b", (1,), cycles=1, arms=("grpo-world-v2",), sp_rollouts="vllm"),))
     res = launch(_plan(tmp_path, r=big, order=("kaggle",)), _est(), _kaggle(FakeKaggle()), None, log=lambda *a: None)
     assert res["state"] == "failed" and "does not fit a Kaggle T4" in res["attempts"][0]["result"]
 
@@ -543,19 +547,13 @@ def test_workflow_uses_mochizukis_secret_names_and_always_stops_the_vm():
 def test_t4_gets_fp16_not_emulated_bf16(monkeypatch):
     import torch
 
-    from medha.utils import device
+    from medha.core import device
 
     monkeypatch.setattr(torch.cuda, "get_device_capability", lambda i=0: (7, 5))
     monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda *a, **k: True)   # what torch says on a T4
     assert device.pick_dtype("cuda") == "float16"
     monkeypatch.setattr(torch.cuda, "get_device_capability", lambda i=0: (8, 9))
     assert device.pick_dtype("cuda") == "bfloat16"
-
-
-@pytest.mark.parametrize("name", ["calibrate", "gate", "facts-fair", "open", "cse", "autonomy", "think"])
-def test_small_rungs_fit_one_kaggle_session(name, tmp_path):
-    e = _est().estimate(rung(name), __import__("medha.compute", fromlist=["flavor"]).flavor("kaggle-t4"))
-    assert e.fits and e.hours("pessimistic") < 11.5
 
 
 def test_job_stops_cleanly_when_a_capability_gate_was_not_passed(tmp_path):
@@ -577,7 +575,7 @@ def test_thinking_runs_split_over_both_t4s(monkeypatch):
 
     import torch
 
-    from medha.compounding.backends import VLLMBackend
+    from medha.core.backends import VLLMBackend
     from medha.compute.models import MODELS
 
     m = MODELS["qwen3-4b"]
@@ -600,11 +598,11 @@ def test_the_cost_model_reproduces_the_killed_thinking_gate():
 
     from medha.compute.hardware import flavor
     from medha.compute.models import MODELS
-    from medha.compute.profile import Workload
     from medha.compute.timing import SCENARIOS, TimeModel
+    from medha.compute.workload import Workload
 
-    root = Path(__file__).resolve().parents[1]
-    w = Workload(**json.loads((root / "infra/hf/workloads.json").read_text())["gate|kaggle|k16|t20|think"])
+    # the gate's counted work (profiled 9 Dec; the profile store is in the archive tag): 80 prompts, 16 answers each
+    w = Workload(gen_calls=4, gen_prompts=80, gen_seqs=1280, prompt_chars=33206, max_tokens=4096)
     m, two = MODELS["qwen3-4b"], flavor("kaggle-t4")
     one = dataclasses.replace(two, gpus=1)
     tm = TimeModel(SCENARIOS["expected"])
@@ -684,11 +682,11 @@ def test_auto_collect_picks_only_kaggle_runs_launched_and_not_yet_collected(tmp_
 
     run("selfplay2-canary-20261214-120000", {"state": "running", "backend": "kaggle"})          # pending
     run("selfplay-canary-20261214-110619", {"state": "complete", "backend": "kaggle"}, True)     # collected
-    run("listfn-bases-20261214-130000", {"state": "queued", "backend": "kaggle"})               # pending
+    run("census-20261215-130000", {"state": "queued", "backend": "kaggle"})                     # pending
     run("selfteach-20261212-113121", {"state": "running", "backend": "colab"})                  # watched by its launch
     run("no-such-rung-20261214-140000", {"state": "running", "backend": "kaggle"})              # never guessed
     from medha.compute import RUNGS
-    assert ac.pending(tmp_path, RUNGS) == [("listfn-bases-20261214-130000", "listfn-bases"),
+    assert ac.pending(tmp_path, RUNGS) == [("census-20261215-130000", "census"),
                                            ("selfplay2-canary-20261214-120000", "selfplay2-canary")]
     wf = yaml.safe_load((ROOT / ".github/workflows/gpu-collect.yml").read_text())
     assert wf["concurrency"]["group"] == "gpu-run"                       # never races gpu-run on gpu-results
@@ -738,13 +736,14 @@ def test_a_costlier_gpu_in_the_list_is_used_only_if_it_fits_the_cap_too(tmp_path
 
 
 def test_a_gpu_over_the_cap_is_not_a_fallback_for_one_that_was_not_granted(tmp_path):
-    """calibrate fits a T4 cheaply and an A100 only at 6 units an hour: with T4 refused, the A100 must not be asked for."""
+    """The small census fits an L4 cheaply and an A100 only at 5.4 units an hour: with the L4 refused, the A100 must not be
+    asked for (vLLM jobs skip Colab's T4)."""
     fc = FakeColab(grant={"A100": True})                                    # only the A100 would be granted
-    res = launch(_plan(tmp_path, order=("colab",), max_units=1.5), _est(), None,
+    res = launch(_plan(tmp_path, order=("colab",), max_units=1.2), _est(), None,
                  _colab(fc, gpus=("T4", "L4", "A100")), log=lambda *a: None)
-    # calibrate costs 1.19 units on a T4, 1.9 on an L4, 2.92 on an A100: only the T4 is within 1.5. The old code checked the
-    # cap for the cheapest GPU alone, would have asked for all three, and run on the A100 for 15 minutes before the cut-off
-    assert _asked(fc) == ["T4"] and res["state"] == "failed"
+    # up to 1.0 units on an L4 and 1.6 on an A100: only the L4 is within 1.2. The old code checked the cap for the cheapest GPU
+    # alone and would have asked for the A100 too
+    assert _asked(fc) == ["L4"] and res["state"] == "failed"
 
 
 def test_the_workflow_and_script_default_to_a_list_that_includes_the_a100():

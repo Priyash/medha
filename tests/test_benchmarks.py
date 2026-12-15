@@ -3,8 +3,8 @@ and judged by the same sandboxed verifier as any Medha task."""
 
 import json
 
-from medha.compounding.benchmarks import list_function_tasks, load_list_functions
-from medha.compounding.sandbox import Executor
+from medha.tasks.benchmarks import list_function_tasks, load_list_functions
+from medha.core.sandbox import Executor
 
 
 def _write(tmp_path, name, pairs, as_strings=True, target_list=False):
@@ -44,19 +44,3 @@ def test_a_correct_solve_passes_the_hidden_pairs_and_a_wrong_one_does_not(tmp_pa
     assert not ex.verify("def solve(xs):\n    return sorted(xs)\n", t.examples + t.tests).ok
 
 
-def test_the_yardstick_rung_measures_every_base_on_its_placement():
-    import importlib.util
-    from pathlib import Path
-
-    from medha.compute import rung
-    from medha.compute.runners.launch import LaunchPlan, _hours
-
-    spec = importlib.util.spec_from_file_location("gpu_run", Path(__file__).resolve().parents[1] / "scripts/infra/gpu_run.py")
-    gpu_run = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(gpu_run)
-    r = rung("listfn-bases")
-    assert [s.model for s in r.steps] == ["qwen3-4b", "qwen3-14b", "qwen25-coder-14b", "phi4-14b"]
-    a = r.steps[0].argv()
-    assert a[1] == "scripts/eval/bench_listfn.py" and a[a.index("--engine") + 1] == "vllm"
-    fits, hours, _ = _hours(gpu_run.estimator(), LaunchPlan(r, "x", "src"), "kaggle-t4")
-    assert fits and hours < 11.5

@@ -1,16 +1,14 @@
-"""Run the validation ladder on Hugging Face Jobs, with the cost computed before any money is spent.
+"""Run a rung on Hugging Face Jobs (paid GPUs), with the cost computed before any money is spent.
 
-    python scripts/infra/hf_job.py profile                         # count each rung's work on stand-ins (CPU, cached)
-    python scripts/infra/hf_job.py estimate --rung rung1           # price a rung on every flavor that fits
-    python scripts/infra/hf_job.py estimate --rung rung1 --flavor l40sx1 --max-usd 60
-    python scripts/infra/hf_job.py compare --rung rung1            # HF Jobs vs RunPod, Vast, Thunder, Colab, Kaggle, Mac
-    python scripts/infra/hf_job.py check --rung rung1 --flavor l40sx1                   # free: token, Jobs access, model ids
-    python scripts/infra/hf_job.py launch --rung rung1 --flavor l40sx1 --max-usd 60      # needs HF_TOKEN (write)
+    python scripts/infra/hf_job.py estimate --rung census           # price a rung on every flavor that fits
+    python scripts/infra/hf_job.py estimate --rung census --flavor a100-large --max-usd 60
+    python scripts/infra/hf_job.py compare --rung census            # HF Jobs vs RunPod, Vast, Thunder, Colab, Kaggle, Mac
+    python scripts/infra/hf_job.py check --rung census --flavor a100-large                   # free: token, Jobs access, model ids
+    python scripts/infra/hf_job.py launch --rung census --flavor a100-large --max-usd 60      # needs HF_TOKEN (write)
     python scripts/infra/hf_job.py status --run-name NAME
     python scripts/infra/hf_job.py collect --run-name NAME --out results/gpu
     python scripts/infra/hf_job.py cancel --run-name NAME
-    python scripts/infra/hf_job.py calibrate --results results/gpu/NAME/results/scale/qwen3-4b --flavor l40sx1
-    python scripts/infra/hf_job.py execute --rung rung1 --run-name NAME --results-repo USER/medha-results   # inside the Job
+    python scripts/infra/hf_job.py execute --rung census --run-name NAME --results-repo USER/medha-results   # inside the Job
 
 Results travel through a private HF dataset repo (default <your user>/medha-results), uploaded after every
 step, so a timeout or crash keeps everything finished so far. The Job timeout is capped by --max-usd, so the
@@ -31,35 +29,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from medha.compute.estimate import money  # noqa: E402
-from medha.compute import FLAVORS, OTHER, RUNGS, Calibration, Estimator, ProfileStore, flavor, model, rung  # noqa: E402
+from medha.compute import FLAVORS, OTHER, RUNGS, Estimator, flavor, model, rung  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-STORE = ROOT / "infra/hf/workloads.json"
-CALIBRATION = ROOT / "infra/hf/calibration.json"
 IMAGE = "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-devel"
 
 
 def estimator() -> Estimator:
-    return Estimator(ProfileStore(STORE), Calibration(CALIBRATION))
+    return Estimator()
 
 
 # ------------------------------------------------------------------ cost
-def cmd_profile(args):
-    from medha.compute.replay import Replayer
-
-    store = ProfileStore(args.store or STORE)
-    if args.merge:  # fold a store profiled in parallel into the main one
-        for k, v in ProfileStore(args.merge).data.items():
-            store.data.setdefault(k, v)
-        store.path.write_text(json.dumps(store.data, indent=1, sort_keys=True))
-        return
-    rp = Replayer(store)
-    for name in args.rungs or sorted(RUNGS):
-        for step in rung(name).steps:
-            rp.ensure(step, force=args.force)
-    print(f"profiles in {store.path}")
-
-
 def cmd_estimate(args):
     r, est = rung(args.rung), estimator()
     flavors = [flavor(args.flavor)] if args.flavor else [f for f in FLAVORS.values() if f.gpus == 1]
@@ -121,15 +101,6 @@ def cmd_compare(args):
     print(text)
     if args.markdown:
         Path(args.markdown).write_text(text)
-
-
-def cmd_calibrate(args):
-    from medha.compute.plan import Step
-
-    g, m = flavor(args.flavor), model(args.model)
-    step = Step("bench", args.model, (0,), bench=args.bench, writes=args.writes)
-    k = Calibration(CALIBRATION).fit(Path(args.results), g, m, step, ProfileStore(STORE))
-    print(f"measured / predicted = {k:.2f} for {g.id} {m.key}; stored in {CALIBRATION.relative_to(ROOT)}")
 
 
 # ------------------------------------------------------------------ jobs
@@ -288,29 +259,18 @@ def cmd_execute(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("profile")
-    p.add_argument("--rungs", nargs="*")
-    p.add_argument("--force", action="store_true")
-    p.add_argument("--store", help="write to another file (to profile in parallel), then --merge it")
-    p.add_argument("--merge", help="merge this store into the main one and exit")
     p = sub.add_parser("estimate")
-    p.add_argument("--rung", default="rung1", choices=sorted(RUNGS))
+    p.add_argument("--rung", default="census", choices=sorted(RUNGS))
     p.add_argument("--flavor", choices=sorted(FLAVORS))
     p.add_argument("--max-usd", type=float)
     p.add_argument("--detail", action="store_true", help="per-step tables for every fitting flavor")
     p.add_argument("--markdown")
     p.add_argument("--json")
     p = sub.add_parser("compare")
-    p.add_argument("--rung", default="rung1", choices=sorted(RUNGS))
+    p.add_argument("--rung", default="census", choices=sorted(RUNGS))
     p.add_argument("--markdown")
-    p = sub.add_parser("calibrate")
-    p.add_argument("--results", required=True, help="results/scale/<model> folder of a finished real run")
-    p.add_argument("--flavor", required=True, choices=sorted(FLAVORS) + sorted(OTHER))
-    p.add_argument("--model", default="qwen3-4b")
-    p.add_argument("--bench", default="facts")
-    p.add_argument("--writes", type=int, default=10)
     p = sub.add_parser("check")
-    p.add_argument("--rung", default="rung1", choices=sorted(RUNGS))
+    p.add_argument("--rung", default="census", choices=sorted(RUNGS))
     p.add_argument("--flavor", default=None)
     for nm in ("launch", "status", "cancel", "collect", "execute"):
         p = sub.add_parser(nm)

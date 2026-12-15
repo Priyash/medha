@@ -25,7 +25,8 @@ class Stage:
     gate: str    # what its result decides (registered in research/UNBOUNDED.md)
 
 
-STUDY = "Self-play study 1 (research/UNBOUNDED.md 21-21e): does training on self-proposed tasks beat training on world tasks?"
+STUDY = ("Signal census, then self-play study 1 (research/UNBOUNDED.md 21-21e). The discovery and RL-science tracks add their rungs "
+         "here once registered.")
 
 ACTIVE: tuple[Stage, ...] = (
     Stage("census", "Signal census of four bases (Qwen3-4B/8B/14B, Qwen2.5-Coder-14B): informative-group share and list_functions headroom; "
@@ -38,12 +39,6 @@ ACTIVE: tuple[Stage, ...] = (
     Stage("selfplay2-4b-s2-anchored", "Seed 2, anchored arm", "as above"),
     Stage("selfplay2-4b-s3-world", "Seed 3, world arm", "as above"),
     Stage("selfplay2-4b-s3-anchored", "Seed 3, anchored arm", "headline: H2 and H4 both significant, each ahead in at least 2 of 3 seeds"),
-    Stage("selfteach5-s1", "The skipped replication of the self-teaching gain (independent review)", "s2 and s3 only if s1 reproduces"),
-    Stage("selfteach5-s2", "Self-teaching replication, seed 2", "as above"),
-    Stage("selfteach5-s3", "Self-teaching replication, seed 3", "as above"),
-    Stage("selfteach3-qwen3-14b-s1", "Self-teaching on a stronger base (Qwen3-14B, NF4 on 2xT4)", "a 14B base is worth RL only if the census says so too"),
-    Stage("selfteach3-qwen25-coder-14b-s1", "Self-teaching on Qwen2.5-Coder-14B", "as above"),
-    Stage("listfn-bases", "list_functions pass@4 of every candidate base", "superseded by `census` (per-sample, k = 16); kept for comparison"),
 )
 
 

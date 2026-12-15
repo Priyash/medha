@@ -29,7 +29,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from medha.stats import holm, sign_test  # noqa: E402
+from medha.core.stats import holm, sign_test  # noqa: E402
 
 HYPOTHESES = {"H1 learner": ("grpo-world", "sft-world"), "H2 supply": ("grpo-selfplay", "grpo-world"),
               "H3 beyond": ("grpo-selfplay", "grpo-library"), "H4 growth": ("grpo-selfplay", "base")}

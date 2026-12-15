@@ -9,15 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from medha.compounding.backends import Completion, LLMBackend
-from medha.compounding.dsl import Task, TaskGenerator
-from medha.compounding.proposer import (LibraryProposer, NoveltyFilter, graded_reward, learnable, measure,
+from medha.core.backends import Completion, LLMBackend
+from medha.tasks.dsl import Task, TaskGenerator
+from medha.selfplay.proposer import (LibraryProposer, NoveltyFilter, graded_reward, learnable, measure,
                                         proposer_reward, task_from_program)
-from medha.compounding.rl import group_advantages
-from medha.compounding.sandbox import Executor
-from medha.compounding.solver import Solver
-from medha.compounding.ttt import leave_one_out
-from medha.stats import sign_test_power, tasks_needed
+from medha.core.rl import group_advantages
+from medha.core.sandbox import Executor
+from medha.tasks.solver import Solver
+from medha.core.stats import sign_test_power, tasks_needed
 
 ROOT = Path(__file__).resolve().parents[1]
 EX = Executor()
@@ -65,8 +64,8 @@ def test_novelty_is_behavioural_so_a_renamed_function_is_not_new():
     assert nf.keep(a) and not nf.keep(b)
     world = TaskGenerator(0).task(2)
     nf.add_task(world)                                   # a world task's behaviour blocks a proposal computing it
-    from medha.compounding.dsl import run_steps
-    from medha.compounding.proposer import PROBES, fingerprint
+    from medha.tasks.dsl import run_steps
+    from medha.selfplay.proposer import PROBES, fingerprint
     assert fingerprint([run_steps(world.steps, list(x)) for x in PROBES]) in nf.seen
 
 
@@ -100,14 +99,6 @@ def test_group_advantages_are_normalised_and_a_flat_group_is_dropped():
     adv = group_advantages([1.0, 0.0, 0.0, 1.0])
     assert abs(sum(adv)) < 1e-9 and adv[0] > 0 > adv[1]
     assert group_advantages([0.5, 0.5, 0.5]) is None and group_advantages([1.0]) is None
-
-
-def test_leave_one_out_uses_only_the_shown_examples():
-    t = Task("t", (), [([1], [1]), ([2], [2]), ([3], [3])], [([9], [9])])
-    v = leave_one_out(t)
-    assert len(v) == 3 and all(len(x.examples) == 2 and len(x.tests) == 1 for x in v)
-    assert all(([9], [9]) not in x.examples + x.tests for x in v)        # the hidden test never leaks
-    assert leave_one_out(Task("s", (), [([1], [1]), ([2], [2])], [])) == []
 
 
 def test_power_is_at_most_the_level_without_an_effect_and_grows_with_tasks():
@@ -150,7 +141,7 @@ def _load(d):
 
 def test_grpo_moves_the_policy_toward_the_rewarded_answer_and_keeps_the_base(tiny):
     import torch
-    from medha.compounding.rl import GRPOTrainer
+    from medha.core.rl import GRPOTrainer
 
     model, tok = _load(tiny)
     tr = GRPOTrainer(model, tok, lr=5e-3, beta=0.0, checkpointing=False)
@@ -179,27 +170,8 @@ def test_grpo_moves_the_policy_toward_the_rewarded_answer_and_keeps_the_base(tin
     assert torch.allclose(base_now, base_then, atol=1e-6)                 # the reference is the untouched base
 
 
-def test_test_time_training_leaves_the_base_unchanged(tiny):
-    import torch
-    from medha.compounding.backends import HFBackend
-    from medha.compounding.ttt import test_time_solve
-
-    model, tok = _load(tiny)
-    before = {k: v.clone() for k, v in model.state_dict().items()}
-    task = Task("t", (), [([1, 2], [2, 1]), ([3, 4], [4, 3]), ([5, 6], [6, 5])], [([7, 8], [8, 7])])
-    make = lambda m: Solver(HFBackend.from_model(m, tok), EX, samples=2, max_tokens=8)
-    res = test_time_solve(model, tok, make, task, k=2, g=2, steps=1)
-    assert res.steps == 1 and res.variant_samples == 6 and res.final_samples == 2
-    after = model.state_dict()
-    assert set(after) == set(before) and all(torch.equal(before[k], after[k]) for k in before)
-    from peft import LoraConfig, get_peft_model
-    peft = get_peft_model(model, LoraConfig(r=2, target_modules=["q_proj"]))
-    with pytest.raises(ValueError, match="plain model"):
-        test_time_solve(peft, tok, make, task)
-
-
 def test_the_self_play_loop_runs_every_part_and_records_it(tiny):
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.selfplay.loop import SelfPlay, arm_config
 
     model, tok = _load(tiny)
     canned = Canned([REV, SORT, JUNK, "```python\ndef solve(xs):\n    return [x + 3 for x in xs]\n```"], seed=2)
@@ -215,7 +187,7 @@ def test_the_self_play_loop_runs_every_part_and_records_it(tiny):
 
 
 def test_the_sft_control_learns_only_from_full_passes(tiny):
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.selfplay.loop import SelfPlay, arm_config
 
     model, tok = _load(tiny)
     sp = SelfPlay(model, tok, lambda m: None, TaskGenerator(3), [], [], arm_config("sft-world"), log=lambda *_: None)
@@ -289,7 +261,7 @@ def test_the_amended_rungs_fit_a_free_kaggle_session_and_colab_and_the_v1_rungs_
     gpu_run = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gpu_run)
     est = gpu_run.estimator()
-    for name in ("selfplay-canary", "selfplay2-canary", "selfplay2-4b-s1-world", "selfplay2-4b-s3-anchored"):
+    for name in ("selfplay2-canary", "selfplay2-4b-s1-world", "selfplay2-4b-s3-anchored"):
         fits, hours, _ = _hours(est, LaunchPlan(rung(name), "x", "src"), "kaggle-t4")
         assert fits and hours < 11.5, (name, hours)
         assert est.estimate(rung(name), flavor("colab-a100")).fits
@@ -356,7 +328,7 @@ class _Stub:
 
 
 def test_the_rollout_client_loads_each_adapter_once_and_groups_batched_completions():
-    from medha.compounding.rollout_server import RolloutServer
+    from medha.core.rollout_server import RolloutServer
     stub = _Stub()
     srv = RolloutServer("Qwen/Qwen3-4B", port=stub.port)
     assert srv.healthy()
@@ -371,7 +343,7 @@ def test_the_rollout_client_loads_each_adapter_once_and_groups_batched_completio
 
 
 def test_the_rollout_server_is_local_only_and_self_play_jobs_install_vllm():
-    from medha.compounding.rollout_server import RolloutServer
+    from medha.core.rollout_server import RolloutServer
     from medha.compute import rung
     import importlib
     L = importlib.import_module("medha.compute.runners.launch")
@@ -380,13 +352,13 @@ def test_the_rollout_server_is_local_only_and_self_play_jobs_install_vllm():
     assert cmd[cmd.index("--host") + 1] == "127.0.0.1" and "--enable-lora" in cmd and "--disable-log-requests" not in cmd
     assert cmd[cmd.index("--quantization") + 1] == "bitsandbytes"
     src = Path(L.__file__).read_text()
-    assert '"selfplay", "ttt", "census")' in src                           # vllm is installed for self-play and census jobs
+    assert 'any(s.kind in ("selfplay", "census")' in src                     # vllm is installed for self-play and census jobs
     a = rung("selfplay2-canary").steps[0].argv()
     assert a[a.index("--rollouts") + 1] == "vllm" and a[a.index("--arm") + 1] == "grpo-anchored"
 
 
 def test_anchored_proposals_step_towards_failed_tasks():
-    from medha.compounding.proposer import TaskProposer
+    from medha.selfplay.proposer import TaskProposer
     targets = [Task("t", (), [([1, 2, 3], [6]), ([4], [4]), ([2, 2], [4])], [])]
     p = TaskProposer(None).prompt(targets, anchored=True)
     assert "cannot yet solve" in p and "[1, 2, 3] -> [6]" in p and "stepping stone" in p
@@ -394,7 +366,7 @@ def test_anchored_proposals_step_towards_failed_tasks():
 
 
 def test_entropy_is_recorded_and_a_collapse_stops_the_run(tiny):
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.selfplay.loop import SelfPlay, arm_config
     model, tok = _load(tiny)
     canned = Canned([REV, SORT, JUNK], seed=4)
     make = lambda m: Solver(canned, EX, samples=4, max_tokens=8)
@@ -405,13 +377,13 @@ def test_entropy_is_recorded_and_a_collapse_stops_the_run(tiny):
     used = [st for r in recs for st in r.steps if st["groups"]]
     assert used and all(st["entropy"] > 0 for st in used)
     assert recs[-1].stopped.startswith("entropy collapse") and len(recs) < 3        # stopped before the last round
-    from medha.compounding.selfplay import SelfPlayConfig
+    from medha.selfplay.loop import SelfPlayConfig
     assert SelfPlayConfig().min_entropy == 0.0 and SelfPlayConfig().collapse_ratio == 0.1   # relative by default
 
 
 def test_the_amended_rungs_take_250_updates_on_a_rollout_server_one_arm_each():
     from medha.compute import rung
-    from medha.compounding.selfplay import ARMS
+    from medha.selfplay.loop import ARMS
     assert ARMS["grpo-anchored"]["anchor"] and ARMS["grpo-world-v2"]["beta"] == 0.001
     for seed in (1, 2, 3):
         for tag in ("world", "anchored"):
@@ -433,7 +405,7 @@ def test_the_amended_reader_decides_on_the_two_arms(tmp_path):
 
 
 def test_proposals_are_spread_over_prompts_with_their_own_anchors_and_avoid_lists(tiny):
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.selfplay.loop import SelfPlay, arm_config
 
     seen = []
 
@@ -455,15 +427,15 @@ def test_proposals_are_spread_over_prompts_with_their_own_anchors_and_avoid_list
 def test_every_judge_that_serves_adapters_asks_vllm_for_a_4k_context():
     """14 Dec canary 2: the judge's default 16k context left 1.89 GiB of KV cache beside LoRA and CUDA graphs on a T4, and
     vLLM refused to start. Prompts and answers stay under ~1,500 tokens."""
-    for f in ("scripts/eval/judge_selfplay.py", "scripts/eval/bench_listfn.py", "scripts/eval/judge_students.py"):
+    for f in ("scripts/eval/judge_selfplay.py", "scripts/eval/census.py"):
         assert "max_model_len=4096" in (ROOT / f).read_text(), f
 
 
 def test_the_collapse_alarm_is_relative_so_ordinary_sharpening_does_not_stop_a_run():
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.selfplay.loop import SelfPlay, arm_config
     sp = SelfPlay.__new__(SelfPlay)
     sp.cfg, sp.on_update, sp._low_entropy, sp._entropies = arm_config("grpo-world-v2"), None, 0, []
-    from medha.compounding.rl import StepReport
+    from medha.core.rl import StepReport
 
     class T:
         def __init__(self, ents):
@@ -570,7 +542,7 @@ def test_the_rollout_client_retries_transient_errors_and_fails_fast_on_client_er
     import urllib.error
     from types import SimpleNamespace
 
-    from medha.compounding.rollout_server import RolloutError, RolloutServer
+    from medha.core.rollout_server import RolloutError, RolloutServer
 
     httpd, calls = _stub_server([503, 502])                                    # two transient failures, then success
     srv = RolloutServer("m", port=httpd.server_address[1])
@@ -604,7 +576,7 @@ def test_the_rollout_client_retries_transient_errors_and_fails_fast_on_client_er
 
 def test_a_non_finite_gradient_skips_the_step_and_the_adapter_stays_finite(tiny, monkeypatch):
     import torch
-    from medha.compounding.rl import GRPOTrainer
+    from medha.core.rl import GRPOTrainer
 
     model, tok = _load(tiny)
     tr = GRPOTrainer(model, tok, lr=5e-3, beta=0.0, checkpointing=False)
@@ -624,7 +596,7 @@ def test_a_non_finite_gradient_skips_the_step_and_the_adapter_stays_finite(tiny,
 def test_the_loop_stops_at_the_deadline_before_the_judges_reserve_and_when_asked(tiny):
     import time
 
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.selfplay.loop import SelfPlay, arm_config
 
     model, tok = _load(tiny)
     make = lambda m: Solver(Canned([REV, SORT, JUNK], seed=3), EX, samples=4, max_tokens=8)
@@ -639,11 +611,11 @@ def test_the_loop_stops_at_the_deadline_before_the_judges_reserve_and_when_asked
 
 
 def test_every_update_trains_on_the_same_number_of_tasks_whatever_the_pool_holds(tiny, monkeypatch):
-    import medha.compounding.rl as rl
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    import medha.tasks.reward as reward
+    from medha.selfplay.loop import SelfPlay, arm_config
 
     seen = []
-    monkeypatch.setattr(rl, "rollout", lambda solver, tasks, g: seen.append(len(tasks)) or
+    monkeypatch.setattr(reward, "rollout", lambda solver, tasks, g: seen.append(len(tasks)) or
                         [("p", ["a"] * g, [0.0] * g) for _ in tasks])
     for arm in ("grpo-anchored", "grpo-world-v2"):
         seen.clear()
@@ -657,9 +629,9 @@ def test_every_update_trains_on_the_same_number_of_tasks_whatever_the_pool_holds
 def test_world_draws_never_repeat_a_heldout_behaviour_and_dead_proposals_retire(tiny):
     from types import SimpleNamespace as NS
 
-    from medha.compounding.dsl import run_steps
-    from medha.compounding.proposer import PROBES, fingerprint
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.tasks.dsl import run_steps
+    from medha.selfplay.proposer import PROBES, fingerprint
+    from medha.selfplay.loop import SelfPlay, arm_config
 
     heldout = TaskGenerator(5, grammar="growing").batch([1] * 12)
     held = {fingerprint([run_steps(t.steps, list(x)) for x in PROBES]) for t in heldout}
@@ -704,7 +676,7 @@ def test_a_crash_still_saves_the_adapter_closes_the_server_and_returns_the_recor
 
 
 def test_every_rollout_group_and_proposal_is_logged_for_zero_gpu_analysis_afterwards(tiny, tmp_path):
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.selfplay.loop import SelfPlay, arm_config
 
     model, tok = _load(tiny)
     canned = Canned([REV, SORT, JUNK, "```python\ndef solve(xs):\n    return [x + 3 for x in xs]\n```"], seed=2)

@@ -1,5 +1,7 @@
 # Unbounded self-improvement: what can be tested, what the literature shows, and the pre-registered test
 
+> Moved 15 Dec 2026: `LEADS.md`, `FRONTIER_REVIEW.md`, `ARCHIVE_OF_ATTEMPTS.md`, `NOTES_INDEX.md` and `debate/` are now under `research/archive/`; the code of every study before section 21 is in the tag `archive/cac-cps-cse-2026-12-15`.
+
 Started 13 Dec 2026 (07:50 UTC), in answer to: "check more research paper including alpha proof or other established
 research and try to build yourself a research work which will prove this self evolving unbounded intelligence".
 

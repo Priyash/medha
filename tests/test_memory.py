@@ -2,7 +2,6 @@
 adapter is always served on the weights it was trained against; and what the 14B path adds around it."""
 
 import importlib.util
-import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -70,12 +69,13 @@ def test_nf4_memory_keeps_embeddings_16bit_and_costs_dequantisation():
 
 def test_bitsandbytes_is_installed_only_for_runs_that_quantize():
     fl = [flavor("kaggle-t4"), flavor("colab-l4")]
-    assert needs_bitsandbytes(rung("selfteach-14b-canary"), fl)
-    assert not needs_bitsandbytes(rung("selfteach5-s1"), fl) and not needs_bitsandbytes(rung("selfteach"), fl)
+    assert needs_bitsandbytes(rung("census"), fl)                                 # the 14B bases are NF4 on T4s
+    assert not needs_bitsandbytes(rung("census-4b"), fl) and not needs_bitsandbytes(rung("selfplay2-4b-s1-world"), fl)
 
 
 def test_lora_targets_follow_the_models_projection_names():
-    rc = _load("run_compile", "scripts/run/run_compile.py")
+    from medha.core import rl as rc
+
     mod = lambda *names: SimpleNamespace(named_modules=lambda: [(f"model.layers.0.self_attn.{n}", None) for n in names])
     assert rc.lora_targets(mod("q_proj", "k_proj", "v_proj", "o_proj")) == ["q_proj", "k_proj", "v_proj", "o_proj"]
     assert rc.lora_targets(mod("qkv_proj", "o_proj")) == ["qkv_proj", "o_proj"]           # Phi-4
@@ -87,7 +87,7 @@ def test_the_multi_lora_judge_switches_students_with_stable_ids(monkeypatch):
     import sys
     import types
 
-    from medha.compounding.backends import VLLMBackend
+    from medha.core.backends import VLLMBackend
 
     fake = types.ModuleType("vllm.lora.request")
     fake.LoRARequest = lambda name, i, path: (name, i, path)
@@ -104,36 +104,3 @@ def test_the_multi_lora_judge_switches_students_with_stable_ids(monkeypatch):
     assert b._lora() == {}
 
 
-def test_the_14b_rungs_fit_a_kaggle_session_and_judge_on_vllm():
-    gpu_run = _load("gpu_run", "scripts/infra/gpu_run.py")
-    from medha.compute.runners.launch import LaunchPlan, _hours
-
-    for name in ("selfteach-14b-canary", "selfteach3-qwen3-14b-s1", "selfteach3-qwen25-coder-14b-s1",
-                 "selfteach3-phi4-14b-s1"):
-        (step,) = rung(name).steps
-        a = step.argv()
-        assert a[a.index("--judge-engine") + 1] == "vllm" and "--dreams" in a
-        fits, hours, note = _hours(gpu_run.estimator(), LaunchPlan(rung(name), "x", "src"), "kaggle-t4")
-        assert fits and hours < 11.5 and "NF4" in note
-
-
-def _canary(tmp_path, weights="nf4", judged=("base", "g1", "g2", "frozen", "dreams")):
-    d = tmp_path / "c"
-    (d / "judge").mkdir(parents=True)
-    (d / "summary.json").write_text(json.dumps({"stopped": None, "generations": [{"generation": 1},
-                                                                                  {"generation": 2}]}))
-    for n in ("g1", "g2", "frozen", "dreams"):
-        (d / n).mkdir()
-        (d / n / "report.json").write_text(json.dumps({"placement": {"weights": weights}}))
-    (d / "g2-cac").mkdir()
-    (d / "g2-cac" / "cac__s1.json").write_text("{}")
-    (d / "judge" / "judge.json").write_text(json.dumps({"covered": [True, False], "placement": {"weights": weights},
-                                                        "scores": {n: {"solved": [0, 1]} for n in judged}}))
-    return d
-
-
-def test_the_canary_check_passes_only_when_every_path_ran(tmp_path):
-    cc = _load("canary_check", "scripts/eval/canary_check.py")
-    assert cc.check(_canary(tmp_path)) == []
-    assert any("not nf4" in f for f in cc.check(_canary(tmp_path / "x", weights="16bit")))
-    assert any("did not score" in f for f in cc.check(_canary(tmp_path / "y", judged=("base", "g1"))))

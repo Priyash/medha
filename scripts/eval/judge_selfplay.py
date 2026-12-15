@@ -4,7 +4,7 @@
         --adapters grpo-selfplay=results/selfplay/qwen3-4b-grpo-selfplay-s1/adapter --base-cache results/selfplay/base-s1.json \\
         --out results/selfplay/qwen3-4b-grpo-selfplay-s1/yardstick.json
 
-The yardstick is medha.compounding.selfplay.yardstick(seed, ...), the one the trainer kept its proposals off. Every model
+The yardstick is medha.selfplay.loop.yardstick(seed, ...), the one the trainer kept its proposals off. Every model
 writes solve() alone (no library, no search) and a task counts if a sample passes its hidden tests. With --engine vllm (the
 default) the base is loaded once and each adapter is switched per request (multi-LoRA), all prompts in one batch; the
 base's scores are cached (--base-cache) by the yardstick's fingerprint, so a seed's arms share one base measurement.
@@ -19,10 +19,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from medha.compounding.expert import judge, task_fingerprint  # noqa: E402
-from medha.compounding.sandbox import Executor  # noqa: E402
-from medha.compounding.selfplay import yardstick  # noqa: E402
-from medha.compounding.solver import Solver  # noqa: E402
+from medha.tasks.judge import judge
+from medha.tasks.judge import task_fingerprint
+from medha.core.sandbox import Executor  # noqa: E402
+from medha.selfplay.loop import yardstick  # noqa: E402
+from medha.tasks.solver import Solver  # noqa: E402
 
 
 def as_eval(scores: dict, kinds: list[tuple[str, int, int]], k: int) -> dict:
@@ -58,7 +59,7 @@ def main():
     want_base = not (cached and cached.get("fingerprint") == fp and cached.get("k") == a.k)
     pairs = [x.split("=", 1) for x in a.adapters]
     if a.engine == "vllm":
-        from medha.compounding.backends import VLLMBackend
+        from medha.core.backends import VLLMBackend
         # prompts + answers stay under ~1,500 tokens: a 4k context leaves the KV cache room beside LoRA and CUDA graphs
         # (14 Dec canary: the default 16k context needed 2.25 GiB of cache, 1.89 GiB were left on a T4)
         eng = VLLMBackend(a.model, lora_slots=bool(pairs), max_model_len=4096)
@@ -71,7 +72,7 @@ def main():
             return make
         models = ([("base", served(None))] if want_base else []) + [(n, served(p)) for n, p in pairs]
     else:
-        from medha.compounding.backends import HFBackend
+        from medha.core.backends import HFBackend
         hf = HFBackend(a.model)
         placement = hf.placement
         state = {"model": hf.model}

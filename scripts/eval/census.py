@@ -98,8 +98,8 @@ def listfn_summary(rewards: dict[str, list[float]], parsed: dict[str, float], sp
 def sample_rewards(solver, tasks, k: int, workers: int = 4) -> tuple[list[list[float]], list[float]]:
     """Per task: k graded rewards (the study's reward: 1.0 for a full pass, else the share of hidden tests passed) and the share of
     the k answers with an extractable solve(). Every answer is scored: the solver's own attempt stops at the first pass."""
-    from medha.compounding.library import Library, solution_source
-    from medha.compounding.proposer import graded_reward
+    from medha.tasks.library import Library, solution_source
+    from medha.tasks.reward import graded_reward
 
     empty = Library()
     src, names = solver.library_source(empty)
@@ -141,17 +141,17 @@ def report_lines(c: dict) -> list[str]:
 
 
 def run(a) -> dict:
-    from medha.compounding.benchmarks import list_function_tasks, load_list_functions
-    from medha.compounding.dsl import TaskGenerator
-    from medha.compounding.sandbox import Executor
-    from medha.compounding.solver import Solver
+    from medha.tasks.benchmarks import list_function_tasks, load_list_functions
+    from medha.tasks.dsl import TaskGenerator
+    from medha.core.sandbox import Executor
+    from medha.tasks.solver import Solver
 
     t0 = time.time()
     if a.engine == "vllm":
-        from medha.compounding.backends import VLLMBackend
+        from medha.core.backends import VLLMBackend
         backend = VLLMBackend(a.model, max_model_len=4096)
     else:
-        from medha.compounding.backends import HFBackend
+        from medha.core.backends import HFBackend
         backend = HFBackend(a.model)
         backend.prompts_per_call = 2
     solver = Solver(backend, Executor(), a.k, a.max_tokens, a.temperature)

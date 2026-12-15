@@ -20,14 +20,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..estimate import Estimator
-from ..hardware import FLAVORS, flavor
+from ..hardware import FLAVORS, OTHER, flavor
 from ..memory import needs_bitsandbytes
-
-FLAVOR_IDS = set(FLAVORS)
 from ..plan import Rung
 from .colab import RATES, REMOTE_OUT, ColabRunner
 from .job import PACKAGES, render
 from .kaggle import SESSION_LIMIT_H, TERMINAL, KaggleRunner
+
+# every GPU flavor a runner can price: HF Jobs (FLAVORS) and Kaggle / Colab (OTHER). Until 15 Dec this was FLAVORS alone,
+# so the Kaggle and Colab flavors were filtered out and an NF4 run never installed bitsandbytes
+FLAVOR_IDS = set(FLAVORS) | set(OTHER)
 
 KAGGLE_OUT = "/kaggle/working/medha-out"
 COLAB_FLAVORS = {"T4": "colab-t4", "L4": "colab-l4", "A100": "colab-a100"}
@@ -47,15 +49,15 @@ class LaunchPlan:
     workdir: Path = field(default_factory=lambda: Path("gpu-run"))
 
 
-DEADLINE_AWARE = ("selfteach", "selfplay", "census")   # step kinds whose work is split so an overrun loses only the last part
+DEADLINE_AWARE = ("selfplay", "census")   # step kinds whose work is split so an overrun loses only the last part
 EXPECTED_MARGIN = 1.3
 
 
 def _hours(est: Estimator, plan: LaunchPlan, flavor_id: str) -> tuple[bool, float, str]:
     """(fits, hours incl. setup, note) for the rung on one GPU type: the pessimistic hours, or for a rung of
-    deadline-aware steps only (a selfteach run skips a generation that would not fit and still runs its judge)
-    the calibrated expected hours times EXPECTED_MARGIN (the 12 Dec selfteach run took 0.92 of its expected
-    time and 0.45 of its pessimistic time)."""
+    deadline-aware steps only (they stop at their deadline and still save what they have) the expected hours
+    times EXPECTED_MARGIN (a 12 Dec run took 0.92 of its expected time and 0.45 of its pessimistic time; the
+    15 Dec self-play arm 0.27 of its pessimistic time)."""
     e = est.estimate(plan.rung, flavor(flavor_id))
     if not e.fits:
         return False, 0.0, e.fit_note
@@ -90,10 +92,9 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
            log=print, clock=time.time) -> dict:
     plan.workdir.mkdir(parents=True, exist_ok=True)
     steps = [s.argv() for s in plan.rung.steps]
-    # CAC and the gate generate with vLLM; the benches need only transformers (+ peft for the LoRA arm)
-    # vLLM: generation (gate, CAC, the yardstick) and self-play's batched judge and rollout server (14 Dec: self-play
-    # was missing here, so the first canary's judge could not import vllm)
-    packages = PACKAGES + (["vllm"] if any(s.kind in ("gate", "cac", "selfteach", "listfn", "selfplay", "ttt", "census")
+    # vLLM: the census's sampling, and self-play's batched judge and rollout server (14 Dec: self-play was missing here,
+    # so the first canary's judge could not import vllm)
+    packages = PACKAGES + (["vllm"] if any(s.kind in ("selfplay", "census")
                                            for s in plan.rung.steps) else [])
     # NF4 (QLoRA) placements need bitsandbytes for training, the judge and vLLM alike (compute.memory)
     if needs_bitsandbytes(plan.rung, [flavor(f) for f in ("kaggle-t4", *COLAB_FLAVORS.values())

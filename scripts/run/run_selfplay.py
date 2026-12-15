@@ -3,7 +3,7 @@
     python scripts/run/run_selfplay.py --model Qwen/Qwen3-4B --arm grpo-selfplay --seed 1 --rounds 8 \\
         --external data/list_functions --out results/selfplay/qwen3-4b-grpo-selfplay-s1
 
-Arms (medha.compounding.selfplay.ARMS), each one switch from the next, at the same updates x rollouts:
+Arms (medha.selfplay.loop.ARMS), each one switch from the next, at the same updates x rollouts:
   sft-world          rejection-sampling fine-tuning on our world's frontier tasks (expert iteration, the old learner)
   grpo-world         GRPO on the same tasks (RL from the verifier's graded reward)
   grpo-library       + proposed tasks recombined from the library (a supply that cannot leave what is known)
@@ -32,13 +32,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from medha.compounding.backends import HFBackend  # noqa: E402
-from medha.compounding.dsl import TaskGenerator  # noqa: E402
-from medha.compounding.expert import lora_targets  # noqa: E402
-from medha.compounding.rollout_server import RolloutServer, ServerBackend  # noqa: E402
-from medha.compounding.sandbox import Executor  # noqa: E402
-from medha.compounding.selfplay import ARMS, SelfPlay, arm_config, yardstick  # noqa: E402
-from medha.compounding.solver import Solver  # noqa: E402
+from medha.core.backends import HFBackend  # noqa: E402
+from medha.tasks.dsl import TaskGenerator  # noqa: E402
+from medha.core.rl import lora_targets
+from medha.core.rollout_server import RolloutServer, ServerBackend  # noqa: E402
+from medha.core.sandbox import Executor  # noqa: E402
+from medha.selfplay.loop import ARMS, SelfPlay, arm_config, yardstick  # noqa: E402
+from medha.tasks.solver import Solver  # noqa: E402
 
 
 def run_guarded(sp, server, out: Path) -> tuple[list, str]:
@@ -87,7 +87,7 @@ def start_server(model: str, out: Path):
         if memory * total < p.weights_gb + 2.0:
             sys.exit(f"one {total:.0f} GB GPU cannot hold a rollout server ({memory:.0%} of it) beside training: use "
                      "two GPUs, a larger one (A100), or --rollouts hf")
-    from medha.utils.device import cuda_native_bf16
+    from medha.core.device import cuda_native_bf16
     srv = RolloutServer(model, gpu=gpu, memory=memory, max_model_len=2048,
                         quantization="bitsandbytes" if p is not None and p.quantized else None,
                         dtype="auto" if cuda_native_bf16() else "half", log=str(out / "vllm-server.log"))

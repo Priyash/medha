@@ -128,7 +128,7 @@ def host() -> tuple[float, int, bool, float]:
 
         if not torch.cuda.is_available():
             return 0.0, 0, False, ram
-        from ..utils.device import cuda_native_bf16
+        from ..core.device import cuda_native_bf16
 
         return (torch.cuda.get_device_properties(0).total_memory / 1e9, torch.cuda.device_count(),
                 cuda_native_bf16(), ram)
@@ -172,7 +172,7 @@ def needs_bitsandbytes(rung, flavors) -> bool:
     """Whether any expert-iteration step of `rung` would be placed in NF4 on one of `flavors` (the job installs
     bitsandbytes only then; every 4B rung runs exactly as before)."""
     for step in rung.steps:
-        if step.kind not in ("compile", "selfteach", "listfn", "selfplay", "ttt", "census"):
+        if step.kind not in ("selfplay", "census"):
             continue
         spec = MODELS[step.model]
         for g in flavors:

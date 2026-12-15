@@ -1,15 +1,14 @@
 [project]
 name = "medha"
-version = "0.1.0"
-description = "A research testbed for self-improving systems with an exact verifier: abstraction compounding (CAC), certified memory slots (CPS) and self-directed consolidation (CSE)."
+version = "0.2.0"
+description = "Machine learning with an exact checker as the only teacher: verifier-driven discovery and the science of RL with verifiable rewards."
 requires-python = ">=3.10"
 license = "Apache-2.0"
 dependencies = ["torch>=2.2"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "matplotlib>=3.7"]
+dev = ["pytest>=8", "pyyaml"]
 models = ["transformers>=4.50"]
-mac = ["transformers>=4.50", "mlx-lm>=0.20"]
 gpu = ["transformers>=4.51", "vllm>=0.8", "peft", "accelerate", "bitsandbytes>=0.45"]
 
 [tool.setuptools.packages.find]

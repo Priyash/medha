@@ -8,10 +8,9 @@ run. A verifier that rejects correct code is a ceiling of its own, so these test
 
 import pytest
 
-from medha.compounding.dsl import PRIMITIVES, Step, Task, TaskGenerator, run_steps
-from medha.compounding.sandbox import Executor, static_check
-from medha.compounding.search_channel import SearchChannel
-from medha.compounding.solver import rejection_reason
+from medha.tasks.dsl import PRIMITIVES, Step, Task, TaskGenerator, run_steps
+from medha.core.sandbox import Executor, static_check
+from medha.tasks.solver import rejection_reason
 
 EX = Executor(timeout=5)
 CASES = [[3, 1, 2, 2, 8], [5, 5, 0, 9], [1, 2, 3, 4, 5, 6], [7, 0, 7, 1, 4]]
@@ -40,12 +39,6 @@ def test_every_generated_reference_solution_verifies(grammar):
             assert not static_check(t.reference_code()), (t.steps, static_check(t.reference_code()))
     t = next(t for t in (gen.task(3) for _ in range(400)) if any(s.op == "dedupe" for s in t.steps))
     assert EX.verify(t.reference_code(), t.examples + t.tests).ok
-
-
-def test_search_channel_programs_pass_the_static_check():
-    """The symbolic channel renders programs with the DSL's own expressions (dedupe = dict.fromkeys)."""
-    ch = SearchChannel()
-    assert not static_check(ch.code(("dedupe", "sort", "take(3)")))
 
 
 IDIOMS = {
@@ -117,10 +110,9 @@ def test_rejection_reasons_aggregate():
 
 
 def test_primitives_are_helpers_the_llm_may_call_when_on():
-    from medha.compounding.backends import ScriptedBackend
-    from medha.compounding.library import Library
-    from medha.compounding.presets import configure
-    from medha.compounding.solver import Solver
+    from medha.core.backends import ScriptedBackend
+    from medha.tasks.library import Library
+    from medha.tasks.solver import Solver
 
     t = task_of([Step("sort"), Step("dedupe"), Step("take", 3)])
     sol = "```python\ndef solve(xs):\n    return take(dedupe(sort(xs)), 3)\n```"
@@ -134,15 +126,13 @@ def test_primitives_are_helpers_the_llm_may_call_when_on():
     assert on._judge(t, Library(), [Fixed(sol)]).solved
     assert not off._judge(t, Library(), [Fixed(sol)]).solved
     assert off.rejections["call to unknown function"] == 1
-    assert configure("kaggle", all_leads=True, open_ended=True).llm_primitives        # open-ended runs compose
-    assert not configure("kaggle").llm_primitives                                      # Stage 1 as pre-registered
 
 
 
 def test_the_whole_answer_program_is_judged():
     """Until 10 Dec only solve()'s own lines were verified: a correct answer with a helper function failed."""
-    from medha.compounding.library import reasoning_state, solution_source
-    from medha.compounding.solver import PRIMITIVE_NAMES, PRIMITIVE_SOURCE
+    from medha.tasks.library import reasoning_state, solution_source
+    from medha.tasks.solver import PRIMITIVE_NAMES, PRIMITIVE_SOURCE
 
     answer = ("<think>\nfirst try:\n```python\ndef solve(xs):\n    return xs\n```\n</think>\n\n"
               "```python\nfrom typing import List\n\nLIMIT = 4\n\n"
@@ -164,9 +154,9 @@ def test_the_whole_answer_program_is_judged():
 
 
 def test_the_solver_counts_a_helper_based_answer_as_solved():
-    from medha.compounding.backends import ScriptedBackend
-    from medha.compounding.library import Library
-    from medha.compounding.solver import Solver
+    from medha.core.backends import ScriptedBackend
+    from medha.tasks.library import Library
+    from medha.tasks.solver import Solver
 
     t = task_of([Step("keep_even"), Step("sort")])
     ok = "```python\ndef evens(xs):\n    return [x for x in xs if x % 2 == 0]\n\ndef solve(xs):\n    return sorted(evens(xs))\n```"

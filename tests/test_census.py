@@ -16,7 +16,7 @@ def test_a_group_with_equal_rewards_is_flat_and_the_share_counts_groups_of_eight
 
 
 def test_the_depth_rule_is_exactly_the_one_the_training_loop_uses():
-    from medha.compounding.selfplay import SelfPlay, arm_config
+    from medha.selfplay.loop import SelfPlay, arm_config
 
     for rates in ({}, {1: .9, 2: .7, 3: .4, 4: .2, 5: .05}, {1: .95, 2: .9}, {d: 0.0 for d in range(1, 6)}, {1: .3}, {3: .1, 4: .5}):
         sp = SelfPlay.__new__(SelfPlay)

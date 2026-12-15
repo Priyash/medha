@@ -24,7 +24,7 @@ on:
       rung:
         description: "the active study, in order (docs/RUNS.md); other: any rung in medha/compute/plan.py, named in rung_other"
         type: choice
-        options: [census, census-4b, selfplay2-4b-s1-world, selfplay2-4b-s1-anchored, selfplay2-4b-s2-world, selfplay2-4b-s2-anchored, selfplay2-4b-s3-world, selfplay2-4b-s3-anchored, selfteach5-s1, selfteach5-s2, selfteach5-s3, selfteach3-qwen3-14b-s1, selfteach3-qwen25-coder-14b-s1, listfn-bases, other]
+        options: [census, census-4b, selfplay2-4b-s1-world, selfplay2-4b-s1-anchored, selfplay2-4b-s2-world, selfplay2-4b-s2-anchored, selfplay2-4b-s3-world, selfplay2-4b-s3-anchored, other]
         default: census
       rung_other:
         description: "only when rung is other: the rung name, e.g. selfteach or open-8b"

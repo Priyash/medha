@@ -20,7 +20,7 @@ compare (CPU): per arm the parse rate (samples with an extractable solve()) and 
 per part (external / heldout), for the per-sample pass rate and the unbiased pass@j (j = 4,
 the registered metric, now with the variance of 16 samples): the mean paired difference with a bootstrap interval over
 tasks, wins / losses / ties by task, the number of tasks on which the arms differ (the discordance and win share that
-medha.stats.sign_test_power needs, so the realised power can be read off the run), and the sign-flip permutation p-value;
+medha.core.stats.sign_test_power needs, so the realised power can be read off the run), and the sign-flip permutation p-value;
 Holm across the contrasts of one part and metric.
 The decision rule belongs to the registration; this script only computes and reports.
 """
@@ -37,7 +37,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from medha.stats import bootstrap_ci, holm, sign_flip_p  # noqa: E402
+from medha.core.stats import bootstrap_ci, holm, sign_flip_p  # noqa: E402
 
 DEFAULT_CONTRASTS = ("grpo-anchored:grpo-world-v2", "grpo-anchored:base")
 
@@ -91,7 +91,7 @@ def paired(d: list[float]) -> dict:
     lo, hi = bootstrap_ci(d)
     wins, losses = sum(x > 1e-12 for x in d), sum(x < -1e-12 for x in d)
     # discordance: the share of tasks on which the two arms differ in rate, and win_share: the share of those that favour
-    # arm a. They are the two inputs of medha.stats.sign_test_power, so the power the first real run actually had can be read
+    # arm a. They are the two inputs of medha.core.stats.sign_test_power, so the power the first real run actually had can be read
     # off its own numbers.
     return {"n": len(d), "mean": sum(d) / len(d), "ci": [lo, hi], "wins": wins, "losses": losses,
             "ties": len(d) - wins - losses, "discordant": wins + losses, "discordance": (wins + losses) / len(d),
@@ -195,9 +195,9 @@ def report_lines(v: dict) -> list[str]:
 # ------------------------------------------------------------------ sampling (GPU)
 def sample_stats(solver, tasks, k: int, workers: int = 4) -> tuple[list[int], list[int]]:
     """For each task: how many of k samples pass every example and hidden test, and how many had an extractable solve()
-    (medha.compounding.library.solution_source). All k are verified: the solver's own attempt stops at the first pass, which
+    (medha.tasks.library.solution_source). All k are verified: the solver's own attempt stops at the first pass, which
     would make every count 0 or 1. The parse rate separates "did not write a function" from "wrote a wrong one"."""
-    from medha.compounding.library import Library, solution_source
+    from medha.tasks.library import Library, solution_source
 
     empty = Library()
     src, names = solver.library_source(empty)
@@ -227,12 +227,12 @@ def pass_counts(solver, tasks, k: int, workers: int = 4) -> list[int]:
 def make_models(a):
     """(name, make_solver) pairs on the chosen engine, base first, and the engine's placement. Same engine settings as
     scripts/eval/judge_selfplay.py (4k context, multi-LoRA on vLLM) so the samples are drawn under the registered conditions."""
-    from medha.compounding.sandbox import Executor
-    from medha.compounding.solver import Solver
+    from medha.core.sandbox import Executor
+    from medha.tasks.solver import Solver
 
     pairs = [x.split("=", 1) for x in a.adapters]
     if a.engine == "vllm":
-        from medha.compounding.backends import VLLMBackend
+        from medha.core.backends import VLLMBackend
         eng = VLLMBackend(a.model, lora_slots=bool(pairs), max_model_len=4096)
 
         def served(path):
@@ -241,7 +241,7 @@ def make_models(a):
                 return Solver(eng, Executor(), a.k, a.max_tokens, a.temperature)
             return make
         return [("base", served(None))] + [(n, served(p)) for n, p in pairs], eng.placement
-    from medha.compounding.backends import HFBackend
+    from medha.core.backends import HFBackend
     hf = HFBackend(a.model)
     state = {"model": hf.model}
 
@@ -265,8 +265,8 @@ def cmd_judge(a) -> None:
     import dataclasses
     import time
 
-    from medha.compounding.expert import task_fingerprint
-    from medha.compounding.selfplay import yardstick
+    from medha.tasks.judge import task_fingerprint
+    from medha.selfplay.loop import yardstick
 
     t0 = time.time()
     heldout, external = yardstick(a.seed, a.heldout, a.external, a.external_limit)

@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from medha.compounding.backends import Completion, LLMBackend
-from medha.compounding.dsl import Task
-from medha.compounding.sandbox import Executor
-from medha.compounding.solver import Solver
+from medha.core.backends import Completion, LLMBackend
+from medha.tasks.dsl import Task
+from medha.core.sandbox import Executor
+from medha.tasks.solver import Solver
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("rejudge", ROOT / "scripts/eval/rejudge_persample.py")
@@ -104,7 +104,7 @@ def test_the_per_sample_statistic_sees_a_small_gain_that_the_one_bit_per_task_ju
     per-task rates), 300 seeded repeats each, at the same two-sided .025 (Holm over 2)."""
     import random
 
-    from medha.stats import sign_test
+    from medha.core.stats import sign_test
 
     rng, sig_bit, sig_rate, n, reps = random.Random(0), 0, 0, 250, 300
     ps = [0.9] * 8 + [0.15] * 40 + [0.0] * 202

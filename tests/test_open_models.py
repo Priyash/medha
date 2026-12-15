@@ -2,9 +2,9 @@
 
 import pytest
 
-from medha.compounding.backends import make_backend
+from medha.core.backends import make_backend
 from medha.compute.models import MODELS
-from medha.cortex.pretrained.registry import BASES, OPEN_LICENSES, open_model
+from medha.core.licenses import BASES, OPEN_LICENSES, open_model
 
 
 def test_every_registered_base_is_openly_licensed():
@@ -24,7 +24,7 @@ def test_unlisted_models_are_refused(name):
 
 
 def test_every_real_backend_is_gated_before_loading():
-    for kind in ("hf", "vllm", "mlx"):
+    for kind in ("hf", "vllm"):
         with pytest.raises(ValueError, match="not a registered open base model"):
             make_backend(kind, "meta-llama/Llama-3.1-8B-Instruct")
     make_backend("scripted")   # the offline stand-in needs no licence

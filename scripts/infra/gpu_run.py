@@ -1,8 +1,8 @@
 """Run a rung on Kaggle's free GPUs, or on Colab with prepaid units if Kaggle cannot take it.
 
-    python scripts/infra/gpu_run.py check  --rung calibrate                       # free: sign-ins, quota, balance, fit
-    python scripts/infra/gpu_run.py launch --rung calibrate --max-units 3          # Kaggle first, then Colab
-    python scripts/infra/gpu_run.py collect --rung calibrate --run-name NAME       # fetch a Kaggle run that kept running
+    python scripts/infra/gpu_run.py check  --rung census                       # free: sign-ins, quota, balance, fit
+    python scripts/infra/gpu_run.py launch --rung census --max-units 3          # Kaggle first, then Colab
+    python scripts/infra/gpu_run.py collect --rung census --run-name NAME       # fetch a Kaggle run that kept running
     python scripts/infra/gpu_run.py collect ... --fallback-colab --max-units 3     # and redo it on Colab if it failed
 
 Credentials come from the environment, as in .github/workflows/gpu-run.yml: KAGGLE_USERNAME with
@@ -22,18 +22,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from medha.compute import RUNGS, Calibration, Estimator, ProfileStore, rung  # noqa: E402
+from medha.compute import RUNGS, Estimator, rung  # noqa: E402
 from medha.compute.runners import ColabCLI, ColabRunner, KaggleCLI, KaggleRunner, LaunchPlan, launch  # noqa: E402
 from medha.compute.runners.colab import RATES  # noqa: E402
 from medha.compute.runners.launch import COLAB_FLAVORS, _hours  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-STORE = ROOT / "infra/hf/workloads.json"
-CALIBRATION = ROOT / "infra/hf/calibration.json"
 
 
 def estimator() -> Estimator:
-    return Estimator(ProfileStore(STORE), Calibration(CALIBRATION))
+    return Estimator()
 
 
 def kaggle_runner() -> KaggleRunner | None:
@@ -181,7 +179,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("check", "launch", "collect", "withdraw"):
         p = sub.add_parser(name)
-        p.add_argument("--rung", default="calibrate", choices=sorted(RUNGS))
+        p.add_argument("--rung", default="census", choices=sorted(RUNGS))
         p.add_argument("--max-units", type=float, default=3.0, help="Colab cap for this run, in compute units")
         p.add_argument("--gpus", default="T4,L4,A100", help="Colab GPUs to ask for, cheapest first; each one must fit the rung "
                                                             "and cost no more than max_units to be used")
