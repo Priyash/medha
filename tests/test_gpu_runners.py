@@ -696,3 +696,64 @@ def test_auto_collect_picks_only_kaggle_runs_launched_and_not_yet_collected(tmp_
     wf = yaml.safe_load((ROOT / ".github/workflows/gpu-collect.yml").read_text())
     assert wf["concurrency"]["group"] == "gpu-run"                       # never races gpu-run on gpu-results
     assert "auto_collect.py" in (ROOT / ".github/workflows/gpu-collect.yml").read_text()
+
+
+# ---------------------------------------------------------------- 14 Dec: the self-play canary on Colab
+def _asked(fc):
+    return [c[c.index("--gpu") + 1] for c in fc.calls if c and c[0] == "new"]
+
+
+def test_the_self_play_canary_with_the_old_default_says_why_and_which_gpu_would_fit(tmp_path):
+    """The failure of 14 Dec: gpus=T4,L4 and a rung that needs training and a vLLM rollout server on one GPU. Nothing
+    fits a T4 or an L4, and the message used to say only 'fits none' -- no reason, no way out."""
+    fc = FakeColab(grant={"A100": True})
+    res = launch(_plan(tmp_path, r=rung("selfplay2-canary"), order=("colab",)), _est(), None, _colab(fc),
+                 log=lambda *a: None)
+    msg = res["attempts"][0]["result"]
+    assert res["state"] == "failed" and fc.calls == []                    # nothing was started, nothing spent
+    assert "fits none of the Colab GPUs asked for" in msg
+    assert "T4: skipped" in msg or "T4: does not fit" in msg
+    assert "L4: does not fit (qwen3-4b: no room for a vLLM rollout server" in msg
+    assert "A100 would fit" in msg and "gpus=T4,L4,A100" in msg and "units" in msg
+
+
+def test_the_self_play_canary_runs_on_an_a100_when_it_is_in_the_list(tmp_path):
+    fc = FakeColab(grant={"A100": True})
+    res = launch(_plan(tmp_path, r=rung("selfplay2-canary"), order=("colab",)), _est(), None,
+                 _colab(fc, gpus=("T4", "L4", "A100")), log=lambda *a: None)
+    # the GPUs that cannot hold the rung are never requested, so no unit is spent waiting on them
+    assert _asked(fc) == ["A100"] and res["state"] == "complete" and res["gpu"] == "A100"
+
+
+def test_a_costlier_gpu_in_the_list_is_used_only_if_it_fits_the_cap_too(tmp_path):
+    """The A100 fits the amended 250-update arm but needs ~17 units: with the cap at 3 it must not be started, and
+    must not be left in the list as a fallback either (it would be granted and cut off after 3 / 6 of an hour)."""
+    big = rung("selfplay2-4b-s1-world")
+    fc = FakeColab(grant={"A100": True})
+    res = launch(_plan(tmp_path, r=big, order=("colab",), max_units=3), _est(), None,
+                 _colab(fc, gpus=("T4", "L4", "A100")), log=lambda *a: None)
+    msg = res["attempts"][0]["result"]
+    assert res["state"] == "failed" and fc.calls == [] and "over the cap of 3" in msg and "A100" in msg
+    fc2 = FakeColab(grant={"A100": True})
+    ok = launch(_plan(tmp_path, r=big, order=("colab",), max_units=20), _est(), None,
+                _colab(fc2, gpus=("T4", "L4", "A100")), log=lambda *a: None)
+    assert ok["state"] == "complete" and _asked(fc2) == ["A100"]
+
+
+def test_a_gpu_over_the_cap_is_not_a_fallback_for_one_that_was_not_granted(tmp_path):
+    """calibrate fits a T4 cheaply and an A100 only at 6 units an hour: with T4 refused, the A100 must not be asked for."""
+    fc = FakeColab(grant={"A100": True})                                    # only the A100 would be granted
+    res = launch(_plan(tmp_path, order=("colab",), max_units=1.5), _est(), None,
+                 _colab(fc, gpus=("T4", "L4", "A100")), log=lambda *a: None)
+    # calibrate costs 1.19 units on a T4, 1.9 on an L4, 2.92 on an A100: only the T4 is within 1.5. The old code checked the
+    # cap for the cheapest GPU alone, would have asked for all three, and run on the A100 for 15 minutes before the cut-off
+    assert _asked(fc) == ["T4"] and res["state"] == "failed"
+
+
+def test_the_workflow_and_script_default_to_a_list_that_includes_the_a100():
+    import yaml
+
+    wf = yaml.safe_load((ROOT / ".github/workflows/gpu-run.yml").read_text())
+    default = wf.get("on", wf.get(True))["workflow_dispatch"]["inputs"]["gpus"]["default"]
+    assert default.split(",") == ["T4", "L4", "A100"]                        # cheapest first
+    assert 'default="T4,L4,A100"' in (ROOT / "scripts/infra/gpu_run.py").read_text()

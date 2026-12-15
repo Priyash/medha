@@ -64,6 +64,28 @@ def _hours(est: Estimator, plan: LaunchPlan, flavor_id: str) -> tuple[bool, floa
     return True, e.hours("pessimistic"), e.fit_note
 
 
+def _no_colab_gpu(est: Estimator, plan: LaunchPlan, asked: tuple, why_not: dict, packages: list) -> str:
+    """Why no Colab GPU could take the run, GPU by GPU, and which GPU not asked for would (and what to set to use it)."""
+    over_cap = any("over the cap" in w for w in why_not.values())
+    head = ("expected to need more units than the cap on every GPU that fits it: not started, so nothing is spent on "
+            "a run that cannot finish" if over_cap else "the rung fits none of the Colab GPUs asked for")
+    detail = "; ".join(f"{g}: {w}" for g, w in why_not.items())
+    hints = []
+    for g, fid in COLAB_FLAVORS.items():
+        if g in asked:
+            continue
+        fits, need, _ = _hours(est, plan, fid)
+        if not fits:
+            continue
+        cost = need * RATES.get(g, 6.0)
+        if cost <= plan.max_units:
+            hints.append(f"{g} would fit (~{need:.1f} h, ~{cost:.1f} units): launch with gpus={','.join([*asked, g])}")
+        else:
+            hints.append(f"{g} would fit but needs ~{cost:.1f} units, over the cap of {plan.max_units:g}: raise max_units "
+                         f"and set gpus={','.join([*asked, g])}")
+    return f"{head} ({detail})" + (". " + "; ".join(hints) if hints else "")
+
+
 def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab: ColabRunner | None,
            log=print, clock=time.time) -> dict:
     plan.workdir.mkdir(parents=True, exist_ok=True)
@@ -130,24 +152,30 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
             if colab is None:
                 tried("colab", "not set up (secret COLAB_ADC_JSON)")
                 continue
-            usable = []
+            # every candidate GPU is checked on its own: whether the rung fits it, what it would cost against the cap, and
+            # whether it outlasts the job watching it. The runner takes the first GPU Colab grants, so a GPU left in the
+            # list must be one this run could finish on (14 Dec: with the cap checked only for the cheapest GPU, a run
+            # that fell through to an A100 would have been cut off after max_units / 6 hours)
+            usable, why_not = [], {}
             for g in colab.gpus:
                 if "vllm" in packages and g == "T4" and len(colab.gpus) > 1:
-                    continue          # vLLM in fp16 on a T4 is unproven: don't spend units repeating a Kaggle T4 failure
-                fits, need, _ = _hours(est, plan, COLAB_FLAVORS.get(g, "colab-a100"))
-                if fits:
-                    usable.append((g, need))
+                    why_not[g] = "skipped: vLLM in fp16 on a T4 is unproven, and a Kaggle T4 already failed this way"
+                    continue
+                fits, need, note = _hours(est, plan, COLAB_FLAVORS.get(g, "colab-a100"))
+                if not fits:
+                    why_not[g] = f"does not fit ({note.split(';')[0]})"
+                    continue
+                cost = need * RATES.get(g, 6.0)
+                if cost > plan.max_units:
+                    why_not[g] = (f"expected to need up to {cost:.1f} units (~{need:.1f} h), over the cap of "
+                                  f"{plan.max_units:g}")
+                    continue
+                if plan.job_deadline and clock() + need * 3600 > plan.job_deadline:
+                    why_not[g] = f"~{need:.1f} h would outlast the GitHub job watching it"
+                    continue
+                usable.append((g, need))
             if not usable:
-                tried("colab", "the rung fits none of the Colab GPUs asked for")
-                continue
-            g0, need0 = usable[0]
-            cost = need0 * RATES.get(g0, 6.0)
-            if cost > plan.max_units:
-                tried("colab", f"expected to need up to {cost:.1f} units on {g0} (~{need0:.1f} h), over the cap of "
-                               f"{plan.max_units:g}: not started, so nothing is spent on a run that cannot finish")
-                continue
-            if plan.job_deadline and clock() + need0 * 3600 > plan.job_deadline:
-                tried("colab", f"~{need0:.1f} h would outlast the GitHub job watching it")
+                tried("colab", _no_colab_gpu(est, plan, colab.gpus, why_not, packages))
                 continue
             ok, why = colab.ready(plan.max_units)
             if not ok:

@@ -136,6 +136,16 @@ vLLM now splits a model that one T4 cannot hold (tensor parallel), and the cost 
 | `open-14b-awq` | Qwen3-14B, 4-bit | split over both T4s, ~4.6 h (up to ~9.6) | L4 ~5 h |
 | `open-14b` | Qwen3-14B, bf16 | does not fit | A100 only (rarely granted), ~1.8 h, ~10.6 units |
 
+| `selfplay2-canary` | Qwen3-4B + a vLLM rollout server | both T4s (training on one, the server on the other), ~0.5 h | A100 only, ~0.4 h, ~2.3 units: set `max_units` to 5 so the 30-minute budget of a 3-unit cap is not tight |
+| `selfplay2-4b-s*-{world,anchored}` | Qwen3-4B + the server, 250 updates | both T4s, ~8.5 h | A100 only (shared GPU), ~2.9 h, ~17 units: set `max_units` to 20 |
+
+**Which Colab GPU a rung uses (`gpus`, default `T4,L4,A100`, cheapest first).** Every listed GPU is checked on its own: the
+rung must fit it, its expected cost must be within `max_units`, and it must not outlast the watching job. A GPU that fails is
+not asked for, and when none passes the failure says why for each one and which GPU would work. The self-play rungs hold
+training and a rollout server on one GPU, which only an A100 allows (a T4 or L4 leaves no room for the server). A100s are
+often not granted: the launch then ends with "no GPU granted" and nothing is spent. `action = check` previews all of this
+for free.
+
 Every open-ended rung now carries four arms: cac (every surviving lead), exemplars (memory without
 abstraction), matched (cac's compute, no library) and frozen (cac's compute, and the search policy never
 learns from the system's own solutions). Read the ladder two ways: full precision (4B, 8B), and one 4-bit

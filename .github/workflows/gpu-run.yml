@@ -35,8 +35,8 @@ on:
         description: "Colab cap for this run, in compute units (about $0.10 each)"
         default: "3"
       gpus:
-        description: "Colab GPUs to ask for, cheapest first"
-        default: "T4,L4"
+        description: "Colab GPUs to ask for, cheapest first (a GPU is used only if the rung fits it and it costs no more than max_units; the vLLM self-play rungs fit only the A100)"
+        default: "T4,L4,A100"
       run_name:
         description: "collect: the run name from the launch summary (launch: optional)"
         default: ""
@@ -87,7 +87,7 @@ jobs:
           if not 0 < units <= 20:
               sys.exit("max_units must be between 0 and 20")
           if not re.fullmatch(r"[A-Za-z0-9,]+", os.environ["GPUS"]):
-              sys.exit("gpus must look like T4,L4")
+              sys.exit("gpus must look like T4,L4,A100")
           if not 1 <= float(os.environ["KAGGLE_WAIT"]) <= 120:
               sys.exit("kaggle_wait must be between 1 and 120 minutes")
           name = os.environ["RUN_NAME_IN"]

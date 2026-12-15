@@ -183,7 +183,8 @@ def main():
         p = sub.add_parser(name)
         p.add_argument("--rung", default="calibrate", choices=sorted(RUNGS))
         p.add_argument("--max-units", type=float, default=3.0, help="Colab cap for this run, in compute units")
-        p.add_argument("--gpus", default="T4,L4", help="Colab GPUs to ask for, cheapest first")
+        p.add_argument("--gpus", default="T4,L4,A100", help="Colab GPUs to ask for, cheapest first; each one must fit the rung "
+                                                            "and cost no more than max_units to be used")
         p.add_argument("--min-balance", type=float, default=20.0,
                        help="Colab units always left for other work (Mochizuki shares the account)")
         p.add_argument("--summary", default=None, help="also write the markdown report here")
