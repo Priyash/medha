@@ -28,9 +28,17 @@ medha/                         Medha: verifier-driven machine learning with an e
         sandbox.py                 Running model-written code safely: the ground-truth verifier for CAC
         stats.py                   The statistics every verdict uses, in one place (they lived in scripts and were imported script to script)
     discovery/                     Discovery: an AlphaEvolve-style loop in which an open LLM proposes search programs and an exact scorer judges them
+        evaluate.py                Scoring a proposed program: a cascade of cheaper checks before the expensive run (AlphaEvolve, L408-413)
+        graph.py                   The discovery loop as a LangGraph StateGraph: the same nodes as loop.Loop, wired as a graph
+        llm.py                     LLM pools through LangChain: any chat model LangChain can drive becomes a discovery Proposer
+        loop.py                    The discovery loop as nodes over one RunState. Each node is a plain function, so it can be tested, switched off for
         problem.py                 What a discovery problem is: an exact scorer, the record to beat, and how a search program talks to it
         problems/                  The registry of discovery problems: one module per problem family, one class per problem
             autocorrelation.py     Problem 6.2 of Georgiev, Gomez-Serrano, Tao and Wagner (2025): the autocorrelation inequality, upper bound
+        prompt.py                  What the proposer model reads, and how its answer becomes a program
+        propose.py                 Where proposals come from: one interface for every LLM pool, and a scripted stand-in for tests
+        select.py                  Which programs the next prompts are built from: parent selection, inspirations, and island resets
+        state.py                   The run's shared state: every program tried, the islands that hold them, the best construction, and the cost ledger
     selfplay/                      Self-play study 1: the model proposes tasks; GRPO on the verifier's reward (research/UNBOUNDED.md 21-21e)
         loop.py                    Self-play with a verifier: the model proposes tasks, solves them, and its weights change inside the loop (14 Dec)
         proposer.py                A task supply that does not run out: tasks the model proposes itself, kept only if they teach (14 Dec)

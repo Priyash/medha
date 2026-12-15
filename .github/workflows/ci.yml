@@ -25,7 +25,7 @@ jobs:
       - name: Install (CPU-only PyTorch)
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]" transformers ruff pip-audit
+          pip install -e ".[dev,discovery]" transformers ruff pip-audit
       - name: Lint
         run: ruff check medha scripts tests --select F,E9
       - name: Tests
