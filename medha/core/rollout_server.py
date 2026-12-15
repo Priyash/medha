@@ -34,11 +34,15 @@ class RolloutError(RuntimeError):
 class RolloutServer:
     def __init__(self, model: str, port: int = 8011, gpu: str | None = None, memory: float = 0.85,
                  max_model_len: int = 4096, max_lora_rank: int = 64, quantization: str | None = None,
-                 dtype: str = "auto", start_timeout: float = 1200, python: str = sys.executable, log=None):
+                 dtype: str = "auto", start_timeout: float = 1200, python: str = sys.executable, log=None,
+                 enable_lora: bool = True, tensor_parallel: int = 1):
+        """enable_lora: False for plain serving (discovery: no adapters, a little more KV cache). tensor_parallel: GPUs
+        the model is split over (a 14B model in NF4 over Kaggle's two T4s)."""
         self.model, self.port, self.base = model, port, f"http://127.0.0.1:{port}"
         self.gpu, self.memory, self.max_model_len = gpu, memory, max_model_len
         self.max_lora_rank, self.quantization, self.dtype = max_lora_rank, quantization, dtype
         self.start_timeout, self.python, self.log = start_timeout, python, log
+        self.enable_lora, self.tensor_parallel = enable_lora, tensor_parallel
         self.proc: subprocess.Popen | None = None
         self.adapter: str | None = None          # the name requests go to (None: the base)
         self.loads = 0
@@ -48,8 +52,11 @@ class RolloutServer:
         # localhost only: the server takes adapters from disk at runtime, so nothing off this machine may reach it
         cmd = [self.python, "-m", "vllm.entrypoints.openai.api_server", "--model", self.model, "--host", "127.0.0.1",
                "--port", str(self.port),
-               "--gpu-memory-utilization", str(self.memory), "--max-model-len", str(self.max_model_len),
-               "--enable-lora", "--max-lora-rank", str(self.max_lora_rank), "--max-loras", "2", "--dtype", self.dtype]
+               "--gpu-memory-utilization", str(self.memory), "--max-model-len", str(self.max_model_len), "--dtype", self.dtype]
+        if self.enable_lora:
+            cmd += ["--enable-lora", "--max-lora-rank", str(self.max_lora_rank), "--max-loras", "2"]
+        if self.tensor_parallel > 1:
+            cmd += ["--tensor-parallel-size", str(self.tensor_parallel)]
         # (no request-logging flag: its name changed across vLLM releases, and an unknown flag stops the server)
         if self.quantization:
             cmd += ["--quantization", self.quantization]

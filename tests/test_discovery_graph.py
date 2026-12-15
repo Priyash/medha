@@ -103,3 +103,23 @@ def test_a_langchain_chat_model_is_a_proposer_with_its_token_counts():
     assert len(out) == 2 and "def search(" in out[0].text and out[0].model == "fake"
     st = _small_problem_loop(_cfg(generations=1), LangChainProposer(model, name="fake")).run(log=lambda *_: None)
     assert st.ledger.llm_calls == 4 and any(p.valid for p in st.programs if p.patch == "full")
+
+
+def test_the_discovery_script_runs_end_to_end_on_a_scripted_model_and_resumes(tmp_path):
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    cmd = [sys.executable, str(root / "scripts/run/run_discovery.py"), "--problem", "6.2", "--scripted", "--generations",
+           "2", "--islands", "2", "--children", "2", "--budget-s", "0.3", "--smoke-s", "0.1", "--out", str(tmp_path)]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+    assert r.returncode == 0, r.stdout[-800:] + r.stderr[-800:]
+    rep = json.loads((tmp_path / "report.json").read_text())
+    assert rep["generations"] == 2 and rep["best_value"] < 2.0 and rep["proposer"] == "scripted"
+    assert rep["certified"]["value"] == pytest.approx(rep["best_value"], rel=1e-9) and not rep["beats_record"]
+    assert P62.evaluate(json.loads((tmp_path / "best.json").read_text())).value == pytest.approx(rep["best_value"])
+    r2 = subprocess.run(cmd[:6] + ["3"] + cmd[7:], capture_output=True, text=True, timeout=300, check=False)
+    assert r2.returncode == 0 and "resuming at generation 2" in r2.stdout
+    assert json.loads((tmp_path / "report.json").read_text())["generations"] == 3

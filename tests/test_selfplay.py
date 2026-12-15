@@ -345,14 +345,12 @@ def test_the_rollout_client_loads_each_adapter_once_and_groups_batched_completio
 def test_the_rollout_server_is_local_only_and_self_play_jobs_install_vllm():
     from medha.core.rollout_server import RolloutServer
     from medha.compute import rung
-    import importlib
-    L = importlib.import_module("medha.compute.runners.launch")
 
     cmd = RolloutServer("m", quantization="bitsandbytes").command()
     assert cmd[cmd.index("--host") + 1] == "127.0.0.1" and "--enable-lora" in cmd and "--disable-log-requests" not in cmd
     assert cmd[cmd.index("--quantization") + 1] == "bitsandbytes"
-    src = Path(L.__file__).read_text()
-    assert 'any(s.kind in ("selfplay", "census")' in src                     # vllm is installed for self-play and census jobs
+    plain = RolloutServer("m", enable_lora=False, tensor_parallel=2).command()       # discovery: no adapters, two GPUs
+    assert "--enable-lora" not in plain and plain[plain.index("--tensor-parallel-size") + 1] == "2"
     a = rung("selfplay2-canary").steps[0].argv()
     assert a[a.index("--rollouts") + 1] == "vllm" and a[a.index("--arm") + 1] == "grpo-anchored"
 

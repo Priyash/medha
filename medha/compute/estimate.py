@@ -131,11 +131,23 @@ class Estimator:
             for name, sc in SCENARIOS.items():
                 tm = TimeModel(sc)
                 secs[name] = (self._census_seconds(step, m, g, tm, sc) if step.kind == "census"
+                              else self._discovery_seconds(step, m, g, tm, sc) if step.kind == "discovery"
                               else self._selfplay_seconds(step, m, g, tm, sc))
             label = (f"{step.model} signal census (k={step.gate_k})" if step.kind == "census"
+                     else f"{step.model} discovery on {step.problem} ({step.cycles} generations)" if step.kind == "discovery"
                      else f"{step.model} self-play arm {step.arms[0]} ({step.cycles} rounds)")
             est.steps.append(StepCost(f"{label}, {len(step.seeds)} seed(s)", secs))
         return est
+
+    @staticmethod
+    def _discovery_seconds(step, m, g, tm, sc, prompt_chars: int = 9000, cores: int = 4, smoke_s: float = 2.0) -> float:
+        """Per generation: one batch of islands x children proposals (prompts ~9,000 characters, answers up to 2,048
+        tokens), then each program's cascade (smoke, then the full budget) on `cores` CPU cores, plus process start-up."""
+        kids = step.islands * step.children
+        w = Workload(loads=1, gen_calls=step.cycles, gen_prompts=step.cycles * kids, gen_seqs=step.cycles * kids,
+                     prompt_chars=step.cycles * kids * prompt_chars, max_tokens=2048)
+        per_gen = math.ceil(kids / cores) * (smoke_s + step.budget_s + 2.0)
+        return tm.generate_seconds(w, m, g) + step.cycles * per_gen * sc.host_factor
 
     @staticmethod
     def _census_seconds(step, m, g, tm, sc, depths: int = 10) -> float:

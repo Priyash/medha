@@ -55,6 +55,7 @@ medha/                         Medha: verifier-driven machine learning with an e
 
 ```
 scripts/run/
+    run_discovery.py           Run the discovery loop on one problem with an open model served by a local vLLM server (or a scripted model on a CPU)
     run_selfplay.py            Self-play with a verifier on a real model: propose, solve, verify, update the weights, score a frozen yardstick
 scripts/eval/
     canary_check.py            Did the self-play canary go through every path a long arm uses? Exit 0 if so, 1 with the failed checks if not

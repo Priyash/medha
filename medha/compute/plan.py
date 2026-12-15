@@ -14,7 +14,7 @@ from .models import MODELS
 
 @dataclass(frozen=True)
 class Step:
-    kind: str                       # "census" | "selfplay"
+    kind: str                       # "census" | "selfplay" | "discovery"
     model: str                      # a key of medha.compute.models.MODELS
     seeds: tuple[int, ...] = (0,)
     cycles: int = 10                # selfplay: rounds
@@ -28,6 +28,13 @@ class Step:
     external: int = 0               # list_functions tasks (0: none)
     sp_rollouts: str = "hf"         # selfplay: "vllm" samples from a local vLLM server that gets each new adapter
     sp_ckpt_every: int = 0          # selfplay: also judge the adapter every N rounds (a learning curve; 0: none)
+    # discovery steps (scripts/run/run_discovery.py; cycles = generations): the problem, islands x children a generation,
+    # each program's search budget, whether prompts carry the source's expert hints
+    problem: str = ""
+    islands: int = 4
+    children: int = 4
+    budget_s: float = 30.0
+    hints: bool = False
 
     @property
     def out(self) -> str:
@@ -35,6 +42,8 @@ class Step:
             return f"results/census/{self.model}"
         if self.kind == "selfplay":
             return f"results/selfplay/{self.model}-{self.arms[0]}-s{self.seeds[0]}"
+        if self.kind == "discovery":
+            return f"results/discovery/{self.problem}-{self.model}-s{self.seeds[0]}" + ("-hints" if self.hints else "")
         raise ValueError(f"unknown step kind {self.kind!r}")
 
     def argv(self) -> list[str]:
@@ -46,6 +55,11 @@ class Step:
                     "--judge", "vllm", "--rollouts", self.sp_rollouts,
                     *(["--checkpoint-every", str(self.sp_ckpt_every)] if self.sp_ckpt_every else []),
                     "--out", self.out, *self.extra]
+        if self.kind == "discovery":
+            return ["python", "scripts/run/run_discovery.py", "--problem", self.problem, "--model",
+                    MODELS[self.model].hf_id, "--seed", str(self.seeds[0]), "--generations", str(self.cycles),
+                    "--islands", str(self.islands), "--children", str(self.children), "--budget-s", f"{self.budget_s:g}",
+                    *(["--hints"] if self.hints else []), "--out", self.out, *self.extra]
         if self.kind == "census":
             return ["python", "scripts/eval/census.py", "--model", MODELS[self.model].hf_id, "--seed", str(self.seeds[0]),
                     "--k", str(self.gate_k), "--world-per-depth", str(self.gate_tasks), "--external", "data/list_functions",
@@ -91,6 +105,18 @@ RUNGS: dict[str, Rung] = {
     # THE SIGNAL CENSUS (15 Dec; research/UNBOUNDED.md 21e, registered before any data): before spending 8.5 T4 hours on an arm, measure how many
     # training groups a base gives any gradient (base only, no training, about 20 minutes a model). census-4b answers it for the study's own
     # base; census adds Qwen3-8B and the two 14B bases (NF4 on both T4s), so the choice of a stronger base rests on data, not on the papers.
+    # DISCOVERY (15 Dec; research/DISCOVERY_PLAN.md, approved before any run): an open model proposes search programs for
+    # problem 6.2, an exact scorer judges them. The canary first (every GPU path in minutes: vLLM, LangChain, LangGraph,
+    # the cascade, the report), then the calibration: below the pre-AlphaEvolve bound 1.50992 within two sessions, or the
+    # loop is not ready for the targets.
+    "discovery-canary": Rung("discovery-canary", (
+        Step("discovery", "qwen3-4b", (0,), cycles=2, problem="6.2", islands=2, children=2, budget_s=5.0, hints=True),),
+        "discovery canary: Qwen3-4B on vLLM through LangChain, the LangGraph loop, two generations of problem 6.2"),
+    **{f"discovery-6.2-4b-s{seed}": Rung(f"discovery-6.2-4b-s{seed}", (
+        Step("discovery", "qwen3-4b", (seed,), cycles=140, problem="6.2", islands=4, children=4, budget_s=30.0,
+             hints=True),),
+        f"discovery calibration, seed {seed}: Qwen3-4B on problem 6.2 with the source's hints (pass: below 1.50992)")
+       for seed in (1, 2, 3)},
     "census-4b": Rung("census-4b", (Step("census", "qwen3-4b", (1,), gate_k=16, gate_tasks=32, external=250),),
                       "signal census of the study's base: informative-group share by depth and learnable share of list_functions"),
     "census": Rung("census", tuple(Step("census", m, (1,), gate_k=16, gate_tasks=16, external=250)

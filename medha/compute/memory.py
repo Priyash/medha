@@ -172,7 +172,7 @@ def needs_bitsandbytes(rung, flavors) -> bool:
     """Whether any expert-iteration step of `rung` would be placed in NF4 on one of `flavors` (the job installs
     bitsandbytes only then; every 4B rung runs exactly as before)."""
     for step in rung.steps:
-        if step.kind not in ("selfplay", "census"):
+        if step.kind not in ("selfplay", "census", "discovery"):
             continue
         spec = MODELS[step.model]
         for g in flavors:

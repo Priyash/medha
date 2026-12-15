@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import random
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
@@ -41,6 +42,7 @@ class LoopConfig:
     reflect_every: int = 0               # 0: never
     max_llm_calls: int = 0               # 0: no cap
     seed: int = 0
+    deadline: float = 0.0                # epoch seconds: no generation starts after it (0: none)
     seed_programs: tuple[str, ...] = field(default_factory=tuple)   # empty: the identity search
 
 
@@ -160,7 +162,8 @@ class Loop:
 
     def done(self, st: RunState) -> bool:
         capped = self.cfg.max_llm_calls and st.ledger.llm_calls >= self.cfg.max_llm_calls
-        return st.generation >= self.cfg.generations or bool(capped)
+        late = self.cfg.deadline and time.time() >= self.cfg.deadline
+        return st.generation >= self.cfg.generations or bool(capped) or bool(late)
 
     # ------------------------------------------------------------------ the plain driver
     def generation(self, st: RunState) -> RunState:

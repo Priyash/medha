@@ -25,12 +25,18 @@ class Stage:
     gate: str    # what its result decides (registered in research/UNBOUNDED.md)
 
 
-STUDY = ("Signal census, then self-play study 1 (research/UNBOUNDED.md 21-21e). The discovery and RL-science tracks add their rungs "
-         "here once registered.")
+STUDY = ("The signal census; the discovery track's canary and calibration (research/DISCOVERY_PLAN.md); self-play study 1 "
+         "(research/UNBOUNDED.md 21-21e). The RL-science track adds its rungs once registered.")
 
 ACTIVE: tuple[Stage, ...] = (
     Stage("census", "Signal census of four bases (Qwen3-4B/8B/14B, Qwen2.5-Coder-14B): informative-group share and list_functions headroom; "
           "no training", "STARVED bases (I_loop < 0.30) get no self-play arm; bases are ranked by I_loop, then DEV headroom (21e)"),
+    Stage("discovery-canary", "Discovery loop on a GPU in minutes: Qwen3-4B on vLLM, LangChain, LangGraph, problem 6.2",
+          "the calibration runs only after the canary's report shows valid programs and a scored best"),
+    Stage("discovery-6.2-4b-s1", "Discovery calibration, seed 1: can the loop beat the pre-AlphaEvolve bound 1.50992?",
+          "below 1.50992 within two sessions: targets 6.6 and 6.59 next; otherwise debug on 6.2 (DISCOVERY_PLAN.md)"),
+    Stage("discovery-6.2-4b-s2", "Discovery calibration, seed 2", "seeds 2-3 give the samples-to-bound spread for the paper"),
+    Stage("discovery-6.2-4b-s3", "Discovery calibration, seed 3", "as above"),
     Stage("census-4b", "The same census for Qwen3-4B alone, at 32 tasks a depth", "run only if `census` cannot get a session"),
     Stage("selfplay2-4b-s1-world", "Seed 1, world-only GRPO arm (the 15 Dec run used v1 code: a pilot, 21e)",
           "re-run from tag selfplay2-study-v2 only if the census leaves Qwen3-4B above STARVED"),

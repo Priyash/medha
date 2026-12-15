@@ -374,6 +374,8 @@ def test_every_job_installs_vllm_and_bitsandbytes_only_when_a_model_is_nf4(tmp_p
     arm = pushed_packages(rung("selfplay2-4b-s1-world"))   # the rollout server and the judge, and LoRA training
     assert "vllm" in arm and "peft" in arm
     assert bnb(pushed_packages(rung("census")))                # the 14B bases are NF4 on T4s
+    disc = pushed_packages(rung("discovery-canary"))            # the agent loop: LangGraph and LangChain over vLLM
+    assert "vllm" in disc and "langgraph" in disc and "langchain-openai" in disc
 
 
 def test_vllm_gets_half_precision_on_a_t4(monkeypatch):

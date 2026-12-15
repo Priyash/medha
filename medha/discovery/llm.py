@@ -22,10 +22,13 @@ class LangChainProposer:
 
     def propose(self, prompts: list[str]) -> list[Proposal]:
         t0 = time.monotonic()
-        msgs = self.model.batch(prompts, config={"max_concurrency": self.max_concurrency})
+        msgs = self.model.batch(prompts, config={"max_concurrency": self.max_concurrency}, return_exceptions=True)
         each = (time.monotonic() - t0) / max(1, len(prompts))
         out = []
         for m in msgs:
+            if isinstance(m, Exception):     # one failed call is an empty answer, recorded as such, not a crashed run
+                out.append(Proposal(f"(request failed: {type(m).__name__}: {str(m)[:200]})", self.name, 0, each))
+                continue
             usage = getattr(m, "usage_metadata", None) or {}
             out.append(Proposal(m.content if isinstance(m.content, str) else str(m.content), self.name,
                                 int(usage.get("total_tokens", 0)), each))
@@ -33,12 +36,14 @@ class LangChainProposer:
 
 
 def local_vllm(model: str, base_url: str = "http://127.0.0.1:8000/v1", temperature: float = 0.8,
-               max_tokens: int = 2048, timeout: float = 600.0):
-    """A LangChain chat model for a model served by our vLLM server."""
+               max_tokens: int = 2048, timeout: float = 600.0, thinking: bool = False):
+    """A LangChain chat model for a model served by our vLLM server. Qwen3 thinks before answering unless told not to
+    (chat_template_kwargs, which vLLM passes to the chat template); thinking costs ~2,000 tokens an answer on a T4."""
     from langchain_openai import ChatOpenAI
 
     return ChatOpenAI(model=model, base_url=base_url, api_key="EMPTY", temperature=temperature, max_tokens=max_tokens,
-                      timeout=timeout, max_retries=2)
+                      timeout=timeout, max_retries=2,
+                      extra_body={"chat_template_kwargs": {"enable_thinking": thinking}})
 
 
 __all__ = ["LangChainProposer", "local_vllm"]

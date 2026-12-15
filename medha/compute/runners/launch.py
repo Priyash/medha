@@ -49,7 +49,7 @@ class LaunchPlan:
     workdir: Path = field(default_factory=lambda: Path("gpu-run"))
 
 
-DEADLINE_AWARE = ("selfplay", "census")   # step kinds whose work is split so an overrun loses only the last part
+DEADLINE_AWARE = ("selfplay", "census", "discovery")   # step kinds whose work is split so an overrun loses only the last part
 EXPECTED_MARGIN = 1.3
 
 
@@ -94,8 +94,11 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
     steps = [s.argv() for s in plan.rung.steps]
     # vLLM: the census's sampling, and self-play's batched judge and rollout server (14 Dec: self-play was missing here,
     # so the first canary's judge could not import vllm)
-    packages = PACKAGES + (["vllm"] if any(s.kind in ("selfplay", "census")
+    packages = PACKAGES + (["vllm"] if any(s.kind in ("selfplay", "census", "discovery")
                                            for s in plan.rung.steps) else [])
+    # the discovery loop: LangGraph and LangChain over the local vLLM server (from public PyPI on the GPU machine)
+    if any(s.kind == "discovery" for s in plan.rung.steps):
+        packages += ["numpy", "langgraph", "langchain-core", "langchain-openai"]
     # NF4 (QLoRA) placements need bitsandbytes for training, the judge and vLLM alike (compute.memory)
     if needs_bitsandbytes(plan.rung, [flavor(f) for f in ("kaggle-t4", *COLAB_FLAVORS.values())
                                       if f in FLAVOR_IDS]):
