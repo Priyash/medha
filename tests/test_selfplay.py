@@ -709,3 +709,18 @@ def test_the_census_script_runs_end_to_end_on_a_tiny_model_and_says_starved(tiny
     assert c["world_verdict"]["verdict"] == "STARVED" and set(c["world"]) == {str(d) for d in range(1, 11)}
     assert set(c["listfn"]) == {"dev", "test", "all"} and c["listfn"]["all"]["functions"] == 3 and c["listfn"]["dev"]["functions"] == 2
     assert len(c["per_task"]["listfn"]["c001"]["rewards"]) == 8 and "Verdict: STARVED" in (out / "census.md").read_text()
+
+
+def test_the_server_starts_with_vllm_serve_where_the_command_exists(monkeypatch, tmp_path):
+    """vLLM 0.35 warns that `python -m vllm.entrypoints.openai.api_server` goes in 0.37 (15 Dec discovery canary)."""
+    import medha.core.rollout_server as rs
+
+    fake = tmp_path / "vllm"
+    fake.write_text("#!/bin/sh\n")
+    fake.chmod(0o755)
+    srv = rs.RolloutServer("Qwen/Qwen3-4B", python=str(tmp_path / "python"))
+    cmd = srv.command()
+    assert cmd[:3] == [str(fake), "serve", "Qwen/Qwen3-4B"] and "--model" not in cmd
+    monkeypatch.setattr(rs.shutil, "which", lambda *a, **k: None)
+    old = srv.command()
+    assert old[1:4] == ["-m", "vllm.entrypoints.openai.api_server", "--model"] and old[old.index("--host") + 1] == "127.0.0.1"

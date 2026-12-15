@@ -56,6 +56,7 @@ def test_the_loop_improves_on_the_baseline_and_accounts_for_every_program(tmp_pa
     assert len(kids) == 3 * 2 * 2 and st.ledger.llm_calls == 12
     assert any(not p.valid and "smoke" in p.stage or p.reason for p in kids)  # the broken answers are recorded, not lost
     assert st.ledger.failures and len(st.history) == 3 and st.scratchpad      # reflect ran at generation 2
+    assert sum(h["valid_children"] for h in st.history) == sum(p.valid for p in kids)   # the canary's history said 0
     back = RunState.load(tmp_path / "run.json")
     assert back.best_value == st.best_value and len(back.programs) == len(st.programs)
 

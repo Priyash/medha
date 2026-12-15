@@ -141,8 +141,10 @@ class Loop:
             p = self._record(st, k, ev)
             if learn is not None and k.model:
                 learn(k.model, 1.0 if p.valid and p.fitness > st.by_id(k.parent).fitness else 0.0)
+        # children carry the generation they were made in: count them before the counter moves on (the 15 Dec canary's
+        # history said 0 valid children while 7 of 8 were valid)
+        valid = [p for p in st.programs if p.generation == st.generation and p.valid and p.patch == "full"]
         st.generation += 1
-        valid = [p for p in st.programs if p.generation == st.generation and p.valid]
         st.history.append({"generation": st.generation, "best": st.best_value, "llm_calls": st.ledger.llm_calls,
                            "tokens": st.ledger.tokens, "eval_seconds": round(st.ledger.eval_seconds, 2),
                            "valid_children": len(valid)})

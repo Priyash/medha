@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -48,10 +49,17 @@ class RolloutServer:
         self.loads = 0
         self.retries, self.backoff = 3, 3.0      # transient failures are retried 3 times (3 s, 6 s, 12 s)
 
+    def launcher(self) -> list[str]:
+        """`vllm serve MODEL` (the supported entry point). `python -m vllm.entrypoints.openai.api_server` is deprecated
+        and goes in vLLM 0.37 (the 15 Dec canary's log said so); it is used only where no `vllm` command exists."""
+        exe = shutil.which("vllm", path=os.pathsep.join([os.path.dirname(self.python), os.environ.get("PATH", "")]))
+        if exe:
+            return [exe, "serve", self.model]
+        return [self.python, "-m", "vllm.entrypoints.openai.api_server", "--model", self.model]
+
     def command(self) -> list[str]:
         # localhost only: the server takes adapters from disk at runtime, so nothing off this machine may reach it
-        cmd = [self.python, "-m", "vllm.entrypoints.openai.api_server", "--model", self.model, "--host", "127.0.0.1",
-               "--port", str(self.port),
+        cmd = [*self.launcher(), "--host", "127.0.0.1", "--port", str(self.port),
                "--gpu-memory-utilization", str(self.memory), "--max-model-len", str(self.max_model_len), "--dtype", self.dtype]
         if self.enable_lora:
             cmd += ["--enable-lora", "--max-lora-rank", str(self.max_lora_rank), "--max-loras", "2"]
