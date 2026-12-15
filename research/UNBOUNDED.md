@@ -1138,6 +1138,37 @@ T=0.8 where training samples at T=1.0; with ~25 DSL-solvable functions of 250 a 
 only gains of about 4-6 points. A per-sample accuracy statistic (k = 16, a paired permutation over functions) is far more sensitive. Because every
 arm saves its adapter, it can be applied afterwards by re-judging the saved adapters; any change will be registered before it is read.
 
+### 21d. The debate (15 Dec, before any study data): what is registered and what is dropped
+
+**Process** (records in `research/debate/`, `research/digests/`): six readers each read one paper end to end and wrote a digest; four proposers (verified
+knowledge, policy learning under scarce signal, amplification then distillation, recency and unboundedness) each built a CPU tool; four critics attacked them and four
+verifiers independently re-ran the tools; an improver rebuilt one plan; a judge checked the plan and ranked it. The round produced no new idea that is not already an archive
+entry (the improver says so), and it removed four.
+
+**Dropped, with the evidence** (details in `reviews.md`): pair-mask credit (the "nearest passing sibling" is the target, an oracle; a random cut gets +0.019 against its +0.023;
+plain successes-only beats it at 97% per-token accuracy); flip-ledger distillation (its 1.4x is the injected parameter ke; the repair tree solves .501 against .539 for plain
+pass@8 in its own simulator; "GRPO never matches" is a step-size artifact; DPO on near-identical pairs can displace both answers); the coverage ledger and rating (a count-based
+bonus STP already has; the gain falls to +0.009 in a 10x larger task space; its deceleration test used the wrong tail); the invariant-mask memory (it is depth-limited
+enumeration: it drops 13.3% of execute-all's hits, its 60-probe hash merges 10.7% distinct programs, and 42% of its shown-pair fits are wrong on list_functions against 22%
+for plain enumeration). Parked until the first arm shows the problem: sequential sampling, output-distance credit. E3 (negative-weight replay) is killed: its gate cannot gate.
+
+**Registered now (nothing below changes training):**
+1. *Primary statistic.* H2 and H4 are decided by the per-sample re-judge (`scripts/eval/rejudge_persample.py`: k = 16 samples a task, the unit is the FUNCTION, seeds averaged per
+   function, a paired sign-flip permutation, Holm over H2 and H4), not by the in-run pass@4 sign test: for a +1 point gain the first has power 0.61 and the second 0.08 (measured in
+   the tool's own test). The headline still needs H2 and H4 both significant and each ahead on the per-seed means in at least 2 of 3 seeds. The in-run pass@4 is reported as a secondary reading.
+2. *Hollow-positive guards (the judge's largest unnamed risk).* H4 alone is never a headline. The re-judge reports, per arm, the parse rate (the share of samples with an extractable
+   `solve()`) and the pass rate among parsed answers. A gain that appears equally in the world arm is reported as "shared sharpening or format", not as an effect of self-proposed tasks.
+   Training samples at T = 1.0 and the judge at T = 0.8; both arms share that, so it cancels in H2 and cannot be claimed in H4.
+3. *Dev and test split of list_functions.* Odd-numbered functions (c001, c003, ...) are DEV, even-numbered are TEST. Any experiment that chooses a method (E1, any study-2 design
+   choice) reads DEV only; study-2 decisions read TEST only. Study 1's decision uses all 250 as registered, because no method was chosen on them.
+4. *Descriptive log analyses A1-A4* (`research/debate/plan.md`): flat-group share, failed-token tail (descriptive only: it cannot gate anything), proposal duplicates and band share,
+   first-visit reward against the held-out reading. A flat share of at least 0.70 in rounds 6-10 means the run was starved and its null is uninformative: it will be said so.
+5. *GPU experiments:* E1 (repair against resampling at equal calls; shown-pair precision, E1b, read from its resample arm) waits for seed 1 and runs only on a spare Colab slot, on DEV only.
+
+**Odds, revised before data.** My 21b prediction for the headline was 20%. The judge, who had the debate's evidence (pass@4 power 0.08 at +1 point, 60-80% flat groups, KL 2e-5, a
+three-seed budget of about 50 GPU hours against 18 on Kaggle), put it at 5%; any improvement of the anchored arm that the re-judge can detect at 40%; anything that deserves the word
+"breakthrough" within two weeks at 2%. I adopt 5-10% for the headline.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/
