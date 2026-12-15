@@ -1165,6 +1165,10 @@ for plain enumeration). Parked until the first arm shows the problem: sequential
    first-visit reward against the held-out reading. A flat share of at least 0.70 in rounds 6-10 means the run was starved and its null is uninformative: it will be said so.
 5. *GPU experiments:* E1 (repair against resampling at equal calls; shown-pair precision, E1b, read from its resample arm) waits for seed 1 and runs only on a spare Colab slot, on DEV only.
 
+**Erratum (15 Dec, from the independent direction review, `research/debate/direction_review.md`):** the power table in section 21 treated the three seeds as 750 independent tasks. The same
+250 functions repeat across seeds, so the effective n is about 250; recomputed with `medha.stats`, the pass@4 sign test at discordance 0.10, win share 0.70, Holm over 2, has power 0.34, not 0.82.
+That is part of why the per-sample re-judge (power 0.61 at +1 point on 250 functions) is the primary statistic in 21d.
+
 **Odds, revised before data.** My 21b prediction for the headline was 20%. The judge, who had the debate's evidence (pass@4 power 0.08 at +1 point, 60-80% flat groups, KL 2e-5, a
 three-seed budget of about 50 GPU hours against 18 on Kaggle), put it at 5%; any improvement of the anchored arm that the re-judge can detect at 40%; anything that deserves the word
 "breakthrough" within two weeks at 2%. I adopt 5-10% for the headline.
