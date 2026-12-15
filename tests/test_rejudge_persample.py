@@ -164,6 +164,8 @@ def test_judge_then_compare_end_to_end_on_a_tiny_model(tiny, tmp_path):
     ext, held = res["runs"]["base"]["external"], res["runs"]["base"]["heldout"]
     assert ext["names"] == ["c001", "c002", "c003"] and len(held["names"]) == 8
     assert all(0 <= c <= 2 for c in ext["counts"] + held["counts"]) and res["k"] == 2
+    assert len(ext["parsed"]) == 3 and len(held["parsed"]) == 8                      # parse counts are recorded too
+    assert all(c <= p <= 2 for c, p in zip(ext["counts"] + held["counts"], ext["parsed"] + held["parsed"]))
     v = tmp_path / "verdict"
     r = subprocess.run([sys.executable, str(ROOT / "scripts/eval/rejudge_persample.py"), "compare", str(out), "--contrasts",
                         "base:base", "--out", str(v)], cwd=ROOT, capture_output=True, text=True, timeout=300)
@@ -172,3 +174,77 @@ def test_judge_then_compare_end_to_end_on_a_tiny_model(tiny, tmp_path):
     t = verdict["parts"]["external"]["pass_rate"]["base:base"]
     assert t["n"] == 3 and t["p"] == 1.0 and (v / "report.md").exists()
     assert "tasks that differ (discordance)" in (v / "report.md").read_text()
+    assert "parse rate" in (v / "report.md").read_text() and verdict["split"] == "all"
+
+
+# ------------------------------------------------------------------ parse rate and the dev / test split (21d)
+def test_dev_is_the_odd_numbered_functions_test_the_even_and_world_tasks_are_in_every_split():
+    assert [rj.in_split(u, "dev") for u in ("c001", "c002", "c003", "c250")] == [True, False, True, False]
+    assert [rj.in_split(u, "test") for u in ("c001", "c002", "c003", "c250")] == [False, True, False, True]
+    assert all(rj.in_split(u, "all") for u in ("c001", "c002"))
+    assert all(rj.in_split(u, sp) for u in ("3-17", "t12", "w4-0") for sp in ("dev", "test", "all"))
+    with pytest.raises(ValueError, match="split"):
+        rj.in_split("c001", "train")
+
+
+def test_the_split_selects_the_functions_compared_and_leaves_world_tasks_alone():
+    names = [f"c{i:03d}" for i in range(1, 41)]                                    # 20 odd, 20 even
+    base = [4] * 40
+    odd_gain = [6 if int(n[1:]) % 2 else 4 for n in names]                         # the arm gains only on odd functions
+    files = [_file(s, 16, {**_runs(names, base, odd_gain), **{}}) for s in (1, 2)]
+    for f in files:                                                                # add the same world tasks to every split
+        for run in f["runs"]:
+            f["runs"][run]["heldout"] = {"names": ["w0", "w1", "w2"], "counts": [1, 2, 3]}
+    got = {sp: rj.compare(files, ["grpo-anchored:base"], split=sp) for sp in ("dev", "test", "all")}
+    ext = {sp: v["parts"]["external"]["pass_rate"]["grpo-anchored:base"] for sp, v in got.items()}
+    assert (ext["dev"]["n"], ext["test"]["n"], ext["all"]["n"]) == (20, 20, 40)
+    assert ext["dev"]["wins"] == 20 and ext["dev"]["p"] < 0.01
+    assert ext["test"]["wins"] == 0 and ext["test"]["p"] == 1.0 and ext["test"]["discordant"] == 0
+    held = {sp: v["parts"]["heldout"]["pass_rate"]["grpo-anchored:base"]["n"] for sp, v in got.items()}
+    assert held == {"dev": 3, "test": 3, "all": 3}
+    assert got["dev"]["split"] == "dev" and got["dev"]["arms"]["external"]["base"]["tasks"] == 40       # 2 files x 20
+
+
+def test_every_sample_is_checked_for_a_solve_function_and_parse_rate_is_separate_from_pass_rate():
+    t = Task("t", (), [([1, 2], [2, 1]), ([3, 4], [4, 3])], [([5, 6], [6, 5]), ([1, 1], [1, 1])])
+    solver = Solver(Cycle([REV, SORT, JUNK]), Executor(), samples=6, max_tokens=8)
+    counts, parsed = rj.sample_stats(solver, [t], 6, workers=2)
+    assert counts == [2] and parsed == [4]                    # 6 samples: 2 reversals pass, 2 sorts parse and fail, 2 are prose
+    assert rj.pass_counts(solver, [t], 6) == counts           # the older entry point is unchanged
+
+
+def test_the_arm_table_gives_parse_rate_and_the_pass_rate_among_parsed_pooled_over_seeds():
+    names = ["c001", "c002", "c003", "c004"]
+    run = {"external": {"names": names, "counts": [4, 0, 8, 0], "parsed": [16, 8, 16, 0]}}
+    files = [_file(1, 16, {"base": run}), _file(2, 16, {"base": run})]
+    a = rj.arm_stats(files, ("external",))["external"]["base"]
+    assert a["tasks"] == 8 and a["pass_rate"] == pytest.approx(12 / 64)              # 24 / 128 over two seeds
+    assert a["parse_rate"] == pytest.approx(40 / 64) and a["pass_given_parsed"] == pytest.approx(12 / 40)
+    dev = rj.arm_stats(files, ("external",), "dev")["external"]["base"]              # c001 and c003
+    assert dev["tasks"] == 4 and dev["parse_rate"] == 1.0 and dev["pass_given_parsed"] == pytest.approx(12 / 32)
+    old = {"external": {"names": names, "counts": [4, 0, 8, 0]}}                      # a file from before the parse counts
+    o = rj.arm_stats([_file(1, 16, {"base": old})], ("external",))["external"]["base"]
+    assert o["parse_rate"] is None and o["pass_given_parsed"] is None and o["pass_rate"] == pytest.approx(12 / 64)
+    mixed = rj.arm_stats([_file(1, 16, {"base": run}), _file(2, 16, {"base": old})], ("external",))["external"]["base"]
+    assert mixed["parse_rate"] is None                                               # one file lacks it: no half-true figure
+
+
+def test_the_command_takes_split_and_the_report_names_it_and_the_parse_rate(tmp_path):
+    names = [f"c{i:03d}" for i in range(1, 21)]
+    run = {"external": {"names": names, "counts": [4] * 20, "parsed": [10] * 20}}
+    better = {"external": {"names": names, "counts": [6 if i % 2 == 0 else 4 for i in range(20)], "parsed": [12] * 20}}
+    f = tmp_path / "rj.json"
+    f.write_text(json.dumps(_file(1, 16, {"base": run, "grpo-anchored": better})))
+    out = tmp_path / "v"
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/eval/rejudge_persample.py"), "compare", str(f), "--contrasts",
+                        "grpo-anchored:base", "--split", "dev", "--out", str(out)], cwd=ROOT, capture_output=True, text=True,
+                       timeout=300)
+    assert r.returncode == 0, r.stderr
+    v = json.loads((out / "verdicts.json").read_text())
+    assert v["split"] == "dev" and v["parts"]["external"]["pass_rate"]["grpo-anchored:base"]["n"] == 10
+    md = (out / "report.md").read_text()
+    assert "split dev" in md and "| base | 10 | 0.250 | 0.625 | 0.400 |" in md       # 4/16, 10/16, 4/10
+    assert "| grpo-anchored | 10 | 0.375 | 0.750 | 0.500 |" in md                  # 6/16, 12/16, 6/12
+    bad = subprocess.run([sys.executable, str(ROOT / "scripts/eval/rejudge_persample.py"), "compare", str(f), "--split", "train",
+                          "--out", str(tmp_path / "x")], cwd=ROOT, capture_output=True, text=True)
+    assert bad.returncode != 0

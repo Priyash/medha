@@ -15,7 +15,9 @@ counted as extra independent tasks.
 judge (GPU): base and every adapter on the frozen yardstick (selfplay.yardstick: fresh world tasks at depths 1-8 and
 list_functions), same sampling as the registered judge (temperature 0.8, 384 tokens, no library, no search), k samples per
 task, every sample verified in the sandbox (no stopping at the first pass). Writes the per-task pass counts.
-compare (CPU): per contrast and per part (external / heldout), for the per-sample pass rate and the unbiased pass@j (j = 4,
+compare (CPU): per arm the parse rate (samples with an extractable solve()) and the pass rate among the parsed ones; with
+--split dev|test|all the list_functions subset (dev = odd-numbered functions, test = even-numbered). Then per contrast and
+per part (external / heldout), for the per-sample pass rate and the unbiased pass@j (j = 4,
 the registered metric, now with the variance of 16 samples): the mean paired difference with a bootstrap interval over
 tasks, wins / losses / ties by task, the number of tasks on which the arms differ (the discordance and win share that
 medha.stats.sign_test_power needs, so the realised power can be read off the run), and the sign-flip permutation p-value;
@@ -27,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from math import comb
@@ -48,7 +51,22 @@ def pass_at(c: int, n: int, j: int) -> float:
     return 1.0 if n - c < j else 1.0 - comb(n - c, j) / comb(n, j)
 
 
-def unit_rates(files: list[dict], run: str, part: str, pass_j: int) -> dict[str, tuple[float, float]]:
+SPLITS = ("dev", "test", "all")
+
+
+def in_split(uid: str, split: str) -> bool:
+    """DEV = odd-numbered functions (c001, c003, ...), TEST = even-numbered (c002, c004, ...), registered in
+    research/UNBOUNDED.md 21d. Only list_functions carry a number: a world task (any other id) is in every split."""
+    if split not in SPLITS:
+        raise ValueError(f"split must be one of {SPLITS}, got {split!r}")
+    m = re.fullmatch(r"c(\d+)", uid)
+    if split == "all" or m is None:
+        return True
+    return (int(m.group(1)) % 2 == 1) == (split == "dev")
+
+
+def unit_rates(files: list[dict], run: str, part: str, pass_j: int,
+               split: str = "all") -> dict[str, tuple[float, float]]:
     """task id -> (per-sample pass rate, unbiased pass@j), averaged over the files that scored that task with `run`.
     list_functions repeat in every seed's file, so they are averaged; a seed's world tasks are its own."""
     acc: dict[str, list[tuple[float, float]]] = {}
@@ -60,7 +78,8 @@ def unit_rates(files: list[dict], run: str, part: str, pass_j: int) -> dict[str,
         if len(set(r["names"])) != len(r["names"]):
             raise ValueError(f"duplicate task ids in {part} of a rejudge file")
         for uid, c in zip(r["names"], r["counts"]):
-            acc.setdefault(uid, []).append((c / n, pass_at(int(c), n, min(pass_j, n))))
+            if in_split(uid, split):
+                acc.setdefault(uid, []).append((c / n, pass_at(int(c), n, min(pass_j, n))))
     return {u: (sum(x[0] for x in v) / len(v), sum(x[1] for x in v) / len(v)) for u, v in acc.items()}
 
 
@@ -79,18 +98,55 @@ def paired(d: list[float]) -> dict:
             "win_share": wins / (wins + losses) if wins + losses else None, "p": sign_flip_p(d)}
 
 
-def compare(files: list[dict], contrasts: list[str], parts=("external", "heldout"), pass_j: int = 4) -> dict:
+def arm_stats(files: list[dict], parts, split: str = "all") -> dict:
+    """Per part and run: tasks, per-sample pass rate, PARSE RATE (share of samples with an extractable solve()) and the pass
+    rate among the parsed ones. Sums over the files (seeds), so each seed weighs the same. A file written before the parse
+    counts existed makes the parse figures None for that run rather than wrong."""
+    out: dict = {}
+    for part in parts:
+        acc: dict = {}
+        for f in files:
+            n = int(f["k"])
+            for run, by_part in f.get("runs", {}).items():
+                r = by_part.get(part)
+                if not r:
+                    continue
+                keep = [i for i, u in enumerate(r["names"]) if in_split(u, split)]
+                a = acc.setdefault(run, {"tasks": 0, "samples": 0, "passed": 0, "parsed": 0, "has_parsed": True})
+                a["tasks"] += len(keep)
+                a["samples"] += n * len(keep)
+                a["passed"] += sum(r["counts"][i] for i in keep)
+                if "parsed" in r:
+                    a["parsed"] += sum(r["parsed"][i] for i in keep)
+                else:
+                    a["has_parsed"] = False
+        rows = {}
+        for run, a in acc.items():
+            if not a["samples"]:
+                continue
+            ok = a["has_parsed"]
+            rows[run] = {"tasks": a["tasks"], "pass_rate": a["passed"] / a["samples"],
+                         "parse_rate": a["parsed"] / a["samples"] if ok else None,
+                         "pass_given_parsed": (a["passed"] / a["parsed"] if a["parsed"] else None) if ok else None}
+        if rows:
+            out[part] = rows
+    return out
+
+
+def compare(files: list[dict], contrasts: list[str], parts=("external", "heldout"), pass_j: int = 4,
+            split: str = "all") -> dict:
     ks = {int(f["k"]) for f in files}
     if len(ks) != 1:
         raise ValueError(f"the files were judged with different k: {sorted(ks)}")
-    out: dict = {"k": ks.pop(), "files": len(files), "pass_j": pass_j, "parts": {}}
+    out: dict = {"k": ks.pop(), "files": len(files), "pass_j": pass_j, "split": split, "parts": {},
+                 "arms": arm_stats(files, parts, split)}
     for part in parts:
         res: dict = {}
         for ci, metric in ((0, "pass_rate"), (1, f"pass@{pass_j}")):
             tests = {}
             for con in contrasts:
                 a, b = con.split(":")
-                ra, rb = unit_rates(files, a, part, pass_j), unit_rates(files, b, part, pass_j)
+                ra, rb = unit_rates(files, a, part, pass_j, split), unit_rates(files, b, part, pass_j, split)
                 units = sorted(set(ra) & set(rb))
                 if not units:
                     continue
@@ -109,7 +165,17 @@ def compare(files: list[dict], contrasts: list[str], parts=("external", "heldout
 
 
 def report_lines(v: dict) -> list[str]:
-    lines = [f"# Per-sample re-judge: {v['files']} file(s), k = {v['k']} samples per task", ""]
+    lines = [f"# Per-sample re-judge: {v['files']} file(s), k = {v['k']} samples per task, split {v.get('split', 'all')}",
+             "(the split applies to list_functions only: dev = odd-numbered, test = even-numbered; world tasks are in every "
+             "split)", ""]
+    for part, rows in v.get("arms", {}).items():
+        lines += [f"## {part}: per arm", "", "| arm | tasks | per-sample pass rate | parse rate | pass rate among parsed |",
+                  "| --- | --- | --- | --- | --- |"]
+        for run, t in rows.items():
+            pr = "n/a" if t["parse_rate"] is None else f"{t['parse_rate']:.3f}"
+            pg = "n/a" if t["pass_given_parsed"] is None else f"{t['pass_given_parsed']:.3f}"
+            lines.append(f"| {run} | {t['tasks']} | {t['pass_rate']:.3f} | {pr} | {pg} |")
+        lines.append("")
     for part, metrics in v["parts"].items():
         for metric, tests in metrics.items():
             lines += [f"## {part}, {metric}", "", "| contrast (a:b) | tasks | mean a | mean b | mean difference [95% CI] | "
@@ -127,9 +193,10 @@ def report_lines(v: dict) -> list[str]:
 
 
 # ------------------------------------------------------------------ sampling (GPU)
-def pass_counts(solver, tasks, k: int, workers: int = 4) -> list[int]:
-    """For each task, how many of k samples pass every example and hidden test. All k are verified: the solver's own
-    attempt stops at the first pass, which would make every count 0 or 1."""
+def sample_stats(solver, tasks, k: int, workers: int = 4) -> tuple[list[int], list[int]]:
+    """For each task: how many of k samples pass every example and hidden test, and how many had an extractable solve()
+    (medha.compounding.library.solution_source). All k are verified: the solver's own attempt stops at the first pass, which
+    would make every count 0 or 1. The parse rate separates "did not write a function" from "wrote a wrong one"."""
     from medha.compounding.library import Library, solution_source
 
     empty = Library()
@@ -139,17 +206,22 @@ def pass_counts(solver, tasks, k: int, workers: int = 4) -> list[int]:
     jobs = [(i, c.text) for i, comps in enumerate(batches) for c in comps]
     cases = [list(t.examples) + list(t.tests) for t in tasks]
 
-    def passes(job) -> bool:
+    def check(job) -> tuple[bool, bool]:
         i, text = job
         program = solution_source(text)
-        return program is not None and solver.executor.verify(program, cases[i], src, names).ok
+        return program is not None, program is not None and solver.executor.verify(program, cases[i], src, names).ok
 
     with ThreadPoolExecutor(max(1, workers)) as ex:       # the sandbox is a subprocess per check: threads overlap them
-        results = list(ex.map(passes, jobs))
-    counts = [0] * len(tasks)
-    for (i, _), ok in zip(jobs, results):
+        results = list(ex.map(check, jobs))
+    counts, parsed = [0] * len(tasks), [0] * len(tasks)
+    for (i, _), (p, ok) in zip(jobs, results):
+        parsed[i] += int(p)
         counts[i] += int(ok)
-    return counts
+    return counts, parsed
+
+
+def pass_counts(solver, tasks, k: int, workers: int = 4) -> list[int]:
+    return sample_stats(solver, tasks, k, workers)[0]
 
 
 def make_models(a):
@@ -206,10 +278,11 @@ def cmd_judge(a) -> None:
         runs[name] = {}
         for part, tasks in parts.items():
             if tasks:
-                runs[name][part] = {"names": [t.uid for t in tasks], "counts": pass_counts(solver, tasks, a.k, a.workers)}
+                counts, parsed = sample_stats(solver, tasks, a.k, a.workers)
+                runs[name][part] = {"names": [t.uid for t in tasks], "counts": counts, "parsed": parsed}
         print(f"[rejudge] {name}: " + ", ".join(
-            f"{p} per-sample pass rate {sum(r['counts']) / (a.k * len(r['counts'])):.3f}" for p, r in runs[name].items()),
-            flush=True)
+            f"{p} per-sample pass rate {sum(r['counts']) / (a.k * len(r['counts'])):.3f}, parse rate "
+            f"{sum(r['parsed']) / (a.k * len(r['parsed'])):.3f}" for p, r in runs[name].items()), flush=True)
     result = {"model": a.model, "seed": a.seed, "k": a.k, "temperature": a.temperature, "max_tokens": a.max_tokens,
               "engine": a.engine, "fingerprint": task_fingerprint(heldout + external), "runs": runs,
               "adapters": {n: p for n, p in (x.split("=", 1) for x in a.adapters)},
@@ -220,7 +293,7 @@ def cmd_judge(a) -> None:
 
 def cmd_compare(a) -> None:
     files = [json.loads(Path(p).read_text()) for p in a.files]
-    v = compare(files, a.contrasts, pass_j=a.pass_j)
+    v = compare(files, a.contrasts, pass_j=a.pass_j, split=a.split)
     lines = report_lines(v)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -249,6 +322,8 @@ def main() -> None:
     c.add_argument("files", nargs="+")
     c.add_argument("--contrasts", nargs="+", default=list(DEFAULT_CONTRASTS), help="a:b pairs of run names")
     c.add_argument("--pass-j", type=int, default=4, help="the unbiased pass@j reported next to the per-sample rate")
+    c.add_argument("--split", default="all", choices=list(SPLITS),
+                   help="list_functions subset: dev = odd-numbered (c001, c003, ...), test = even-numbered (21d)")
     c.add_argument("--out", required=True)
     a = ap.parse_args()
     {"judge": cmd_judge, "compare": cmd_compare}[a.cmd](a)
