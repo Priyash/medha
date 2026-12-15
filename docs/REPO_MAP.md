@@ -52,6 +52,7 @@ medha/                         Medha: a research testbed for self-improving syst
             job.py                 The script that runs on the GPU machine (a Kaggle notebook or a Colab VM)
             kaggle.py              Kaggle: free "GPU T4 x2" sessions, driven through Kaggle's own command-line tool
             launch.py              Kaggle first, Colab if Kaggle cannot take the run
+        studies.py                 The rungs that are live now, in the order they run, each with the result that decides what runs next
         timing.py                  From counted work to seconds on a given GPU
     config.py                      All configuration in one place: the cortex, a single write (consolidation), and the brain
     consolidation/                 Consolidation: moving knowledge from episodic memory into weights (what happens during sleep)

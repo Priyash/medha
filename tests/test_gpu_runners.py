@@ -639,34 +639,31 @@ def test_results_are_saved_while_a_step_is_still_running(tmp_path):
     assert status["ok"] and "results/x/early.json" in names
 
 
-def test_every_rung_that_fits_a_free_session_can_be_chosen_in_the_workflow():
-    """The gpu-run dropdown is a hand-written list: on 14 Dec sixteen new rungs (self-play, the generalisation study, the
-    14B replications, the yardstick) were in the plan and not in it, so none could be launched. The paid HF Jobs rungs
-    (rung1, rung2, rung3 ...) are the only ones left out on purpose: they do not fit a free Kaggle session."""
-    import importlib.util
-
+def test_the_workflow_dropdown_is_the_active_study_and_every_other_rung_is_reachable_by_name():
+    """One list decides what can be launched: medha.compute.studies.ACTIVE. The gpu-run dropdown is exactly that list plus
+    "other", which launches any rung in RUNGS through rung_other. On 14 Dec the hand-written dropdown missed sixteen new
+    rungs, and by 15 Dec it held 42 rungs from six finished studies. Every active rung must exist and fit one free Kaggle
+    session. docs/RUNS.md must match the list it is generated from."""
     import yaml
 
-    from medha.compute import RUNGS, rung
-    from medha.compute.runners.launch import LaunchPlan, _hours
+    from medha.compute import RUNGS, rung, studies
+    from medha.compute.runners.launch import LaunchPlan
 
-    spec = importlib.util.spec_from_file_location("gpu_run", ROOT / "scripts/infra/gpu_run.py")
-    gpu_run = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(gpu_run)
-    est = gpu_run.estimator()
     wf = yaml.safe_load((ROOT / ".github/workflows/gpu-run.yml").read_text())
-    options = wf.get("on", wf.get(True))["workflow_dispatch"]["inputs"]["rung"]["options"]
-    assert set(options) <= set(RUNGS)
-    free = []
-    for name in RUNGS:
-        try:
-            fits, hours, _ = _hours(est, LaunchPlan(rung(name), "x", "src"), "kaggle-t4")
-        except KeyError:            # a rung with no profile yet cannot be priced, so it cannot launch either
-            continue
-        if fits and hours < 11.5:
-            free.append(name)
-    missing = [n for n in free if n not in options]
-    assert not missing, f"rungs that fit a free session but cannot be chosen in gpu-run: {missing}"
+    inputs = wf.get("on", wf.get(True))["workflow_dispatch"]["inputs"]
+    assert inputs["rung"]["options"] == studies.names() + ["other"]
+    assert inputs["rung"]["default"] in studies.names() and "rung_other" in inputs and len(inputs) <= 10   # GitHub's old cap
+    env = wf["jobs"]["run"]["env"]["RUNG"]
+    assert "inputs.rung_other" in env and "'other'" in env
+    assert len(set(studies.names())) == len(studies.ACTIVE) and set(studies.names()) <= set(RUNGS)
+    hours = studies.kaggle_hours()
+    over = {n: round(h, 1) for n, h in hours.items() if not h < 11.5}
+    assert not over, f"active rungs that do not fit one free session: {over}"
+    for n in studies.names():
+        LaunchPlan(rung(n), "x", "src")
+    doc = (ROOT / "docs/RUNS.md").read_text()      # hours move with calibration: the rows, their order and their text must match
+    strip = lambda t: [line.split(" | ")[1:2] + line.split(" | ")[3:] for line in t.splitlines() if line.startswith("| ") and "`" in line]
+    assert strip(doc) == strip(studies.markdown(hours)), "regenerate: python -m medha.compute.studies"
 
 
 def test_auto_collect_picks_only_kaggle_runs_launched_and_not_yet_collected(tmp_path):

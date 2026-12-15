@@ -380,7 +380,7 @@ def test_the_rollout_server_is_local_only_and_self_play_jobs_install_vllm():
     assert cmd[cmd.index("--host") + 1] == "127.0.0.1" and "--enable-lora" in cmd and "--disable-log-requests" not in cmd
     assert cmd[cmd.index("--quantization") + 1] == "bitsandbytes"
     src = Path(L.__file__).read_text()
-    assert '"selfplay", "ttt")' in src                                     # vllm is installed for self-play jobs
+    assert '"selfplay", "ttt", "census")' in src                           # vllm is installed for self-play and census jobs
     a = rung("selfplay2-canary").steps[0].argv()
     assert a[a.index("--rollouts") + 1] == "vllm" and a[a.index("--arm") + 1] == "grpo-anchored"
 

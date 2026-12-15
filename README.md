@@ -77,12 +77,11 @@ python scripts/infra/gpu_run.py check --rung selfteach5-s1
 
 GPU runs go through the GitHub workflow `gpu-run` (launch → collect), which tries Kaggle's free T4s first and Colab second; the steps are in [`docs/GPU_KAGGLE_COLAB.md`](docs/GPU_KAGGLE_COLAB.md). The memory planner (`medha/compute/memory.py`) places each model: 16-bit when training and serving fit, otherwise NF4 (QLoRA) for training, judging and serving alike. Qwen3-14B, Qwen2.5-Coder-14B and Phi-4 run on two T4s that way. Run the `selfteach-14b-canary` rung before any long 14B run.
 
-## The next runs, in order (research/UNBOUNDED.md sections 21 and 21b)
+## The next runs
 
-1. `selfplay2-canary`: every GPU path of the amended study (vLLM rollout server, per-update adapters, anchored proposals, the batched judge). Check it with `python scripts/eval/canary_check.py --selfplay <folder>`. Nothing long runs before it passes.
-2. `listfn-bases`: the external yardstick on every base model.
-3. `selfplay2-4b-s1-world`, `selfplay2-4b-s1-anchored`, then seeds 2 and 3: 250 updates per arm, one arm per rung (Kaggle ~8.4 h, Colab A100 ~2.2 h). Read with `python scripts/eval/selfplay_report.py <reports> --amended`.
-4. Only if the headline is made: Qwen2.5-Coder-14B on Colab A100, the size where Absolute Zero gained most.
+The live rungs, in order, with what each result decides, are in [`docs/RUNS.md`](docs/RUNS.md). That file is generated from `medha/compute/studies.py`, the only list to edit. The `gpu-run` dropdown shows exactly that list. Any older rung can still be launched by name: choose `other` and fill in `rung_other`.
+
+First is the signal census (`census`, about 10 h on Kaggle). The 15 Dec seed-1 world pilot spent 62% of its updates with no gradient (UNBOUNDED 21e), so no further self-play arm is launched before the census reads at least MARGINAL for the base. Read a census with `python scripts/eval/census.py compare results/census/*/census.json`.
 
 ## License
 

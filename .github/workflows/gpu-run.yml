@@ -22,10 +22,13 @@ on:
         options: [check, launch, collect, withdraw]
         default: check
       rung:
-        description: "rungs that fit one Kaggle/Colab session (the full rungs need 21+ GB or days: see docs)"
+        description: "the active study, in order (docs/RUNS.md); other: any rung in medha/compute/plan.py, named in rung_other"
         type: choice
-        options: [census-4b, census, selfplay2-canary, selfplay-canary, listfn-bases, selfplay2-4b-s1-world, selfplay2-4b-s1-anchored, selfplay2-4b-s2-world, selfplay2-4b-s2-anchored, selfplay2-4b-s3-world, selfplay2-4b-s3-anchored, selfteach-14b-canary, selfteach5-s1, selfteach5-s2, selfteach5-s3, selfteach3-qwen3-14b-s1, selfteach3-qwen25-coder-14b-s1, selfteach3-phi4-14b-s1, calibrate, gate, facts-fair, facts-ctx1, facts-subject, open, cse, cse-fair, cse-subject, autonomy, open-8b, open-14b, open-4b-awq, open-8b-awq, open-14b-awq, think, open-think, open-think-small, open-think-8b, open-think-8b-awq-small, compile-pilot, selfteach, facts-edit, lead-students]
-        default: census-4b
+        options: [census, census-4b, selfplay2-4b-s1-world, selfplay2-4b-s1-anchored, selfplay2-4b-s2-world, selfplay2-4b-s2-anchored, selfplay2-4b-s3-world, selfplay2-4b-s3-anchored, selfteach5-s1, selfteach5-s2, selfteach5-s3, selfteach3-qwen3-14b-s1, selfteach3-qwen25-coder-14b-s1, listfn-bases, other]
+        default: census
+      rung_other:
+        description: "only when rung is other: the rung name, e.g. selfteach or open-8b"
+        default: ""
       order:
         description: "where to try, in order"
         type: choice
@@ -65,7 +68,7 @@ jobs:
       contents: write          # results are committed to the gpu-results branch
     env:
       ACTION: ${{ inputs.action }}
-      RUNG: ${{ inputs.rung }}
+      RUNG: ${{ inputs.rung == 'other' && inputs.rung_other || inputs.rung }}
       ORDER: ${{ inputs.order }}
       MAX_UNITS: ${{ inputs.max_units }}
       GPUS: ${{ inputs.gpus }}
@@ -90,6 +93,8 @@ jobs:
               sys.exit("gpus must look like T4,L4,A100")
           if not 1 <= float(os.environ["KAGGLE_WAIT"]) <= 120:
               sys.exit("kaggle_wait must be between 1 and 120 minutes")
+          if not re.fullmatch(r"[A-Za-z0-9._-]{1,60}", os.environ["RUNG"]) or os.environ["RUNG"] == "other":
+              sys.exit("rung is other: name the rung in rung_other (any rung in medha/compute/plan.py)")
           name = os.environ["RUN_NAME_IN"]
           if name and not re.fullmatch(r"[A-Za-z0-9._-]{1,50}", name):
               sys.exit("run_name may hold letters, digits, . _ - only")
