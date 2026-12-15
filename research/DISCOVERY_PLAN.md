@@ -43,16 +43,37 @@ are below.
 | archive | islands plus MAP-Elites cells on secondary metrics, every program with its lineage | AlphaEvolve (L456-457, underspecified: our ablation) |
 | reflect | every ~10 generations the strong model writes at most 5 recommendations into the scratchpad | Shinka meta-scratchpad (never ablated there: we ablate it) |
 
-**Why our own graph and not LangChain/LangGraph.** The graph structure is the same idea as LangGraph: nodes, a typed
-state and conditional edges. Writing it ourselves in a few hundred lines keeps five properties a research system needs:
-- it runs offline on Kaggle against a local vLLM server, with no API keys;
-- every node is a pure, logged function, so a run is replayable;
-- each node can be switched off for an ablation;
-- it adds no dependency that can break a 10-hour GPU job;
-- the cost ledger is exact.
+**LangGraph, with the nodes kept framework-free (decision of 15 Dec).** Each node is a plain Python function that takes
+the run state and returns an update to it. That way the nodes can be tested, ablated and run in a fast CPU loop without
+any framework. A thin adapter wires the same nodes into a LangGraph `StateGraph`, which adds four things:
+- conditional edges;
+- fan-out of many proposals at once (`Send`);
+- checkpointing, so a killed Kaggle session resumes;
+- MCP later, through the LangChain MCP adapters.
 
-LangGraph would bring abstractions for chat agents and tool calling that this loop does not use. If a node later needs
-real tool use, for example a SAT solver or a literature lookup, it is one more node.
+The LLM is our vLLM server through its OpenAI-compatible endpoint (`base_url=http://127.0.0.1:...`), so the loop stays
+offline and keyless on Kaggle. A test runs every node through both paths and checks they give the same archive on a
+scripted model. The framework is then a convenience, not a source of differences between runs.
+
+**CPU and GPU.** The GPU serves the LLM (vLLM) and, for the RL track, trains it. The CPU runs the sandbox. In AlphaEvolve's
+search mode each candidate heuristic gets a fixed CPU budget (about 100-1000 s), so CPU becomes the bottleneck once
+generation is fast. A Kaggle session has about 4 CPU cores, which gives roughly 150 evaluations an hour at 100 s each.
+The plan has three parts:
+- short budgets (10-30 s) in early generations;
+- the stage-wise scoring, with a cheap test first;
+- for long runs, an optional CPU farm of free GitHub Actions runners (about 4 vCPUs each, many jobs in parallel), fed
+  through the archive.
+
+**Shared with the RL track.** Both tracks use the sandbox, the vLLM server, the cost ledger, the runners and the
+statistics. The RL track adds the GRPO trainer, which already exists, and the controlled task world. The tracks meet
+where training a model on the programs the discovery loop found becomes an RL-science experiment: does that training
+teach new skills?
+
+**"Beating AlphaEvolve", defined before any run.** Either of:
+- (a) a construction better than the one AlphaEvolve published, on any of its problems;
+- (b) matching an AlphaEvolve result at a stated, measured fraction of its compute.
+
+AlphaEvolve does not report its compute, so (b) is stated as samples and GPU-hours against its "thousands of samples".
 
 ## Targets (feasibility from the maths digest; record values as stated there)
 
