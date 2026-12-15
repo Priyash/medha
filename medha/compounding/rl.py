@@ -48,6 +48,8 @@ class StepReport:
     tokens: int
     reward_mean: float
     entropy: float = 0.0   # mean policy entropy (nats) over the answer tokens trained on: collapse shows here first
+    grad_norm: float = 0.0   # total gradient norm before clipping
+    nonfinite: bool = False  # the gradient or loss was inf/NaN: the optimiser step was skipped (fp16 has no loss scaling)
 
 
 class GRPOTrainer:
@@ -139,13 +141,18 @@ class GRPOTrainer:
             (pg + self.beta * kl).backward()
             pg_sum += float(pg.detach())
             kl_sum += float(kl.detach())
-        if self.clip:
-            torch.nn.utils.clip_grad_norm_(self.params, self.clip)
-        self.opt.step()
+        # one inf gradient through clip_grad_norm_ and AdamW makes every weight NaN, and on a T4 (fp16, no loss scaling) it
+        # can happen: check the norm and the loss, and skip the step rather than poison the adapter (14 Dec pre-mortem)
+        norm = float(torch.nn.utils.clip_grad_norm_(self.params, self.clip or float("inf")))
+        nonfinite = not (math.isfinite(norm) and math.isfinite(pg_sum) and math.isfinite(kl_sum))
+        if nonfinite:
+            self.opt.zero_grad(set_to_none=True)
+        else:
+            self.opt.step()
         self.model.eval()
         self.steps += 1
         return StepReport(pg_sum + self.beta * kl_sum, pg_sum, kl_sum, len(groups) - skipped, skipped, total_tokens,
-                          reward_mean, self._entropy_sum / max(1, self._entropy_n))
+                          reward_mean, self._entropy_sum / max(1, self._entropy_n), norm, nonfinite)
 
 
 def rollout(solver, tasks, g: int) -> list[tuple[str, list[str], list[float]]]:

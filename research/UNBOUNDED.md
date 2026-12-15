@@ -1116,6 +1116,28 @@ The same canary also showed the judges' 16k vLLM context leaving too little KV c
 - The proposer keeps at least 3 anchored, learnable tasks per round: 55%.
 - No entropy collapse in any arm: 80%.
 
+### 21c. Pre-launch fixes (15 Dec, before any study data): what an adversarial pre-mortem found
+
+A read-only agent that had not seen my reasoning audited the 8.5-hour run against the papers and against first principles. I verified
+each claim in the code before acting. Nothing below touches the reward, the learning rate, KL, the group size, the number of updates or
+the yardstick, so H2 and H4 and their rule are exactly as registered in 21 and 21b. The study code is re-frozen at the tag
+`selfplay2-study-v2` (the v1 tag was never used by any run).
+
+| defect (verified) | fix | effect on the study |
+|---|---|---|
+| a failed server call killed the run and skipped the adapter save; SIGTERM at the job's deadline skipped `finally`; the script never read `MEDHA_DEADLINE`, so an overrun lost the result | retries with backoff (a dead server fails fast); the loop stops `reserve` (55 min) before the deadline so the judge runs; a SIGTERM saves the adapter at once; any crash still saves the adapter and the records; a health line every 10 updates | none on the training math; an overrun now ends in a judged adapter, not a lost run |
+| one inf gradient through `clip_grad_norm_` and AdamW makes every weight NaN, and fp16 on a T4 has no loss scaling | the step is skipped on a non-finite norm or loss; 5 in a row stop the run; a NaN entropy counts as collapse; 40 updates with no informative group stop it | none unless a step would have poisoned the adapter |
+| the anchored arm trained on 4 tasks per update when its pool was empty, the world arm on 8: H2 would have compared batch sizes | proposed slots a short pool cannot fill go to world tasks: every update has 8 tasks in both arms | implements "the same rollouts per update", as registered in 21 |
+| 25-45% of training draws repeated a held-out world task's behaviour (depth 1 has ~20 behaviours) | world draws never repeat a held-out behaviour | the held-out world reading becomes a generalisation reading (still reported, not decided on) |
+| dead proposed tasks (fair chance, almost never solved) never left the pool and a small pool was revisited ~100 times | a task leaves after 3 groups of answers at under half the band floor; its rate is cumulative over visits; visits per round are recorded | the proposed-task share of training is now measurable |
+
+**Known and left alone (written down so it cannot be a surprise):** the trainer appends EOS after answers cut at the token cap; fresh proposal
+samples are reused for up to 6 updates without an importance ratio (KL after 3 updates was 2e-5, so the drift is negligible); the judge samples at
+T=0.8 where training samples at T=1.0; with ~25 DSL-solvable functions of 250 a paired pass@4 difference has an SD near 1.4 points per seed.
+**Statistic (deferred, not launch-blocking):** the same 250 functions repeat across seeds, so the effective n is about 250 and pass@4 detects
+only gains of about 4-6 points. A per-sample accuracy statistic (k = 16, a paired permutation over functions) is far more sensitive. Because every
+arm saves its adapter, it can be applied afterwards by re-judging the saved adapters; any change will be registered before it is read.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/

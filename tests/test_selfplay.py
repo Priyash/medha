@@ -536,3 +536,189 @@ def test_the_reader_reports_curves_and_the_second_halfs_gain_without_deciding_on
     assert "Learning curves (reported, not decided on)" in md and "r5: external 0.500" in md
     assert "grpo-anchored, the second half's gain on external (final vs half-way, pooled): 20 / 0" in md
     assert json.loads((tmp_path / "o" / "verdicts.json").read_text())["headline"]     # the decision is unchanged
+
+
+# ------------------------------------------------------------------ 15 Dec: the pre-mortem's launch-blocking defects
+
+def _stub_server(statuses, body=b""):
+    import http.server
+    import threading
+
+    calls = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            code = statuses.pop(0) if statuses else 200
+            calls.append(code)
+            self.send_response(code)
+            self.end_headers()
+            if code == 200:
+                self.wfile.write(json.dumps({"choices": [{"index": 0, "text": "ok"}]}).encode())
+            elif body:
+                self.wfile.write(body)
+
+    httpd = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    return httpd, calls
+
+
+def test_the_rollout_client_retries_transient_errors_and_fails_fast_on_client_errors_and_a_dead_server():
+    import urllib.error
+    from types import SimpleNamespace
+
+    from medha.compounding.rollout_server import RolloutError, RolloutServer
+
+    httpd, calls = _stub_server([503, 502])                                    # two transient failures, then success
+    srv = RolloutServer("m", port=httpd.server_address[1])
+    srv.backoff = 0.0
+    assert srv.complete(["p"], 1, 8, 1.0) == [["ok"]] and calls == [503, 502, 200]
+    httpd2, calls2 = _stub_server([500] * 10)                                  # never recovers: RolloutError, 4 attempts
+    srv2 = RolloutServer("m", port=httpd2.server_address[1])
+    srv2.backoff = 0.0
+    with pytest.raises(RolloutError, match="after 4 attempts"):
+        srv2.complete(["p"], 1, 8, 1.0)
+    assert calls2 == [500] * 4
+    httpd3, calls3 = _stub_server([404])                                       # a client error is final: no retry
+    srv3 = RolloutServer("m", port=httpd3.server_address[1])
+    srv3.backoff = 0.0
+    with pytest.raises(urllib.error.HTTPError):
+        srv3.complete(["p"], 1, 8, 1.0)
+    assert calls3 == [404]
+    srv4 = RolloutServer("m", port=httpd.server_address[1])
+    srv4.proc = SimpleNamespace(poll=lambda: 1, returncode=1)                  # the process is gone: nothing is sent
+    n = len(calls)
+    with pytest.raises(RolloutError, match="exited"):
+        srv4.complete(["p"], 1, 8, 1.0)
+    assert len(calls) == n
+    httpd5, _ = _stub_server([400], body=b"The lora adapter 'x' has already been loaded")
+    srv5 = RolloutServer("m", port=httpd5.server_address[1])                   # a retry whose first attempt had worked
+    srv5.backoff = 0.0
+    assert srv5.load_adapter("/tmp/a") == "policy-1"
+    for h in (httpd, httpd2, httpd3, httpd5):
+        h.shutdown()
+
+
+def test_a_non_finite_gradient_skips_the_step_and_the_adapter_stays_finite(tiny, monkeypatch):
+    import torch
+    from medha.compounding.rl import GRPOTrainer
+
+    model, tok = _load(tiny)
+    tr = GRPOTrainer(model, tok, lr=5e-3, beta=0.0, checkpointing=False)
+    group = [("task\n>>", ["return xs", "return sorted(xs)"], [1.0, 0.0])]
+    before = [p.detach().clone() for p in tr.params]
+    monkeypatch.setattr(torch.nn.utils, "clip_grad_norm_", lambda params, max_norm: torch.tensor(float("inf")))
+    rep = tr.step(group)
+    assert rep.nonfinite and rep.groups == 1                                   # flagged, and counted as informative
+    assert all(torch.equal(a, b) for a, b in zip(before, tr.params))           # but the weights did not move
+    assert all(p.grad is None for p in tr.params)                               # and no poisoned gradient is left behind
+    monkeypatch.undo()
+    ok = tr.step(group)
+    assert not ok.nonfinite and ok.grad_norm > 0 and any(not torch.equal(a, b) for a, b in zip(before, tr.params))
+    assert all(torch.isfinite(p).all() for p in tr.params)
+
+
+def test_the_loop_stops_at_the_deadline_before_the_judges_reserve_and_when_asked(tiny):
+    import time
+
+    from medha.compounding.selfplay import SelfPlay, arm_config
+
+    model, tok = _load(tiny)
+    make = lambda m: Solver(Canned([REV, SORT, JUNK], seed=3), EX, samples=4, max_tokens=8)
+    cfg = arm_config("grpo-world-v2", rounds=3, steps=2, g=4, eval_rounds=(), deadline=time.time() + 600, reserve_s=3300)
+    sp = SelfPlay(model, tok, make, TaskGenerator(3), [], [], cfg, log=lambda *_: None)
+    recs = sp.run()                                                             # 10 minutes left, 55 kept for the judge
+    assert len(recs) == 1 and recs[0].stopped.startswith("deadline") and not recs[0].steps
+    sp2 = SelfPlay(model, tok, make, TaskGenerator(3), [], [], arm_config("grpo-world-v2", rounds=3, steps=2, g=4,
+                                                                         eval_rounds=()), log=lambda *_: None)
+    sp2.request_stop("SIGTERM")
+    assert sp2.run()[-1].stopped == "stopped: SIGTERM"
+
+
+def test_every_update_trains_on_the_same_number_of_tasks_whatever_the_pool_holds(tiny, monkeypatch):
+    import medha.compounding.rl as rl
+    from medha.compounding.selfplay import SelfPlay, arm_config
+
+    seen = []
+    monkeypatch.setattr(rl, "rollout", lambda solver, tasks, g: seen.append(len(tasks)) or
+                        [("p", ["a"] * g, [0.0] * g) for _ in tasks])
+    for arm in ("grpo-anchored", "grpo-world-v2"):
+        seen.clear()
+        model, tok = _load(tiny)
+        cfg = arm_config(arm, rounds=1, steps=3, g=4, eval_rounds=(), proposals=4)     # the proposer yields nothing valid
+        SelfPlay(model, tok, lambda m: Solver(Canned([JUNK]), EX, samples=4, max_tokens=8), TaskGenerator(3), [], [], cfg,
+                 log=lambda *_: None).run()
+        assert seen == [8, 8, 8], (arm, seen)           # the anchored arm used to get 4 here: a confound for H2
+
+
+def test_world_draws_never_repeat_a_heldout_behaviour_and_dead_proposals_retire(tiny):
+    from types import SimpleNamespace as NS
+
+    from medha.compounding.dsl import run_steps
+    from medha.compounding.proposer import PROBES, fingerprint
+    from medha.compounding.selfplay import SelfPlay, arm_config
+
+    heldout = TaskGenerator(5, grammar="growing").batch([1] * 12)
+    held = {fingerprint([run_steps(t.steps, list(x)) for x in PROBES]) for t in heldout}
+    model, tok = _load(tiny)
+    sp = SelfPlay(model, tok, lambda m: None, TaskGenerator(7, grammar="growing"), heldout, [], arm_config("grpo-world-v2"),
+                  log=lambda *_: None)
+    sp.rates = {1: [0.3]}                                                       # depth 1 only
+    draws = sp._world_batch(150)
+    assert len(held) >= 5 and not any(fingerprint([run_steps(t.steps, list(x)) for x in PROBES]) in held for t in draws)
+    assert SelfPlay._dead(NS(n=24, k=0), 8, 0.1) and not SelfPlay._dead(NS(n=24, k=6), 8, 0.1)
+    assert not SelfPlay._dead(NS(n=8, k=0), 8, 0.1)                             # one group of answers is not a fair chance
+
+
+def test_a_crash_still_saves_the_adapter_closes_the_server_and_returns_the_records(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("run_selfplay_script", ROOT / "scripts/run/run_selfplay.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    closed = []
+
+    class Model:
+        def save_pretrained(self, path):
+            Path(path).mkdir(parents=True, exist_ok=True)
+            (Path(path) / "adapter_model.safetensors").write_text("x")
+
+    class SP:
+        model, records = Model(), ["round-0"]
+
+        def run(self):
+            raise RuntimeError("the vLLM server stopped answering")
+
+    class Server:
+        def close(self):
+            closed.append(1)
+
+    records, crashed = mod.run_guarded(SP(), Server(), tmp_path)
+    assert records == ["round-0"] and crashed == "RuntimeError: the vLLM server stopped answering"
+    assert closed == [1] and (tmp_path / "adapter" / "adapter_model.safetensors").exists()
+    SP.run = lambda self: ["round-0", "round-1"]
+    assert mod.run_guarded(SP(), None, tmp_path)[1] == ""                       # no crash: no reason recorded
+
+
+def test_every_rollout_group_and_proposal_is_logged_for_zero_gpu_analysis_afterwards(tiny, tmp_path):
+    from medha.compounding.selfplay import SelfPlay, arm_config
+
+    model, tok = _load(tiny)
+    canned = Canned([REV, SORT, JUNK, "```python\ndef solve(xs):\n    return [x + 3 for x in xs]\n```"], seed=2)
+    cfg = arm_config("grpo-anchored", rounds=1, steps=2, g=4, proposals=8, eval_rounds=(), lo=0.0, hi=1.0)
+    sp = SelfPlay(model, tok, lambda m: Solver(canned, EX, samples=4, max_tokens=8), TaskGenerator(3), [], [], cfg,
+                  log_dir=str(tmp_path), log=lambda *_: None)
+    sp.run()
+    rows = [json.loads(x) for x in (tmp_path / "rollouts.jsonl").read_text().splitlines()]
+    groups = [r for r in rows if "rewards" in r]
+    steps = [r for r in rows if "step" in r]
+    assert len(steps) == 2 and {r["u"] for r in groups} == {1, 2}
+    assert all(len(r["answers"]) == len(r["rewards"]) == 4 for r in groups if r["kind"] != "proposer")
+    assert {r["kind"] for r in groups} >= {"world"} and all({"task", "depth", "round"} <= set(r) for r in groups)
+    assert all("entropy" in s["step"] and "nonfinite" in s["step"] for s in steps)
+    props = [json.loads(x) for x in (tmp_path / "proposals.jsonl").read_text().splitlines()]
+    assert len(props) == 8 and all("round" in p and "valid" in p for p in props)
+    assert any(p.get("new") and "fp" in p and "code" in p for p in props)

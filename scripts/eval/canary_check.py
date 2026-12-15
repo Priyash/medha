@@ -82,6 +82,10 @@ def check_selfplay(folder: Path) -> list[str]:
     new = sum((x.get("proposals") or {}).get("new", 0) for x in trained)
     if valid and new / valid < 0.25:       # 14 Dec canary: 3 new of 24 valid from one prompt -- a supply of repeats
         failed.append(f"only {new} of {valid} valid proposals were new: the supply is mostly repeats")
+    if any(st.get("nonfinite") for x in trained for st in x.get("steps", [])):
+        failed.append("an update had a non-finite gradient (fp16 overflow): skipped, but it must not happen in a canary")
+    if (r.get("ended") or {}).get("crashed"):
+        failed.append(f"the run crashed: {r['ended']['crashed']}")
     roll = r.get("rollouts") or {}
     if roll.get("engine") == "vllm":
         updates = sum(1 for x in trained for st in x.get("steps", []) if st.get("groups"))

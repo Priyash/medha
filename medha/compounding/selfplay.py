@@ -20,13 +20,17 @@ spends is in its record, so arms can be compared at matched compute.
 
 from __future__ import annotations
 
+import hashlib
+import json
+import math
 import random
+import time
 from dataclasses import asdict, dataclass, field
 
-from .dsl import Task, TaskGenerator
+from .dsl import Task, TaskGenerator, run_steps
 from .library import Library, solution_source
-from .proposer import (LibraryProposer, NoveltyFilter, TaskProposer, learnable, measure, proposer_reward,
-                       task_from_program)
+from .proposer import (PROBES, LibraryProposer, NoveltyFilter, TaskProposer, fingerprint, learnable, measure,
+                       proposer_reward, task_from_program)
 
 
 @dataclass
@@ -56,6 +60,10 @@ class SelfPlayConfig:
     collapse_ratio: float = 0.1
     collapse_run: int = 5
     min_entropy: float = 0.0       # an absolute floor as well (0: none)
+    dead_run: int = 40             # stop after this many updates in a row with no informative group at all
+    nonfinite_run: int = 5         # stop after this many updates in a row whose gradient was not finite (each is skipped)
+    deadline: float = 0.0          # epoch seconds the process must be done by (the job sets MEDHA_DEADLINE; 0: none)
+    reserve_s: float = 3300.0      # kept before the deadline for the judge: training stops at deadline - reserve
     seed: int = 0
 
 
@@ -107,13 +115,14 @@ class RoundRecord:
     pool: int = 0
     steps: list = field(default_factory=list)
     samples: int = 0               # answers sampled this round (solver + proposer), the compute that matters
+    visits: int = 0                # proposed-task slots trained on this round (how much a small pool is reused)
     eval: dict = field(default_factory=dict)
 
 
 class SelfPlay:
     def __init__(self, model, tok, make_solver, world: TaskGenerator, heldout: list[Task], external: list[Task] = (),
                  cfg: SelfPlayConfig | None = None, log=print, lora: dict | None = None, on_update=None,
-                 on_round=None):
+                 on_round=None, log_dir=None):
         """on_update(model): called after every update (scripts hand the new adapter to a vLLM rollout server here)."""
         from .rl import GRPOTrainer
 
@@ -132,8 +141,20 @@ class SelfPlay:
         self.failed: list[Task] = []      # world tasks no rollout solved: the targets anchored proposals step towards
         self.on_update = on_update
         self.on_round = on_round          # on_round(model, rounds_done): scripts save learning-curve checkpoints here
+        # log_dir: every rollout group and every proposal is appended there as JSON lines (rollouts.jsonl, proposals.jsonl,
+        # a few MB a run). Several proposals of 15 Dec (failed-token tails, duplicate and band shares, flips, group spread)
+        # become zero-GPU analyses of these files, and they cannot be recovered after the run.
+        self.log_dir = log_dir
+        self._round = 0
+        self._updates = 0
         self._low_entropy = 0
         self._entropies: list[float] = []
+        self._nonfinite = 0
+        self._unused = 0
+        self.stop_reason = ""
+        # the world's own held-out tasks: training draws must not repeat their BEHAVIOUR (14 Dec pre-mortem: 25-45% of
+        # draws did, depth 1 having only ~20 distinct behaviours), or the held-out world reading is a training reading
+        self._held = {fingerprint([run_steps(t.steps, list(x)) for x in PROBES]) for t in self.heldout if t.steps}
         self.records: list[RoundRecord] = []
 
     # ------------------------------------------------------------------ supply
@@ -143,9 +164,56 @@ class SelfPlay:
         top = max((d for d, rs in self.rates.items() if rs and sum(rs[-8:]) / len(rs[-8:]) > self.cfg.hi), default=0)
         return sorted(set(band + [top + 1, max(1, top)])) or [1, 2]
 
+    def _append(self, name: str, rows: list) -> None:
+        if not self.log_dir or not rows:
+            return
+        try:
+            with open(f"{self.log_dir}/{name}", "a") as f:
+                for row in rows:
+                    f.write(json.dumps(row, default=str) + "\n")
+        except OSError:                       # a full disk must not stop the training
+            pass
+
+    def request_stop(self, reason: str) -> None:
+        """Ask the loop to stop at the next update boundary (a signal handler calls this)."""
+        self.stop_reason = self.stop_reason or reason
+
+    def _must_stop(self) -> str:
+        if self.stop_reason:
+            return f"stopped: {self.stop_reason}"
+        d = self.cfg.deadline
+        if d and time.time() > d - self.cfg.reserve_s:
+            return (f"deadline: {max(0.0, (d - time.time()) / 60):.0f} min left, kept for the judge "
+                    f"(reserve {self.cfg.reserve_s / 60:.0f} min)")
+        return ""
+
+    def _alarm(self) -> str:
+        cfg = self.cfg
+        if self._low_entropy >= cfg.collapse_run:
+            return (f"entropy collapse: {cfg.collapse_run} updates in a row below {cfg.collapse_ratio:g} of the starting "
+                    f"entropy" + (f" or {cfg.min_entropy} nats" if cfg.min_entropy else ""))
+        if self._nonfinite >= cfg.nonfinite_run:
+            return f"non-finite gradients in {cfg.nonfinite_run} updates in a row (fp16 overflow?): weights kept at the last finite step"
+        if self._unused >= cfg.dead_run:
+            return f"no informative group in {cfg.dead_run} updates in a row: the learning signal is gone"
+        return ""
+
     def _world_batch(self, n: int) -> list[Task]:
         ds = self._depths()
-        return [self.world.task(self.rng.choice(ds)) for _ in range(n)]
+        out = []
+        for _ in range(n):
+            for _try in range(30):
+                t = self.world.task(self.rng.choice(ds))
+                if not self._held or not t.steps or fingerprint([run_steps(t.steps, list(x)) for x in PROBES]) not in self._held:
+                    break
+            out.append(t)
+        return out
+
+    @staticmethod
+    def _dead(p, g: int, lo: float) -> bool:
+        """A proposed task the policy has had a fair chance at (3 groups of answers) and almost never solves."""
+        n = getattr(p, "n", 0)
+        return n >= 3 * g and getattr(p, "k", 0) / n < lo / 2
 
     def _refill(self, solver) -> tuple[dict, int, list]:
         """Ask for proposals, keep the new and learnable ones; returns (stats, answers sampled, proposer groups)."""
@@ -179,20 +247,28 @@ class SelfPlay:
                                                                                                         cfg.proposals)
             comps, prompts = [], []
         stats["asked"] = len(comps) if comps else cfg.proposals
-        rewards = []
+        rewards, rows = [], []
         for p in props:
             r = 0.0
+            row = {"round": self._round, "valid": p is not None}
+            rows.append(row)
             if p is not None:
                 stats["valid"] += 1
+                row.update(code=p.code, fp=hashlib.md5(repr(p.fingerprint).encode()).hexdigest()[:12], new=False)
                 if self.novelty.keep(p):
+                    row["new"] = True
                     stats["new"] += 1
                     p.rate, p.samples = measure(solver, p.task, cfg.g)
+                    p.n, p.k = len(p.samples), sum(1 for _, x in p.samples if x >= 1.0)
                     sampled += cfg.g
                     r = proposer_reward(p.rate)
+                    row["rate"] = p.rate
                     if learnable(p.rate, cfg.lo, cfg.hi) and len(self.pool) < cfg.pool_max:
                         stats["learnable"] += 1
+                        row["learnable"] = True
                         self.pool.append(p)
             rewards.append(r)
+        self._append("proposals.jsonl", rows)
         groups = []
         if cfg.train_proposer and comps:     # one GRPO group per prompt: its answers and their learnability rewards
             for pi, prompt in enumerate(prompts):
@@ -208,14 +284,20 @@ class SelfPlay:
     # ------------------------------------------------------------------ learning
     def _update(self, groups) -> dict:
         rep = self._sft_step(groups) if self.cfg.learner == "sft" else self.trainer.step(groups)
-        if self.on_update is not None and rep.groups:
+        skipped = getattr(rep, "nonfinite", False)            # the step was skipped: the adapter did not change
+        if self.on_update is not None and rep.groups and not skipped:
             self.on_update(self.model)
-        if rep.groups:
-            self._entropies.append(rep.entropy)
-            start = sorted(self._entropies[:5])[len(self._entropies[:5]) // 2]
-            low = rep.entropy < self.cfg.min_entropy or (len(self._entropies) > 5 and
-                                                         rep.entropy < self.cfg.collapse_ratio * start)
-            self._low_entropy = self._low_entropy + 1 if low else 0
+        self._nonfinite = self._nonfinite + 1 if skipped else 0
+        self._unused = 0 if rep.groups else self._unused + 1
+        if rep.groups and not skipped:
+            if not math.isfinite(rep.entropy):
+                self._low_entropy += 1                        # a NaN entropy means the policy is broken: count it
+            else:
+                self._entropies.append(rep.entropy)
+                start = sorted(self._entropies[:5])[len(self._entropies[:5]) // 2]
+                low = rep.entropy < self.cfg.min_entropy or (len(self._entropies) > 5 and
+                                                             rep.entropy < self.cfg.collapse_ratio * start)
+                self._low_entropy = self._low_entropy + 1 if low else 0
         return asdict(rep)
 
     def _sft_step(self, groups):
@@ -276,24 +358,37 @@ class SelfPlay:
             self.records.append(rec0)
             self.log(f"[selfplay] before training: {self._fmt(rec0.eval)}")
         for r in range(cfg.rounds):
+            self._round = r
             rec = RoundRecord(r, depths=self._depths())
             solver = self.make_solver(self.model)
             rec.proposals, sampled, prop_groups = self._refill(solver)
             rec.samples += sampled
             fresh = [p for p in self.pool if p.samples]
             for s in range(cfg.steps):
+                why = self._must_stop()
+                if why:
+                    rec.stopped = why
+                    break
                 solver = self.make_solver(self.model)
-                world = self._world_batch(cfg.batch_world)
+                n_pool = min(cfg.batch_proposed, len(self.pool)) if cfg.batch_proposed else 0
+                # the proposed slots a short pool cannot fill go to world tasks, so every update has the same number of
+                # tasks whatever the pool holds: arms then differ in WHAT is trained on, never in how much per update
+                # (14 Dec pre-mortem: an empty pool gave the anchored arm 4 tasks an update against the world arm's 8)
+                world = self._world_batch(cfg.batch_world + (cfg.batch_proposed - n_pool if cfg.batch_proposed else 0))
                 groups = rollout(solver, world, cfg.g)
+                meta = [("world", t.uid, t.depth) for t in world]
                 rec.samples += cfg.g * len(world)
                 for t, (_, _, rs) in zip(world, groups):
                     self.rates.setdefault(t.depth, []).append(sum(1 for x in rs if x >= 1.0) / len(rs))
                     (self.solved if any(x >= 1.0 for x in rs) else self.failed).append(t)
-                if self.pool and cfg.batch_proposed:
+                if n_pool:
                     take = [p for p in fresh[:cfg.batch_proposed]]           # first use: the measuring samples
                     fresh = fresh[len(take):]
                     rest = [p for p in self.pool if p not in take]
                     redo = self.rng.sample(rest, min(len(rest), cfg.batch_proposed - len(take)))
+                    rec.visits += len(take) + len(redo)
+                    meta += [("proposed-first", p.task.uid, p.task.depth) for p in take]
+                    meta += [("proposed", p.task.uid, p.task.depth) for p in redo]
                     for p in take:
                         groups.append((self._seen(solver, solver.prompt(p.task, Library())), [a for a, _ in p.samples],
                                        [x for _, x in p.samples]))
@@ -302,16 +397,24 @@ class SelfPlay:
                         regroups = rollout(solver, [p.task for p in redo], cfg.g)
                         rec.samples += cfg.g * len(redo)
                         for p, (_, _, rs) in zip(redo, regroups):
-                            p.rate = sum(1 for x in rs if x >= 1.0) / len(rs)
+                            p.n = getattr(p, "n", 0) + len(rs)
+                            p.k = getattr(p, "k", 0) + sum(1 for x in rs if x >= 1.0)
+                            p.rate = p.k / p.n                                # over every visit, not the last one
                         groups += regroups
                 if s == 0 and prop_groups:
                     groups += prop_groups
+                    meta += [("proposer", "", 0)] * len(prop_groups)
                 rec.steps.append(self._update(groups))
-                if self._low_entropy >= cfg.collapse_run:
-                    rec.stopped = (f"entropy collapse: {cfg.collapse_run} updates in a row below {cfg.collapse_ratio:g} of "
-                                   f"the starting entropy" + (f" or {cfg.min_entropy} nats" if cfg.min_entropy else ""))
+                self._updates += 1
+                self._append("rollouts.jsonl", [
+                    {"u": self._updates, "round": r, "kind": k, "task": uid, "depth": d, "rewards": rs, "answers": ans}
+                    for (k, uid, d), (_, ans, rs) in zip(meta, groups)] + [{"u": self._updates, "step": rec.steps[-1]}])
+                why = self._alarm()
+                if why:
+                    rec.stopped = why
                     break
-            self.pool = [p for p in self.pool if p.rate is None or p.rate <= cfg.hi]      # mastered tasks leave
+            # mastered tasks leave, and so do dead ones (fair chance, almost never solved): they only take a slot
+            self.pool = [p for p in self.pool if (p.rate is None or p.rate <= cfg.hi) and not self._dead(p, cfg.g, cfg.lo)]
             rec.pool = len(self.pool)
             for _ in range(cfg.world_grow):
                 if self.world.grammar == "growing":

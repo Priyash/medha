@@ -22,9 +22,12 @@ import argparse
 import dataclasses
 import gc
 import json
+import os
+import signal
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -36,6 +39,36 @@ from medha.compounding.rollout_server import RolloutServer, ServerBackend  # noq
 from medha.compounding.sandbox import Executor  # noqa: E402
 from medha.compounding.selfplay import ARMS, SelfPlay, arm_config, yardstick  # noqa: E402
 from medha.compounding.solver import Solver  # noqa: E402
+
+
+def run_guarded(sp, server, out: Path) -> tuple[list, str]:
+    """Run the loop so that nothing is lost to a late failure (14 Dec pre-mortem: an exception in a server call used to skip
+    the adapter save, and SIGTERM at the job's deadline skipped the `finally`): whatever happens, the server is closed and
+    the adapter is saved, and the records so far are returned with the reason the loop ended early ('' if it did not)."""
+    crashed = ""
+    try:
+        records = sp.run()
+    except Exception as e:  # noqa: BLE001 - any failure of an 8-hour run must still leave its adapter and its records
+        crashed = f"{type(e).__name__}: {e}"
+        traceback.print_exc()
+        records = sp.records
+    finally:
+        if server is not None:
+            server.close()
+    try:
+        sp.model.save_pretrained(str(out / "adapter"))
+    except Exception as e:  # noqa: BLE001
+        crashed = (crashed + "; " if crashed else "") + f"the adapter could not be saved: {e}"
+    return records, crashed
+
+
+def gpu_memory_mb() -> list[int]:
+    try:
+        rows = subprocess.check_output(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                                       text=True, timeout=10).split()
+        return [int(x) for x in rows]
+    except Exception:  # noqa: BLE001 - no nvidia-smi (CPU, tests): nothing to log
+        return []
 
 
 def start_server(model: str, out: Path):
@@ -81,6 +114,8 @@ def main():
     ap.add_argument("--external-limit", type=int, default=0, help="first N functions (0: all)")
     ap.add_argument("--eval-k", type=int, default=4)
     ap.add_argument("--eval-every", type=int, default=0, help="inloop: also score every N rounds (0: start and end)")
+    ap.add_argument("--reserve-min", type=float, default=55,
+                    help="minutes kept before the job's deadline (MEDHA_DEADLINE) for the judge: training stops earlier")
     ap.add_argument("--checkpoint-every", type=int, default=0,
                     help="save the adapter every N rounds (not the last) and score each with the judge: a learning curve")
     ap.add_argument("--judge", default="inloop", choices=["inloop", "vllm", "hf", "none"],
@@ -113,6 +148,11 @@ def main():
         path = out / "live" / f"adapter-{live['k'] % 2}"
         model.save_pretrained(str(path))
         server.load_adapter(str(path))
+        if live["k"] % 10 == 0:              # a health line every 10 loads: 250 adapter loads are untested, so watch them
+            row = {"update": live["k"], "seconds": round(time.time() - t0), "loads": server.loads,
+                   "server_ok": server.healthy(), "gpu_mb": gpu_memory_mb()}
+            with open(out / "health.jsonl", "a") as f:
+                f.write(json.dumps(row) + "\n")
 
     world = TaskGenerator(1000 * a.seed + 3, grammar="growing", grammar_seed=a.seed)
     try:
@@ -124,7 +164,8 @@ def main():
     else:
         evals = (0, *range(a.eval_every, a.rounds, a.eval_every), -1) if a.eval_every else (0, -1)
     cfg = arm_config(a.arm, rounds=a.rounds, steps=a.steps, g=a.g, proposals=a.proposals, eval_k=a.eval_k,
-                     eval_rounds=evals, seed=a.seed, **({"lr": a.lr} if a.lr is not None else {}),
+                     eval_rounds=evals, seed=a.seed, deadline=float(os.environ.get("MEDHA_DEADLINE") or 0),
+                     reserve_s=a.reserve_min * 60, **({"lr": a.lr} if a.lr is not None else {}),
                      **({"beta": a.beta} if a.beta is not None else {}))
     lora = {"r": a.lora_rank, "lora_alpha": 2 * a.lora_rank, "lora_dropout": 0.0, "target_modules": lora_targets(base),
             "task_type": "CAUSAL_LM"}
@@ -137,18 +178,22 @@ def main():
             checkpoints.append((done, path))
 
     sp = SelfPlay(base, tok, make_solver, world, heldout, external, cfg, lora=lora,
-                  on_update=on_update if server is not None else None, on_round=on_round)
-    try:
-        records = sp.run()
-    finally:
-        if server is not None:
-            server.close()
-    sp.model.save_pretrained(str(out / "adapter"))
+                  on_update=on_update if server is not None else None, on_round=on_round, log_dir=str(out))
+    def on_term(*_):                         # the job's deadline sends SIGTERM and kills us a minute later: save now
+        sp.request_stop("SIGTERM")
+        try:
+            sp.model.save_pretrained(str(out / "adapter-sigterm"))
+        except Exception:  # noqa: BLE001
+            pass
+
+    signal.signal(signal.SIGTERM, on_term)
+    records, crashed = run_guarded(sp, server, out)
+    terminated = sp.stop_reason == "SIGTERM"
     rounds = [dataclasses.asdict(r) for r in records]
     placement = dataclasses.asdict(backend.placement) if backend.placement else None
     loads = server.loads if server is not None else 0
     curve: list[dict] = []                   # base, each checkpoint, the final adapter, all on the same yardstick
-    if a.judge in ("vllm", "hf"):            # free the GPU, then one batched pass over base (cached) and this adapter
+    if a.judge in ("vllm", "hf") and not terminated:     # free the GPU, then one batched pass over base (cached) and adapter
         del sp, base, backend
         gc.collect()
         try:
@@ -180,6 +225,8 @@ def main():
               "yardstick": {"heldout": len(heldout), "external": len(external),
                             "external_names": [t.uid for t in external]},
               "rollouts": {"engine": a.rollouts, "adapter_loads": loads},
+              "ended": {"stopped": next((x["stopped"] for x in rounds if x.get("stopped")), ""), "crashed": crashed,
+                        "terminated": terminated, "stop_reason": sp.stop_reason if "sp" in dir() else ""},
               "placement": placement, "seconds": round(time.time() - t0), "settings": vars(a)}
     (out / "report.json").write_text(json.dumps(report, indent=1, default=str))
     first = next((r["eval"] for r in rounds if r.get("eval")), {})

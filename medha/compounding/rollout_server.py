@@ -27,6 +27,10 @@ import urllib.request
 from .backends import Completion, LLMBackend
 
 
+class RolloutError(RuntimeError):
+    """The rollout server could not answer (dead process, or still failing after the retries)."""
+
+
 class RolloutServer:
     def __init__(self, model: str, port: int = 8011, gpu: str | None = None, memory: float = 0.85,
                  max_model_len: int = 4096, max_lora_rank: int = 64, quantization: str | None = None,
@@ -38,6 +42,7 @@ class RolloutServer:
         self.proc: subprocess.Popen | None = None
         self.adapter: str | None = None          # the name requests go to (None: the base)
         self.loads = 0
+        self.retries, self.backoff = 3, 3.0      # transient failures are retried 3 times (3 s, 6 s, 12 s)
 
     def command(self) -> list[str]:
         # localhost only: the server takes adapters from disk at runtime, so nothing off this machine may reach it
@@ -67,11 +72,28 @@ class RolloutServer:
         raise TimeoutError(f"the vLLM server did not come up within {self.start_timeout:.0f} s")
 
     def _post(self, path: str, payload: dict, timeout: float = 1800) -> dict:
-        req = urllib.request.Request(self.base + path, data=json.dumps(payload).encode(),
-                                     headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            body = r.read().decode()
-        return json.loads(body) if body.strip().startswith(("{", "[")) else {"text": body}
+        """POST with retries on transient failures (a 5xx, a refused or reset connection, a timeout). A client error (4xx)
+        is final, and so is a server process that has exited: an 8-hour run must not die on one dropped request, and must
+        not wait on a corpse."""
+        last: Exception | None = None
+        for attempt in range(self.retries + 1):
+            if self.proc is not None and self.proc.poll() is not None:
+                raise RolloutError(f"the vLLM server exited (code {self.proc.returncode}); see {self.log}")
+            req = urllib.request.Request(self.base + path, data=json.dumps(payload).encode(),
+                                         headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    body = r.read().decode()
+                return json.loads(body) if body.strip().startswith(("{", "[")) else {"text": body}
+            except urllib.error.HTTPError as e:
+                if e.code < 500:
+                    raise
+                last = e
+            except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as e:
+                last = e
+            if attempt < self.retries:
+                time.sleep(self.backoff * 2 ** attempt)
+        raise RolloutError(f"{path} failed after {self.retries + 1} attempts: {last}")
 
     def healthy(self) -> bool:
         try:
@@ -85,7 +107,11 @@ class RolloutServer:
         copy), and unload the previous one."""
         self.loads += 1
         name = f"policy-{self.loads}"
-        self._post("/v1/load_lora_adapter", {"lora_name": name, "lora_path": str(path)})
+        try:
+            self._post("/v1/load_lora_adapter", {"lora_name": name, "lora_path": str(path)})
+        except urllib.error.HTTPError as e:     # an earlier attempt loaded it and its reply was lost: it is there
+            if e.code != 400 or b"already" not in e.read().lower():
+                raise
         old, self.adapter = self.adapter, name
         if old:
             try:
