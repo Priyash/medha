@@ -21,7 +21,7 @@ OPEN_ARMS = ("cac", "exemplars", "matched", "frozen")
 
 @dataclass(frozen=True)
 class Step:
-    kind: str                       # "bench" | "gate" | "cac" | "compile" | "selfteach" | "listfn" | "selfplay" | "ttt"
+    kind: str                       # "bench" | "gate" | "cac" | "compile" | "selfteach" | "listfn" | "selfplay" | "ttt" | "census"
     model: str                      # a key of medha.compute.models.MODELS
     seeds: tuple[int, ...] = (0,)
     bench: str = ""                 # bench steps
@@ -78,6 +78,8 @@ class Step:
             return f"results/compile/{self.model}-{self.corpus}" + (f"-{self.replay_arm}" if self.replay_arm else "")
         if self.kind == "listfn":      # the external yardstick (scripts/eval/bench_listfn.py), one folder per model
             return f"results/listfn/{self.model}"
+        if self.kind == "census":      # the signal census (scripts/eval/census.py), one folder per base
+            return f"results/census/{self.model}"
         if self.kind == "selfplay":
             return f"results/selfplay/{self.model}-{self.arms[0]}-s{self.seeds[0]}"
         if self.kind == "ttt":
@@ -112,6 +114,10 @@ class Step:
             return ["python", "scripts/eval/judge_ttt.py", "--model", MODELS[self.model].hf_id, *ext,
                     "--limit", str(self.external or self.gate_tasks), "--k", str(self.gate_k), "--out", self.out,
                     *self.extra]
+        if self.kind == "census":
+            return ["python", "scripts/eval/census.py", "--model", MODELS[self.model].hf_id, "--seed", str(self.seeds[0]),
+                    "--k", str(self.gate_k), "--world-per-depth", str(self.gate_tasks), "--external", "data/list_functions",
+                    "--out", self.out, *self.extra]
         if self.kind == "listfn":
             return ["python", "scripts/eval/bench_listfn.py", "--model", MODELS[self.model].hf_id, "--engine", "vllm",
                     "--k", str(self.gate_k), "--out", self.out, *self.extra]
@@ -181,7 +187,7 @@ class Step:
                     f"|s{self.distil_steps}|{evals}" + (f"|{self.replay_arm}" if self.replay_arm else ""))
         if self.kind == "selfteach":
             raise ValueError("a selfteach step is priced as its components(), not profiled itself")
-        if self.kind in ("listfn", "selfplay", "ttt"):
+        if self.kind in ("listfn", "selfplay", "ttt", "census"):
             raise ValueError(f"a {self.kind} step is priced by formula (Estimator), not profiled")
         think = "|think" if self.thinking else ""
         if self.kind == "gate":
@@ -198,7 +204,7 @@ class Step:
             return [(self.corpus, 1)]
         if self.kind == "selfteach":
             return [("selfteach", 1)]
-        if self.kind in ("listfn", "selfplay", "ttt"):
+        if self.kind in ("listfn", "selfplay", "ttt", "census"):
             return [(self.kind, 1)]
         arms = (self.arms or BENCH_ARMS[self.bench]) if self.kind == "bench" else (self.arms or CAC_ARMS)
         return [(a, len(self.seeds)) for a in arms]
@@ -361,6 +367,14 @@ RUNGS: dict[str, Rung] = {
              external=250, sp_rollouts="vllm", sp_ckpt_every=0 if seed == 1 else 5),),
         f"amended self-play study, Qwen3-4B seed {seed}: {arm} (250 updates, vLLM rollouts)")
        for seed in (1, 2, 3) for tag, arm in (("world", "grpo-world-v2"), ("anchored", "grpo-anchored"))},
+    # THE SIGNAL CENSUS (15 Dec; research/UNBOUNDED.md 21e, registered before any data): before spending 8.5 T4 hours on an arm, measure how many
+    # training groups a base gives any gradient (base only, no training, about 20 minutes a model). census-4b answers it for the study's own
+    # base; census adds Qwen3-8B and the two 14B bases (NF4 on both T4s), so the choice of a stronger base rests on data, not on the papers.
+    "census-4b": Rung("census-4b", (Step("census", "qwen3-4b", (1,), gate_k=16, gate_tasks=32, external=250),),
+                      "signal census of the study's base: informative-group share by depth and learnable share of list_functions"),
+    "census": Rung("census", tuple(Step("census", m, (1,), gate_k=16, gate_tasks=16, external=250)
+                                   for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen25-coder-14b")),
+                   "signal census of four bases (4B, 8B, 14B, 14B coder): which base gives the loop learnable tasks"),
     "listfn-bases": Rung("listfn-bases", tuple(
         Step("listfn", m, (0,), gate_k=8) for m in ("qwen3-4b", "qwen3-14b", "qwen25-coder-14b", "phi4-14b")),
         "external yardstick: BIG-bench list_functions pass@8 for the 4B base and the three 14B bases"),

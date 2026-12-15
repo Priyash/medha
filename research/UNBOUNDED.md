@@ -1173,6 +1173,31 @@ That is part of why the per-sample re-judge (power 0.61 at +1 point on 250 funct
 three-seed budget of about 50 GPU hours against 18 on Kaggle), put it at 5%; any improvement of the anchored arm that the re-judge can detect at 40%; anything that deserves the word
 "breakthrough" within two weeks at 2%. I adopt 5-10% for the headline.
 
+### 21e. First arm read, and the signal census registered (15 Dec)
+
+**The seed-1 world arm** (`selfplay2-4b-s1-world-20261215-084133`, Kaggle 2×T4, 181 min, exit 0) launched at 08:41 UTC, *before* the 21c fixes were tagged (`selfplay2-study-v2`,
+11:23 UTC): it ran the `selfplay2-study-v1` code. So it has no rollout logs and no `ended` field, and its world draws were not filtered against held-out behaviours. It is
+**a pilot, not the registered seed-1 world arm**. For the world arm, the only training change in v2 is that filter (it has no proposed tasks, so the batch-shortfall fix does not apply).
+- *Signal.* The vLLM adapter is reloaded only after an update with at least one informative group. There were 95 reloads in 250 updates, so **155 updates (62%) had all 8 groups flat** and
+  produced no gradient. If groups are independent, (1 - q)^8 = 0.62 gives about 6% informative groups. That is far past the 21d starved line (flat share 0.70), and these are the
+  first-round depths, where the census predicts the most signal.
+- *Curriculum.* The loop trained on depths [1, 2] in rounds 1-9 and never climbed. Rollout reward by round: 0.43, 0.66, 0.69, 0.62, 0.55, 0.55, 0.43, 0.64, 0.74, 0.71.
+- *Yardstick, base → adapter (pass@4).* World held-out: 8/80 → 9/80 (contaminated, see above). list_functions: 42/250 → 50/250 (16.8% → 20.0%; 19 gained, 11 lost; one-sided sign
+  test p = 0.10; DEV gained 10, lost 6). list_functions is never trained on, so that reading is clean but not significant. The per-sample re-judge of the saved adapter is the test that counts.
+- *Cost.* 3.0 h, not the 8.5 h estimate, because flat updates skip the backward pass and the reload.
+
+**Signal census (`scripts/eval/census.py`, rungs `census-4b` and `census`), thresholds fixed before any census data.** No training. The base answers k = 16 times per task at T = 1.0,
+and every answer is scored with the study's graded reward. The 16 answers form two groups of 8. World: 32 tasks at each depth 1-10 (16 per depth in the four-base `census` rung).
+Then all 250 list_functions. Readings:
+- I_loop is the informative-group share over the depths the loop would choose (the `SelfPlay._depths` rule, tested equal).
+  - STARVED if I_loop < 0.30: a self-play arm on that base is not launched.
+  - MARGINAL if I_loop < 0.50: launched only with a stated reason.
+  - OK otherwise.
+- Headroom is LOW if under 10% of DEV list_functions have a pass rate in 0.1-0.5. The yardstick then has little room for that base, and the base is not used for study 1's
+  list_functions claim.
+- Bases measured: Qwen3-4B, Qwen3-8B, Qwen3-14B, Qwen2.5-Coder-14B. A base is ranked for any further RL arm by I_loop first, then DEV headroom.
+- The census writes every per-task reward, so it also serves as the base measurement for later runs.
+
 ## Sources (read 13 Dec 2026; claims above are paraphrased from these)
 
 - AlphaProof: Hubert et al., Nature 2025, https://research.google/pubs/olympiad-level-formal-mathematical-reasoning-with-reinforcement-learning/ ; DeepMind blog, 25 Jul 2024, https://deepmind.google/blog/ai-solves-imo-problems-at-silver-medal-level/

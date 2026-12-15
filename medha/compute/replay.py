@@ -106,7 +106,7 @@ class Replayer:
         return {a: _affine(lo[a], hi[a], x1, x2, x) for a in lo}
 
     def ensure(self, step: Step, force: bool = False) -> dict[str, Workload]:
-        if step.kind in ("listfn", "selfplay", "ttt"):   # priced by formula (Estimator)
+        if step.kind in ("listfn", "selfplay", "ttt", "census"):   # priced by formula (Estimator)
             return {}
         if step.kind == "selfteach":        # priced as the steps it runs
             for part in step.components():

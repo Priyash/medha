@@ -156,6 +156,7 @@ scripts/eval/
     ablate_report.py           The pre-registered verdicts for the four surviving leads (scripts/run/ablate_leads.py output)
     bench_listfn.py            Judge a base model and its students on the external yardstick, BIG-bench `list_functions` (medha.compounding.benchmarks)
     canary_check.py            Did the 14B canary go through every path a 14B run adds? Exit 0 if so, 1 with the failed checks if not
+    census.py                  Signal census: how much learning signal does a base model give the self-play loop? (15 Dec 2026; registered in UNBOUNDED 21e)
     cost_per_level.py          Cost per level: does what the system has learned make its NEXT level cheaper?  (13 Dec; research/UNBOUNDED.md)
     diagnose_long.py           Does anything still grow? The fixed-world curves of long runs (scripts/run/diagnose_leads.py, 80 cycles)
     diagnose_report.py         The diagnosis tables from scripts/run/diagnose_leads.py output (exploratory: no verdicts, no correction)
@@ -163,10 +164,12 @@ scripts/eval/
     judge_selfplay.py          Score a self-play replicate's base and its trained adapters on the frozen yardstick, in one batched pass
     judge_students.py          Judge the base and every student of a multi-generation run on the same fresh tasks of one world
     judge_ttt.py               Test-time training against plain sampling at matched compute, task by task (research/UNBOUNDED.md section 21, H5)
+    rejudge_persample.py       Re-judge saved adapters with a per-sample statistic, and compare arms with a paired permutation test over functions
     selfplay_report.py         The pooled verdict of the self-play study (research/UNBOUNDED.md section 21), from scripts/run/run_selfplay.py reports
     selfteach_report.py        The pooled verdict of the generalisation study (14 Dec): several seeds of scripts/run/run_selfteach.py, each judged
     student_report.py          Verdicts for the model-level studies, from the GPU runs' JSON: students compared task by task on the same tasks
 scripts/infra/
+    auto_collect.py            Collect every finished Kaggle run that was launched and not yet collected (the gpu-collect workflow runs this on a timer)
     fetch_list_functions.py    Fetch BIG-bench `list_functions` (250 subtasks, Apache 2.0) into data/list_functions/ -- run where github.com is reachable
     gpu_probe.py               Check what GPU Colab and Kaggle give this account, using tokens kept as GitHub secrets
     gpu_run.py                 Run a rung on Kaggle's free GPUs, or on Colab with prepaid units if Kaggle cannot take it
@@ -181,5 +184,6 @@ scripts/analysis/
     minebench.py               How well does a miner recover the world's own routines from programs? (the discovery half of the oracle study)
     oracle_cover.py            How much of the held-out tasks could a PERFECT library write in at most 4 symbols? (LEADS.md, 13 Dec)
     searchbench.py             A fast offline bench for the SEARCH alone: a perfect library, a policy trained on teacher programs, held-out tasks
+    selfplay_logs.py           Zero-GPU analyses A1-A4 of a self-play run's logs (research/debate/plan.md section 1, with the judge's amendments in
     template_oracle.py         Oracle: how much of one lineage/routine is shared with OTHER ones exactly, up to constants (a template with
 ```

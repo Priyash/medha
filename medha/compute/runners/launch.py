@@ -47,7 +47,7 @@ class LaunchPlan:
     workdir: Path = field(default_factory=lambda: Path("gpu-run"))
 
 
-DEADLINE_AWARE = ("selfteach", "selfplay")   # step kinds whose work is split so an overrun loses only the last part
+DEADLINE_AWARE = ("selfteach", "selfplay", "census")   # step kinds whose work is split so an overrun loses only the last part
 EXPECTED_MARGIN = 1.3
 
 
@@ -93,7 +93,7 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
     # CAC and the gate generate with vLLM; the benches need only transformers (+ peft for the LoRA arm)
     # vLLM: generation (gate, CAC, the yardstick) and self-play's batched judge and rollout server (14 Dec: self-play
     # was missing here, so the first canary's judge could not import vllm)
-    packages = PACKAGES + (["vllm"] if any(s.kind in ("gate", "cac", "selfteach", "listfn", "selfplay", "ttt")
+    packages = PACKAGES + (["vllm"] if any(s.kind in ("gate", "cac", "selfteach", "listfn", "selfplay", "ttt", "census")
                                            for s in plan.rung.steps) else [])
     # NF4 (QLoRA) placements need bitsandbytes for training, the judge and vLLM alike (compute.memory)
     if needs_bitsandbytes(plan.rung, [flavor(f) for f in ("kaggle-t4", *COLAB_FLAVORS.values())

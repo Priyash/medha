@@ -106,7 +106,7 @@ class Calibration:
 
 
 # steps whose models load through the backends' placement (compute.memory)
-PLACED = ("compile", "selfteach", "listfn", "selfplay", "ttt")
+PLACED = ("compile", "selfteach", "listfn", "selfplay", "ttt", "census")
 
 # steps that train on one GPU through HF (train memory, model loads), not vLLM generation
 TRAINS = ("bench", "compile")
@@ -212,11 +212,13 @@ class Estimator:
                     total = self._selfteach_seconds(step, m, g, tm, sc) * (k or 1.0)
                 elif step.kind == "listfn":
                     total = self._listfn_seconds(step, m, g, tm, sc)
+                elif step.kind == "census":
+                    total = self._census_seconds(step, m, g, tm, sc)
                 elif step.kind == "selfplay":
                     total = self._selfplay_seconds(step, m, g, tm, sc)
                 elif step.kind == "ttt":
                     total = self._ttt_seconds(step, m, g, tm, sc)
-                for arm, n in (step.units() if step.kind not in ("selfteach", "listfn", "selfplay", "ttt") else ()):
+                for arm, n in (step.units() if step.kind not in ("selfteach", "listfn", "selfplay", "ttt", "census") else ()):
                     total += self._seconds(step, self.workload(step, arm, n), m, g, tm, sc, k)
                 secs[name] = total
             est.calibrated |= k is not None
@@ -227,6 +229,7 @@ class Estimator:
                      else f"{step.model} expert iteration over {step.generations} generations"
                      if step.kind == "selfteach"
                      else f"{step.model} list_functions (pass@{step.gate_k})" if step.kind == "listfn"
+                     else f"{step.model} signal census (k={step.gate_k})" if step.kind == "census"
                      else f"{step.model} self-play arm {step.arms[0]} ({step.cycles} rounds)" if step.kind == "selfplay"
                      else f"{step.model} test-time training vs matched sampling" if step.kind == "ttt"
                      else f"{step.model} CAC {step.grammar}{' all-leads' if step.all_leads else ''}")
@@ -250,6 +253,15 @@ class Estimator:
         w = Workload(loads=1, gen_calls=functions, gen_prompts=functions, gen_seqs=functions * step.gate_k,
                      prompt_chars=functions * 700, max_tokens=512)
         return tm.generate_seconds(w, m, g) + functions * step.gate_k * 0.05 * sc.host_factor   # vLLM's start: overhead
+
+    @staticmethod
+    def _census_seconds(step, m, g, tm, sc, depths: int = 10) -> float:
+        """The census: one vLLM start, then k samples (at 384 tokens) for depths x gate_tasks world tasks and `external` functions, each
+        scored in the sandbox (4 threads, about 60 ms a check)."""
+        tasks = depths * step.gate_tasks + step.external
+        w = Workload(loads=1, gen_calls=tasks, gen_prompts=tasks, gen_seqs=tasks * step.gate_k, prompt_chars=tasks * 1300,
+                     max_tokens=384)
+        return tm.generate_seconds(w, m, g) + tasks * step.gate_k * 0.06 / 4 * sc.host_factor
 
     @staticmethod
     def _selfplay_seconds(step, m, g, tm, sc, answer_chars: int = 700, prompt_chars: int = 1300) -> float:

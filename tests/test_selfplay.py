@@ -722,3 +722,20 @@ def test_every_rollout_group_and_proposal_is_logged_for_zero_gpu_analysis_afterw
     props = [json.loads(x) for x in (tmp_path / "proposals.jsonl").read_text().splitlines()]
     assert len(props) == 8 and all("round" in p and "valid" in p for p in props)
     assert any(p.get("new") and "fp" in p and "code" in p for p in props)
+
+
+def test_the_census_script_runs_end_to_end_on_a_tiny_model_and_says_starved(tiny, tmp_path):
+    funcs = tmp_path / "fns"
+    funcs.mkdir()
+    for n in (1, 2, 3):
+        pairs = [([i, i + n, i + 2], [i + 2, i + n, i]) for i in range(12)]
+        (funcs / f"c{n:03d}.json").write_text(json.dumps({"examples": [{"input": str(x), "target": str(y)} for x, y in pairs]}))
+    out = tmp_path / "census"
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/eval/census.py"), "--model", str(tiny), "--engine", "hf", "--k", "8",
+                        "--world-per-depth", "1", "--external", str(funcs), "--max-tokens", "8", "--workers", "2", "--out", str(out)],
+                       cwd=ROOT, capture_output=True, text=True, timeout=900)
+    assert r.returncode == 0, r.stdout[-1200:] + r.stderr[-1200:]
+    c = json.loads((out / "census.json").read_text())
+    assert c["world_verdict"]["verdict"] == "STARVED" and set(c["world"]) == {str(d) for d in range(1, 11)}
+    assert set(c["listfn"]) == {"dev", "test", "all"} and c["listfn"]["all"]["functions"] == 3 and c["listfn"]["dev"]["functions"] == 2
+    assert len(c["per_task"]["listfn"]["c001"]["rewards"]) == 8 and "Verdict: STARVED" in (out / "census.md").read_text()
