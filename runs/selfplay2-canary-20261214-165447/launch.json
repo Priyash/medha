@@ -1,6 +1,7 @@
 {
- "state": "queued",
+ "state": "unknown",
  "backend": "kaggle",
  "ref": "priyash11/medha-selfplay2-canary",
- "note": "still going; collect again later"
+ "status": {},
+ "note": "the output belongs to run 'selfplay2-canary-20261215-063428', not 'selfplay2-canary-20261214-165447'"
 }
