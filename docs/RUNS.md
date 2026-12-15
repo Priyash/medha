@@ -11,11 +11,11 @@ In gpu-run, choose a rung below. To launch any older rung by name, choose `other
 | 3 | `discovery-6.2-4b-s1` | 9.7 | Discovery calibration, seed 1: can the loop beat the pre-AlphaEvolve bound 1.50992? | below 1.50992 within two sessions: targets 6.6 and 6.59 next; otherwise debug on 6.2 (DISCOVERY_PLAN.md) |
 | 4 | `discovery-6.2-4b-s2` | 9.7 | Discovery calibration, seed 2 | seeds 2-3 give the samples-to-bound spread for the paper |
 | 5 | `discovery-6.2-4b-s3` | 9.7 | Discovery calibration, seed 3 | as above |
-| 6 | `bakeoff-6.2-qwen3-4b-s1` | 5.5 | Model bake-off: Qwen3-4B, 4 h on problem 6.2 | with the other four: which open model to use |
-| 7 | `bakeoff-6.2-qwen3-8b-s1` | 5.5 | Model bake-off: Qwen3-8B (16-bit over both T4s) | as above |
-| 8 | `bakeoff-6.2-qwen3-14b-s1` | 5.5 | Model bake-off: Qwen3-14B (NF4) | as above |
-| 9 | `bakeoff-6.2-qwen25-coder-14b-s1` | 5.5 | Model bake-off: Qwen2.5-Coder-14B (NF4), the code specialist | as above |
-| 10 | `bakeoff-6.2-phi4-14b-s1` | 5.5 | Model bake-off: Phi-4 14B (NF4), another lab's lineage | the winner (best value, then improvement per GPU-hour) becomes the default; the router ablation pairs the top two |
+| 6 | `bakeoff-6.2-qwen3-4b-s1` | 4.6 | Model bake-off: Qwen3-4B, 200 minutes on problem 6.2 | with the other four: which open model to use |
+| 7 | `bakeoff-6.2-qwen3-8b-s1` | 4.6 | Model bake-off: Qwen3-8B (16-bit over both T4s) | as above |
+| 8 | `bakeoff-6.2-qwen3-14b-s1` | 4.7 | Model bake-off: Qwen3-14B (NF4) | as above |
+| 9 | `bakeoff-6.2-qwen25-coder-14b-s1` | 4.7 | Model bake-off: Qwen2.5-Coder-14B (NF4), the code specialist | as above |
+| 10 | `bakeoff-6.2-phi4-14b-s1` | 4.7 | Model bake-off: Phi-4 14B (NF4), another lab's lineage | the winner (best value, then improvement per GPU-hour) becomes the default; the router ablation pairs the top two |
 | 11 | `census-4b` | 3.3 | The same census for Qwen3-4B alone, at 32 tasks a depth | run only if `census` cannot get a session |
 | 12 | `selfplay2-4b-s1-world` | 11.0 | Seed 1, world-only GRPO arm (the 15 Dec run used v1 code: a pilot, 21e) | re-run from tag selfplay2-study-v2 only if the census leaves Qwen3-4B above STARVED |
 | 13 | `selfplay2-4b-s1-anchored` | 11.0 | Seed 1, anchored self-play arm | with seed-1 world: per-sample re-judge, H2 and H4 (21d) |

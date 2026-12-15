@@ -37,7 +37,7 @@ ACTIVE: tuple[Stage, ...] = (
           "below 1.50992 within two sessions: targets 6.6 and 6.59 next; otherwise debug on 6.2 (DISCOVERY_PLAN.md)"),
     Stage("discovery-6.2-4b-s2", "Discovery calibration, seed 2", "seeds 2-3 give the samples-to-bound spread for the paper"),
     Stage("discovery-6.2-4b-s3", "Discovery calibration, seed 3", "as above"),
-    Stage("bakeoff-6.2-qwen3-4b-s1", "Model bake-off: Qwen3-4B, 4 h on problem 6.2", "with the other four: which open model to use"),
+    Stage("bakeoff-6.2-qwen3-4b-s1", "Model bake-off: Qwen3-4B, 200 minutes on problem 6.2", "with the other four: which open model to use"),
     Stage("bakeoff-6.2-qwen3-8b-s1", "Model bake-off: Qwen3-8B (16-bit over both T4s)", "as above"),
     Stage("bakeoff-6.2-qwen3-14b-s1", "Model bake-off: Qwen3-14B (NF4)", "as above"),
     Stage("bakeoff-6.2-qwen25-coder-14b-s1", "Model bake-off: Qwen2.5-Coder-14B (NF4), the code specialist", "as above"),

@@ -121,13 +121,13 @@ RUNGS: dict[str, Rung] = {
         f"discovery calibration, seed {seed}: Qwen3-4B on problem 6.2 with the source's hints (pass: below 1.50992)")
        for seed in (1, 2, 3)},
     # THE MODEL BAKE-OFF (15 Dec; docs/ARCHITECTURE.md): which offline open model is best for discovery? Every candidate gets
-    # the same 4 hours of a Kaggle 2x T4 session on problem 6.2 with the same loop, prompts and hints; scored on the best
+    # the same 200 minutes on problem 6.2 (a length that also fits one watched Colab job) with the same loop, prompts and hints; scored on the best
     # value, improvement per GPU-hour and the valid-program rate. Seed 1 first; seeds 2-3 only for the leaders. Its
     # results also become the golden test any later model swap must pass.
     **{f"bakeoff-6.2-{m}-s1": Rung(f"bakeoff-6.2-{m}-s1", (
         Step("discovery", m, (1,), cycles=400, problem="6.2", islands=4, children=4, budget_s=30.0, hints=True,
-             minutes=240),),
-        f"model bake-off on problem 6.2: {m}, 4 hours, the same loop and prompts as every other candidate")
+             minutes=200),),
+        f"model bake-off on problem 6.2: {m}, 200 minutes, the same loop and prompts as every other candidate")
        for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen25-coder-14b", "phi4-14b")},
     "census-4b": Rung("census-4b", (Step("census", "qwen3-4b", (1,), gate_k=16, gate_tasks=32, external=250),),
                       "signal census of the study's base: informative-group share by depth and learnable share of list_functions"),
