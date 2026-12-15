@@ -1,0 +1,228 @@
+{
+ "model": "Qwen/Qwen3-4B",
+ "arm": "grpo-anchored",
+ "seed": 1,
+ "config": {
+  "rounds": 1,
+  "steps": 3,
+  "batch_world": 4,
+  "batch_proposed": 4,
+  "g": 4,
+  "proposals": 24,
+  "proposals_per_prompt": 4,
+  "pool_max": 32,
+  "lo": 0.1,
+  "hi": 0.5,
+  "proposer": "llm",
+  "train_proposer": false,
+  "learner": "grpo",
+  "lr": 1e-05,
+  "beta": 0.001,
+  "eval_rounds": [],
+  "eval_k": 2,
+  "world_grow": 2,
+  "anchor": true,
+  "collapse_ratio": 0.1,
+  "collapse_run": 5,
+  "min_entropy": 0.0,
+  "seed": 1
+ },
+ "rounds": [
+  {
+   "round": -1,
+   "eval": {
+    "heldout": {
+     "pass": 0.125,
+     "solved": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "k": 2
+    },
+    "external": {
+     "pass": 0.1,
+     "solved": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "k": 2
+    }
+   }
+  },
+  {
+   "round": 0,
+   "stopped": "",
+   "depths": [
+    1
+   ],
+   "proposals": {
+    "asked": 24,
+    "valid": 24,
+    "new": 10,
+    "learnable": 1
+   },
+   "pool": 1,
+   "steps": [
+    {
+     "loss": 0.041651103645563126,
+     "pg": 0.041651103645563126,
+     "kl": 0.0,
+     "groups": 1,
+     "skipped": 4,
+     "tokens": 233,
+     "reward_mean": 0.45,
+     "entropy": 0.05270341537541074
+    },
+    {
+     "loss": -0.018395357838959625,
+     "pg": -0.018395367078483105,
+     "kl": 9.239523478754563e-06,
+     "groups": 2,
+     "skipped": 3,
+     "tokens": 668,
+     "reward_mean": 0.48125,
+     "entropy": 0.10236208310384236
+    },
+    {
+     "loss": 0.004545758685961118,
+     "pg": 0.004545737989246845,
+     "kl": 2.0696714273071848e-05,
+     "groups": 1,
+     "skipped": 4,
+     "tokens": 433,
+     "reward_mean": 0.00625,
+     "entropy": 0.06253981204836803
+    }
+   ],
+   "samples": 120,
+   "eval": {
+    "heldout": {
+     "pass": 0.125,
+     "solved": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "k": 2
+    },
+    "external": {
+     "pass": 0.0,
+     "solved": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "k": 2
+    }
+   }
+  }
+ ],
+ "yardstick": {
+  "heldout": 8,
+  "external": 20,
+  "external_names": [
+   "c001",
+   "c002",
+   "c003",
+   "c004",
+   "c005",
+   "c006",
+   "c007",
+   "c008",
+   "c009",
+   "c010",
+   "c011",
+   "c012",
+   "c013",
+   "c014",
+   "c015",
+   "c016",
+   "c017",
+   "c018",
+   "c019",
+   "c020"
+  ]
+ },
+ "rollouts": {
+  "engine": "vllm",
+  "adapter_loads": 3
+ },
+ "placement": {
+  "weights": "16bit",
+  "compute_dtype": "float16",
+  "train_gpus": 1,
+  "vllm_tp": 1,
+  "serve_adapter": "merge",
+  "weights_gb": 8.0,
+  "reason": "16-bit fits"
+ },
+ "seconds": 821,
+ "settings": {
+  "model": "Qwen/Qwen3-4B",
+  "arm": "grpo-anchored",
+  "seed": 1,
+  "rounds": 1,
+  "steps": 3,
+  "g": 4,
+  "proposals": 24,
+  "lr": null,
+  "beta": null,
+  "rollouts": "vllm",
+  "lora_rank": 16,
+  "heldout": 1,
+  "external": "data/list_functions",
+  "external_limit": 20,
+  "eval_k": 2,
+  "eval_every": 0,
+  "judge": "vllm",
+  "max_tokens": 384,
+  "temperature": 1.0,
+  "out": "results/selfplay/qwen3-4b-grpo-anchored-s1"
+ }
+}

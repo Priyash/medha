@@ -1,0 +1,101 @@
+{
+ "base": {
+  "heldout": {
+   "pass": 0.125,
+   "solved": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "k": 2
+  },
+  "external": {
+   "pass": 0.1,
+   "solved": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "k": 2
+  }
+ },
+ "grpo-anchored": {
+  "heldout": {
+   "pass": 0.125,
+   "solved": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "k": 2
+  },
+  "external": {
+   "pass": 0.0,
+   "solved": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "k": 2
+  }
+ },
+ "_meta": {
+  "fingerprint": "470d2927cceaecd2",
+  "tasks": 28,
+  "k": 2,
+  "engine": "vllm",
+  "placement": {
+   "weights": "16bit",
+   "compute_dtype": "float16",
+   "train_gpus": 1,
+   "vllm_tp": 1,
+   "serve_adapter": "merge",
+   "weights_gb": 8.0,
+   "reason": "16-bit fits"
+  }
+ }
+}
