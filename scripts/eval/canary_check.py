@@ -89,6 +89,11 @@ def check_selfplay(folder: Path) -> list[str]:
             failed.append(f"the rollout server loaded {roll.get('adapter_loads', 0)} adapters for {updates} updates")
         if any(st.get("entropy", 0) <= 0 for x in trained for st in x.get("steps", []) if st.get("groups")):
             failed.append("an update recorded no policy entropy")
+    want_curve = (r.get("settings") or {}).get("checkpoint_every")
+    if want_curve:                            # the learning curve: base, at least one checkpoint, the final adapter
+        cv = r.get("curve") or []
+        if len(cv) < 3 or [c["rounds"] for c in cv] != sorted(c["rounds"] for c in cv):
+            failed.append(f"the learning curve has {len(cv)} points (base, a checkpoint and the final are needed)")
     first, last = (rounds[0].get("eval") or {}) if rounds else {}, (rounds[-1].get("eval") or {}) if rounds else {}
     for kind in ("heldout", "external"):
         if kind not in first or kind not in last:

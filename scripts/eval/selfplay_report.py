@@ -109,6 +109,30 @@ def main():
         lines.append("")
     lines += [f"**Headline: {'MADE' if headline else 'NOT MADE'}**" +
               ("" if decide == "external" else " (no external benchmark was scored: the headline needs it)"), ""]
+    # learning curves (reported, not decided on: research/UNBOUNDED.md 21b): the yardstick after 0, the checkpoints, and
+    # all rounds, per arm and replicate, and the second half's gain pooled over replicates (sign test, final vs half-way)
+    curve_lines, halves = [], {}
+    for rep, arms in reps.items():
+        for arm, d in sorted(arms.items()):
+            cv = d["report"].get("curve") or []
+            if len(cv) < 3:
+                continue
+            pts = ", ".join(f"r{c['rounds']}: " + " / ".join(f"{k} {v['pass']:.3f}" for k, v in c["eval"].items())
+                            for c in cv)
+            curve_lines.append(f"- {rep} {arm}: {pts}")
+            kind = decide if decide in cv[-1]["eval"] else next(iter(cv[-1]["eval"]))
+            mid, end = cv[-2]["eval"].get(kind), cv[-1]["eval"].get(kind)
+            if mid and end and len(mid["solved"]) == len(end["solved"]):
+                h = halves.setdefault(arm, ([], []))
+                h[0].extend(end["solved"])
+                h[1].extend(mid["solved"])
+    if curve_lines:
+        lines += ["## Learning curves (reported, not decided on)", ""] + curve_lines + [""]
+        for arm, (end, mid) in sorted(halves.items()):
+            t = sign_test(end, mid)
+            lines.append(f"- {arm}, the second half's gain on {decide} (final vs half-way, pooled): {t['wins']} / "
+                         f"{t['losses']}, p = {t['p']:.4f}")
+        lines.append("")
     for rep, arms in reps.items():
         for arm, d in sorted(arms.items()):
             rs = d["report"]["rounds"]

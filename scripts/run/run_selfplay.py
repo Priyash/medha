@@ -81,6 +81,8 @@ def main():
     ap.add_argument("--external-limit", type=int, default=0, help="first N functions (0: all)")
     ap.add_argument("--eval-k", type=int, default=4)
     ap.add_argument("--eval-every", type=int, default=0, help="inloop: also score every N rounds (0: start and end)")
+    ap.add_argument("--checkpoint-every", type=int, default=0,
+                    help="save the adapter every N rounds (not the last) and score each with the judge: a learning curve")
     ap.add_argument("--judge", default="inloop", choices=["inloop", "vllm", "hf", "none"],
                     help="inloop: in this process; vllm / hf: after training, scripts/eval/judge_selfplay.py")
     ap.add_argument("--max-tokens", type=int, default=384)
@@ -126,8 +128,16 @@ def main():
                      **({"beta": a.beta} if a.beta is not None else {}))
     lora = {"r": a.lora_rank, "lora_alpha": 2 * a.lora_rank, "lora_dropout": 0.0, "target_modules": lora_targets(base),
             "task_type": "CAUSAL_LM"}
+    checkpoints: list[tuple[int, Path]] = []
+
+    def on_round(model, done):               # a learning-curve point: the adapter as it is after `done` rounds
+        if a.checkpoint_every and done % a.checkpoint_every == 0 and done < a.rounds:
+            path = out / "ckpt" / f"round-{done}"
+            model.save_pretrained(str(path))
+            checkpoints.append((done, path))
+
     sp = SelfPlay(base, tok, make_solver, world, heldout, external, cfg, lora=lora,
-                  on_update=on_update if server is not None else None)
+                  on_update=on_update if server is not None else None, on_round=on_round)
     try:
         records = sp.run()
     finally:
@@ -137,6 +147,7 @@ def main():
     rounds = [dataclasses.asdict(r) for r in records]
     placement = dataclasses.asdict(backend.placement) if backend.placement else None
     loads = server.loads if server is not None else 0
+    curve: list[dict] = []                   # base, each checkpoint, the final adapter, all on the same yardstick
     if a.judge in ("vllm", "hf"):            # free the GPU, then one batched pass over base (cached) and this adapter
         del sp, base, backend
         gc.collect()
@@ -150,6 +161,7 @@ def main():
         cmd = [sys.executable, str(Path(__file__).resolve().parents[1] / "eval" / "judge_selfplay.py"), "--model",
                a.model, "--seed", str(a.seed), "--heldout", str(a.heldout), "--k", str(a.eval_k), "--engine", a.judge,
                "--max-tokens", str(a.max_tokens), "--adapters", f"{a.arm}={out / 'adapter'}",
+               *[f"{a.arm}@r{k}={p}" for k, p in checkpoints],
                "--base-cache", str(out.parent / f"base-{key}-s{a.seed}.json"), "--out", str(yard),
                *(["--external", a.external, "--external-limit", str(a.external_limit)] if a.external else [])]
         rc = subprocess.run(cmd).returncode
@@ -157,10 +169,14 @@ def main():
             y = json.loads(yard.read_text())
             rounds = [{"round": -1, "eval": y["base"]}] + rounds
             rounds[-1]["eval"] = y[a.arm]
+            done = sum(1 for x in rounds if x.get("round", -1) >= 0)
+            curve = ([{"rounds": 0, "eval": y["base"]}]
+                     + [{"rounds": k, "eval": y[f"{a.arm}@r{k}"]} for k, _ in checkpoints if f"{a.arm}@r{k}" in y]
+                     + [{"rounds": done, "eval": y[a.arm]}])
         else:
             print(f"[selfplay] the judge failed (exit {rc}); the adapter is saved, the yardstick is not scored", flush=True)
     report = {"model": a.model, "arm": a.arm, "seed": a.seed, "config": dataclasses.asdict(cfg),
-              "rounds": rounds,
+              "rounds": rounds, "curve": curve,
               "yardstick": {"heldout": len(heldout), "external": len(external),
                             "external_names": [t.uid for t in external]},
               "rollouts": {"engine": a.rollouts, "adapter_loads": loads},

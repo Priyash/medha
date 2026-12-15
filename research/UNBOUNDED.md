@@ -1097,6 +1097,12 @@ entropy record too.
 **Contamination.** BIG-bench `list_functions` is public. Every comparison is paired against the same base, so memorisation
 by the base raises both sides and cannot by itself create a difference between arms. Absolute levels are not claimed.
 
+**Learning curves (added 15 Dec, before any study data; reported, not decided on).** Seeds 2 and 3 also save the adapter
+after round 5 of 10, and the same batched judge scores it with the base and the final adapter. That gives three points per
+arm, and the second half's gain (final against half-way, pooled sign test on `list_functions`) answers "is it still
+improving?". Every 3 or 4 rounds would not fit a 12-hour Kaggle session. Seed 1 was launched without checkpoints and is
+unchanged. Nothing about training changes, so the decision (H2, H4 on base against final) is exactly as registered.
+
 **Monitoring.** Every update records the policy's entropy. Five updates in a row below a tenth of the starting entropy
 (the median of the first five updates) stop the run (recorded as `stopped`), and it is scored where it stopped.
 *Amended after the second canary, before any study data:* the first version used a fixed floor of 0.02 nats, which sat

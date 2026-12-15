@@ -112,7 +112,8 @@ class RoundRecord:
 
 class SelfPlay:
     def __init__(self, model, tok, make_solver, world: TaskGenerator, heldout: list[Task], external: list[Task] = (),
-                 cfg: SelfPlayConfig | None = None, log=print, lora: dict | None = None, on_update=None):
+                 cfg: SelfPlayConfig | None = None, log=print, lora: dict | None = None, on_update=None,
+                 on_round=None):
         """on_update(model): called after every update (scripts hand the new adapter to a vLLM rollout server here)."""
         from .rl import GRPOTrainer
 
@@ -130,6 +131,7 @@ class SelfPlay:
         self.solved: list[Task] = []
         self.failed: list[Task] = []      # world tasks no rollout solved: the targets anchored proposals step towards
         self.on_update = on_update
+        self.on_round = on_round          # on_round(model, rounds_done): scripts save learning-curve checkpoints here
         self._low_entropy = 0
         self._entropies: list[float] = []
         self.records: list[RoundRecord] = []
@@ -319,6 +321,8 @@ class SelfPlay:
             if rec.stopped and not rec.eval and after:
                 rec.eval = self.evaluate()        # a run stopped by the alarm is still scored where it stopped
             self.records.append(rec)
+            if self.on_round is not None and not rec.stopped:
+                self.on_round(self.model, r + 1)
             if rec.stopped:
                 self.log(f"[selfplay] round {r}: STOPPED ({rec.stopped})")
                 break

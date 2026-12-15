@@ -479,3 +479,60 @@ def test_the_collapse_alarm_is_relative_so_ordinary_sharpening_does_not_stop_a_r
     for _ in range(5):
         sp._update([])
     assert sp._low_entropy == 5                                     # below a tenth of the start, five in a row
+
+
+def test_checkpoints_are_judged_with_base_and_final_into_a_learning_curve(tiny, tmp_path):
+    out = tmp_path / "curve"
+    r = subprocess.run([sys.executable, str(ROOT / "scripts/run/run_selfplay.py"), "--model", str(tiny), "--arm",
+                        "grpo-world-v2", "--rounds", "3", "--steps", "1", "--g", "2", "--heldout", "1", "--eval-k", "1",
+                        "--max-tokens", "8", "--judge", "hf", "--checkpoint-every", "1", "--seed", "6", "--out", str(out)],
+                       cwd=ROOT, capture_output=True, text=True, timeout=1200)
+    assert r.returncode == 0, r.stdout[-1500:] + r.stderr[-1500:]
+    rep = json.loads((out / "report.json").read_text())
+    assert [c["rounds"] for c in rep["curve"]] == [0, 1, 2, 3]              # base, after rounds 1 and 2, final
+    assert all(len(c["eval"]["heldout"]["solved"]) == 8 for c in rep["curve"])
+    assert rep["curve"][0]["eval"] == rep["rounds"][0]["eval"] and rep["curve"][-1]["eval"] == rep["rounds"][-1]["eval"]
+    assert (out / "ckpt" / "round-1").exists() and not (out / "ckpt" / "round-3").exists()   # the last is the adapter
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("canary_check", ROOT / "scripts/eval/canary_check.py")
+    cc = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cc)
+    assert not any("learning curve" in f for f in cc.check_selfplay(out))
+
+
+def test_seeds_2_and_3_carry_the_half_way_checkpoint_and_still_fit_kaggle():
+    import importlib.util
+    from medha.compute import rung
+    from medha.compute.runners.launch import LaunchPlan, _hours
+    spec = importlib.util.spec_from_file_location("gpu_run", ROOT / "scripts/infra/gpu_run.py")
+    gpu_run = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gpu_run)
+    for name, every in (("selfplay2-4b-s1-world", None), ("selfplay2-4b-s2-world", "5"), ("selfplay2-4b-s3-anchored", "5"),
+                        ("selfplay2-canary", "1")):
+        a = rung(name).steps[0].argv()
+        assert (a[a.index("--checkpoint-every") + 1] if "--checkpoint-every" in a else None) == every, name
+        fits, hours, _ = _hours(gpu_run.estimator(), LaunchPlan(rung(name), "x", "src"), "kaggle-t4")
+        assert fits and hours < 11.5, (name, hours)
+
+
+def test_the_reader_reports_curves_and_the_second_halfs_gain_without_deciding_on_them(tmp_path):
+    base, world, anch = [0] * 40, [1] * 10 + [0] * 30, [1] * 30 + [0] * 10
+    mid = [1] * 20 + [0] * 20
+    paths = []
+    for seed in (1, 2, 3):
+        for arm, final in (("grpo-world-v2", world), ("grpo-anchored", anch)):
+            p = _report(tmp_path, "m", seed, arm, base, final)
+            if seed > 1:                                                        # seed 1 has no checkpoints
+                r = json.loads(p.read_text())
+                ev = lambda s: {"external": {"pass": sum(s) / len(s), "solved": s, "k": 4}}
+                r["curve"] = [{"rounds": 0, "eval": ev(base)}, {"rounds": 5, "eval": ev(mid)},
+                              {"rounds": 10, "eval": ev(final)}]
+                p.write_text(json.dumps(r))
+            paths.append(p)
+    out = subprocess.run([sys.executable, str(ROOT / "scripts/eval/selfplay_report.py"), *map(str, paths), "--amended",
+                          "--out", str(tmp_path / "o")], capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0, out.stderr
+    md = (tmp_path / "o" / "report.md").read_text()
+    assert "Learning curves (reported, not decided on)" in md and "r5: external 0.500" in md
+    assert "grpo-anchored, the second half's gain on external (final vs half-way, pooled): 20 / 0" in md
+    assert json.loads((tmp_path / "o" / "verdicts.json").read_text())["headline"]     # the decision is unchanged

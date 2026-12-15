@@ -269,8 +269,10 @@ class Estimator:
         judge = Workload(loads=1, gen_calls=1, gen_prompts=yard, gen_seqs=yard * step.gate_k,
                          prompt_chars=yard * prompt_chars, max_tokens=384)
         engine = 1.0 if step.sp_rollouts == "vllm" else HF_GENERATE    # a vLLM rollout server, or transformers
+        ckpts = len(range(step.sp_ckpt_every, rounds, step.sp_ckpt_every)) if step.sp_ckpt_every else 0
         return (engine * tm.generate_seconds(gen, m, g) + tm.bench_seconds(train, m, g) + 2 * tm.load_seconds(m, 1)
-                + 1.25 * tm.generate_seconds(judge, m, g) + sc.vllm_init_s * (2 if step.sp_rollouts == "vllm" else 1))
+                + (1.25 + ckpts) * tm.generate_seconds(judge, m, g)
+                + sc.vllm_init_s * (2 if step.sp_rollouts == "vllm" else 1))
 
     @staticmethod
     def _ttt_seconds(step, m, g, tm, sc, steps: int = 2, gv: int = 4, variants: int = 4) -> float:

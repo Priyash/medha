@@ -68,6 +68,7 @@ class Step:
     sp_g: int = 8
     external: int = 0               # selfplay / ttt: list_functions tasks in the yardstick (0: none)
     sp_rollouts: str = "hf"         # selfplay: "vllm" samples from a local vLLM server that gets each new adapter
+    sp_ckpt_every: int = 0          # selfplay: also judge the adapter every N rounds (a learning curve; 0: none)
 
     @property
     def out(self) -> str:
@@ -103,7 +104,9 @@ class Step:
             return ["python", "scripts/run/run_selfplay.py", "--model", MODELS[self.model].hf_id, "--arm", self.arms[0],
                     "--seed", str(self.seeds[0]), "--rounds", str(self.cycles), "--steps", str(self.sp_steps),
                     "--g", str(self.sp_g), "--heldout", str(self.gate_tasks), "--eval-k", str(self.gate_k), *ext,
-                    "--judge", "vllm", "--rollouts", self.sp_rollouts, "--out", self.out, *self.extra]
+                    "--judge", "vllm", "--rollouts", self.sp_rollouts,
+                    *(["--checkpoint-every", str(self.sp_ckpt_every)] if self.sp_ckpt_every else []),
+                    "--out", self.out, *self.extra]
         if self.kind == "ttt":
             ext = ["--external", "data/list_functions"] if self.external else []
             return ["python", "scripts/eval/judge_ttt.py", "--model", MODELS[self.model].hf_id, *ext,
@@ -343,15 +346,19 @@ RUNGS: dict[str, Rung] = {
     # about 1/1000 of Absolute Zero's training, so they were withdrawn. Now 250 updates of 64 rollouts per arm, sampled by
     # a local vLLM server that gets each new adapter; one rung per arm, so an overrun cannot lose the comparison arm.
     # Kaggle's two T4s: the server on one, training on the other (~8.4 h an arm); Colab A100: shared (~2.2 h).
+    # Seeds 2 and 3 also judge the adapter after round 5: a learning curve (base, half-way, final), reported and not
+    # decided on (research/UNBOUNDED.md 21b); every 3 or 4 rounds would not fit a 12 h Kaggle session. Seed 1 was
+    # launched without it and is unchanged.
     # its canary: every path the long arms add (the vLLM rollout server, an adapter hot-loaded after each update, anchored
     # proposals) on a GPU in well under an hour; scripts/eval/canary_check.py --selfplay checks it
     "selfplay2-canary": Rung("selfplay2-canary", (
-        Step("selfplay", "qwen3-4b", (1,), cycles=1, gate_k=2, gate_tasks=1, arms=("grpo-anchored",), sp_steps=3,
-             sp_g=4, external=20, sp_rollouts="vllm"),),
-        "amended self-play canary: vLLM rollout server with per-update adapters, anchored proposals, the batched judge"),
+        Step("selfplay", "qwen3-4b", (1,), cycles=2, gate_k=2, gate_tasks=1, arms=("grpo-anchored",), sp_steps=2,
+             sp_g=4, external=20, sp_rollouts="vllm", sp_ckpt_every=1),),
+        "amended self-play canary: vLLM rollout server with per-update adapters, anchored proposals, a learning-curve "
+        "checkpoint and the batched judge over base, checkpoint and final"),
     **{f"selfplay2-4b-s{seed}-{tag}": Rung(f"selfplay2-4b-s{seed}-{tag}", (
         Step("selfplay", "qwen3-4b", (seed,), cycles=10, gate_k=4, gate_tasks=10, arms=(arm,), sp_steps=25, sp_g=8,
-             external=250, sp_rollouts="vllm"),),
+             external=250, sp_rollouts="vllm", sp_ckpt_every=0 if seed == 1 else 5),),
         f"amended self-play study, Qwen3-4B seed {seed}: {arm} (250 updates, vLLM rollouts)")
        for seed in (1, 2, 3) for tag, arm in (("world", "grpo-world-v2"), ("anchored", "grpo-anchored"))},
     "listfn-bases": Rung("listfn-bases", tuple(
