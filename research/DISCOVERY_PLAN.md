@@ -168,3 +168,12 @@ Pre-registered rule: two sessions, then debug if failed. Changes for session 2, 
   stricter than registered.
 - Their method (Kolountzakis and Matolcsi): for fixed f, an LP finds g >= 0 maximising Σg subject to f*g <= ||f*f||_inf;
   then h = (1-t)f + t·g; iterate to a fixed point.
+
+### No-LLM optimisers (16 Dec, CPU, parallel agents; constructions in data/constructions/)
+
+- **1.5064486 at n = 3200**, certified exactly (rational arithmetic). It beats Matolcsi-Vinuesa's 1.50972 and is still
+  above AlphaEvolve's record 1.5032. The quasi-Newton agent found it; the method is recorded when its report arrives.
+- The value falls as n grows: 1.50701 (n = 800), 1.50658 (1600), 1.50645 (3200).
+- The prox-linear minimax agent reached 1.50715 at n = 800.
+- What this means: the 2010 bound is beaten by a standard modern optimiser in minutes of CPU, with no LLM. The open
+  question is the 0.0032 between this result and AlphaEvolve's.
