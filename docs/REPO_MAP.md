@@ -86,5 +86,6 @@ scripts/infra/
     hf_job.py                  Run a rung on Hugging Face Jobs (paid GPUs), with the cost computed before any money is spent
     repo_map.py                Write docs/REPO_MAP.md from the docstrings: every package and module of medha/ and every script, with its first line
 scripts/analysis/
+    arcsine_6_6.py             Problem 6.6: what the arcsine density gives under the problem as the AlphaEvolve paper states it (the 0.37 discrepancy)
     selfplay_logs.py           Zero-GPU analyses A1-A4 of a self-play run's logs (research/debate/plan.md section 1, with the judge's amendments in
 ```

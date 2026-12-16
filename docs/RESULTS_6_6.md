@@ -1,4 +1,4 @@
-# A new lower bound for Problem 6.6: C ≥ 0.395713540571
+# A lower bound for Problem 6.6: C ≥ 0.395713540571 (comparison with the literature on hold)
 
 *Medha, 16 December 2026. The construction and every number below are reproducible from this repository.*
 
@@ -59,10 +59,21 @@ compute was a few CPU-minutes on a Mac, with no GPU and no language model.
 - **Literature after the AlphaEvolve paper (Nov 2025) and its repository has not been checked from here.** Search arXiv
   for later work on this inequality (Barnard-Steinerberger's three convolution inequalities, difference bases) before
   announcing it.
-- **A discrepancy to resolve.** The arcsine density exactly as the paper states it scores only about 1/π ≈ 0.32 under
-  this definition, so the published 0.37 depends on the "epsilon modifications" the paper does not spell out. Confirm
-  the definition against Barnard and Steinerberger's paper, especially the range 0 ≤ t ≤ 1 and the L¹ normalisation,
-  before comparing bounds.
+- **The discrepancy, checked (16 Dec): the comparison with 0.37 is on hold.** Under the problem as the paper states it,
+  the arcsine density cannot give 0.37:
+  - with support exactly [-1/2, 1/2], the overlap at t = 1 vanishes and the bound is 0;
+  - stretched by one step (support 1.005 or 1.0025), the exact step scorer gives 0.3245 or 0.3226; stretched further,
+    0.3170 (1.02) and 0.3035 (1.1);
+  - a high-accuracy integral of the continuous arcsine (singularities removed by substitution, Gauss-Legendre) gives
+    ratios falling monotonically to 1/π = 0.31831 as t → 1. The best stretch over all support lengths in [1, 2] is 0.31863.
+
+  So the paper's summary of Barnard and Steinerberger (an arcsine with epsilon modifications giving 0.37) is
+  inconsistent with its own statement of the problem. Either their theorem uses a different normalisation or range of
+  t, or the 0.37 comes from another construction.
+
+  Our bound C ≥ 0.3957135 is valid for the inequality exactly as the AlphaEvolve paper states it. Whether it improves
+  on 0.37, and whether 0.411 is the matching upper bound, depends on Barnard and Steinerberger's exact theorem, which
+  must be read before any claim. Script: scripts/analysis/arcsine_6_6.py.
 - The jump is large by the standards of these problems. That is plausible because the problem had not been searched in
   this way: its authors called numerical work "difficult", and AlphaEvolve's only attempt failed to a cheat. Still, the
   claim should be checked independently.

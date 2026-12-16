@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medha: new certified bounds on AlphaEvolve problems (16 December 2026)</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#5b5b60; --line:#d9d9de; --bg:#fbfbfd; --card:#ffffff;
+          --good:#0a7a3e; --good-bg:#e7f6ee; --hold:#8a5a00; --hold-bg:#fdf3dc; --none:#5b5b60; --none-bg:#efeff2; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#f2f2f5; --muted:#a8a8ae; --line:#3a3a3f; --bg:#121214; --card:#1b1b1e;
+            --good:#5fd394; --good-bg:#16301f; --hold:#f0c15a; --hold-bg:#33290f; --none:#a8a8ae; --none-bg:#26262a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 44px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  p, li { color: var(--ink); }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin: 18px 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card .k { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .v { font-size: 24px; font-weight: 650; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .card .d { font-size: 14px; color: var(--muted); }
+  .badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; margin-top:8px; }
+  .good { color:var(--good); background:var(--good-bg); }
+  .hold { color:var(--hold); background:var(--hold-bg); }
+  .none { color:var(--none); background:var(--none-bg); }
+  table { width:100%; border-collapse: collapse; margin: 10px 0 6px; font-size: 15px; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.ours td { font-weight: 650; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; }
+  .note { border-left: 3px solid var(--hold); background: var(--hold-bg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  .ok { border-left: 3px solid var(--good); background: var(--good-bg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>New certified bounds on two AlphaEvolve problems</h1>
+<p class="sub">Medha · 16 December 2026 · every number is reproducible from the repository, with exact (rational-arithmetic) certificates</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="k">Problem 6.2 · upper bound</div>
+    <div class="v">C ≤ 1.5027841281</div>
+    <div class="d">previous record 1.50286 (TTT-Discover, Jan 2026)</div>
+    <span class="badge good">certified · below the published record</span>
+  </div>
+  <div class="card">
+    <div class="k">Problem 6.6 · lower bound</div>
+    <div class="v">C ≥ 0.3957135406</div>
+    <div class="d">published 0.37 (Barnard–Steinerberger); upper bound 0.411</div>
+    <span class="badge hold">certified · comparison on hold</span>
+  </div>
+  <div class="card">
+    <div class="k">Problem 6.59 · isosceles-free grid</div>
+    <div class="v">164 points</div>
+    <div class="d">AlphaEvolve's record; confirmed exactly</div>
+    <span class="badge none">no change</span>
+  </div>
+</div>
+
+<div class="note"><strong>Before any announcement:</strong> literature after January 2026 has not been checked from here (search arXiv and the
+AlphaEvolve problem repository). For Problem 6.6, Barnard and Steinerberger's exact theorem must be read first (see the discrepancy section).</div>
+
+<h2>Problem 6.2: the first autocorrelation inequality</h2>
+<p>C is the largest constant with <code>max<sub>|t|≤1/2</sub> (f∗f)(t) ≥ C (∫f)²</code> for every non-negative f supported on [−1/4, 1/4].
+Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with heights a₀…a<sub>n−1</sub> this is exactly
+<code>R = 2n · max<sub>k</sub>(a∗a)<sub>k</sub> / (Σa)²</code>.</p>
+
+<table>
+  <thead><tr><th>Source</th><th>Method</th><th class="num">Upper bound</th></tr></thead>
+  <tbody>
+    <tr><td>Schinzel–Schmidt 2002</td><td>closed form, once conjectured optimal</td><td class="num">1.57080</td></tr>
+    <tr><td>Matolcsi–Vinuesa 2010</td><td>LP iteration, n = 208</td><td class="num">1.50972</td></tr>
+    <tr><td>AlphaEvolve (May 2025)</td><td>evolved search heuristics, Gemini</td><td class="num">1.50530</td></tr>
+    <tr><td>AlphaEvolve V2 (Dec 2025)</td><td>the same, n = 1319</td><td class="num">1.50317</td></tr>
+    <tr><td>ThetaEvolve</td><td>refined AlphaEvolve V2</td><td class="num">1.50314</td></tr>
+    <tr><td>TTT-Discover (Jan 2026)</td><td>test-time RL, gpt-oss-120b, n = 30,000, from scratch</td><td class="num">1.50286</td></tr>
+    <tr class="ours"><td>Medha (16 Dec 2026)</td><td>L-BFGS refinement of AlphaEvolve V2, n = 21,104</td><td class="num">1.5028014867</td></tr>
+    <tr class="ours"><td>Medha (16 Dec 2026, later)</td><td>the same to n = 42,208, smoothing sharpened to β = 10⁸</td><td class="num">1.5027841281</td></tr>
+  </tbody>
+</table>
+
+<h3>Certificate</h3>
+<p>The construction (<code>data/constructions/6.2_record_n42208_int.json</code>) has 42,208 non-negative <em>integer</em> heights, so the bound is an exact fraction with no floating point:</p>
+<pre>C ≤ 5292610860892323536000 / 3521870348350306081921 = 1.50278412815…
+
+python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json</pre>
+<p>Every convolution entry is at most max(q)·Σq &lt; 2⁶³, so 64-bit integer arithmetic is exact. The problem's FFT scorer and a direct convolution agree, and a test pins the exact fraction.</p>
+
+<h3>How it was found</h3>
+<ol>
+  <li>Start from AlphaEvolve V2's published n = 1319 construction (1.50316355 with our scorer), read as data; none of its code was run.</li>
+  <li>L-BFGS on a log-sum-exp surrogate of the normalised autoconvolution, with heights a = x². Restart kicks, then the smoothing sharpened to β = 10⁸.</li>
+  <li>Continuation in n. Repeating every height doubles n and leaves the score unchanged: 1319 → 2638 → 5276 → 10552 → 21104 → 42208.</li>
+</ol>
+<p>All of it ran on one Mac CPU, with no GPU and no language model.</p>
+
+<h2>Problem 6.6: a difference-bases autocorrelation inequality</h2>
+<p>C₆.₆ is the smallest constant with <code>min<sub>0≤t≤1</sub> ∫ f(x)f(x+t) dx ≤ C ‖f‖₁²</code> for all f ∈ L¹(ℝ), so any f gives a lower bound.
+Our construction (<code>data/constructions/6.6_medha_m100.json</code>) is 160 steps of width 1/100, found from scratch. It attains
+<code>min/‖f‖₁² = 0.395713540571</code> at t = 93/100, exactly:</p>
+<pre>C ≥ 538617360832808742339080769832433288400 / 1361129467683752920522035276318759279889
+
+python scripts/eval/verify_6_6.py data/constructions/6.6_medha_m100.json</pre>
+<p>Two exact computations agree. The first uses the knot formula: the autocorrelation of an equal-width step function is piecewise linear. The second uses direct overlap integration of every pair of steps, with no structural assumption. Both are in rational arithmetic.</p>
+
+<h3>The discrepancy</h3>
+<div class="note">
+<p>The AlphaEvolve paper says the published 0.37 comes from the arcsine density 1/√(1−4x²) "with some epsilon modifications".
+Under the problem exactly as the paper states it, the arcsine cannot reach 0.37:</p>
+<table>
+  <thead><tr><th>Arcsine construction</th><th class="num">Bound</th></tr></thead>
+  <tbody>
+    <tr><td>support exactly [−1/2, 1/2] (the overlap at t = 1 vanishes)</td><td class="num">0</td></tr>
+    <tr><td>support stretched by one step (1.005 / 1.0025)</td><td class="num">0.3245 / 0.3226</td></tr>
+    <tr><td>stretched further (1.02 / 1.1)</td><td class="num">0.3170 / 0.3035</td></tr>
+    <tr><td>continuous limit: high-accuracy integral; best stretch over L ∈ [1, 2]</td><td class="num">1/π = 0.31831; 0.31863</td></tr>
+  </tbody>
+</table>
+<p><strong>Reading:</strong> our bound is rigorous for the inequality as the AlphaEvolve paper states it. Whether it improves on 0.37, and whether 0.411 is the matching upper bound, depends on Barnard and Steinerberger's exact theorem ("Three convolution inequalities on the real line with connections to additive combinatorics"). It must be read before any claim.</p>
+</div>
+
+<h2>Problem 6.59: no isosceles triangle in the 100×100 grid</h2>
+<p>The record stays at 164 points. Our exact integer scorer confirms AlphaEvolve's published set, and its 112-point set on the 64×64 grid. The 164-point set is four-fold symmetric, and no single cell can be added to it. A tabu search for 165 points got down to 3 violating triples, not 0.</p>
+
+<h2>The experiments, including what failed</h2>
+<table>
+  <thead><tr><th>Experiment</th><th class="num">Best (6.2)</th><th>Lesson</th></tr></thead>
+  <tbody>
+    <tr><td>LLM discovery loop: Qwen3-4B, Kaggle 2×T4, 11.5 GPU-hours</td><td class="num">1.56361</td><td>far behind; the loop was not competitive yet</td></tr>
+    <tr><td>40-line Adam baseline, one CPU core, 60 s</td><td class="num">1.51504</td><td>the baseline that should have come first</td></tr>
+    <tr><td>+ minimax polish and iterated local search</td><td class="num">1.51044</td><td>deep local minima</td></tr>
+    <tr><td>three parallel optimiser agents (quasi-Newton, prox-linear, CMA-ES)</td><td class="num">1.50645</td><td>quasi-Newton with zero-refill wins</td></tr>
+    <tr><td>quasi-Newton from scratch, n up to 25,600</td><td class="num">1.50620</td><td>beats 2010; resolution alone stops near 1.5062</td></tr>
+    <tr class="ours"><td>the same optimiser from AlphaEvolve V2's construction</td><td class="num">1.50278</td><td>the starting basin matters more than the optimiser</td></tr>
+  </tbody>
+</table>
+<div class="ok"><strong>Two lessons.</strong> The basin matters more than the optimiser: the same method plateaus at 1.5062 from scratch but passes the record from AlphaEvolve's construction. And zeros are a trap: with a = x², a zero height can never recover, and refilling zeros was worth 0.004.</div>
+
+<h2>Scope: what these results do and do not show</h2>
+<ul>
+  <li><strong>6.2 refines AlphaEvolve's construction,</strong> as ThetaEvolve did; TTT-Discover started from scratch. The gain comes from a stronger classical optimiser, not a new mathematical idea, and it is in the fifth decimal, like every recent improvement.</li>
+  <li><strong>6.6 was found from scratch,</strong> in the setup the AlphaEvolve authors suggested but did not run. Its literature comparison waits on Barnard and Steinerberger's paper.</li>
+  <li><strong>The broader point:</strong> a classical optimiser on a laptop CPU matched and passed records set by LLM-driven systems. Comparisons of such systems should report this baseline.</li>
+  <li><strong>Next:</strong> the LLM discovery loop, from scratch, must beat a seed-only control at equal compute, and get below AlphaEvolve V2's 1.50317. The session-2 canary is running.</li>
+</ul>
+
+<h2>How to note and publish this</h2>
+<ol>
+  <li><strong>Check first:</strong> search arXiv for anything newer on both problems, and read Barnard and Steinerberger's theorem for 6.6.</li>
+  <li><strong>Make the certificates permanent:</strong> tag the repository commit, and archive the constructions and verifiers with a DOI (Zenodo) so they can be cited.</li>
+  <li><strong>Submit to the AlphaEvolve problem repository:</strong> it tracks the record table per problem and invites pull requests. Send the construction, the exact fraction and the verifier.</li>
+  <li><strong>Tell the people whose bounds moved:</strong> Matolcsi and Vinuesa, the TTT-Discover authors, and Barnard and Steinerberger. They can confirm the definitions and the certificate.</li>
+  <li><strong>Write a short arXiv note</strong> (math.CA / math.CO): the bounds, the exact certificates, the method, and the honest comparison with LLM-driven systems.</li>
+</ol>
+
+<h2>Reproduce</h2>
+<pre>python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json
+python scripts/eval/verify_6_6.py data/constructions/6.6_medha_m100.json
+python scripts/analysis/arcsine_6_6.py              # the 6.6 discrepancy
+python scripts/eval/lbfgs_6_2.py --help             # the 6.2 optimiser
+python -m pytest -q tests/test_discovery.py tests/test_discovery_problems.py</pre>
+<p>Full write-ups: <code>docs/RESULTS_6_2.md</code>, <code>docs/RESULTS_6_6.md</code>; the registered plan and run record: <code>research/DISCOVERY_PLAN.md</code>.</p>
+
+<footer>Generated from the Medha repository, 16 December 2026. Third-party constructions (AlphaEvolve problem repository, Apache 2.0) were read as data only.</footer>
+</main>
+</body>
+</html>
