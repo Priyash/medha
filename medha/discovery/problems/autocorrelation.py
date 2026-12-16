@@ -71,6 +71,14 @@ class Autocorrelation62(Problem):
         "the records use hundreds of steps or more.",
         "A Newton-type method works well: pick an intelligent direction in which to perturb the heights, then move "
         "optimally along it (AlphaEvolve's best heuristics used cubic backtracking line searches).",
+        # what our record runs taught us (docs/RESULTS_6_2.md), 16 Dec 2026
+        "With a parametrisation a = x^2 a zero height has zero gradient and can never recover: refill zeros to a small "
+        "value before optimising.",
+        "Continuation in n works: repeating every height doubles n without changing the score, and the finer function "
+        "then optimises further.",
+        "A smoothed maximum (log-sum-exp) leaves a bias unless it is sharpened very far (beta up to 1e8).",
+        "Local optimisers from a flat start plateau near 1.5062; the record constructions sit in a different basin, so "
+        "changing the shape of the starting function matters more than polishing it.",
     )
 
     def describe(self) -> str:
