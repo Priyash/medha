@@ -97,7 +97,7 @@ def test_the_langgraph_driver_gives_the_same_run_as_the_plain_driver():
 
 def test_a_langchain_chat_model_is_a_proposer_with_its_token_counts():
     fake = pytest.importorskip("langchain_core.language_models.fake_chat_models")
-    from medha.discovery.llm import LangChainProposer
+    from medha.gateway.client import LangChainProposer
 
     model = fake.FakeListChatModel(responses=[f"```python\n{PERTURB.replace('STEP', '0.1')}\n```"])
     out = LangChainProposer(model, name="fake").propose(["p1", "p2"])
