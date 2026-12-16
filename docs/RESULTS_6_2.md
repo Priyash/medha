@@ -33,6 +33,25 @@ lower bound is C ≥ 1.28 (Cloninger and Steinerberger).
 The margin under the previous record is 7.6 × 10⁻⁵. TTT-Discover's Table 2 prints 1.50287 and its text 1.50286; we
 compare against the smaller value.
 
+## Every published construction, re-scored exactly (16 Dec 2026)
+
+The constructions were read as data from the groups' own releases and scored with scripts/eval/verify_6_2.py. Exact
+upper bounds, rounded up:
+
+| construction | n | C₆.₂ ≤ |
+|---|---|---|
+| Matolcsi-Vinuesa | 208 | 1.5097201508 |
+| AlphaEvolve v1 | 600 | 1.5052939685 |
+| AlphaEvolve v2 | 1319 | 1.5031635547 |
+| ThetaEvolve, 8B, refining AlphaEvolve v2 | 1319 | 1.5031324360 |
+| ThetaEvolve, 8B, from its own initial program | 200 | 1.5068026728 |
+| TTT-Discover (gpt-oss-120b, from scratch) | 30,000 | 1.5028628983 |
+| **this work** | 42,208 | **1.5027841282** |
+
+Sources: data/constructions/discover/ (TTT-Discover's results/mathematics/ttt_ac1_sequence.json) and
+data/constructions/ThetaEvolve/ (Results/FirstAutoCorrIneq/data.json). Both are git-ignored and were never executed.
+Our record beats TTT-Discover's released construction by 7.88 × 10⁻⁵.
+
 ## Certificate
 
 The construction is `data/constructions/6.2_record_n42208_int.json`: 42,208 non-negative integers (heights scaled to

@@ -93,6 +93,20 @@ Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with 
   </tbody>
 </table>
 
+<h3>Every published construction, re-scored exactly</h3>
+<table>
+  <thead><tr><th>Construction (read from each group's release)</th><th class="num">n</th><th class="num">C₆.₂ ≤</th></tr></thead>
+  <tbody>
+    <tr><td>Matolcsi–Vinuesa</td><td class="num">208</td><td class="num">1.5097201508</td></tr>
+    <tr><td>AlphaEvolve v1</td><td class="num">600</td><td class="num">1.5052939685</td></tr>
+    <tr><td>AlphaEvolve v2</td><td class="num">1319</td><td class="num">1.5031635547</td></tr>
+    <tr><td>ThetaEvolve (8B), refining AlphaEvolve v2</td><td class="num">1319</td><td class="num">1.5031324360</td></tr>
+    <tr><td>ThetaEvolve (8B), from its own start</td><td class="num">200</td><td class="num">1.5068026728</td></tr>
+    <tr><td>TTT-Discover (gpt-oss-120b), from scratch</td><td class="num">30,000</td><td class="num">1.5028628983</td></tr>
+    <tr class="ours"><td>Medha</td><td class="num">42,208</td><td class="num">1.5027841282</td></tr>
+  </tbody>
+</table>
+
 <h3>Certificate</h3>
 <p>The construction (<code>data/constructions/6.2_record_n42208_int.json</code>) has 42,208 non-negative <em>integer</em> heights, so the bound is an exact fraction with no floating point:</p>
 <pre>C ≤ 5292610860892323536000 / 3521870348350306081921 = 1.502784128146…

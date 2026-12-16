@@ -11,3 +11,5 @@ research/paper/
 # third-party data, downloaded for reading only (41 MB, its own git repo)
 data/constructions/alphaevolve_repository_of_problems/
 .claude/worktrees/
+data/constructions/discover/
+data/constructions/ThetaEvolve/
