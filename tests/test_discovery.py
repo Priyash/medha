@@ -102,7 +102,7 @@ def test_the_prompt_states_the_problem_and_shows_hints_only_when_asked():
     plain, hinted = P62.prompt_block(), P62.prompt_block(hints=True)
     assert "1.50972" in plain and "1.50286" in plain and SEARCH_ENTRY in plain and "Hint:" not in plain
     assert hinted.count("Hint:") == len(P62.hints) == 2
-    assert set(PROBLEMS) == {"6.2"}
+    assert set(PROBLEMS) == {"6.2", "6.6", "6.59"}
     with pytest.raises(ValueError):
         get("9.99")
 

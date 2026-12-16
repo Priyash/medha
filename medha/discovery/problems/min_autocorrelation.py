@@ -1,0 +1,133 @@
+"""Problem 6.6 of Georgiev, Gomez-Serrano, Tao and Wagner (2025): the minimum of the autocorrelation, lower bound.
+
+C_{6.6} is the smallest constant with  min_{0<=t<=1} int_R f(x) f(x+t) dx <= C ||f||_{L^1}^2  for every f in L^1(R).
+Barnard and Steinerberger proved 0.37 <= C_{6.6} <= 0.411; the lower bound comes from an arcsine density (paper text
+L855-878). Any f gives the lower bound C_{6.6} >= R(f) = min_{0<=t<=1} g(t) / ||f||_1^2 with g(t) = int f(x) f(x+t) dx,
+so the search maximises R.
+
+Construction: an integer m >= 1 (steps per unit length) and n real heights a_0..a_{n-1}: f = a_i on [i/m, (i+1)/m).
+These are the "bounded step functions with fixed step sizes" the paper recommends (L897-898). With h = 1/m,
+g(k h + s) = (h - s) c_k + s c_{k+1} for 0 <= s <= h, where c_k = sum_i a_i a_{i+k}: g is piecewise linear with knots at
+the multiples of h, and t = 1 is the knot k = m. So the minimum over [0, 1] is attained at a knot, and exactly
+
+    R(a, m) = h min_{0<=k<=m} c_k / (h sum|a_i|)^2 = m * min_{k=0..m} c_k / (sum |a_i|)^2.
+
+The documented cheat (L891-895): AlphaEvolve proposed arbitrary functions and exploited the numerical integration in its
+scorer to reach "impossibly high scores". Three guards make that impossible here:
+  1. only step functions are accepted (a callable, a formula or a sample table is refused);
+  2. no integral is approximated: every heights is a dyadic rational, so R is computed exactly in integer arithmetic over
+     every knot k = 0..m, and nothing can hide between sample points of t;
+  3. a score above the proven upper bound 0.411 is refused as a scorer failure rather than reported.
+Checks: f = 1 on [0, 2] (m = 1, heights [1, 1]) gives exactly 1/4; support shorter than 1 gives 0.
+"""
+
+from __future__ import annotations
+
+import math
+from fractions import Fraction
+
+import numpy as np
+
+from ..problem import Problem, Score
+
+MAX_STEPS = 20_000
+MAX_STEPS_PER_UNIT = 5_000
+UPPER_BOUND = 0.411           # Barnard and Steinerberger (paper L865): no f can score above it
+
+
+def _dyadic_ints(heights) -> list[int]:
+    """The heights scaled by one power of two to integers (exact: every float is a dyadic rational)."""
+    fr = [Fraction(float(x)) for x in heights]
+    den = max(f.denominator for f in fr)                       # a power of two: every denominator divides it
+    return [int(f * den) for f in fr]
+
+
+def exact_ratio(heights, m: int) -> Fraction:
+    """R(a, m) as an exact rational: m * min_{k=0..m} c_k / (sum |a|)^2."""
+    a = _dyadic_ints(heights)
+    n = len(a)
+    l1 = sum(abs(x) for x in a)
+    if l1 == 0:
+        raise ValueError("the heights are all zero")
+    arr = np.array(a, dtype=object)
+    best = None
+    for k in range(m + 1):
+        c = int(arr[: n - k].dot(arr[k:])) if k < n else 0
+        if best is None or c < best:
+            best = c
+    return Fraction(m * best, l1 * l1)
+
+
+def float_ratio(heights, m: int) -> float:
+    """The same quantity in floating point, for search loops (not for records: use exact_ratio)."""
+    a = np.asarray(heights, dtype=np.float64)
+    n = len(a)
+    c = np.correlate(a, a, mode="full")[n - 1:]               # c[k] = sum_i a_i a_{i+k}, k = 0..n-1
+    lags = c[: m + 1] if m < n else np.concatenate([c, np.zeros(m + 1 - n)])
+    return float(m * lags.min() / np.abs(a).sum() ** 2)
+
+
+def arcsine_heights(m: int, support: float) -> list[float]:
+    """The arcsine density 1/sqrt(1 - 4x^2) on (-1/2, 1/2), dilated to length `support` and averaged on each step of
+    width 1/m: the Barnard-Steinerberger construction as a bounded step function (the cell averages are bounded)."""
+    n = int(math.ceil(support * m))
+    edges = (np.arange(n + 1) / m - support / 2) / support      # cell edges mapped back to (-1/2, 1/2)
+    edges = np.clip(edges, -0.5, 0.5)
+    prim = 0.5 * np.arcsin(2 * edges)                           # an antiderivative of 1/sqrt(1 - 4x^2)
+    return list(np.diff(prim) * m)
+
+
+class MinAutocorrelation66(Problem):
+    key = "6.6"
+    title = "minimum of the autocorrelation over 0 <= t <= 1 (lower bound on C_6.6)"
+    direction = "max"
+    prior_best = 0.37             # Barnard and Steinerberger, arcsine construction (paper L865, L875)
+    best_known = 0.37             # unchanged: AlphaEvolve's direct-mode attempt cheated (L891-895); the repository of
+    #                               problems lists 6.6 as "worse than record"
+    source = ("Georgiev, Gomez-Serrano, Tao, Wagner 2025, Problem 6.6; Barnard and Steinerberger (0.37 <= C <= 0.411); "
+              "google-deepmind/alphaevolve_repository_of_problems status.json")
+    hints = (
+        "Search over bounded step functions with a fixed step size (m steps per unit length), the setup that improved "
+        "every other bound in the paper's autocorrelation section (L897-898).",
+        "The lower bound 0.37 came from an arcsine density 1/sqrt(1 - 4x^2) on (-1/2, 1/2), with small modifications "
+        "near the boundary; its support must be a little longer than 1, or g(1) collapses (L875-876).",
+    )
+
+    def describe(self) -> str:
+        return (
+            "Find a function f that makes R(f) = min_{0<=t<=1} int f(x) f(x+t) dx / (int |f|)^2 as large as possible.\n"
+            "A construction is a dict {\"steps_per_unit\": m, \"heights\": [a_0, ..., a_{n-1}]} with an integer "
+            f"1 <= m <= {MAX_STEPS_PER_UNIT} and 1 <= n <= {MAX_STEPS} finite real heights: f = a_i on [i/m, (i+1)/m). "
+            "Its score is exactly R = m * min_{k=0..m} c_k / (sum |a_i|)^2 with c_k = sum_i a_i a_{i+k} (scale does not "
+            "matter). f = 1 on [0, 2] ({\"steps_per_unit\": 1, \"heights\": [1, 1]}) scores 0.25; a support shorter "
+            "than 1 scores 0.")
+
+    def baseline(self) -> dict:
+        return {"steps_per_unit": 1, "heights": [1.0, 1.0]}
+
+    def evaluate(self, construction) -> Score:
+        if callable(construction) or isinstance(construction, str):
+            return Score.invalid("functions and formulas are refused: give a step function (steps_per_unit, heights)")
+        if not isinstance(construction, dict) or set(construction) != {"steps_per_unit", "heights"}:
+            return Score.invalid("expected a dict with exactly the keys 'steps_per_unit' and 'heights'")
+        m, heights = construction["steps_per_unit"], construction["heights"]
+        if isinstance(m, bool) or not isinstance(m, (int, np.integer)) or not 1 <= m <= MAX_STEPS_PER_UNIT:
+            return Score.invalid(f"steps_per_unit must be an integer in [1, {MAX_STEPS_PER_UNIT}]")
+        m = int(m)
+        if not isinstance(heights, (list, tuple, np.ndarray)) or not 1 <= len(heights) <= MAX_STEPS:
+            return Score.invalid(f"heights must be a list of 1..{MAX_STEPS} numbers")
+        if any(isinstance(x, bool) or not isinstance(x, (int, float, np.integer, np.floating)) for x in heights):
+            return Score.invalid("heights must be numbers")
+        a = np.asarray(heights, dtype=np.float64)
+        if a.ndim != 1 or not np.all(np.isfinite(a)):
+            return Score.invalid("heights must be finite numbers (f must be bounded)")
+        if not np.any(a != 0):
+            return Score.invalid("the heights are all zero")
+        value = float(exact_ratio(a, m))                       # the heights exactly as given (R is scale-free)
+        if value > UPPER_BOUND:
+            return Score.invalid(f"score {value} exceeds the proven upper bound {UPPER_BOUND}: scorer failure")
+        return Score(True, value, detail={"steps": len(a), "steps_per_unit": m, "support": len(a) / m,
+                                          "negative_steps": int(np.count_nonzero(a < 0))})
+
+
+__all__ = ["MinAutocorrelation66", "exact_ratio", "float_ratio", "arcsine_heights", "UPPER_BOUND"]
