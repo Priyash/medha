@@ -178,7 +178,28 @@ def test_a_score_above_the_proven_upper_bound_is_refused_not_reported(monkeypatc
 def test_both_problems_are_registered_with_their_records():
     assert {"6.6", "6.59"} <= set(PROBLEMS)
     assert P66.direction == P659.direction == "max"
-    assert (P66.prior_best, P66.best_known, P659.prior_best, P659.best_known) == (0.37, 0.37, 160, 164)
+    assert (P66.prior_best, P66.best_known, P659.prior_best, P659.best_known) == (0.37, 0.3793, 160, 164)
     for p in (P66, P659):
         assert p.evaluate(p.baseline()).valid and p.hints and p.describe()
         assert str(p.best_known) in p.prompt_block()
+
+
+def test_barnard_steinerberger_construction_reproduces_their_bound_and_the_plain_arcsine_gives_one_over_pi():
+    """Their 0.37 (Theorem 2) is the stretched arcsine minus a quarter arcsine bump on [-1/4, 1/4], worth (pi/4)/1.439^2
+    ~ 0.3793. The AlphaEvolve paper calls it the arcsine 'with epsilon modifications'; the plain arcsine is worth 1/pi."""
+    import numpy as np
+
+    from medha.discovery.problems import get
+
+    p, m = get("6.6"), 400
+
+    def heights(k, bump):
+        L = k / m
+        e = np.linspace(-L / 2, L / 2, k + 1)
+        a = np.diff((L / 2) * np.arcsin(np.clip(2 * e / L, -1, 1)))
+        b = np.diff(0.125 * np.arcsin(np.clip(2 * e, -0.5, 0.5))) if bump else 0
+        return ((a - b) * m).tolist()
+
+    bs = p.evaluate({"steps_per_unit": m, "heights": heights(m + 1, True)}).value
+    plain = p.evaluate({"steps_per_unit": m, "heights": heights(m + 1, False)}).value
+    assert 0.378 < bs < 0.3793 and abs(plain - 1 / np.pi) < 0.006

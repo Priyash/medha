@@ -56,8 +56,8 @@
   <div class="card">
     <div class="k">Problem 6.6 · lower bound</div>
     <div class="v">C ≥ 0.3957135406</div>
-    <div class="d">published 0.37 (Barnard–Steinerberger); upper bound 0.411</div>
-    <span class="badge hold">certified · comparison on hold</span>
+    <div class="d">previous 0.37 (Barnard–Steinerberger; their construction is worth 0.3793); upper bound 0.411</div>
+    <span class="badge good">certified · above the published bound</span>
   </div>
   <div class="card">
     <div class="k">Problem 6.59 · isosceles-free grid</div>
@@ -68,7 +68,7 @@
 </div>
 
 <div class="note"><strong>Before any announcement:</strong> literature after January 2026 has not been checked from here (search arXiv and the
-AlphaEvolve problem repository). For Problem 6.6, Barnard and Steinerberger's exact theorem must be read first (see the discrepancy section).</div>
+AlphaEvolve problem repository).</div>
 
 <h2>Problem 6.2: the first autocorrelation inequality</h2>
 <p>C is the largest constant with <code>max<sub>|t|≤1/2</sub> (f∗f)(t) ≥ C (∫f)²</code> for every non-negative f supported on [−1/4, 1/4].
@@ -113,20 +113,19 @@ Our construction (<code>data/constructions/6.6_medha_m100.json</code>) is 160 st
 python scripts/eval/verify_6_6.py data/constructions/6.6_medha_m100.json</pre>
 <p>Two exact computations agree. The first uses the knot formula: the autocorrelation of an equal-width step function is piecewise linear. The second uses direct overlap integration of every pair of steps, with no structural assumption. Both are in rational arithmetic.</p>
 
-<h3>The discrepancy</h3>
-<div class="note">
-<p>The AlphaEvolve paper says the published 0.37 comes from the arcsine density 1/√(1−4x²) "with some epsilon modifications".
-Under the problem exactly as the paper states it, the arcsine cannot reach 0.37:</p>
+<h3>The discrepancy, and how it was resolved</h3>
+<div class="ok">
+<p>The AlphaEvolve paper describes the published 0.37 as the arcsine density 1/√(1−4x²) "with some epsilon modifications". Under the problem as stated, that function is worth only 1/π ≈ 0.318. Barnard and Steinerberger's paper explains why:</p>
 <table>
-  <thead><tr><th>Arcsine construction</th><th class="num">Bound</th></tr></thead>
+  <thead><tr><th>Construction</th><th class="num">Bound (our exact scorer)</th></tr></thead>
   <tbody>
-    <tr><td>support exactly [−1/2, 1/2] (the overlap at t = 1 vanishes)</td><td class="num">0</td></tr>
-    <tr><td>support stretched by one step (1.005 / 1.0025)</td><td class="num">0.3245 / 0.3226</td></tr>
-    <tr><td>stretched further (1.02 / 1.1)</td><td class="num">0.3170 / 0.3035</td></tr>
-    <tr><td>continuous limit: high-accuracy integral; best stretch over L ∈ [1, 2]</td><td class="num">1/π = 0.31831; 0.31863</td></tr>
+    <tr><td>plain arcsine, support stretched by ε</td><td class="num">0.3183 (→ 1/π)</td></tr>
+    <tr><td>Barnard–Steinerberger: stretched arcsine minus ¼·arcsine bump on [−¼, ¼] (stated as 0.37)</td><td class="num">0.3788 (→ 0.3793)</td></tr>
+    <tr class="ours"><td>Medha, 160 steps of width 1/100</td><td class="num">0.3957135</td></tr>
+    <tr><td>proven upper bound (their Theorem 2)</td><td class="num">0.411</td></tr>
   </tbody>
 </table>
-<p><strong>Reading:</strong> our bound is rigorous for the inequality as the AlphaEvolve paper states it. Whether it improves on 0.37, and whether 0.411 is the matching upper bound, depends on Barnard and Steinerberger's exact theorem ("Three convolution inequalities on the real line with connections to additive combinatorics"). It must be read before any claim.</p>
+<p>Their definition (Theorem 2) is exactly the one we used. The AlphaEvolve summary omitted the "remove mass in the middle" step. Our bound improves the true value of the previous construction by 0.0164, which closes 51% of the gap to the upper bound.</p>
 </div>
 
 <h2>Problem 6.59: no isosceles triangle in the 100×100 grid</h2>
@@ -149,14 +148,14 @@ Under the problem exactly as the paper states it, the arcsine cannot reach 0.37:
 <h2>Scope: what these results do and do not show</h2>
 <ul>
   <li><strong>6.2 refines AlphaEvolve's construction,</strong> as ThetaEvolve did; TTT-Discover started from scratch. The gain comes from a stronger classical optimiser, not a new mathematical idea, and it is in the fifth decimal, like every recent improvement.</li>
-  <li><strong>6.6 was found from scratch,</strong> in the setup the AlphaEvolve authors suggested but did not run. Its literature comparison waits on Barnard and Steinerberger's paper.</li>
+  <li><strong>6.6 was found from scratch,</strong> in the setup the AlphaEvolve authors suggested but did not run. It is compared under exactly Barnard and Steinerberger's definition.</li>
   <li><strong>The broader point:</strong> a classical optimiser on a laptop CPU matched and passed records set by LLM-driven systems. Comparisons of such systems should report this baseline.</li>
   <li><strong>Next:</strong> the LLM discovery loop, from scratch, must beat a seed-only control at equal compute, and get below AlphaEvolve V2's 1.50317. The session-2 canary is running.</li>
 </ul>
 
 <h2>How to note and publish this</h2>
 <ol>
-  <li><strong>Check first:</strong> search arXiv for anything newer on both problems, and read Barnard and Steinerberger's theorem for 6.6.</li>
+  <li><strong>Check first:</strong> search arXiv for anything newer on both problems (6.6: work citing Barnard–Steinerberger, arXiv:1903.08731).</li>
   <li><strong>Make the certificates permanent:</strong> tag the repository commit, and archive the constructions and verifiers with a DOI (Zenodo) so they can be cited.</li>
   <li><strong>Submit to the AlphaEvolve problem repository:</strong> it tracks the record table per problem and invites pull requests. Send the construction, the exact fraction and the verifier.</li>
   <li><strong>Tell the people whose bounds moved:</strong> Matolcsi and Vinuesa, the TTT-Discover authors, and Barnard and Steinerberger. They can confirm the definitions and the certificate.</li>

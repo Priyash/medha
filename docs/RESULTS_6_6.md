@@ -1,4 +1,4 @@
-# A lower bound for Problem 6.6: C ≥ 0.395713540571 (comparison with the literature on hold)
+# A new lower bound for Problem 6.6: C ≥ 0.395713540571
 
 *Medha, 16 December 2026. The construction and every number below are reproducible from this repository.*
 
@@ -16,11 +16,13 @@ exploration and discovery at scale" (2025), and Problem 6 of the AlphaEvolve pro
 
 | bound | source |
 |---|---|
-| 0.37 ≤ C₆.₆ ≤ 0.411 | Barnard and Steinerberger, "Three convolution inequalities on the real line with connections to additive combinatorics" (an arcsine density with epsilon modifications; the upper bound by a Fourier argument) |
-| AlphaEvolve: no improvement | the paper reports its direct-mode attempt exploited numerical integration ("impossibly high scores"); the repository lists Problem 6 as "worse than record" |
-| **C₆.₆ ≥ 0.395713540571** | **this work (16 Dec 2026)**: a 160-step function of step width 1/100 |
+| 0.37 ≤ C₆.₆ ≤ 0.411 | Barnard and Steinerberger, "Three convolution inequalities on the real line with connections to additive combinatorics" (arXiv:1903.08731, Theorem 2) |
+| ≈ 0.3793 | the true value of their construction: (π/4)/1.439². It is the stretched arcsine minus a quarter arcsine bump on [−1/4, 1/4]. Our scorer gives 0.37878 at 400 steps per unit |
+| AlphaEvolve: no improvement | the direct-mode attempt exploited numerical integration ("impossibly high scores"); the repository lists Problem 6 as "worse than record" |
+| **C₆.₆ ≥ 0.395713540571** | **this work (16 Dec 2026)**: a 160-step function of step width 1/100, found from scratch |
 
-The gain is 0.0257, which closes 63% of the gap between the previous lower bound and the upper bound 0.411.
+The gain is 0.0164 over the true value of the previous construction (0.026 over the stated 0.37). It closes 51% of the gap
+between the previous lower bound and the upper bound 0.411.
 
 ## Certificate
 
@@ -59,21 +61,13 @@ compute was a few CPU-minutes on a Mac, with no GPU and no language model.
 - **Literature after the AlphaEvolve paper (Nov 2025) and its repository has not been checked from here.** Search arXiv
   for later work on this inequality (Barnard-Steinerberger's three convolution inequalities, difference bases) before
   announcing it.
-- **The discrepancy, checked (16 Dec): the comparison with 0.37 is on hold.** Under the problem as the paper states it,
-  the arcsine density cannot give 0.37:
-  - with support exactly [-1/2, 1/2], the overlap at t = 1 vanishes and the bound is 0;
-  - stretched by one step (support 1.005 or 1.0025), the exact step scorer gives 0.3245 or 0.3226; stretched further,
-    0.3170 (1.02) and 0.3035 (1.1);
-  - a high-accuracy integral of the continuous arcsine (singularities removed by substitution, Gauss-Legendre) gives
-    ratios falling monotonically to 1/π = 0.31831 as t → 1. The best stretch over all support lengths in [1, 2] is 0.31863.
-
-  So the paper's summary of Barnard and Steinerberger (an arcsine with epsilon modifications giving 0.37) is
-  inconsistent with its own statement of the problem. Either their theorem uses a different normalisation or range of
-  t, or the 0.37 comes from another construction.
-
-  Our bound C ≥ 0.3957135 is valid for the inequality exactly as the AlphaEvolve paper states it. Whether it improves
-  on 0.37, and whether 0.411 is the matching upper bound, depends on Barnard and Steinerberger's exact theorem, which
-  must be read before any claim. Script: scripts/analysis/arcsine_6_6.py.
+- **The discrepancy, resolved (16 Dec), from Barnard and Steinerberger's paper (research/paper/):**
+  - Their definition is exactly ours: Theorem 2, min over 0 ≤ t ≤ 1, ‖f‖²_{L¹}, upper bound 0.411.
+  - Their 0.37 construction is not the plain arcsine. It is the arcsine stretched by ε minus a quarter arcsine bump on
+    [−1/4, 1/4] ("removing some L¹-mass in the middle"), with ∫f(x)f(x+t)dx ≥ π/4 for all t and ‖f‖₁ = 1.439.
+  - The AlphaEvolve paper's summary ("an arcsine distribution with some epsilon modifications") omits the bump. The
+    plain arcsine is worth only 1/π, which our analysis found (scripts/analysis/arcsine_6_6.py).
+  - Their construction reproduces at 0.37878 under our exact scorer, and a test pins both values.
 - The jump is large by the standards of these problems. That is plausible because the problem had not been searched in
   this way: its authors called numerical work "difficult", and AlphaEvolve's only attempt failed to a cheat. Still, the
   claim should be checked independently.

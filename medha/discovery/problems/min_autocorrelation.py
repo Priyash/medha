@@ -81,9 +81,11 @@ class MinAutocorrelation66(Problem):
     key = "6.6"
     title = "minimum of the autocorrelation over 0 <= t <= 1 (lower bound on C_6.6)"
     direction = "max"
-    prior_best = 0.37             # Barnard and Steinerberger, arcsine construction (paper L865, L875)
-    best_known = 0.37             # unchanged: AlphaEvolve's direct-mode attempt cheated (L891-895); the repository of
-    #                               problems lists 6.6 as "worse than record"
+    # Barnard and Steinerberger (2020), Theorem 2: 0.37 <= C <= 0.411. Their construction (the stretched arcsine minus a
+    # quarter arcsine bump on [-1/4, 1/4]) is worth (pi/4)/1.439^2 = 0.3793; our scorer gives 0.37878 for it at 400 steps
+    # per unit. The AlphaEvolve paper describes it as the plain arcsine, which is worth only 1/pi (16 Dec 2026).
+    prior_best = 0.37
+    best_known = 0.3793
     source = ("Georgiev, Gomez-Serrano, Tao, Wagner 2025, Problem 6.6; Barnard and Steinerberger (0.37 <= C <= 0.411); "
               "google-deepmind/alphaevolve_repository_of_problems status.json")
     hints = (

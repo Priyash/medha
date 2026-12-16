@@ -8,7 +8,7 @@ the checker or it does not, so a gain cannot come from a lenient judge.
 ## Results
 
 - **A new upper bound for the first autocorrelation inequality: C ≤ 1.5027841281** (16 Dec 2026), below TTT-Discover's 1.50286. Certified exactly; it refines AlphaEvolve V2's construction with a CPU optimiser. Write-up, certificate and reproduction: [`docs/RESULTS_6_2.md`](docs/RESULTS_6_2.md).
-- **Problem 6.6: C ≥ 0.395713540571** (16 Dec 2026), certified exactly, from scratch on a CPU. The comparison with the published 0.37 is on hold: under the paper's stated definition the published arcsine construction gives only 1/π, so Barnard-Steinerberger's exact theorem must be checked first. Write-up and scope: [`docs/RESULTS_6_6.md`](docs/RESULTS_6_6.md).
+- **A new lower bound for Problem 6.6: C ≥ 0.395713540571** (16 Dec 2026), up from Barnard-Steinerberger's 0.37 (whose construction is worth 0.3793). Certified exactly, found from scratch on a CPU. Write-up: [`docs/RESULTS_6_6.md`](docs/RESULTS_6_6.md). Write-up and scope: [`docs/RESULTS_6_6.md`](docs/RESULTS_6_6.md).
 
 ## Tracks
 
