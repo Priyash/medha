@@ -1,0 +1,44 @@
+C_6.6 upper bound -- write-up (scratch, /tmp/ub66)
+
+RESULT
+  C_6.6 <= 0.410767488190  (rigorous; exact rational arithmetic, certificate_exact.py).
+  This is NOT a new method: it is the Barnard-Steinerberger argument evaluated sharply
+  (the paper states 0.411, a rounding-up of 1/(2(1+lambda)) = 0.41076677...).
+  Window now: 0.410110445539 <= C_6.6 <= 0.410767488190 (width 6.57e-4).
+
+PROOF (every inequality)
+  0. WLOG f >= 0: g_|f|(t) >= |g_f(t)| >= g_f(t), and || |f| ||_1 = ||f||_1.
+  1. g = f * f~ is even, g >= 0, int g = ||f||_1^2, g-hat = |f-hat|^2 >= 0.
+  2. Let m = min_[0,1] g; by evenness g >= m on [-1,1]; write g = m chi_[-1,1] + h, h >= 0.
+  3. For any xi: 0 <= g-hat(xi) = m sin(2 pi xi)/(pi xi) + h-hat(xi) <= m sin(2 pi xi)/(pi xi) + int h
+     (|h-hat| <= int h since h >= 0).
+  4. int g = 2m + int h >= 2m (1 - sin x / x), x = 2 pi xi, any x > 0.
+  5. x = 2246704729/500000000: sin x bounded with 60 Taylor terms in Fractions, alternating tail
+     <= first omitted term (< 1.2e-122; terms decrease from k=2 since x^2 < 42). Gives
+     lambda >= 0.217233628211221 and the bound 1/(2(1 - sin x/x)) <= 0.410767488190 (rounded up).
+
+WHERE THE PROOF LOSES -- and why this method cannot go lower (negative result)
+  * The single-frequency step is NOT lossy. Relaxation (P): g even, g >= 0, g >= m on [-1,1],
+    g-hat >= 0, int g = 1. Its value is exactly 1/(2(1+lambda)):
+      upper: steps 3-4;  lower: explicit feasible g = trapezoid (==1 on [-1,1], eta=1e-4)
+      + c * Laplace kernel (eps=1e-3), c = 0.43471069. g-hat >= 0 checked on [0,35.95] by a
+      grid of step 1e-6 with Lipschitz bound 12.6 (grid min 1.9e-4 > needed 6.3e-6) and
+      analytically for |xi| > 35.95. Ratio 0.41069268 (lp_tight.py).
+    So no multi-frequency combination, no better rearrangement, no semi-infinite LP / dual
+    certificate built on (P) can give anything below 0.410767.
+  * Second-order (doubly-nonnegative) lifts X(x,y) ~ f(x)f(y), X >= 0, X PSD, do not help either:
+    X_L = g(x-y) 1_[0,L]^2 / L is DNN for any (P)-feasible g and reproduces g(1-|t|/L) -> g.
+  * The LP extremal is g = m chi_[-1,1] + c delta_0 (c = 2 m lambda), which would require
+    f = atom p at 0 + nu >= 0 on [0,1] with p nu(t) + (nu * nu~)(t) = m on [0,1].
+    The real loss is that (P) forgets "g-hat = |f-hat|^2 with f >= 0" (a non-convex,
+    copositive/spectral-factorisation constraint). Numerically (solve_eq.py, Newton, N=300,
+    residual 1e-15) the continuation branch of solutions has nu(0) < 0 once p < ~0.69
+    (ratio < ~0.4026), vs p0 = 0.65914 needed for the LP value. Evidence only.
+  * Exact deficit identity: int g - 2m(1+lambda) = |f-hat(xi0)|^2 + int h (1 - cos 2 pi xi0 t).
+    For the stored near-extremals (deficit_m800.py), with int g = 1:
+       N=100: 1.98e-4 + 5.73e-3;  N=400: 1.40e-4 + 2.06e-3;  N=800: 1.41e-4 + 1.46e-3.
+    The near-extremal IS the LP extremal shape (atom of mass ~0.165 at lag 0 in h, g == m on
+    [0.2,1], g ~ 0 beyond 1.1); the second term still shrinks with resolution, so the true
+    constant may be very close to 0.41077. Any further improvement must prove a positive lower
+    bound on this deficit for all f >= 0 -- needs a genuinely non-LP (copositive / factorisation)
+    argument; none obtained here.

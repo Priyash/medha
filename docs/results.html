@@ -56,7 +56,7 @@
   <div class="card">
     <div class="k">Problem 6.6 · lower bound</div>
     <div class="v">C ≥ 0.410110445539</div>
-    <div class="d">previous 0.37 (Barnard–Steinerberger; their construction is worth 0.3793); upper bound 0.411</div>
+    <div class="d">previous 0.37 (Barnard–Steinerberger; their construction is worth 0.3793); upper bound 0.41077</div>
     <span class="badge good">certified · above the published bound</span>
   </div>
   <div class="card">
@@ -138,6 +138,12 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
 </table>
 <p>Each doubling gains about half as much as the one before, which points to a limit near 0.4104, just below the proven upper bound 0.411.</p>
 
+<h3>The upper bound, examined</h3>
+<div class="ok">
+<p>Barnard and Steinerberger's argument gives exactly <strong>1/(2(1+λ)) = 0.4107674882</strong>, with λ = −min sin(x)/x; their 0.411 is a rounding up. The constant is therefore pinned to <strong>0.41011 ≤ C₆.₆ ≤ 0.41077</strong>, a window of 0.00066.</p>
+<p><strong>Negative result:</strong> their method cannot go lower. An explicit function with every property the proof uses attains 0.41069. Tightening the bound needs an argument that uses g = f∗f̃ with f ≥ 0. That is open, and it is the natural next mathematical step.</p>
+</div>
+
 <h3>The discrepancy, and how it was resolved</h3>
 <div class="ok">
 <p>The AlphaEvolve paper describes the published 0.37 as the arcsine density 1/√(1−4x²) "with some epsilon modifications". Under the problem as stated, that function is worth only 1/π ≈ 0.318. Barnard and Steinerberger's paper explains why:</p>
@@ -147,7 +153,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
     <tr><td>plain arcsine, support stretched by ε</td><td class="num">0.3183 (→ 1/π)</td></tr>
     <tr><td>Barnard–Steinerberger: stretched arcsine minus ¼·arcsine bump on [−¼, ¼] (stated as 0.37)</td><td class="num">0.3788 (→ 0.3793)</td></tr>
     <tr class="ours"><td>Medha, 1600 steps of width 1/800 (L-BFGS on a smoothed minimum)</td><td class="num">0.410110445539</td></tr>
-    <tr><td>proven upper bound (their Theorem 2)</td><td class="num">0.411</td></tr>
+    <tr><td>proven upper bound (their Theorem 2: 1/(2(1+λ)), stated as 0.411)</td><td class="num">0.4107674882</td></tr>
   </tbody>
 </table>
 <p>Their definition (Theorem 2) is exactly the one we used. The AlphaEvolve summary omitted the "remove mass in the middle" step. Our bound improves the true value of the previous construction by 0.0308, which closes 97% of the gap to the upper bound.</p>

@@ -99,6 +99,24 @@ Each doubling gains about half as much as the one before: 0.0020, 0.0010, 0.0005
 0.4104, just below the proven upper bound 0.411. Supports from 1.2 to 2.0 converge to the same function: the optimum
 uses about 1.2 units of support, padded with zeros.
 
+## The upper bound, examined (16 Dec 2026, an agent's analysis; research/verification/upper_bound_6_6/)
+
+- **The upper bound is exactly 1/(2(1+λ)) = 0.4107674882, with λ = −min sin(x)/x = 0.2172336.** Barnard and
+  Steinerberger's own argument gives this; their 0.411 is a rounding up. It is certified exactly: rational arithmetic,
+  a Taylor series for sin with an explicit tail bound, rounded up.
+- **The constant is pinned to 0.41011 ≤ C₆.₆ ≤ 0.41077**, a window of 0.00066.
+- **A negative result: their method cannot go lower.** Consider all g that are symmetric, non-negative, at least m on
+  [0, 1], have a non-negative Fourier transform, and have ∫g = 1. These are exactly the properties the proof uses. An
+  explicit such g, a trapezoid plus a narrow Laplace kernel, attains 0.41069. So no multi-frequency, rearrangement or LP
+  dual-certificate strengthening of that argument can beat 0.41077. Lowering the bound needs a genuinely different
+  argument that uses g = f*f̃ with f ≥ 0 (non-convex).
+- **A second error in the AlphaEvolve paper's summary:** the Hardy-Littlewood rearrangement it describes is used for
+  Barnard and Steinerberger's Theorem 1, not in the proof of this bound (Theorem 2).
+- **Evidence, not proof, that C₆.₆ is very close to 0.41077.** The exact deficit identity
+  ∫g − 2m(1+λ) = |f̂(ξ₀)|² + ∫h(1 − cos 2πξ₀t) has its second term shrinking with resolution: 5.7e-3, 2.1e-3 and 1.5e-3
+  at 1/100, 1/400 and 1/800. Our 1/800 function already has the extremal shape: a mass at lag 0, and g flat at m on
+  [0.2, 1].
+
 ## Scope
 
 - **Literature after the AlphaEvolve paper (Nov 2025) and its repository has not been checked from here.** Search arXiv
