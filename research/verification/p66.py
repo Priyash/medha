@@ -7,7 +7,7 @@ a_i a_j * h * Lambda((t - (j-i) h)/h)).  Hence min_{0<=t<=1} g is attained at a 
 k = 0..m (t = 1 is itself the knot k = m), with g(k h) = h * c_k, c_k = sum_i a_i a_{i+k}.
 ||f||_1 = h * sum |a_i|.  Bound: C >= min_k g(kh) / ||f||_1^2 = m * min_k c_k / (sum|a_i|)^2.
 """
-import json, sys, math, random
+import json, sys, math
 from fractions import Fraction
 import numpy as np
 
