@@ -67,8 +67,12 @@
   </div>
 </div>
 
-<div class="note"><strong>Before any announcement:</strong> literature after January 2026 has not been checked from here (search arXiv and the
-AlphaEvolve problem repository).</div>
+<div class="note"><strong>Before any announcement: novelty checks.</strong> Literature after January 2026 cannot be searched from here. Do these first:
+<ul>
+  <li><strong>6.6:</strong> every paper citing Barnard and Steinerberger, arXiv:1903.08731 ("Three convolution inequalities on the real line with connections to additive combinatorics"). Look for any lower bound above 0.3793, or any new upper bound below 0.411.</li>
+  <li><strong>6.2:</strong> anything after January 2026 on "autocorrelation inequality" or "Sidon" that might beat 1.50286, including updates to the AlphaEvolve problem repository (Problem 2) and to TTT-Discover's released constructions.</li>
+</ul>
+An independent referee (with no access to our code; it writes its own checker from the papers) is verifying both certificates.</div>
 
 <h2>Problem 6.2: the first autocorrelation inequality</h2>
 <p>C is the largest constant with <code>max<sub>|t|≤1/2</sub> (f∗f)(t) ≥ C (∫f)²</code> for every non-negative f supported on [−1/4, 1/4].
@@ -155,7 +159,12 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
 
 <h2>How to note and publish this</h2>
 <ol>
-  <li><strong>Check first:</strong> search arXiv for anything newer on both problems (6.6: work citing Barnard–Steinerberger, arXiv:1903.08731).</li>
+  <li><strong>Check novelty first:</strong>
+    <ul>
+      <li>6.6: papers citing Barnard–Steinerberger, arXiv:1903.08731;</li>
+      <li>6.2: anything after January 2026 on "autocorrelation inequality" or "Sidon";</li>
+      <li>both: the AlphaEvolve problem repository's record tables.</li>
+    </ul></li>
   <li><strong>Make the certificates permanent:</strong> tag the repository commit, and archive the constructions and verifiers with a DOI (Zenodo) so they can be cited.</li>
   <li><strong>Submit to the AlphaEvolve problem repository:</strong> it tracks the record table per problem and invites pull requests. Send the construction, the exact fraction and the verifier.</li>
   <li><strong>Tell the people whose bounds moved:</strong> Matolcsi and Vinuesa, the TTT-Discover authors, and Barnard and Steinerberger. They can confirm the definitions and the certificate.</li>
