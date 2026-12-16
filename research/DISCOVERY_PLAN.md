@@ -283,3 +283,27 @@ GPUs?** Refining a published construction (which gave our certified 1.5028014867
   the LLM is conservative.
 - Memory: serving-only placement (Qwen3-8B 16-bit on one L4 or over 2 T4s; 14B in NF4). If vLLM fails to start, it steps
   down to NF4 at the same context, then to a shorter context.
+
+## Session 3 registration: test-time RL against the frozen-model loop (written 16 Dec 2026, before any run)
+
+This is where the two tracks meet: does training the model during the search (TTT-Discover's idea,
+research/digests/ttt_discover.md) find better constructions than the same loop with a frozen model, at equal compute?
+
+- **Arms**, both from scratch and both starting from the same seed program, PUCT and prompts as session 2:
+  1. the frozen loop, which is session 2's best model;
+  2. the same model, LoRA-trained between generations with TTT-Discover's objective.
+- **The RL objective:**
+  - an entropic, reward-tilted advantage A_n = exp(β(r_n − r_max)) / (leave-one-out mean + ε) − 1, where β is set per
+    group so that the KL to uniform is ln 2, with a KL penalty of 0.1 to the base;
+  - added to medha/core/rl.py's GRPOTrainer as a second advantage;
+  - the reward is the problem's exact fitness of each child.
+- **Scale**, sized to our GPUs, which TTT-Discover's 50 steps × 512 rollouts on gpt-oss-120b are not:
+  - Qwen3-8B, LoRA r = 32;
+  - Kaggle 2×T4 (QLoRA training on one T4, an NF4 vLLM rollout server on the other) or a Colab A100;
+  - steps × rollouts fixed so the RL arm's GPU-hours equal the frozen arm's.
+- **Passes:** the RL arm's best certified value beats the frozen arm's in at least 2 of 3 seeds, on Problem 6.2 and on
+  Problem 6.6.
+
+  For reference, TTT-Discover reported 1.50525 with Qwen3-8B on 6.2, and frozen-model PUCT with no training beating
+  best-of-N 2.6× on its kernel task.
+- **Order:** after session 2 has a result. The RL arm reuses the rollout server and the GRPO trainer built for self-play.
