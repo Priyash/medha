@@ -235,3 +235,35 @@ Constructions with no zero heights are the better basin: V2 has none, and ours f
   - The method is a standard optimiser; the basin came from AlphaEvolve.
   - Literature after January 2026 has not been checked from here.
   - The margin is 5.85e-5, which is the scale of every recent improvement on this problem.
+
+## Session 2 registration: LLM discovery from scratch (written 16 Dec 2026, before any session-2 run)
+
+The question for the paper: **can an open model in our loop find, from scratch, what AlphaEvolve found, on free or cheap
+GPUs?** Refining a published construction (which gave our certified 1.5028014867) does not count here.
+
+- **From scratch.** No published construction is in the prompts, the archive or the starting state. The start is the
+  problem's baseline (a constant function), as TTT-Discover's was.
+- **Seed program.** A standalone version of our L-BFGS search, which reaches 1.5062 from scratch. AlphaEvolve and
+  TTT-Discover also start from given programs and prompts; TTT-Discover's prompts describe the Matolcsi-Vinuesa LP.
+- **The control that decides whether the LLM helped.** The seed program alone, rerun with fresh seeds, at the same CPU
+  budget and wall-clock. The LLM loop must beat this control.
+- **Passes:**
+  1. certified below AlphaEvolve V2's 1.50317 (AlphaEvolve level, from scratch);
+  2. better than the seed-only control at equal compute.
+
+  Stretch: below TTT-Discover's 1.50286 (from scratch, as theirs was), then below our 1.5028014867.
+- **Loop:**
+  - PUCT parent selection (merged);
+  - 120 s per program (the optimiser needs minutes at large n);
+  - full-program and diff edits;
+  - hints: the LP, near-tight constraints, continuation in n, zero-refill. Reported with and without hints.
+- **Models:**
+  - the bake-off decides between Qwen3-8B, Qwen3-14B and Qwen2.5-Coder-14B;
+  - Qwen3-32B in NF4, generation only, fits both T4s;
+  - for reference, TTT-Discover's frozen-model-plus-RL result with Qwen3-8B was 1.50525.
+- **Compute:**
+  - one Kaggle session (~10 h) per arm;
+  - control arm and LLM arm, each with 3 seeds; seed 1 first;
+  - an optional paid A100 for a 32B arm, capped by max_usd.
+- **Later, the RL-science bridge:** test-time RL (TTT-Discover's objective in our GRPO trainer) against the frozen-model
+  loop, at equal compute.
