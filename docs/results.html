@@ -122,6 +122,19 @@ python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json<
 </ol>
 <p>All of it ran on one Mac CPU, with no GPU and no language model.</p>
 
+<h3>Why the record holds: one macro-basin</h3>
+<div class="ok">
+<p>Reflection leaves the score unchanged. Once reflected, the records of three independent systems (AlphaEvolve, TTT-Discover, and ours) share <strong>the same large-scale shape</strong>:</p>
+<ul>
+  <li>a comb with period about 0.05 on [0, 0.37];</li>
+  <li>a near-empty stretch on [0.37, 0.55];</li>
+  <li>a bump near 0.57;</li>
+  <li>a long gap on [0.80, 0.95];</li>
+  <li>a large end spike.</li>
+</ul>
+<p>They also share about 50 zero runs. None of these goes below 1.5027841: crossovers, interpolations, warps, spike rescaling, zero transplants, or refining TTT-Discover's construction at up to 120,000 steps. Every candidate fell into a shallower basin or back into ours (best 1.5027908). A further gain needs a structurally new construction.</p>
+</div>
+
 <h2>Problem 6.6: a difference-bases autocorrelation inequality</h2>
 <p>C₆.₆ is the smallest constant with <code>min<sub>0≤t≤1</sub> ∫ f(x)f(x+t) dx ≤ C ‖f‖₁²</code> for all f ∈ L¹(ℝ), so any f gives a lower bound.
 Our construction (<code>data/constructions/6.6_medha_lbfgs_m800.json</code>) is 1600 steps of width 1/800, found from scratch. It attains

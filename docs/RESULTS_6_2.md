@@ -141,6 +141,33 @@ Findings:
   C₆.₂ ≤ 1.5027841282 and C₆.₆ ≥ 0.409854295236, and the verifiers round the safe way by construction.
 - No ambiguity was found in either definition.
 
+## The record's structure, and why it holds (16 Dec 2026, an agent's basin search)
+
+- **One macro-basin.** Reflecting a construction leaves R unchanged. Once TTT-Discover's and AlphaEvolve v1's records are
+  reflected, they share our record's large-scale shape, bin for bin, on a 40-bin profile:
+  - an alternating comb with period about 0.05 on [0, 0.37];
+  - a near-empty stretch on [0.37, 0.55];
+  - a 2.5× bump near 0.57;
+  - a long gap on [0.80, 0.95];
+  - a large end spike, about 47× the mean height in ours and 112× in TTT-Discover's.
+
+  The three records share about 50 zero runs, and each autoconvolution is within 0.1% of its maximum over about 35% of
+  its support. Three independent systems (AlphaEvolve with Gemini, TTT-Discover with test-time RL, and this work)
+  converged on the same structure. They differ only in fine detail.
+- **Nothing tried goes lower:**
+  - crossovers of the records at every split;
+  - convex and displacement interpolation;
+  - global and local warps;
+  - rescaling the end spike;
+  - zero-pattern transplants;
+  - refining TTT-Discover's construction at n = 30k, 60k and 120k (1.502862).
+
+  Every candidate either fell into a shallower basin or collapsed back into ours. The best was 1.5027908, at n = 96,000,
+  just above the record.
+- Reading: 1.5027841282 is the bottom of this macro-basin as far as local refinement, resolution and recombination can
+  reach. A further gain needs a structurally new construction: a different comb period, a different gap layout, or
+  something no current system has found.
+
 ## Scope: what this result does and does not show
 
 - It **refines AlphaEvolve V2's construction**, as ThetaEvolve did. TTT-Discover found its record from scratch, which
