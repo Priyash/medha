@@ -56,7 +56,7 @@ def test_a_record_is_judged_in_the_problems_direction():
     rng = np.random.default_rng(1)
     s = P62.evaluate((1 + 0.1 * rng.random(50)).tolist())
     assert s.valid and 1.0 < s.value < 2.1 and s.detail["steps"] == 50
-    assert P62.beats(1.50) and not P62.beats(1.5032) and not P62.beats(1.6)
+    assert P62.beats(1.50) and not P62.beats(1.5032) and not P62.beats(1.50286) and not P62.beats(1.6)
     assert P62.fitness(Score(True, 1.6)) > P62.fitness(Score(True, 1.7)) > P62.fitness(Score.invalid("x"))
 
 
@@ -69,7 +69,7 @@ def test_invalid_constructions_are_refused_with_a_reason(bad):
 
 def test_the_prompt_states_the_problem_and_shows_hints_only_when_asked():
     plain, hinted = P62.prompt_block(), P62.prompt_block(hints=True)
-    assert "1.50972" in plain and "1.5032" in plain and SEARCH_ENTRY in plain and "Hint:" not in plain
+    assert "1.50972" in plain and "1.50286" in plain and SEARCH_ENTRY in plain and "Hint:" not in plain
     assert hinted.count("Hint:") == len(P62.hints) == 2
     assert set(PROBLEMS) == {"6.2"}
     with pytest.raises(ValueError):

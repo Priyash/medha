@@ -194,3 +194,23 @@ Pre-registered rule: two sessions, then debug if failed. Changes for session 2, 
 - **Reading.** Every local method we tried converges into a family of basins near 1.5062. AlphaEvolve's 1.5032 sits in a
   different region. Davis's meta-analysis of many optimisers also failed to beat it. Closing the gap needs a different
   kind of move, which is exactly the claim an LLM-guided search has to earn.
+
+### The record moved, and refining AlphaEvolve's construction (16 Dec)
+
+The AlphaEvolve problem repository (downloaded to data/constructions/, git-ignored, read as data and never executed)
+and TTT-Discover (Yuksekgonul et al. 2026, research/paper/discover.pdf, Table 2) give the record history:
+
+| bound | source |
+|---|---|
+| 1.50973 | Matolcsi-Vinuesa |
+| 1.50530 | AlphaEvolve |
+| 1.50317 | AlphaEvolve V2; its n = 1319 construction scores 1.50316355 here |
+| 1.50314 | ThetaEvolve, by refining V2 |
+| **1.50286** | **TTT-Discover**: gpt-oss-120b with test-time RL, LoRA r = 32, 50 steps × 512 rollouts, about $500; a 30,000-piece function found from scratch |
+
+TTT-Discover's method went Adam to about 1.510, then the Matolcsi-Vinuesa LP to about 1.504, then LP and gradient steps
+restricted to the near-tight convolution positions.
+
+Ours: L-BFGS with zero-refill started from AlphaEvolve V2's construction gives 1.503159 (n = 1319), 1.502998 (2638) and
+**1.502882 (5276)**. All three are below AlphaEvolve and ThetaEvolve, and all still above TTT-Discover's record.
+Constructions with no zero heights are the better basin: V2 has none, and ours from scratch had 27%.

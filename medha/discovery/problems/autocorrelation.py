@@ -61,7 +61,10 @@ class Autocorrelation62(Problem):
     # Matolcsi and Vinuesa (2010): their n = 208 construction scores 1.5097202 here, as their paper says (1.50972...).
     # The AlphaEvolve paper quotes it as 1.50992; the source and our exact scorer agree on 1.50972 (16 Dec 2026).
     prior_best = 1.50972
-    best_known = 1.5032           # AlphaEvolve (L759-760)
+    # the record as of Jan 2026: AlphaEvolve 1.5053 (May 2025), AlphaEvolve V2 1.50317 (its n = 1319 construction scores
+    # 1.50316355 here), ThetaEvolve 1.50314 (refining V2), TTT-Discover 1.50286 with 30,000 steps (Yuksekgonul et al.,
+    # "Learning to Discover at Test Time", Table 2; research/paper/discover.pdf)
+    best_known = 1.50286
     source = "Georgiev, Gomez-Serrano, Tao, Wagner 2025, Problem 6.2"
     hints = (
         "Restrict to step functions with a fixed number n of equal steps on (-1/4, 1/4); n = 10 already beats pi/2, "
