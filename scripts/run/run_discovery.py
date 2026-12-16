@@ -162,6 +162,9 @@ def main():
     ap.add_argument("--diff-prob", type=float, default=0.0, help="share of children asked for SEARCH/REPLACE edits")
     ap.add_argument("--control", action="store_true",
                     help="the seed-only control: no model; every child reruns the seed program (needs --seed-program)")
+    ap.add_argument("--patience", type=int, default=0,
+                    help="stop after this many generations without a relative gain of --patience-tol (0: off)")
+    ap.add_argument("--patience-tol", type=float, default=1e-5)
     ap.add_argument("--generations", type=int, default=10)
     ap.add_argument("--islands", type=int, default=4)
     ap.add_argument("--children", type=int, default=4, help="children per island per generation")
@@ -193,7 +196,8 @@ def main():
                      generations=a.generations, budget_s=a.budget_s, smoke_s=a.smoke_s,
                      workers=a.workers or os.cpu_count() or 2, hints=a.hints, reset_every=a.reset_every,
                      reflect_every=a.reflect_every, max_llm_calls=a.max_llm_calls, seed=a.seed,
-                     deadline=deadline, selection=a.selection, diff_prob=a.diff_prob,
+                     deadline=deadline, selection=a.selection, diff_prob=a.diff_prob, patience=a.patience,
+                     patience_tol=a.patience_tol,
                      seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
     if a.seed_program == "problem" and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")

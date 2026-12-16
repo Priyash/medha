@@ -193,3 +193,11 @@ def test_serving_only_placement_keeps_8b_in_16_bit_on_one_l4():
     t = flavor("kaggle-t4")
     p = serve_plan(MODELS["qwen3-32b"], t.mem_gb, t.gpus, t.bf16)
     assert p.weights == "nf4" and p.vllm_tp == 2
+
+
+def test_a_run_stops_early_once_its_best_has_plateaued():
+    """--patience: the control stops when `patience` generations bring no relative gain beyond patience_tol."""
+    st = _small_problem_loop(_cfg(generations=50, patience=2, patience_tol=1.0)).run(log=lambda *_: None)
+    assert 3 <= st.generation < 50                      # tolerance 100%: any two generations count as flat
+    st2 = _small_problem_loop(_cfg(generations=3, patience=0)).run(log=lambda *_: None)
+    assert st2.generation == 3                          # off by default

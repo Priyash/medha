@@ -54,6 +54,8 @@ class LoopConfig:
     seed_programs: tuple[str, ...] = field(default_factory=tuple)   # empty: the identity search
     selection: str = "weighted"          # "weighted" (per island) | "puct" (global archive, select.puct_parents)
     diff_prob: float = 0.0               # share of children asked for SEARCH/REPLACE edits instead of a full program
+    patience: int = 0                    # stop after this many generations without a relative gain of patience_tol (0: off)
+    patience_tol: float = 1e-5
 
     def __post_init__(self):
         if self.selection not in SELECTIONS:
@@ -189,7 +191,18 @@ class Loop:
     def done(self, st: RunState) -> bool:
         capped = self.cfg.max_llm_calls and st.ledger.llm_calls >= self.cfg.max_llm_calls
         late = self.cfg.deadline and time.time() >= self.cfg.deadline
-        return st.generation >= self.cfg.generations or bool(capped) or bool(late)
+        return st.generation >= self.cfg.generations or bool(capped) or bool(late) or self.plateaued(st)
+
+    def plateaued(self, st: RunState) -> bool:
+        """No relative gain of patience_tol in the best value over the last `patience` generations (the 16 Dec control was
+        flat after ~20 of its 209 generations, so its last 180 told us nothing new)."""
+        k = self.cfg.patience
+        if not k or len(st.history) <= k:
+            return False
+        then, now = st.history[-k - 1]["best"], st.history[-1]["best"]
+        if then != then or now != now:                                  # nan: no valid best yet
+            return False
+        return not self.problem.better(now, then) or abs(now - then) <= self.cfg.patience_tol * abs(then)
 
     # ------------------------------------------------------------------ the plain driver
     def generation(self, st: RunState) -> RunState:

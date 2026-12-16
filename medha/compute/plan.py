@@ -139,7 +139,7 @@ RUNGS: dict[str, Rung] = {
     # SESSION 2 (16 Dec; research/DISCOVERY_PLAN.md "Session 2 registration"): LLM discovery from scratch, starting from
     # our L-BFGS seed program, with PUCT parent selection and diff edits. Passes: certified below AlphaEvolve V2 (1.50317)
     # and below the seed-only control at equal compute. The control runs on a CPU (no model):
-    #   python scripts/run/run_discovery.py --problem 6.2 --control --seed-program problem --selection puct \
+    #   python scripts/run/run_discovery.py --problem 6.2 --control --patience 25 --seed-program problem --selection puct \
     #       --islands 2 --children 4 --budget-s 60 --workers 8 --minutes 200 --generations 1000 --seed 1 --out <dir>
     # Every arm here is 200 minutes, so it fits one watched Colab L4 job (~13 units) as well as a Kaggle session.
     "discovery2-canary": Rung("discovery2-canary", (
