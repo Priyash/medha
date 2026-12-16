@@ -307,3 +307,11 @@ research/digests/ttt_discover.md) find better constructions than the same loop w
   For reference, TTT-Discover reported 1.50525 with Qwen3-8B on 6.2, and frozen-model PUCT with no training beating
   best-of-N 2.6× on its kernel task.
 - **Order:** after session 2 has a result. The RL arm reuses the rollout server and the GRPO trainer built for self-play.
+
+### Session 2 control, result (16-17 Dec 2026, Mac, 8 workers, 200 min)
+
+- Seed-only, from scratch: 209 generations, 1,672 programs, all valid.
+- Best C ≤ 1.5147583526 (certified, n = 19,200).
+- Trajectory: 1.514924 at generation 1, 1.514787 at 21, 1.514758 at 209. The arm is flat after about 20 generations.
+- The LLM arm must clearly beat this at equal time to show the model contributes.
+- Files: results/discovery/control2-6.2-s1/ (git-ignored run output).

@@ -191,6 +191,18 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
 </table>
 </div>
 
+<h2>Discovery session 2: the seed-only control</h2>
+<p>The fair bar for the LLM loop: the same loop, seed program, PUCT selection and 60 s per program, but every child is the seed program rerun with a fresh random seed, and no model is called. It ran from scratch on the Mac (8 CPU workers) for 200 minutes.</p>
+<table>
+  <thead><tr><th>Measure</th><th class="num">Seed-only control</th></tr></thead>
+  <tbody>
+    <tr><td>Generations / programs</td><td class="num">209 / 1,672 (100% valid)</td></tr>
+    <tr><td>Best after generation 1 / 21 / 81 / 209</td><td class="num">1.514924 / 1.514787 / 1.514768 / 1.514758</td></tr>
+    <tr class="ours"><td>Best, certified (n = 19,200)</td><td class="num">C ≤ 1.5147583526</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Reading:</strong> rerunning the seed alone gains only 0.00017 in 200 minutes, and is flat after about 20 generations. To show the model helps, the LLM arm (Qwen3-8B, same 200 minutes) must clearly beat 1.51476. The registered pass also needs it below AlphaEvolve V2's 1.50317. The LLM arm is waiting for a GPU: Colab refused the L4 with an HTTP 502.</div>
+
 <h2>The experiments, including what failed</h2>
 <table>
   <thead><tr><th>Experiment</th><th class="num">Best (6.2)</th><th>Lesson</th></tr></thead>
