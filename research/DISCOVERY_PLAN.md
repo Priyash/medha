@@ -214,3 +214,24 @@ restricted to the near-tight convolution positions.
 Ours: L-BFGS with zero-refill started from AlphaEvolve V2's construction gives 1.503159 (n = 1319), 1.502998 (2638) and
 **1.502882 (5276)**. All three are below AlphaEvolve and ThetaEvolve, and all still above TTT-Discover's record.
 Constructions with no zero heights are the better basin: V2 has none, and ours from scratch had 27%.
+
+### A certified new bound for problem 6.2 (16 Dec 2026)
+
+**C_6.2 <= 1.5028014867.** The previous best was 1.50286 (TTT-Discover, Jan 2026; its Table 2 prints 1.50287).
+
+- Construction: data/constructions/6.2_record_n21104_int.json, 21,104 non-negative integer heights (22% zero).
+- Certificate: the score is the exact rational 112626325439866496 / 74944246753021827, computed in integer arithmetic
+  (products below 2^40, sums below 2^55).
+- Independent checks agree: the float FFT scorer gives 1.5028009801, and a direct O(n^2) convolution gives
+  1.5028009801. The integer rounding of the heights costs 5e-7.
+- Pinned by tests/test_discovery.py.
+- How:
+  1. AlphaEvolve V2's published n = 1319 construction (1.50316355) is the start.
+  2. scripts/eval/lbfgs_6_2.py runs L-BFGS on a log-sum-exp surrogate, with a = x², zero-refill and restart kicks.
+  3. Continuation in n: 1319 → 5276 (1.502882) → 21104 (1.502801).
+  4. About 40 minutes of one Mac CPU core in total. No LLM and no GPU.
+- Honest scope:
+  - It refines AlphaEvolve's construction, as ThetaEvolve did. TTT-Discover found its 1.50286 from scratch.
+  - The method is a standard optimiser; the basin came from AlphaEvolve.
+  - Literature after January 2026 has not been checked from here.
+  - The margin is 5.85e-5, which is the scale of every recent improvement on this problem.

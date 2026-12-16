@@ -52,6 +52,22 @@ def test_the_published_matolcsi_vinuesa_construction_scores_what_their_paper_say
     assert float(certify(a)) == pytest.approx(1.5097201507, abs=1e-9) and P62.prior_best == 1.50972
 
 
+def test_our_certified_record_construction_beats_ttt_discover_exactly():
+    """16 Dec 2026: L-BFGS with zero-refill, refining AlphaEvolve V2's published n = 1319 construction up to n = 21104.
+    Integer heights, so the score is an exact rational: 1.5028014867 < 1.50286 (TTT-Discover, the previous record)."""
+    import json
+    from fractions import Fraction
+    from pathlib import Path
+
+    q = np.array(json.loads((Path(__file__).resolve().parents[1] / "data/constructions/6.2_record_n21104_int.json").read_text()),
+                 dtype=np.int64)
+    assert len(q) == 21104 and q.min() >= 0
+    c = np.convolve(q, q)                                   # exact: products < 2^40, sums < 2^55
+    exact = Fraction(2 * len(q) * int(c.max()), int(q.sum()) ** 2)
+    assert exact == Fraction(112626325439866496, 74944246753021827)
+    assert exact < Fraction(150286, 100000) and P62.evaluate(q.tolist()).value == pytest.approx(float(exact), abs=1e-12)
+
+
 def test_a_record_is_judged_in_the_problems_direction():
     rng = np.random.default_rng(1)
     s = P62.evaluate((1 + 0.1 * rng.random(50)).tolist())
