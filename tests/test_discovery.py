@@ -68,6 +68,21 @@ def test_our_certified_record_construction_beats_ttt_discover_exactly():
     assert exact < Fraction(150286, 100000) and P62.evaluate(q.tolist()).value == pytest.approx(float(exact), abs=1e-12)
 
 
+def test_the_n42208_construction_improves_the_record_exactly():
+    """16 Dec 2026, later: continuation to n = 42208 and L-BFGS with beta raised to 1e8 (an agent's run); integer heights at
+    scale 2^26. Exact: 1.5027841281 < 1.5028014867."""
+    import json
+    from fractions import Fraction
+    from pathlib import Path
+
+    q = json.loads((Path(__file__).resolve().parents[1] / "data/constructions/6.2_record_n42208_int.json").read_text())
+    assert len(q) == 42208 and min(q) >= 0 and max(q) * sum(q) < 2**63          # int64 convolution is exact
+    a = np.array(q, dtype=np.int64)
+    exact = Fraction(2 * len(q) * int(np.convolve(a, a).max()), int(a.sum()) ** 2)
+    assert exact == Fraction(5292610860892323536000, 3521870348350306081921)
+    assert exact < Fraction(112626325439866496, 74944246753021827)
+
+
 def test_a_record_is_judged_in_the_problems_direction():
     rng = np.random.default_rng(1)
     s = P62.evaluate((1 + 0.1 * rng.random(50)).tolist())

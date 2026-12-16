@@ -32,7 +32,8 @@ def exact_bound(heights) -> Fraction:
     try:
         import numpy as np
 
-        q = np.array(ints, dtype=object if max(ints) >= 2**31 or n * max(ints) ** 2 >= 2**62 else np.int64)
+        # every convolution entry is at most max(q) * sum(q), so int64 is exact when that stays below 2^63
+        q = np.array(ints, dtype=np.int64 if max(ints) * sum(ints) < 2**63 else object)
         top = int(np.convolve(q, q).max())
     except ImportError:
         top = max(sum(ints[i] * ints[k - i] for i in range(max(0, k - n + 1), min(k, n - 1) + 1)) for k in range(2 * n - 1))

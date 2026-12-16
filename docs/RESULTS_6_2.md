@@ -1,4 +1,4 @@
-# A new upper bound for the first autocorrelation inequality: C ≤ 1.5028014867
+# A new upper bound for the first autocorrelation inequality: C ≤ 1.5027841281
 
 *Medha, 16 December 2026. Construction, certificate and every number below are reproducible from this repository.*
 
@@ -27,21 +27,26 @@ lower bound is C ≥ 1.28 (Cloninger and Steinerberger).
 | 1.50317 | AlphaEvolve V2 (Dec 2025) | the same, n = 1319 |
 | 1.50314 | ThetaEvolve | refined AlphaEvolve V2's construction |
 | 1.50286 | TTT-Discover (Jan 2026) | test-time RL on gpt-oss-120b, n = 30,000, from scratch |
-| **1.5028014867** | **this work (16 Dec 2026)** | **L-BFGS with zero-refill on AlphaEvolve V2's construction, n = 21,104** |
+| 1.5028014867 | this work (16 Dec 2026) | L-BFGS with zero-refill on AlphaEvolve V2's construction, n = 21,104 |
+| **1.5027841281** | **this work (16 Dec 2026, later)** | **the same, continued to n = 42,208, with the smoothing sharpened to β = 10⁸** |
 
-The margin under the previous record is 5.85 × 10⁻⁵. TTT-Discover's Table 2 prints 1.50287 and its text 1.50286; we
+The margin under the previous record is 7.6 × 10⁻⁵. TTT-Discover's Table 2 prints 1.50287 and its text 1.50286; we
 compare against the smaller value.
 
 ## Certificate
 
-The construction is `data/constructions/6.2_record_n21104_int.json`: 21,104 non-negative integers, 22% of them zero.
-Because the heights are integers, the bound is an exact rational number with no floating point anywhere:
+The construction is `data/constructions/6.2_record_n42208_int.json`: 42,208 non-negative integers (heights scaled to
+2^26). Because the heights are integers, the bound is an exact rational number with no floating point anywhere:
 
-    C ≤ 112626325439866496 / 74944246753021827 = 1.50280148670…
+    C ≤ 5292610860892323536000 / 3521870348350306081921 = 1.50278412815…
 
-Check it with the Python standard library alone:
+Check it (numpy makes it fast; the standard library alone also works, slowly):
 
-    python scripts/eval/verify_6_2.py data/constructions/6.2_record_n21104_int.json
+    python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json
+
+Every convolution entry is at most max(q)·Σq < 2^63, so the 64-bit integer convolution is exact. The earlier n = 21,104
+construction (`6.2_record_n21104_int.json`, C ≤ 112626325439866496 / 74944246753021827 = 1.5028014867) is kept, and
+both are pinned by tests.
 
 Three independent computations agree:
 - the exact integer computation above;
@@ -62,7 +67,13 @@ The whole chain ran on one Apple-silicon CPU core in about 40 minutes. It used n
    - Heights are parametrised as a = x², with an analytic FFT gradient.
    - Restart cycles: a 0.5% multiplicative kick, re-optimise, keep the result if it is better.
 3. **Continuation in n**: repeating every height doubles n without changing R, and the finer function then optimises
-   further. The sequence was 1319 (1.503159) → 2638 (1.502998) → 5276 (1.502882) → 10552 (1.502825) → 21104 (1.502801).
+   further. The sequence was 1319 (1.503159) → 2638 (1.502998) → 5276 (1.502882) → 10552 (1.502825) → 21104 (1.502801)
+   → 42208 (1.5027862 after 15 min).
+4. **Sharpening further**: 110 s more of L-BFGS with β raised from 10⁶ to 10⁸ gave 1.5027841. At β = 10⁶ about 60% of
+   the convolution sat within 10⁻⁵ of its maximum: that spread is the smoothing's bias, not optimality.
+   - TTT-Discover's near-tight-constraint idea was also tested: a prox-linear step and the Matolcsi-Vinuesa LP restricted
+     to the top K convolution rows. They mostly remove the same bias, more slowly. Beyond high-β L-BFGS they gained only
+     1.5 × 10⁻⁸ at n = 5276.
 
 Reproduce:
 
@@ -101,7 +112,8 @@ Two lessons are the useful part:
 
 ## Files
 
-- `data/constructions/6.2_record_n21104_int.json`: the record construction (integer heights).
+- `data/constructions/6.2_record_n42208_int.json`: the record construction (integer heights).
+- `data/constructions/6.2_record_n21104_int.json`: the first record construction.
 - `data/constructions/6.2_medha_lbfgs_n25600_int.json`: the best from scratch, 1.5061953.
 - `data/constructions/6.2_matolcsi_vinuesa_n208.json`: the published 2010 construction (1.5097202), pinned by a test.
 - `scripts/eval/verify_6_2.py`: the exact verifier (standard library only).
