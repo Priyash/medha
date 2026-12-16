@@ -1,7 +1,7 @@
 {
- "state": "missing",
+ "state": "unknown",
  "backend": "kaggle",
  "ref": "priyash11/medha-discovery-6.2-4b-s1",
- "attempts": [],
- "note": "not started yet; left queued rather than doing the same work twice on Colab"
+ "status": {},
+ "note": "output download failed: s denied). The most likely cause is a wrong kernel slug. The benchmark_task_slug returned by get_benchmark_leaderboard differs from the actual kernel slug \u2014 use the slug from the notebook URL (kaggle.com/code/owner/KERNEL-SLUG), not from the leaderboard. It can also occur if the notebook is private."
 }
