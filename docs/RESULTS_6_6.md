@@ -1,4 +1,4 @@
-# A new lower bound for Problem 6.6: C ≥ 0.410110445539
+# A new lower bound for Problem 6.6: C ≥ 0.410238427767
 
 *Medha, 16 December 2026. The construction and every number below are reproducible from this repository.*
 
@@ -19,20 +19,20 @@ exploration and discovery at scale" (2025), and Problem 6 of the AlphaEvolve pro
 | 0.37 ≤ C₆.₆ ≤ 0.411 | Barnard and Steinerberger, "Three convolution inequalities on the real line with connections to additive combinatorics" (arXiv:1903.08731, Theorem 2) |
 | ≈ 0.3793 | the true value of their construction: (π/4)/1.439². It is the stretched arcsine minus a quarter arcsine bump on [−1/4, 1/4]. Our scorer gives 0.37878 at 400 steps per unit |
 | AlphaEvolve: no improvement | the direct-mode attempt exploited numerical integration ("impossibly high scores"); the repository lists Problem 6 as "worse than record" |
-| **C₆.₆ ≥ 0.410110445539** | **this work (16 Dec 2026)**: 1600 steps of width 1/800, from scratch (scripts/eval/lbfgs_6_6.py) |
+| **C₆.₆ ≥ 0.410238427767** | **this work (16 Dec 2026)**: 3200 steps of width 1/1600, from scratch (scripts/eval/lbfgs_6_6.py) |
 
-The gain is 0.0308 over the true value of the previous construction (0.0401 over the stated 0.37). It closes
-97% of the gap between the previous lower bound and the upper bound 0.411.
+The gain is 0.0309 over the true value of the previous construction (0.0402 over the stated 0.37). It closes
+98% of the gap between the previous lower bound and the upper bound 0.411.
 
 ## Certificate (current best)
 
-`data/constructions/6.6_medha_lbfgs_m800.json`: 1600 non-negative heights, steps of width 1/800, from L-BFGS on a smoothed minimum
+`data/constructions/6.6_medha_lbfgs_m1600.json`: 3200 non-negative heights, steps of width 1/1600, from L-BFGS on a smoothed minimum
 with zero-refill and continuation in m (`scripts/eval/lbfgs_6_6.py`, the method that set the 6.2 record). The bound is
-attained at t = 637/800 and is the exact rational
+attained at t = 1068/1600 and is the exact rational
 
-    a rational with a 72-digit denominator
+    a rational with a 77-digit denominator
 
-Check: `python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m800.json`
+Check: `python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m1600.json`
 
 ## Certificate of the first construction
 
@@ -91,9 +91,9 @@ Findings:
 
 ## Resolution, the way it climbed (scripts/eval/lbfgs_6_6.py, continuation by repeating every step)
 
-| steps per unit | 50 | 100 | 200 | 400 | 800 |
+| steps per unit | 50 | 100 | 200 | 400 | 800 | 1600 |
 |---|---|---|---|---|---|
-| best bound (certified) | 0.406294 | 0.408331 | 0.409344 | 0.409854 | **0.410110** |
+| best bound (certified) | 0.406294 | 0.408331 | 0.409344 | 0.409854 | 0.410110 | **0.410238** |
 
 Each doubling gains about half as much as the one before: 0.0020, 0.0010, 0.0005, 0.0003. That points to a limit near
 0.4104, just below the proven upper bound 0.411. Supports from 1.2 to 2.0 converge to the same function: the optimum
