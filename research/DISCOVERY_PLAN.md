@@ -267,3 +267,19 @@ GPUs?** Refining a published construction (which gave our certified 1.5028014867
   - an optional paid A100 for a 32B arm, capped by max_usd.
 - **Later, the RL-science bridge:** test-time RL (TTT-Discover's objective in our GRPO trainer) against the frozen-model
   loop, at equal compute.
+
+**Session 2, as built (16 Dec, before any run):**
+- Seed program: medha/discovery/seeds/autocorrelation_lbfgs.py, run as text in the sandbox. From the constant start it
+  gives 1.5163 in 2 s and 1.5149 in 60 s (n doubles once per call when stalled, capped at 32768).
+- Loop:
+  - PUCT selection over one archive;
+  - 60% of children asked for SEARCH/REPLACE edits;
+  - 2 islands × 4 children per generation, 60 s per program;
+  - answers up to 3,072 tokens; prompts about 4,100 tokens; context 8,192.
+- Arms: discovery2-6.2-{qwen3-8b, qwen3-14b}-s{1,2,3}, each 200 minutes (one watched Colab L4 job, about 13 units). The
+  canary is discovery2-canary.
+- **The seed-only control runs on a CPU with the same parameters:** `--control`, the same islands, children, budget and
+  200 minutes, `--workers 8`. Run on a Mac core it is faster than a Colab core, which favours the control, so the test of
+  the LLM is conservative.
+- Memory: serving-only placement (Qwen3-8B 16-bit on one L4 or over 2 T4s; 14B in NF4). If vLLM fails to start, it steps
+  down to NF4 at the same context, then to a shorter context.

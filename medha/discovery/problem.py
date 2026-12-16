@@ -56,6 +56,10 @@ class Problem(ABC):
     @abstractmethod
     def evaluate(self, construction) -> Score: ...
 
+    def seed_program(self) -> str | None:
+        """The text of a strong starting search program, if this problem has one (medha/discovery/seeds/)."""
+        return None
+
     # -------------------------------------------------------------- shared by every problem
     def better(self, a: float, b: float) -> bool:
         """a strictly better than b (nan is never better)."""

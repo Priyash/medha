@@ -84,6 +84,12 @@ class Autocorrelation62(Problem):
     def baseline(self) -> list[float]:
         return [1.0] * 600
 
+    def seed_program(self) -> str:
+        """Our L-BFGS search (medha/discovery/seeds/autocorrelation_lbfgs.py): about 1.5062 from scratch."""
+        from pathlib import Path
+
+        return (Path(__file__).resolve().parents[1] / "seeds" / "autocorrelation_lbfgs.py").read_text()
+
     def evaluate(self, construction) -> Score:
         if not isinstance(construction, (list, tuple)) or not construction:
             return Score.invalid("not a non-empty list of numbers")

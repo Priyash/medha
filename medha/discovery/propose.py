@@ -33,4 +33,20 @@ class ScriptedProposer:
         return out
 
 
-__all__ = ["Proposal", "Proposer", "ScriptedProposer"]
+class ControlProposer:
+    """The seed-only control (DISCOVERY_PLAN session 2): every child is the seed program itself, so the loop reruns it
+    from the current best construction with a fresh evaluation seed. A numbered comment makes each copy distinct for the
+    repeat check. No model is called; any gain of an LLM arm over this one is the LLM's."""
+
+    def __init__(self, seed_code: str, name: str = "control"):
+        self.code, self.name, self.calls = seed_code.rstrip() + "\n", name, 0
+
+    def propose(self, prompts: list[str]) -> list[Proposal]:
+        out = []
+        for _ in prompts:
+            self.calls += 1
+            out.append(Proposal(f"```python\n{self.code}# control run {self.calls}\n```", self.name, 0, 0.0))
+        return out
+
+
+__all__ = ["Proposal", "Proposer", "ScriptedProposer", "ControlProposer"]

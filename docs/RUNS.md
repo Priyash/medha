@@ -7,19 +7,22 @@ In gpu-run, choose a rung below. To launch any older rung by name, choose `other
 | # | rung | Kaggle 2xT4 hours | what it measures | what its result decides |
 | --- | --- | --- | --- | --- |
 | 1 | `census` | 10.4 | Signal census of four bases (Qwen3-4B/8B/14B, Qwen2.5-Coder-14B): informative-group share and list_functions headroom; no training | STARVED bases (I_loop < 0.30) get no self-play arm; bases are ranked by I_loop, then DEV headroom (21e) |
-| 2 | `discovery-canary` | 0.3 | Discovery loop on a GPU in minutes: Qwen3-4B on vLLM, LangChain, LangGraph, problem 6.2 | the calibration runs only after the canary's report shows valid programs and a scored best |
-| 3 | `discovery-6.2-4b-s1` | 9.7 | Discovery calibration, seed 1: can the loop beat the pre-AlphaEvolve bound 1.50972? | below 1.50972 within two sessions: targets 6.6 and 6.59 next; otherwise debug on 6.2 (DISCOVERY_PLAN.md) |
-| 4 | `discovery-6.2-4b-s2` | 9.7 | Discovery calibration, seed 2 | seeds 2-3 give the samples-to-bound spread for the paper |
-| 5 | `discovery-6.2-4b-s3` | 9.7 | Discovery calibration, seed 3 | as above |
-| 6 | `bakeoff-6.2-qwen3-4b-s1` | 4.6 | Model bake-off: Qwen3-4B, 200 minutes on problem 6.2 | with the other four: which open model to use |
-| 7 | `bakeoff-6.2-qwen3-8b-s1` | 4.6 | Model bake-off: Qwen3-8B (16-bit over both T4s) | as above |
-| 8 | `bakeoff-6.2-qwen3-14b-s1` | 4.7 | Model bake-off: Qwen3-14B (NF4) | as above |
-| 9 | `bakeoff-6.2-qwen25-coder-14b-s1` | 4.7 | Model bake-off: Qwen2.5-Coder-14B (NF4), the code specialist | as above |
-| 10 | `bakeoff-6.2-phi4-14b-s1` | 4.7 | Model bake-off: Phi-4 14B (NF4), another lab's lineage | the winner (best value, then improvement per GPU-hour) becomes the default; the router ablation pairs the top two |
-| 11 | `census-4b` | 3.3 | The same census for Qwen3-4B alone, at 32 tasks a depth | run only if `census` cannot get a session |
-| 12 | `selfplay2-4b-s1-world` | 11.0 | Seed 1, world-only GRPO arm (the 15 Dec run used v1 code: a pilot, 21e) | re-run from tag selfplay2-study-v2 only if the census leaves Qwen3-4B above STARVED |
-| 13 | `selfplay2-4b-s1-anchored` | 11.0 | Seed 1, anchored self-play arm | with seed-1 world: per-sample re-judge, H2 and H4 (21d) |
-| 14 | `selfplay2-4b-s2-world` | 11.3 | Seed 2, world arm | seeds 2-3 only if seed 1 shows the anchored arm ahead |
-| 15 | `selfplay2-4b-s2-anchored` | 11.3 | Seed 2, anchored arm | as above |
-| 16 | `selfplay2-4b-s3-world` | 11.3 | Seed 3, world arm | as above |
-| 17 | `selfplay2-4b-s3-anchored` | 11.3 | Seed 3, anchored arm | headline: H2 and H4 both significant, each ahead in at least 2 of 3 seeds |
+| 2 | `discovery2-canary` | 0.3 | Session-2 canary: Qwen3-8B (16-bit) on the L4/T4s, the L-BFGS seed program, PUCT, diff edits | the session-2 arms run only after it shows valid diff and full children and a scored best |
+| 3 | `discovery2-6.2-qwen3-8b-s1` | 4.6 | Session 2, seed 1: Qwen3-8B improves the seed program from scratch, 200 min | pass: certified < 1.50317 (AlphaEvolve V2) and below the seed-only control at equal time |
+| 4 | `discovery2-6.2-qwen3-14b-s1` | 4.7 | Session 2, seed 1: Qwen3-14B (NF4) | the same bars; the better model gets seeds 2-3 |
+| 5 | `discovery-canary` | 0.3 | Discovery loop on a GPU in minutes: Qwen3-4B on vLLM, LangChain, LangGraph, problem 6.2 | the calibration runs only after the canary's report shows valid programs and a scored best |
+| 6 | `discovery-6.2-4b-s1` | 9.7 | Discovery calibration, seed 1: can the loop beat the pre-AlphaEvolve bound 1.50972? | below 1.50972 within two sessions: targets 6.6 and 6.59 next; otherwise debug on 6.2 (DISCOVERY_PLAN.md) |
+| 7 | `discovery-6.2-4b-s2` | 9.7 | Discovery calibration, seed 2 | seeds 2-3 give the samples-to-bound spread for the paper |
+| 8 | `discovery-6.2-4b-s3` | 9.7 | Discovery calibration, seed 3 | as above |
+| 9 | `bakeoff-6.2-qwen3-4b-s1` | 4.6 | Model bake-off: Qwen3-4B, 200 minutes on problem 6.2 | with the other four: which open model to use |
+| 10 | `bakeoff-6.2-qwen3-8b-s1` | 4.6 | Model bake-off: Qwen3-8B (16-bit over both T4s) | as above |
+| 11 | `bakeoff-6.2-qwen3-14b-s1` | 4.7 | Model bake-off: Qwen3-14B (NF4) | as above |
+| 12 | `bakeoff-6.2-qwen25-coder-14b-s1` | 4.7 | Model bake-off: Qwen2.5-Coder-14B (NF4), the code specialist | as above |
+| 13 | `bakeoff-6.2-phi4-14b-s1` | 4.7 | Model bake-off: Phi-4 14B (NF4), another lab's lineage | the winner (best value, then improvement per GPU-hour) becomes the default; the router ablation pairs the top two |
+| 14 | `census-4b` | 3.3 | The same census for Qwen3-4B alone, at 32 tasks a depth | run only if `census` cannot get a session |
+| 15 | `selfplay2-4b-s1-world` | 11.0 | Seed 1, world-only GRPO arm (the 15 Dec run used v1 code: a pilot, 21e) | re-run from tag selfplay2-study-v2 only if the census leaves Qwen3-4B above STARVED |
+| 16 | `selfplay2-4b-s1-anchored` | 11.0 | Seed 1, anchored self-play arm | with seed-1 world: per-sample re-judge, H2 and H4 (21d) |
+| 17 | `selfplay2-4b-s2-world` | 11.3 | Seed 2, world arm | seeds 2-3 only if seed 1 shows the anchored arm ahead |
+| 18 | `selfplay2-4b-s2-anchored` | 11.3 | Seed 2, anchored arm | as above |
+| 19 | `selfplay2-4b-s3-world` | 11.3 | Seed 3, world arm | as above |
+| 20 | `selfplay2-4b-s3-anchored` | 11.3 | Seed 3, anchored arm | headline: H2 and H4 both significant, each ahead in at least 2 of 3 seeds |

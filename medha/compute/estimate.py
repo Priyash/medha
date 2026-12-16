@@ -83,8 +83,10 @@ class Estimator:
         notes, ok = [], True
         for key in r.models():
             m = model(key)
+            serve_only = all(s.kind == "discovery" for s in r.steps if s.model == key)
             try:
-                p = memory.plan(m, g.mem_gb, g.gpus, g.bf16, g.host_ram_gb)
+                p = (memory.serve_plan(m, g.mem_gb, g.gpus, g.bf16) if serve_only
+                     else memory.plan(m, g.mem_gb, g.gpus, g.bf16, g.host_ram_gb))
             except ValueError as e:
                 ok = False
                 notes.append(str(e))
@@ -95,7 +97,8 @@ class Estimator:
                 notes.append(f"{key}: no room for a vLLM rollout server beside training on {g.gpus} x {g.gpu}")
                 continue
             if p.quantized:
-                notes.append(f"{key} in NF4 (QLoRA) for training, judging and serving: 16-bit does not fit")
+                notes.append(f"{key} in NF4" + (" for serving: 16-bit does not fit" if serve_only else
+                                                " (QLoRA) for training, judging and serving: 16-bit does not fit"))
             if p.train_gpus > 1:
                 notes.append(f"{key} trained across {p.train_gpus} GPUs (layers split)")
             if p.vllm_tp > 1:
@@ -113,7 +116,9 @@ class Estimator:
         this flavor (compute.memory), else the registry's 16-bit spec."""
         m = model(step.model)
         try:
-            return memory.as_served(m, memory.plan(m, g.mem_gb, g.gpus, g.bf16, g.host_ram_gb).weights)
+            p = (memory.serve_plan(m, g.mem_gb, g.gpus, g.bf16) if step.kind == "discovery"
+                 else memory.plan(m, g.mem_gb, g.gpus, g.bf16, g.host_ram_gb))
+            return memory.as_served(m, p.weights)
         except ValueError:
             return m
 

@@ -116,6 +116,35 @@ def plan(spec: ModelSpec, gpu_gb: float, gpus: int, bf16: bool, ram_gb: float, l
     raise ValueError(f"{spec.key} fits no precision on {gpus} x {gpu_gb:.0f} GB: " + "; ".join(tried))
 
 
+def serve_plan(spec: ModelSpec, gpu_gb: float, gpus: int, bf16: bool, force: str | None = None) -> Placement:
+    """The placement when the model is only served by vLLM (discovery: no training). 16-bit whenever vLLM fits, which
+    plan() refuses when training would not fit too: Qwen3-8B on one 24 GB L4 is 16-bit here and NF4 there."""
+    dtype = "bfloat16" if bf16 else "float16"
+    force = force if force is not None else os.environ.get("MEDHA_QUANT") or None
+    tried = []
+    for weights in ("16bit", "nf4"):
+        if force and weights != force:
+            continue
+        served = as_served(spec, weights)
+        tp = _vllm_tp(served, gpu_gb, gpus, long_answers=False)
+        if tp is None:
+            tried.append(f"{weights}: vLLM ~{served.vllm_mem_gb(min(2, gpus)):.1f} GB a GPU at tp={min(2, gpus)}")
+            continue
+        return Placement(weights, dtype, 0, tp, "lora", round(weights_gb(spec, weights), 2),
+                         "serving only: " + ("16-bit fits" if weights == "16bit" else "16-bit does not fit (" +
+                                             "; ".join(tried) + "): NF4"))
+    raise ValueError(f"{spec.key} cannot be served on {gpus} x {gpu_gb:.0f} GB: " + "; ".join(tried))
+
+
+def serving_placement_for(hf_id: str) -> Placement | None:
+    """This machine's serving-only placement for a registered model (None: no CUDA, or an unregistered model)."""
+    spec = next((m for m in MODELS.values() if m.hf_id == hf_id), None)
+    gpu_gb, gpus, bf16, _ = host()
+    if spec is None or gpus == 0 or spec.key.endswith("-awq"):
+        return None
+    return serve_plan(spec, gpu_gb, gpus, bf16)
+
+
 def host() -> tuple[float, int, bool, float]:
     """(GB per GPU, GPUs, native bf16, host RAM GB) of this machine; (0, 0, False, RAM) without CUDA."""
     ram = 0.0
@@ -184,4 +213,4 @@ def needs_bitsandbytes(rung, flavors) -> bool:
     return False
 
 
-__all__ = ["Placement", "plan", "placement_for", "host", "hf_load_kwargs", "weights_gb", "train_gb", "as_served", "needs_bitsandbytes"]
+__all__ = ["Placement", "plan", "serve_plan", "serving_placement_for", "placement_for", "host", "hf_load_kwargs", "weights_gb", "train_gb", "as_served", "needs_bitsandbytes"]

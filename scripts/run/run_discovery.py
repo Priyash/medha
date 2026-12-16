@@ -62,7 +62,7 @@ def start_servers(models: list[tuple[str, str]], out: Path, max_model_len: int):
     two-GPU machine each gets its own GPU, so a model must then fit one GPU."""
     import torch
 
-    from medha.compute.memory import placement_for
+    from medha.compute.memory import serving_placement_for
     from medha.core.device import cuda_native_bf16
     from medha.core.rollout_server import RolloutServer
 
@@ -71,17 +71,31 @@ def start_servers(models: list[tuple[str, str]], out: Path, max_model_len: int):
         sys.exit(f"{len(models)} models need {len(models)} GPUs here; this machine has {gpus}")
     servers = []
     for i, (model, _) in enumerate(models):
-        p = placement_for(model)
+        p = serving_placement_for(model)          # discovery only serves the model: 16-bit whenever vLLM fits
         tp = p.vllm_tp if p is not None else 1
         if len(models) > 1 and tp > 1:
             sys.exit(f"{model} needs {tp} GPUs, so it cannot share this machine with another model")
-        srv = RolloutServer(model, port=8011 + i, gpu=str(i) if len(models) > 1 else None, memory=0.88,
-                            max_model_len=max_model_len, enable_lora=False, tensor_parallel=tp,
-                            quantization="bitsandbytes" if p is not None and p.quantized else None,
-                            dtype="auto" if cuda_native_bf16() else "half", log=str(out / f"vllm-server-{i}.log"))
-        print(f"[discovery] starting vLLM for {model} ({p.weights if p else '16bit'}, tp={tp}, port {srv.port})",
-              flush=True)
-        servers.append(srv.start())
+        quant = "bitsandbytes" if p is not None and p.quantized else None
+        # if vLLM cannot start (most often too little memory left for the KV cache), step down instead of failing the
+        # job: NF4 weights at the same context first (prompts of ~4k tokens plus long answers need the context), then a
+        # shorter context; each attempt is logged
+        attempts = [(quant, max_model_len)] + ([("bitsandbytes", max_model_len)] if quant is None else [])
+        attempts.append(("bitsandbytes", max(4096, max_model_len * 3 // 4)))
+        for k, (q, length) in enumerate(attempts):
+            srv = RolloutServer(model, port=8011 + i, gpu=str(i) if len(models) > 1 else None, memory=0.88,
+                                max_model_len=length, enable_lora=False, tensor_parallel=tp, quantization=q,
+                                dtype="auto" if cuda_native_bf16() else "half", log=str(out / f"vllm-server-{i}.log"),
+                                start_timeout=1500)
+            print(f"[discovery] starting vLLM for {model} ({'nf4' if q else '16bit'}, tp={tp}, context {length}, "
+                  f"port {srv.port})", flush=True)
+            try:
+                servers.append(srv.start())
+                break
+            except (RuntimeError, TimeoutError) as e:
+                srv.close()
+                if k == len(attempts) - 1:
+                    raise
+                print(f"[discovery] vLLM did not start ({e}); stepping down", flush=True)
     return servers
 
 
@@ -144,6 +158,10 @@ def main():
     ap.add_argument("--driver", default="graph", choices=["graph", "plain"])
     ap.add_argument("--selection", default="weighted", choices=["weighted", "puct"],
                     help="parent selection: ShinkaEvolve weighted per island, or TTT-Discover PUCT over the archive")
+    ap.add_argument("--seed-program", default="", help='"problem": start from the problem\'s seed program (else the identity)')
+    ap.add_argument("--diff-prob", type=float, default=0.0, help="share of children asked for SEARCH/REPLACE edits")
+    ap.add_argument("--control", action="store_true",
+                    help="the seed-only control: no model; every child reruns the seed program (needs --seed-program)")
     ap.add_argument("--generations", type=int, default=10)
     ap.add_argument("--islands", type=int, default=4)
     ap.add_argument("--children", type=int, default=4, help="children per island per generation")
@@ -175,12 +193,21 @@ def main():
                      generations=a.generations, budget_s=a.budget_s, smoke_s=a.smoke_s,
                      workers=a.workers or os.cpu_count() or 2, hints=a.hints, reset_every=a.reset_every,
                      reflect_every=a.reflect_every, max_llm_calls=a.max_llm_calls, seed=a.seed,
-                     deadline=deadline, selection=a.selection)
+                     deadline=deadline, selection=a.selection, diff_prob=a.diff_prob,
+                     seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
+    if a.seed_program == "problem" and not cfg.seed_programs[0]:
+        sys.exit(f"problem {problem.key} has no seed program")
+    if a.control and not cfg.seed_programs:
+        sys.exit("--control reruns the seed program: give --seed-program problem")
     a.model = a.model or ["Qwen/Qwen3-4B"]
     models = parse_models(a.model)
     servers, policy, t0 = [], None, time.time()
     try:
-        if a.scripted:
+        if a.control:
+            from medha.discovery.propose import ControlProposer
+
+            proposer, used = ControlProposer(cfg.seed_programs[0]), "control"
+        elif a.scripted:
             from medha.discovery.propose import ScriptedProposer
 
             proposer, used = ScriptedProposer([SCRIPTED.replace("STEP", s) for s in ("0.2", "0.05", "0.01")]), "scripted"

@@ -124,3 +124,72 @@ def test_the_discovery_script_runs_end_to_end_on_a_scripted_model_and_resumes(tm
     r2 = subprocess.run(cmd[:6] + ["3"] + cmd[7:], capture_output=True, text=True, timeout=300, check=False)
     assert r2.returncode == 0 and "resuming at generation 2" in r2.stdout
     assert json.loads((tmp_path / "report.json").read_text())["generations"] == 3
+
+
+# ---------------------------------------------------------------- session 2: diff edits, the seed program, the control
+def test_search_replace_edits_apply_exactly_or_fail_with_a_reason():
+    from medha.discovery.prompt import apply_edits, extract
+
+    parent = "def search(best, budget_s, seed):\n    step = 0.1\n    return best\n"
+    good = "<<<<<<< SEARCH\n    step = 0.1\n=======\n    step = 0.05\n>>>>>>> REPLACE"
+    code, patch, why = extract(good, parent)
+    assert patch == "diff" and why == "" and "step = 0.05" in code and "step = 0.1" not in code
+    code, patch, why = extract(good.replace("0.1\n=", "0.2\n="), parent)
+    assert code is None and patch == "diff" and why == "diff did not apply"
+    code, patch, why = extract("```python\ndef search(best, budget_s, seed):\n    return best\n```", parent)
+    assert patch == "full" and why == "" and code.startswith("def search(")
+    assert extract("no code here", parent) == (None, "full", "no program in the answer")
+    assert apply_edits("abc", [("b", "x"), ("c", "y")]) == "axy" and apply_edits("abc", [("q", "x")]) is None
+
+
+def test_the_loop_takes_diff_children_and_records_failed_diffs():
+    from medha.discovery.propose import Proposal
+
+    class Edits:
+        def __init__(self):
+            self.n = 0
+
+        def propose(self, prompts):
+            out = []
+            for p in prompts:
+                self.n += 1
+                assert "<<<<<<< SEARCH" in p                         # diff_prob = 1: every prompt asks for edits
+                ok = self.n % 2
+                old = "    a = np.array(best, dtype=float)" if ok else "this text is not in the parent"
+                new = f"    a = np.array(best, dtype=float)  # edit {self.n}"
+                out.append(Proposal(f"<<<<<<< SEARCH\n{old}\n=======\n{new}\n>>>>>>> REPLACE", "edits", 10, 0.0))
+            return out
+
+    cfg = _cfg(generations=1, diff_prob=1.0, seed_programs=(PERTURB.replace("STEP", "0.05"),))
+    st = Loop(P62, Edits(), cfg).run(log=lambda *_: None)
+    kids = [p for p in st.programs if p.patch == "diff"]
+    assert len(kids) == 4 and sum(p.reason == "diff did not apply" for p in kids) == 2
+    assert all(p.valid for p in kids if not p.reason) and st.ledger.failures.get("diff did not apply") == 2
+
+
+def test_the_seed_program_runs_in_the_sandbox_and_the_control_reruns_it():
+    from medha.core.runner import ProgramRunner
+    from medha.discovery.propose import ControlProposer
+
+    src = P62.seed_program()
+    out = ProgramRunner().call(src, "search", [P62.baseline(), 2.0, 1], budget_s=2.0)
+    assert out.ok and out.seconds < 7 and P62.evaluate(out.value).value < 1.53       # valid and useful within the smoke budget
+    ctl = ControlProposer(src)
+    a, b = ctl.propose(["p", "q"])
+    assert a.text != b.text and "def search(" in a.text and a.model == "control" and a.tokens == 0
+    st = Loop(P62, ctl, _cfg(generations=1, budget_s=2.0, smoke_s=1.0, seed_programs=(src,), selection="puct")).run(
+        log=lambda *_: None)
+    assert st.best_value < 1.53 and all(p.model in ("seed", "control") for p in st.programs)
+
+
+def test_serving_only_placement_keeps_8b_in_16_bit_on_one_l4():
+    from medha.compute import flavor
+    from medha.compute.memory import plan, serve_plan
+    from medha.compute.models import MODELS
+
+    g = flavor("colab-l4")
+    assert serve_plan(MODELS["qwen3-8b"], g.mem_gb, g.gpus, g.bf16).weights == "16bit"
+    assert plan(MODELS["qwen3-8b"], g.mem_gb, g.gpus, g.bf16, g.host_ram_gb).weights == "nf4"   # training would not fit
+    t = flavor("kaggle-t4")
+    p = serve_plan(MODELS["qwen3-32b"], t.mem_gb, t.gpus, t.bf16)
+    assert p.weights == "nf4" and p.vllm_tp == 2

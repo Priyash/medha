@@ -53,6 +53,7 @@ class LoopConfig:
     deadline: float = 0.0                # epoch seconds: no generation starts after it (0: none)
     seed_programs: tuple[str, ...] = field(default_factory=tuple)   # empty: the identity search
     selection: str = "weighted"          # "weighted" (per island) | "puct" (global archive, select.puct_parents)
+    diff_prob: float = 0.0               # share of children asked for SEARCH/REPLACE edits instead of a full program
 
     def __post_init__(self):
         if self.selection not in SELECTIONS:
@@ -73,6 +74,8 @@ class Child:
     tokens: int = 0
     gen_seconds: float = 0.0
     reason: str = ""
+    diff: bool = False                   # asked for edits (prompt.DIFF_FORMAT)
+    patch: str = "full"                  # what the answer was: "full" | "diff"
 
 
 def _code_key(code: str) -> str:
@@ -113,8 +116,9 @@ class Loop:
         for k in kids:
             par = st.by_id(k.parent)
             insp = select.inspirations(st, k.island, par.id, self.cfg.inspirations)
+            k.diff = self.cfg.diff_prob > 0 and self.rng.random() < self.cfg.diff_prob   # no draw when off: same runs
             k.prompt = prompts.build(self.problem, par, insp, best_value=st.best_value, scratchpad=st.scratchpad,
-                                     hints=self.cfg.hints, budget_s=self.cfg.budget_s)
+                                     hints=self.cfg.hints, budget_s=self.cfg.budget_s, diff=k.diff)
         return kids
 
     def node_propose(self, st: RunState, kids: list[Child]) -> list[Child]:
@@ -123,7 +127,9 @@ class Loop:
         if not kids:
             return kids
         for k, ans in zip(kids, self.proposer.propose([k.prompt for k in kids])):
-            k.code, k.model, k.tokens, k.gen_seconds = prompts.extract(ans.text), ans.model, ans.tokens, ans.seconds
+            k.code, k.patch, why = prompts.extract(ans.text, st.by_id(k.parent).code)
+            k.model, k.tokens, k.gen_seconds = ans.model, ans.tokens, ans.seconds
+            k.reason = why
             st.ledger.llm_calls += 1
             st.ledger.tokens += ans.tokens
             st.ledger.gen_seconds += ans.seconds
@@ -133,7 +139,7 @@ class Loop:
         seen = {_code_key(p.code) for p in st.programs}
         for k in kids:
             if k.code is None:
-                k.reason = "no program in the answer"
+                k.reason = k.reason or "no program in the answer"
             elif _code_key(k.code) in seen:
                 k.reason = "repeat of an earlier program"
             else:
@@ -157,7 +163,7 @@ class Loop:
                 learn(k.model, 1.0 if p.valid and p.fitness > st.by_id(k.parent).fitness else 0.0)
         # children carry the generation they were made in: count them before the counter moves on (the 15 Dec canary's
         # history said 0 valid children while 7 of 8 were valid)
-        valid = [p for p in st.programs if p.generation == st.generation and p.valid and p.patch == "full"]
+        valid = [p for p in st.programs if p.generation == st.generation and p.valid and p.patch in ("full", "diff")]
         st.generation += 1
         st.history.append({"generation": st.generation, "best": st.best_value, "llm_calls": st.ledger.llm_calls,
                            "tokens": st.ledger.tokens, "eval_seconds": round(st.ledger.eval_seconds, 2),
@@ -203,7 +209,8 @@ class Loop:
         return st
 
     # ------------------------------------------------------------------ bookkeeping
-    def _record(self, st: RunState, k: Child, ev=None, patch: str = "full") -> Program:
+    def _record(self, st: RunState, k: Child, ev=None, patch: str | None = None) -> Program:
+        patch = patch or k.patch
         p = Program(len(st.programs), k.code or "", k.island, None if k.parent < 0 else k.parent, st.generation,
                     model=k.model, patch=patch, tokens=k.tokens, gen_seconds=k.gen_seconds, reason=k.reason)
         if k.parent >= 0:

@@ -36,6 +36,8 @@ medha/                         Medha: verifier-driven machine learning with an e
             autocorrelation.py     Problem 6.2 of Georgiev, Gomez-Serrano, Tao and Wagner (2025): the autocorrelation inequality, upper bound
         prompt.py                  What the proposer model reads, and how its answer becomes a program
         propose.py                 Where proposals come from: one interface for every LLM pool, and a scripted stand-in for tests
+        seeds/                     Seed programs: starting programs for the discovery loop, kept as files and used as TEXT (see Problem.seed_program)
+            autocorrelation_lbfgs.py The seed program for problem 6.2 (the first autocorrelation inequality): our L-BFGS search, self-contained
         select.py                  Which programs the next prompts are built from: parent selection, inspirations, and island resets
         state.py                   The run's shared state: every program tried, the islands that hold them, the best construction, and the cost ledger
     gateway/                       The model gateway: every LLM call goes through it, and the router picks the model before the call

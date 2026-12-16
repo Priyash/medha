@@ -36,6 +36,9 @@ class Step:
     budget_s: float = 30.0
     hints: bool = False
     minutes: int = 0                # discovery: wall-clock limit (the bake-off gives every model the same time; 0: none)
+    seed_program: bool = False      # discovery: start from the problem's seed program (session 2), not the identity
+    selection: str = "weighted"     # discovery: parent selection, "weighted" | "puct"
+    diff_prob: float = 0.0          # discovery: share of children asked for SEARCH/REPLACE edits
 
     @property
     def out(self) -> str:
@@ -45,7 +48,8 @@ class Step:
             return f"results/selfplay/{self.model}-{self.arms[0]}-s{self.seeds[0]}"
         if self.kind == "discovery":
             return (f"results/discovery/{self.problem}-{self.model}-s{self.seeds[0]}" + ("-hints" if self.hints else "")
-                    + (f"-{self.minutes}min" if self.minutes else ""))
+                    + (f"-{self.minutes}min" if self.minutes else "") + ("-seeded" if self.seed_program else "")
+                    + (f"-{self.selection}" if self.selection != "weighted" else ""))
         raise ValueError(f"unknown step kind {self.kind!r}")
 
     def argv(self) -> list[str]:
@@ -62,6 +66,9 @@ class Step:
                     MODELS[self.model].hf_id, "--seed", str(self.seeds[0]), "--generations", str(self.cycles),
                     "--islands", str(self.islands), "--children", str(self.children), "--budget-s", f"{self.budget_s:g}",
                     *(["--hints"] if self.hints else []), *(["--minutes", str(self.minutes)] if self.minutes else []),
+                    *(["--seed-program", "problem"] if self.seed_program else []),
+                    *(["--selection", self.selection] if self.selection != "weighted" else []),
+                    *(["--diff-prob", f"{self.diff_prob:g}"] if self.diff_prob else []),
                     "--out", self.out, *self.extra]
         if self.kind == "census":
             return ["python", "scripts/eval/census.py", "--model", MODELS[self.model].hf_id, "--seed", str(self.seeds[0]),
@@ -129,6 +136,22 @@ RUNGS: dict[str, Rung] = {
              minutes=200),),
         f"model bake-off on problem 6.2: {m}, 200 minutes, the same loop and prompts as every other candidate")
        for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen25-coder-14b", "phi4-14b")},
+    # SESSION 2 (16 Dec; research/DISCOVERY_PLAN.md "Session 2 registration"): LLM discovery from scratch, starting from
+    # our L-BFGS seed program, with PUCT parent selection and diff edits. Passes: certified below AlphaEvolve V2 (1.50317)
+    # and below the seed-only control at equal compute. The control runs on a CPU (no model):
+    #   python scripts/run/run_discovery.py --problem 6.2 --control --seed-program problem --selection puct \
+    #       --islands 2 --children 4 --budget-s 60 --workers 8 --minutes 200 --generations 1000 --seed 1 --out <dir>
+    # Every arm here is 200 minutes, so it fits one watched Colab L4 job (~13 units) as well as a Kaggle session.
+    "discovery2-canary": Rung("discovery2-canary", (
+        Step("discovery", "qwen3-8b", (0,), cycles=2, problem="6.2", islands=2, children=2, budget_s=30.0, hints=True,
+             seed_program=True, selection="puct", diff_prob=0.5, extra=("--max-tokens", "3072")),),
+        "session-2 canary: Qwen3-8B (16-bit), the L-BFGS seed program, PUCT, diff edits, two generations of 6.2"),
+    **{f"discovery2-6.2-{m}-s{seed}": Rung(f"discovery2-6.2-{m}-s{seed}", (
+        Step("discovery", m, (seed,), cycles=1000, problem="6.2", islands=2, children=4, budget_s=60.0, hints=True,
+             minutes=200, seed_program=True, selection="puct", diff_prob=0.6, extra=("--max-tokens", "3072")),),
+        f"session 2, seed {seed}: {m} improves the L-BFGS seed program for 200 minutes, from scratch (pass: < 1.50317 "
+        "and below the seed-only control)")
+       for m in ("qwen3-8b", "qwen3-14b") for seed in (1, 2, 3)},
     "census-4b": Rung("census-4b", (Step("census", "qwen3-4b", (1,), gate_k=16, gate_tasks=32, external=250),),
                       "signal census of the study's base: informative-group share by depth and learnable share of list_functions"),
     "census": Rung("census", tuple(Step("census", m, (1,), gate_k=16, gate_tasks=16, external=250)

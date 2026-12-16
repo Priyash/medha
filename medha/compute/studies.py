@@ -31,6 +31,11 @@ STUDY = ("The signal census; the discovery track's canary and calibration (resea
 ACTIVE: tuple[Stage, ...] = (
     Stage("census", "Signal census of four bases (Qwen3-4B/8B/14B, Qwen2.5-Coder-14B): informative-group share and list_functions headroom; "
           "no training", "STARVED bases (I_loop < 0.30) get no self-play arm; bases are ranked by I_loop, then DEV headroom (21e)"),
+    Stage("discovery2-canary", "Session-2 canary: Qwen3-8B (16-bit) on the L4/T4s, the L-BFGS seed program, PUCT, diff edits",
+          "the session-2 arms run only after it shows valid diff and full children and a scored best"),
+    Stage("discovery2-6.2-qwen3-8b-s1", "Session 2, seed 1: Qwen3-8B improves the seed program from scratch, 200 min",
+          "pass: certified < 1.50317 (AlphaEvolve V2) and below the seed-only control at equal time"),
+    Stage("discovery2-6.2-qwen3-14b-s1", "Session 2, seed 1: Qwen3-14B (NF4)", "the same bars; the better model gets seeds 2-3"),
     Stage("discovery-canary", "Discovery loop on a GPU in minutes: Qwen3-4B on vLLM, LangChain, LangGraph, problem 6.2",
           "the calibration runs only after the canary's report shows valid programs and a scored best"),
     Stage("discovery-6.2-4b-s1", "Discovery calibration, seed 1: can the loop beat the pre-AlphaEvolve bound 1.50972?",
