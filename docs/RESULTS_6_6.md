@@ -1,4 +1,4 @@
-# A new lower bound for Problem 6.6: C ≥ 0.408330524556
+# A new lower bound for Problem 6.6: C ≥ 0.409854295237
 
 *Medha, 16 December 2026. The construction and every number below are reproducible from this repository.*
 
@@ -19,20 +19,20 @@ exploration and discovery at scale" (2025), and Problem 6 of the AlphaEvolve pro
 | 0.37 ≤ C₆.₆ ≤ 0.411 | Barnard and Steinerberger, "Three convolution inequalities on the real line with connections to additive combinatorics" (arXiv:1903.08731, Theorem 2) |
 | ≈ 0.3793 | the true value of their construction: (π/4)/1.439². It is the stretched arcsine minus a quarter arcsine bump on [−1/4, 1/4]. Our scorer gives 0.37878 at 400 steps per unit |
 | AlphaEvolve: no improvement | the direct-mode attempt exploited numerical integration ("impossibly high scores"); the repository lists Problem 6 as "worse than record" |
-| **C₆.₆ ≥ 0.408330524556** | **this work (16 Dec 2026)**: 200 steps of width 1/100, from scratch (scripts/eval/lbfgs_6_6.py) |
+| **C₆.₆ ≥ 0.409854295237** | **this work (16 Dec 2026)**: 800 steps of width 1/400, from scratch (scripts/eval/lbfgs_6_6.py) |
 
-The gain is 0.0290 over the true value of the previous construction (0.0383 over the stated 0.37). It closes
-92% of the gap between the previous lower bound and the upper bound 0.411.
+The gain is 0.0306 over the true value of the previous construction (0.0399 over the stated 0.37). It closes
+96% of the gap between the previous lower bound and the upper bound 0.411.
 
 ## Certificate (current best)
 
-`data/constructions/6.6_medha_lbfgs_m100.json`: 200 non-negative heights, steps of width 1/100, from L-BFGS on a smoothed minimum
+`data/constructions/6.6_medha_lbfgs_m400.json`: 800 non-negative heights, steps of width 1/400, from L-BFGS on a smoothed minimum
 with zero-refill and continuation in m (`scripts/eval/lbfgs_6_6.py`, the method that set the 6.2 record). The bound is
-attained at t = 77/100 and is the exact rational
+attained at t = 335/400 and is the exact rational
 
-    a rational with a 65-digit denominator
+    a rational with a 91-digit denominator
 
-Check: `python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json`
+Check: `python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m400.json`
 
 ## Certificate of the first construction
 
