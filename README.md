@@ -8,6 +8,7 @@ the checker or it does not, so a gain cannot come from a lenient judge.
 ## Results
 
 - **A new upper bound for the first autocorrelation inequality: C ≤ 1.5027841281** (16 Dec 2026), below TTT-Discover's 1.50286. Certified exactly; it refines AlphaEvolve V2's construction with a CPU optimiser. Write-up, certificate and reproduction: [`docs/RESULTS_6_2.md`](docs/RESULTS_6_2.md).
+- **A new lower bound for Problem 6.6: C ≥ 0.395713540571** (16 Dec 2026), up from 0.37 (Barnard-Steinerberger; AlphaEvolve did not improve it). Certified exactly by two independent computations, from scratch on a CPU. Write-up and scope: [`docs/RESULTS_6_6.md`](docs/RESULTS_6_6.md).
 
 ## Tracks
 

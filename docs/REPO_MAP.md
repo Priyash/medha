@@ -34,6 +34,8 @@ medha/                         Medha: verifier-driven machine learning with an e
         problem.py                 What a discovery problem is: an exact scorer, the record to beat, and how a search program talks to it
         problems/                  The registry of discovery problems: one module per problem family, one class per problem
             autocorrelation.py     Problem 6.2 of Georgiev, Gomez-Serrano, Tao and Wagner (2025): the autocorrelation inequality, upper bound
+            isosceles_grid.py      Problem 6.59 of Georgiev, Gomez-Serrano, Tao and Wagner (2025): large subsets of the grid with no isosceles triangle
+            min_autocorrelation.py Problem 6.6 of Georgiev, Gomez-Serrano, Tao and Wagner (2025): the minimum of the autocorrelation, lower bound
         prompt.py                  What the proposer model reads, and how its answer becomes a program
         propose.py                 Where proposals come from: one interface for every LLM pool, and a scripted stand-in for tests
         seeds/                     Seed programs: starting programs for the discovery loop, kept as files and used as TEXT (see Problem.seed_program)
@@ -71,8 +73,11 @@ scripts/eval/
     lbfgs_6_2.py               Problem 6.2, the strongest no-LLM optimiser so far: L-BFGS on a smoothed maximum, with zero heights refilled
     optimise_6_2.py            A stronger no-LLM optimiser for problem 6.2: smoothed descent, then a Newton-type minimax polish, with continuation in n
     rejudge_persample.py       Re-judge saved adapters with a per-sample statistic, and compare arms with a paired permutation test over functions
+    search_6_59.py             No-LLM search for Problem 6.59: a large subset of the n x n grid with no isosceles triangle (no three distinct points
+    search_6_6.py              No-LLM search for Problem 6.6: maximise m * min_{k=0..m} c_k / (sum a)^2 over non-negative step heights
     selfplay_report.py         The pooled verdict of the self-play study (research/UNBOUNDED.md section 21), from scripts/run/run_selfplay.py reports
     verify_6_2.py              Verify an upper bound for problem 6.2 (the first autocorrelation inequality) from a construction file, exactly
+    verify_6_6.py              Verify a lower bound for problem 6.6 from a step-function construction, exactly
 scripts/infra/
     auto_collect.py            Collect every finished Kaggle run that was launched and not yet collected (the gpu-collect workflow runs this on a timer)
     fetch_list_functions.py    Fetch BIG-bench `list_functions` (250 subtasks, Apache 2.0) into data/list_functions/ -- run where github.com is reachable

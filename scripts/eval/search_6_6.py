@@ -17,7 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from medha.discovery.problems.min_autocorrelation import (MinAutocorrelation66, arcsine_heights,  # noqa: E402
                                                           float_ratio)
 
