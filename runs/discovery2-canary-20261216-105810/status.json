@@ -1,0 +1,56 @@
+{
+ "run_name": "discovery2-canary-20261216-105810",
+ "rung": "discovery2-canary",
+ "platform": "kaggle",
+ "steps": [
+  {
+   "argv": [
+    "scripts/run/run_discovery.py",
+    "--problem",
+    "6.2",
+    "--model",
+    "Qwen/Qwen3-8B",
+    "--seed",
+    "0",
+    "--generations",
+    "2",
+    "--islands",
+    "2",
+    "--children",
+    "2",
+    "--budget-s",
+    "30",
+    "--hints",
+    "--seed-program",
+    "problem",
+    "--selection",
+    "puct",
+    "--diff-prob",
+    "0.5",
+    "--out",
+    "results/discovery/6.2-qwen3-8b-s0-hints-seeded-puct",
+    "--max-tokens",
+    "3072"
+   ],
+   "exit": 0,
+   "seconds": 679
+  }
+ ],
+ "started": 1797418827.6545992,
+ "finished": true,
+ "stage": "step 1/1, 10 min in",
+ "updated": 1797419772.7454839,
+ "gpu": {
+  "cuda": true,
+  "torch": "2.11.0+cu130",
+  "name": "Tesla T4",
+  "mem_gb": 15.6,
+  "count": 2,
+  "capability": [
+   7,
+   5
+  ]
+ },
+ "ok": true,
+ "skipped": 0
+}

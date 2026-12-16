@@ -1,0 +1,103 @@
+{
+ "problem": "6.2",
+ "title": "autocorrelation inequality (upper bound on C_6.2)",
+ "direction": "min",
+ "models": [
+  "Qwen/Qwen3-8B"
+ ],
+ "hints": true,
+ "seed": 0,
+ "selection": "puct",
+ "proposer": "gateway",
+ "driver": "langgraph",
+ "client": "langchain",
+ "gateway": {
+  "propose": {
+   "calls": 8,
+   "tokens": 29545,
+   "seconds": 295.78,
+   "cost": 29545,
+   "failures": 0,
+   "by_label": {
+    "fast@t0.8": 8
+   }
+  }
+ },
+ "router": "fixed",
+ "arms": null,
+ "best_value": 1.5216888497324197,
+ "prior_best": 1.50972,
+ "best_known": 1.50286,
+ "beats_prior": false,
+ "beats_record": false,
+ "generations": 2,
+ "programs": 8,
+ "valid_share": 0.375,
+ "ledger": {
+  "llm_calls": 8,
+  "tokens": 29545,
+  "gen_seconds": 295.777654936,
+  "eval_seconds": 147.76693753300015,
+  "evaluations": 7,
+  "failures": {
+   "NameError": 1,
+   "repeat of an earlier program": 2,
+   "diff did not apply": 1,
+   "ValueError": 1
+  }
+ },
+ "history": [
+  {
+   "generation": 1,
+   "best": 1.5220182371169868,
+   "llm_calls": 4,
+   "tokens": 14511,
+   "eval_seconds": 59.17,
+   "valid_children": 0
+  },
+  {
+   "generation": 2,
+   "best": 1.5216888497324197,
+   "llm_calls": 8,
+   "tokens": 29545,
+   "eval_seconds": 147.77,
+   "valid_children": 3
+  }
+ ],
+ "seconds": 673,
+ "config": {
+  "problem": "6.2",
+  "model": [
+   "Qwen/Qwen3-8B"
+  ],
+  "router": "fixed",
+  "temperatures": "0.8",
+  "scripted": false,
+  "driver": "graph",
+  "selection": "puct",
+  "seed_program": "problem",
+  "diff_prob": 0.5,
+  "control": false,
+  "generations": 2,
+  "islands": 2,
+  "children": 2,
+  "inspirations": 2,
+  "budget_s": 30.0,
+  "smoke_s": 2.0,
+  "workers": 0,
+  "hints": true,
+  "reset_every": 20,
+  "reflect_every": 5,
+  "max_llm_calls": 0,
+  "max_tokens": 3072,
+  "max_model_len": 8192,
+  "minutes": 0,
+  "reserve_min": 10,
+  "seed": 0,
+  "out": "results/discovery/6.2-qwen3-8b-s0-hints-seeded-puct"
+ },
+ "certified": {
+  "exact": "45271648216778200319027384716034248843866750047955714304409547571200/29750923274977646616816174007431149382858417557813380577924439148369",
+  "value": 1.5216888497324195
+ }
+}

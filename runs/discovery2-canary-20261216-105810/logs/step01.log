@@ -1,0 +1,4 @@
+[discovery] starting vLLM for Qwen/Qwen3-8B (16bit, tp=2, context 8192, port 8011)
+[discovery/graph] generation 1: best 1.52202, 4 LLM calls
+[discovery/graph] generation 2: best 1.52169, 8 LLM calls
+[discovery] best 1.52169 (prior 1.50972, record 1.50286); beats prior: False, beats record: False
