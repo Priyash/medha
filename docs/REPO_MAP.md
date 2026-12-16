@@ -70,6 +70,7 @@ scripts/eval/
     optimise_6_2.py            A stronger no-LLM optimiser for problem 6.2: smoothed descent, then a Newton-type minimax polish, with continuation in n
     rejudge_persample.py       Re-judge saved adapters with a per-sample statistic, and compare arms with a paired permutation test over functions
     selfplay_report.py         The pooled verdict of the self-play study (research/UNBOUNDED.md section 21), from scripts/run/run_selfplay.py reports
+    verify_6_2.py              Verify an upper bound for problem 6.2 (the first autocorrelation inequality) from a construction file, exactly
 scripts/infra/
     auto_collect.py            Collect every finished Kaggle run that was launched and not yet collected (the gpu-collect workflow runs this on a timer)
     fetch_list_functions.py    Fetch BIG-bench `list_functions` (250 subtasks, Apache 2.0) into data/list_functions/ -- run where github.com is reachable

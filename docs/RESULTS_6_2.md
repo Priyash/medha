@@ -1,0 +1,110 @@
+# A new upper bound for the first autocorrelation inequality: C ≤ 1.5028014867
+
+*Medha, 16 December 2026. Construction, certificate and every number below are reproducible from this repository.*
+
+## The problem
+
+Let C be the largest constant such that, for every non-negative f supported on [-1/4, 1/4],
+
+    max over -1/2 <= t <= 1/2 of (f * f)(t)  >=  C · (∫ f)^2.
+
+Any such f certifies the upper bound C ≤ R(f) = max (f*f) / (∫f)². For a step function with heights a₀ … a_{n-1} on n
+equal intervals, f*f is piecewise linear and peaks at a knot, so the bound is exactly
+
+    R(a) = 2n · max_k (a*a)_k / (Σ a)².
+
+The problem comes from additive combinatorics (Sidon sets). It is Problem 6.2 in Georgiev, Gómez-Serrano, Tao and Wagner,
+"Mathematical exploration and discovery at scale" (2025), and Problem 2 of the AlphaEvolve problem repository. The best
+lower bound is C ≥ 1.28 (Cloninger and Steinerberger).
+
+## Result
+
+| bound | source | how |
+|---|---|---|
+| π/2 = 1.5708 | Schinzel and Schmidt 2002 | closed form, once conjectured optimal |
+| 1.50972 | Matolcsi and Vinuesa 2010 | LP iteration, n = 208 |
+| 1.50530 | AlphaEvolve (May 2025) | evolved search heuristics, Gemini |
+| 1.50317 | AlphaEvolve V2 (Dec 2025) | the same, n = 1319 |
+| 1.50314 | ThetaEvolve | refined AlphaEvolve V2's construction |
+| 1.50286 | TTT-Discover (Jan 2026) | test-time RL on gpt-oss-120b, n = 30,000, from scratch |
+| **1.5028014867** | **this work (16 Dec 2026)** | **L-BFGS with zero-refill on AlphaEvolve V2's construction, n = 21,104** |
+
+The margin under the previous record is 5.85 × 10⁻⁵. TTT-Discover's Table 2 prints 1.50287 and its text 1.50286; we
+compare against the smaller value.
+
+## Certificate
+
+The construction is `data/constructions/6.2_record_n21104_int.json`: 21,104 non-negative integers, 22% of them zero.
+Because the heights are integers, the bound is an exact rational number with no floating point anywhere:
+
+    C ≤ 112626325439866496 / 74944246753021827 = 1.50280148670…
+
+Check it with the Python standard library alone:
+
+    python scripts/eval/verify_6_2.py data/constructions/6.2_record_n21104_int.json
+
+Three independent computations agree:
+- the exact integer computation above;
+- the problem's FFT scorer (`medha/discovery/problems/autocorrelation.py`) on the float heights, 1.5028009801;
+- a direct O(n²) floating-point convolution, 1.5028009801.
+
+Rounding the heights to 20-bit integers costs 5 × 10⁻⁷. `tests/test_discovery.py` pins the exact fraction.
+
+## How it was found
+
+The whole chain ran on one Apple-silicon CPU core in about 40 minutes. It used no GPU and no language model.
+
+1. **Start**: AlphaEvolve V2's published n = 1319 construction (1.50316355 with our scorer), from the AlphaEvolve problem
+   repository. It was read as data; none of its code was run.
+2. **Optimiser**: `scripts/eval/lbfgs_6_2.py`.
+   - L-BFGS (memory 30, backtracking) on a log-sum-exp surrogate of the normalised autoconvolution, sharpened
+     geometrically from β = 3·10⁴ to 10⁶.
+   - Heights are parametrised as a = x², with an analytic FFT gradient.
+   - Restart cycles: a 0.5% multiplicative kick, re-optimise, keep the result if it is better.
+3. **Continuation in n**: repeating every height doubles n without changing R, and the finer function then optimises
+   further. The sequence was 1319 (1.503159) → 2638 (1.502998) → 5276 (1.502882) → 10552 (1.502825) → 21104 (1.502801).
+
+Reproduce:
+
+    python scripts/eval/lbfgs_6_2.py --init <AlphaEvolve n=1319 construction> --n 5276 --seconds 600 --polish 30 \
+        --fill 0 --kick 0.005 --cycles 1000 --iters 1000 --bmin 3e4 --seed 2 --out r5276.json
+    python scripts/eval/lbfgs_6_2.py --init r5276.json --n 21104 --seconds 900 --polish 30 \
+        --fill 0 --kick 0.005 --cycles 1000 --iters 1000 --bmin 3e4 --seed 0 --out r21104.json
+
+## The experiments that led here, including what failed
+
+| date | experiment | best | lesson |
+|---|---|---|---|
+| 15 Dec | Discovery loop: Qwen3-4B on Kaggle 2×T4, LangGraph, 54 generations, 11.5 GPU-hours | 1.56361 | far behind; the loop is not competitive yet |
+| 16 Dec | a 40-line Adam optimiser on a log-sum-exp, one CPU core, 60 s | 1.51504 | the baseline that should have come first |
+| 16 Dec | the same, plus a Demyanov minimax polish and iterated local search | 1.51044 | deep local minima |
+| 16 Dec | three parallel optimiser agents: quasi-Newton, prox-linear minimax, structured CMA-ES | 1.50645 / 1.50715 / no gain | quasi-Newton with **zero-refill** is the best tool; smooth parametrisations cannot represent the optimum |
+| 16 Dec | quasi-Newton from scratch, n up to 25,600 | 1.5061953 (certified) | beats Matolcsi-Vinuesa; resolution alone converges near 1.5062 |
+| 16 Dec | the same optimiser, started from AlphaEvolve V2's construction | **1.5028014867** (certified) | the starting basin matters more than the optimiser |
+
+Two lessons are the useful part:
+- **The basin matters more than the optimiser.** The same method plateaus at 1.5062 from scratch but goes below the
+  record within minutes from AlphaEvolve's construction.
+- **Zeros are a trap.** With a = x², a zero height has zero gradient and never comes back. Refilling zeros was worth
+  0.004 at n = 800.
+
+## Scope: what this result does and does not show
+
+- It **refines AlphaEvolve V2's construction**, as ThetaEvolve did. TTT-Discover found its record from scratch, which
+  is the harder thing. The basin came from AlphaEvolve; the gain here is a stronger local optimiser and finer resolution.
+- It is a standard optimiser, not a new mathematical idea, and the improvement is in the fifth decimal, like every
+  recent one.
+- **Literature after January 2026 has not been checked from here.** Before announcing the result, search arXiv and the
+  AlphaEvolve problem repository for anything newer.
+- What it does say: a classical optimiser on a laptop CPU, given a published starting point, matched and passed records
+  set by LLM-driven systems. Comparisons of such systems should report this baseline.
+
+## Files
+
+- `data/constructions/6.2_record_n21104_int.json`: the record construction (integer heights).
+- `data/constructions/6.2_medha_lbfgs_n25600_int.json`: the best from scratch, 1.5061953.
+- `data/constructions/6.2_matolcsi_vinuesa_n208.json`: the published 2010 construction (1.5097202), pinned by a test.
+- `scripts/eval/verify_6_2.py`: the exact verifier (standard library only).
+- `scripts/eval/lbfgs_6_2.py`, `scripts/eval/optimise_6_2.py`, `scripts/eval/baseline_6_2.py`: the optimisers.
+- `research/DISCOVERY_PLAN.md`: the registered plan and the full run record.
+- `research/digests/`: digests of AlphaEvolve, the maths follow-up, ShinkaEvolve, FunSearch (Ellenberg et al.) and TTT-Discover.

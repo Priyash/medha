@@ -5,6 +5,10 @@
 Medha is a research codebase for **machine learning where an exact checker is the only teacher**. A program either passes
 the checker or it does not, so a gain cannot come from a lenient judge.
 
+## Results
+
+- **A new upper bound for the first autocorrelation inequality: C ≤ 1.5028014867** (16 Dec 2026), below TTT-Discover's 1.50286. Certified exactly; it refines AlphaEvolve V2's construction with a CPU optimiser. Write-up, certificate and reproduction: [`docs/RESULTS_6_2.md`](docs/RESULTS_6_2.md).
+
 ## Tracks
 
 | track | question | status |
