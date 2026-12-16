@@ -117,7 +117,7 @@ def run_loop(loop: Loop, state, save_to: Path, driver: str):
 def report(problem, st: RunState, a, used: dict, seconds: float) -> dict:
     kids = [p for p in st.programs if p.patch not in ("seed", "migrant")]
     rep = {"problem": problem.key, "title": problem.title, "direction": problem.direction, "models": a.model,
-           "hints": a.hints, "seed": a.seed, **used, "best_value": st.best_value, "prior_best": problem.prior_best,
+           "hints": a.hints, "seed": a.seed, "selection": a.selection, **used, "best_value": st.best_value, "prior_best": problem.prior_best,
            "best_known": problem.best_known, "beats_prior": problem.beats(st.best_value, problem.prior_best),
            "beats_record": problem.beats(st.best_value), "generations": st.generation, "programs": len(kids),
            "valid_share": sum(p.valid for p in kids) / max(1, len(kids)), "ledger": vars(st.ledger),
@@ -142,6 +142,8 @@ def main():
     ap.add_argument("--temperatures", default="0.8", help="comma-separated: the router's temperature arms")
     ap.add_argument("--scripted", action="store_true", help="a scripted model, no GPU: tests the pipeline only")
     ap.add_argument("--driver", default="graph", choices=["graph", "plain"])
+    ap.add_argument("--selection", default="weighted", choices=["weighted", "puct"],
+                    help="parent selection: ShinkaEvolve weighted per island, or TTT-Discover PUCT over the archive")
     ap.add_argument("--generations", type=int, default=10)
     ap.add_argument("--islands", type=int, default=4)
     ap.add_argument("--children", type=int, default=4, help="children per island per generation")
@@ -173,7 +175,7 @@ def main():
                      generations=a.generations, budget_s=a.budget_s, smoke_s=a.smoke_s,
                      workers=a.workers or os.cpu_count() or 2, hints=a.hints, reset_every=a.reset_every,
                      reflect_every=a.reflect_every, max_llm_calls=a.max_llm_calls, seed=a.seed,
-                     deadline=deadline)
+                     deadline=deadline, selection=a.selection)
     a.model = a.model or ["Qwen/Qwen3-4B"]
     models = parse_models(a.model)
     servers, policy, t0 = [], None, time.time()

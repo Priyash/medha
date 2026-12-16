@@ -2,7 +2,11 @@
 an ablation, and wired into LangGraph (graph.py) or run by the plain driver below. Both paths call the same nodes.
 
 One generation:
-    select     per island, a parent (weighted by fitness and novelty) and its inspirations
+    select     the parents and their inspirations. selection="weighted" (default): per island, ShinkaEvolve's weighted
+               sampling. selection="puct": TTT-Discover's PUCT over the whole archive (select.py), islands x children
+               parents per generation with no two from one lineage while the archive allows. Under "puct" the islands
+               are not separate populations for selection: each child joins its parent's island, inspirations still
+               come from that island, and island resets still retire and re-seed the worst half.
     prompt     one prompt per child
     propose    the LLM pool answers every prompt in one batch
     check      extract the program; refuse exact repeats (embedding novelty: step 3)
@@ -29,6 +33,9 @@ from .propose import Proposer
 from .state import Program, RunState
 
 
+SELECTIONS = ("weighted", "puct")
+
+
 @dataclass(frozen=True)
 class LoopConfig:
     islands: int = 4
@@ -45,6 +52,11 @@ class LoopConfig:
     seed: int = 0
     deadline: float = 0.0                # epoch seconds: no generation starts after it (0: none)
     seed_programs: tuple[str, ...] = field(default_factory=tuple)   # empty: the identity search
+    selection: str = "weighted"          # "weighted" (per island) | "puct" (global archive, select.puct_parents)
+
+    def __post_init__(self):
+        if self.selection not in SELECTIONS:
+            raise ValueError(f"selection must be one of {SELECTIONS}, not {self.selection!r}")
 
 
 IDENTITY = "def search(best, budget_s, seed):\n    return best\n"
@@ -87,6 +99,8 @@ class Loop:
 
     # ------------------------------------------------------------------ nodes
     def node_select(self, st: RunState) -> list[Child]:
+        if self.cfg.selection == "puct":
+            return [Child(p.island, p.id) for p in select.puct_parents(st, st.islands * self.cfg.children_per_island)]
         out = []
         for i in range(st.islands):
             for _ in range(self.cfg.children_per_island):
@@ -212,4 +226,4 @@ class Loop:
         return p
 
 
-__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY"]
+__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS"]
