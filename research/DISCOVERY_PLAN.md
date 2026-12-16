@@ -120,3 +120,43 @@ Open decisions for the user:
 - approve the targets;
 - approve the budget;
 - whether to add expert hints from the paper's text (AlphaEvolve used them, and reporting runs with and without hints is fair).
+
+## Results
+
+### Calibration, session 1 (`discovery-6.2-4b-s1-20261215-191322`, Kaggle 2x T4, 11.5 h; read 16 Dec)
+
+**Not passed.** The best value was 1.56361 against the bar of 1.50992; the record is 1.5032.
+
+Run facts:
+- Qwen3-4B, 16-bit, on one T4 (the second T4 was idle). LangGraph driver; 4 islands × 4 children; 30 s per program; hints on.
+- **54 of 140 generations ran, and 864 LLM calls.** Generations took 4 min at first, then 10-19 min.
+- The cost model planned about 4 min per generation, so throughput, not the session, ended the run.
+- The run was launched before commit 05af769, so its per-generation valid counts read 0 (that bug).
+
+Best value by generation:
+
+| generation | best |
+|---|---|
+| 1 | 1.65012 |
+| 5 | 1.59152 |
+| 9 | 1.57678 (then flat for 8 generations) |
+| 25 | 1.56823 |
+| 45 | 1.56362 |
+| 54 | 1.56361 |
+
+**The control that should have come first.** The no-LLM optimiser in `scripts/eval/baseline_6_2.py` is 40 lines:
+smoothed max plus Adam, on one Mac CPU core. It reaches:
+- 1.51691 in 30 s (n = 200);
+- 1.51504 as the best of 10 runs of 60 s (n from 100 to 400, 2 seeds each).
+
+So the LLM loop, after 11.5 GPU-hours, is far behind a trivial optimiser. Even the baseline does not reach 1.50992, so the
+calibration bar still means something. That baseline should have been measured before any GPU was spent; it is now a
+standing control.
+
+Pre-registered rule: two sessions, then debug if failed. Changes for session 2, fixed before it runs:
+1. **The seed program is the baseline optimiser.** AlphaEvolve too starts from a user-written initial program. The pass
+   bar is unchanged (below 1.50992). A second bar is added: the loop must beat the seed's own score at the same CPU
+   budget, or the LLM added nothing.
+2. **Throughput.** A second vLLM replica on the idle T4, with the gateway spreading each batch across both. Prompts are
+   capped at about 3,000 characters per shown program. The time split comes from state.json (generation vs evaluation
+   seconds) before session 2 is sized.
