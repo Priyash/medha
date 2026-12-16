@@ -177,3 +177,20 @@ Pre-registered rule: two sessions, then debug if failed. Changes for session 2, 
 - The prox-linear minimax agent reached 1.50715 at n = 800.
 - What this means: the 2010 bound is beaten by a standard modern optimiser in minutes of CPU, with no LLM. The open
   question is the 0.0032 between this result and AlphaEvolve's.
+- Pushing n with the L-BFGS method (now scripts/eval/lbfgs_6_2.py):
+
+  | n | R |
+  |---|---|
+  | 6400 | 1.506288 |
+  | 12800 | 1.506216 |
+  | 25600 | 1.506195; certified 1.5061953 with integer heights (data/constructions/6.2_medha_lbfgs_n25600_int.json) |
+
+  The gain per doubling of n falls from 8e-5 to 2e-5. Resolution alone converges near 1.5062, about 0.003 above
+  AlphaEvolve's 1.5032.
+- Three agents, about 215k tokens in total:
+  - structured / CMA-ES search: no gain on the published construction;
+  - prox-linear minimax with an exact interior-point QP: 1.50715 at n = 800; its local minima are deep, isolated basins;
+  - quasi-Newton: the best, as above.
+- **Reading.** Every local method we tried converges into a family of basins near 1.5062. AlphaEvolve's 1.5032 sits in a
+  different region. Davis's meta-analysis of many optimisers also failed to beat it. Closing the gap needs a different
+  kind of move, which is exactly the claim an LLM-guided search has to earn.
