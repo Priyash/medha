@@ -62,9 +62,11 @@ scripts/run/
     run_discovery.py           Run the discovery loop on one problem with an open model served by a local vLLM server (or a scripted model on a CPU)
     run_selfplay.py            Self-play with a verifier on a real model: propose, solve, verify, update the weights, score a frozen yardstick
 scripts/eval/
+    baseline_6_2.py            The no-LLM reference for problem 6.2: what a plain optimiser reaches on one CPU core, the bar the discovery loop must beat
     canary_check.py            Did the self-play canary go through every path a long arm uses? Exit 0 if so, 1 with the failed checks if not
     census.py                  Signal census: how much learning signal does a base model give the self-play loop? (15 Dec 2026; registered in UNBOUNDED 21e)
     judge_selfplay.py          Score a self-play replicate's base and its trained adapters on the frozen yardstick, in one batched pass
+    optimise_6_2.py            A stronger no-LLM optimiser for problem 6.2: smoothed descent, then a Newton-type minimax polish, with continuation in n
     rejudge_persample.py       Re-judge saved adapters with a per-sample statistic, and compare arms with a paired permutation test over functions
     selfplay_report.py         The pooled verdict of the self-play study (research/UNBOUNDED.md section 21), from scripts/run/run_selfplay.py reports
 scripts/infra/

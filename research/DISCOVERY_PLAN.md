@@ -160,3 +160,11 @@ Pre-registered rule: two sessions, then debug if failed. Changes for session 2, 
 2. **Throughput.** A second vLLM replica on the idle T4, with the gateway spreading each batch across both. Prompts are
    capped at about 3,000 characters per shown program. The time split comes from state.json (generation vs evaluation
    seconds) before session 2 is sized.
+
+**Correction (16 Dec), from the source paper** (Matolcsi and Vinuesa 2010, now in research/paper):
+- Their published n = 208 construction scores **1.5097202** with our exact scorer, the value their paper states
+  (1.50972...). It is saved in data/constructions/, and a test pins it.
+- The AlphaEvolve paper quotes this bound as 1.50992. The pre-AlphaEvolve bar is therefore 1.50972, which is a little
+  stricter than registered.
+- Their method (Kolountzakis and Matolcsi): for fixed f, an LP finds g >= 0 maximising Σg subject to f*g <= ||f*f||_inf;
+  then h = (1-t)f + t·g; iterate to a fixed point.

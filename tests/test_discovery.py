@@ -41,6 +41,17 @@ def test_the_fft_path_equals_the_direct_convolution_and_the_exact_certificate():
     assert certify([1.0, 1.0]) == 2
 
 
+def test_the_published_matolcsi_vinuesa_construction_scores_what_their_paper_says():
+    """Their n = 208 coefficients (paper's appendix, data/constructions/): ||f*f||_inf = 1.50972..., exactly."""
+    import json
+    from pathlib import Path
+
+    a = json.loads((Path(__file__).resolve().parents[1] / "data/constructions/6.2_matolcsi_vinuesa_n208.json").read_text())
+    assert len(a) == 208 and sum(a) == pytest.approx(416 ** 0.5, abs=1e-6)
+    assert P62.evaluate(a).value == pytest.approx(1.5097202, abs=1e-7)
+    assert float(certify(a)) == pytest.approx(1.5097201507, abs=1e-9) and P62.prior_best == 1.50972
+
+
 def test_a_record_is_judged_in_the_problems_direction():
     rng = np.random.default_rng(1)
     s = P62.evaluate((1 + 0.1 * rng.random(50)).tolist())
@@ -58,7 +69,7 @@ def test_invalid_constructions_are_refused_with_a_reason(bad):
 
 def test_the_prompt_states_the_problem_and_shows_hints_only_when_asked():
     plain, hinted = P62.prompt_block(), P62.prompt_block(hints=True)
-    assert "1.50992" in plain and "1.5032" in plain and SEARCH_ENTRY in plain and "Hint:" not in plain
+    assert "1.50972" in plain and "1.5032" in plain and SEARCH_ENTRY in plain and "Hint:" not in plain
     assert hinted.count("Hint:") == len(P62.hints) == 2
     assert set(PROBLEMS) == {"6.2"}
     with pytest.raises(ValueError):

@@ -58,7 +58,9 @@ class Autocorrelation62(Problem):
     key = "6.2"
     title = "autocorrelation inequality (upper bound on C_6.2)"
     direction = "min"
-    prior_best = 1.50992          # Matolcsi and Vinuesa, via the paper (L741-743)
+    # Matolcsi and Vinuesa (2010): their n = 208 construction scores 1.5097202 here, as their paper says (1.50972...).
+    # The AlphaEvolve paper quotes it as 1.50992; the source and our exact scorer agree on 1.50972 (16 Dec 2026).
+    prior_best = 1.50972
     best_known = 1.5032           # AlphaEvolve (L759-760)
     source = "Georgiev, Gomez-Serrano, Tao, Wagner 2025, Problem 6.2"
     hints = (

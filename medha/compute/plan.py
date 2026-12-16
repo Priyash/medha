@@ -110,7 +110,7 @@ RUNGS: dict[str, Rung] = {
     # base; census adds Qwen3-8B and the two 14B bases (NF4 on both T4s), so the choice of a stronger base rests on data, not on the papers.
     # DISCOVERY (15 Dec; research/DISCOVERY_PLAN.md, approved before any run): an open model proposes search programs for
     # problem 6.2, an exact scorer judges them. The canary first (every GPU path in minutes: vLLM, LangChain, LangGraph,
-    # the cascade, the report), then the calibration: below the pre-AlphaEvolve bound 1.50992 within two sessions, or the
+    # the cascade, the report), then the calibration: below the pre-AlphaEvolve bound (1.50972, Matolcsi-Vinuesa; AlphaEvolve quotes 1.50992) within two sessions, or the
     # loop is not ready for the targets.
     "discovery-canary": Rung("discovery-canary", (
         Step("discovery", "qwen3-4b", (0,), cycles=2, problem="6.2", islands=2, children=2, budget_s=5.0, hints=True),),
@@ -118,7 +118,7 @@ RUNGS: dict[str, Rung] = {
     **{f"discovery-6.2-4b-s{seed}": Rung(f"discovery-6.2-4b-s{seed}", (
         Step("discovery", "qwen3-4b", (seed,), cycles=140, problem="6.2", islands=4, children=4, budget_s=30.0,
              hints=True),),
-        f"discovery calibration, seed {seed}: Qwen3-4B on problem 6.2 with the source's hints (pass: below 1.50992)")
+        f"discovery calibration, seed {seed}: Qwen3-4B on problem 6.2 with the source's hints (pass: below 1.50972)")
        for seed in (1, 2, 3)},
     # THE MODEL BAKE-OFF (15 Dec; docs/ARCHITECTURE.md): which offline open model is best for discovery? Every candidate gets
     # the same 200 minutes on problem 6.2 (a length that also fits one watched Colab job) with the same loop, prompts and hints; scored on the best
