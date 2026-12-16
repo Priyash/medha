@@ -110,6 +110,16 @@ uses about 1.2 units of support, padded with zeros.
   explicit such g, a trapezoid plus a narrow Laplace kernel, attains 0.41069. So no multi-frequency, rearrangement or LP
   dual-certificate strengthening of that argument can beat 0.41077. Lowering the bound needs a genuinely different
   argument that uses g = f*f̃ with f ≥ 0 (non-convex).
+- **A strict inequality, C₆.₆ < 0.4107674882 (a second agent's proof, needs expert review).** No function attains the
+  upper bound. The proof uses f ≥ 0 in physical space, which the LP-type relaxations ignore:
+  - if the bound were attained, the deficit identity would force a single atom of mass √(λ/(1+λ)) = 0.42245;
+  - a bathtub bound then caps the needed Fourier mass at 0.42076 < 0.42245, a contradiction;
+  - the numerical step is certified in interval arithmetic;
+  - compactness (Prokhorov) extends the contradiction to near-maximisers, so the inequality is strict but gives no
+    explicit improvement.
+
+  A quantitative version needs an inverse theorem: h-mass near lag 0 must come from a single cluster of f. That is
+  open. Files: research/verification/upper_bound_6_6/strict/.
 - **A second error in the AlphaEvolve paper's summary:** the Hardy-Littlewood rearrangement it describes is used for
   Barnard and Steinerberger's Theorem 1, not in the proof of this bound (Theorem 2).
 - **Evidence, not proof, that C₆.₆ is very close to 0.41077.** The exact deficit identity

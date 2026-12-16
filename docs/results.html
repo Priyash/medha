@@ -155,6 +155,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
 <div class="ok">
 <p>Barnard and Steinerberger's argument gives exactly <strong>1/(2(1+λ)) = 0.4107674882</strong>, with λ = −min sin(x)/x; their 0.411 is a rounding up. The constant is therefore pinned to <strong>0.41011 ≤ C₆.₆ ≤ 0.41077</strong>, a window of 0.00066.</p>
 <p><strong>Negative result:</strong> their method cannot go lower. An explicit function with every property the proof uses attains 0.41069. Tightening the bound needs an argument that uses g = f∗f̃ with f ≥ 0. That is open, and it is the natural next mathematical step.</p>
+<p><strong>Strict inequality (proof needs expert review):</strong> the bound is never attained, so C₆.₆ &lt; 0.4107674882. The proof uses f ≥ 0 in physical space and an interval-certified bathtub estimate (0.42076 &lt; 0.42245). Compactness makes it non-quantitative; an explicit gain needs an inverse theorem that is still open.</p>
 </div>
 
 <h3>The discrepancy, and how it was resolved</h3>

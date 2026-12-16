@@ -1,0 +1,134 @@
+C_6.6 upper bound, continuation (scratch, /tmp/ub66b).  Continues /tmp/ub66/writeup.txt.
+
+NOTATION. f >= 0, int f = 1 (WLOG, as before), g = f * f~ (g(t) = int f(x) f(x+t) dx), even.
+x0 = unique root of tan x = x in (pi, 3pi/2) = 4.49340945790906..., xi0 = x0/(2 pi),
+d = 1/xi0 = 2 pi/x0 = 1.398311..., lambda = -sin(x0)/x0 = 1/sqrt(1+x0^2) = 0.2172336282112216...,
+m* = 1/(2(1+lambda)) = 0.41076748818940533...  (the Barnard-Steinerberger value; BS round it to 0.411).
+w(t) = 1 - cos(x0 t) >= 0, zero exactly on dZ.
+
+=====================================================================================
+RESULT 1 (rigorous, qualitative):  C_6.6 < m* STRICTLY.  No numerical improvement.
+=====================================================================================
+The BS constant is never attained, not even by measures, and by compactness this gives
+strict inequality.  The proof is not effective (no explicit delta), see "what is missing".
+
+Theorem A (non-attainment).  There is no probability measure mu on R with
+   g := mu * mu~  >=  m* . Leb   on (-1,1)   (as measures).
+Proof.
+ (0) Deficit identity for measures.  h := g - m* Leb|(-1,1) >= 0, even, h(R) = 1 - 2m*.
+     g-hat = |mu-hat|^2 >= 0 and  g-hat(xi0) = 2m* sin(x0)/x0 + int cos(x0 t) dh, so
+         |mu-hat(xi0)|^2 + int w dh = h(R) - 2 m* lambda = 1 - 2m*(1+lambda) = 0.
+     Hence (i) mu-hat(xi0) = 0 and (ii) h is carried by dZ (countable), so h is purely atomic.
+ (1) Split mu = A + nu, A atomic (atoms a_i, masses p_i, P = sum p_i), nu non-atomic.
+     g = A*A~ + (A*nu~ + nu*A~) + nu*nu~, all four terms >= 0; only A*A~ has atoms
+     (atomic * non-atomic is non-atomic).  By (ii): A*A~ = h (the atomic part of g) and
+         A*nu~ + nu*A~ + nu*nu~ = m* Leb|(-1,1)                                  (*)
+     So h(R) = P^2 = 1 - 2m* = 2 m* lambda, and every difference a_i - a_j lies in dZ.
+ (2) From (*): nu*nu~ <= m* Leb  =>  nu in L2 (||nu * psi_eps||_2^2 <= m* for any approximate
+     identity), and nu*nu~ vanishes off [-1,1] => conv supp nu = I = [u, u+l], l <= 1.
+     For an atom a (mass p): p nu(a + t) <= m* a.e. on (-1,1) and nu(a+t) = 0 for |t| >= 1, so
+     nu <= m*/p a.e. and a in [u+l-1, u+1] (an interval of length 2-l <= 2 < 2d).
+ (3) No atoms: P = 0 contradicts P^2 = 2 m* lambda > 0.
+     Two atoms: (atoms pairwise differ by elements of dZ and lie in an interval of length < 2d)
+       they are a, a+d, which forces l <= 2-d and I inside [a+d-1, a+1]. For 0 < t < d-1 = 0.398
+       none of a +- t, a+d +- t lies in I, so (*) gives nu*nu~ = m* on (0, d-1). nu in L2 makes
+       nu*nu~ continuous, so ||nu||^2 = m* and ||nu(.+t) - nu||^2 = 2(||nu||^2 - nu*nu~(t)) = 0
+       for small t > 0: nu is invariant under small translations, compactly supported, so nu = 0,
+       contradicting ||nu||^2 = m* > 0.   (Three or more atoms are impossible: span >= 2d > 2.)
+     One atom (mass p, at a): p^2 = 2 m* lambda, p = sqrt(lambda/(1+lambda)) = 0.4224512...
+       By (i): p e^{-i x0 a} + nu-hat(xi0) = 0, so |nu-hat(xi0)| = p.  But 0 <= nu <= m*/p,
+       int nu = 1-p, supp nu in an interval of length <= 1 < d.  Bathtub (below) gives
+         |nu-hat(xi0)| <= (2 m*/(p x0)) sin( x0 p(1-p)/(2 m*) ) = 0.4207588...  <  p = 0.4224512.
+       Contradiction.  []
+   Bathtub lemma. If 0 <= nu <= B, int nu = M, supp nu in an interval I of length <= 1, and
+     L := M/B with x0 L/2 <= pi/2, then |nu-hat(xi0)| <= B (2/x0) sin(x0 L/2).
+     Proof: |nu-hat| = max_theta int nu(x) cos(x0 x - theta). For each level s, the set
+     {x in I : cos(x0 x - theta) >= s} has measure <= 2 arccos(s)/x0 (one arc of the period-d
+     superlevel set, or parts of two consecutive arcs, total <= |I| - (d - 2arccos(s)/x0) which
+     is smaller, because |I| <= 1 < d).  So the decreasing rearrangement of cos(x0 . - theta) on I
+     is <= cos(x0 s/2) on [0, d]; the bathtub principle gives int nu cos <= B int_0^L cos(x0 s/2) ds.
+   Numerics (thmA_check.py, mpmath interval arithmetic, outward rounding, 40 digits):
+     x0 enclosed by a certified sign change of F(x) = sin x - x cos x (F' = x sin x < 0 on
+     (pi, 2pi), so the root in (pi, 3pi/2) is unique), then
+       p - bathtub in [0.0016923697843322, 0.0016923697843323]  > 0,
+       x0 L/2 = 1.334489... < pi/2,  L = p(1-p)/m* = 0.593976... < 1,  d - 1 = 0.398311... > 0.
+   (lambda = max(-sin x/x): sin x/x >= 0 on (0,pi]; |sin x/x| <= 2/(3pi) = 0.2122 < lambda for
+   x >= 3pi/2; the only critical point in (pi, 3pi/2) is x0.)
+
+Lemma B (compactness).  If C_6.6 = m*, Theorem A is contradicted.  Hence C_6.6 < m*.
+Proof.  Take f_n >= 0, int f_n = 1, g_n >= m_n a.e. on [-1,1], m_n -> m*.
+  (a) Subsequence g_n -> G vaguely; G >= 0, G(R) <= 1, G positive definite (int phi*phi~ dG >= 0
+      passes to vague limits), so G-hat >= 0 (G finite), and G >= m* Leb on (-1,1).
+      BS applied to G:  G(R) >= 2m*(1+lambda) = 1.  So no mass of g_n escapes: g_n tight.
+  (b) g_n([-R,R]) = int f_n(x) f_n([x-R,x+R]) dx <= sup_x f_n([x-R, x+R]).  Tightness of g_n thus
+      gives, for each eps, a window of radius R_eps with f_n-mass >= 1-eps; windows of mass > 1/2
+      intersect, so after translating by y_n (chosen at eps = 1/4) the f_n are tight.
+  (c) Prokhorov: f_n(. + y_n) -> mu narrowly, mu a probability measure, and g_n -> mu*mu~
+      narrowly (image of the product measure under (x,y) -> y-x).  So mu*mu~ = G >= m* Leb on
+      (-1,1): mu attains m*, contradicting Theorem A.  []
+  (The sup over L1 functions equals the sup over measures: dilate by 1+delta, then mollify.)
+
+Rigour status: Theorem A and Lemma B are complete proofs (standard measure theory: vague /
+narrow compactness, Prokhorov, bathtub principle); the only numerics are the interval-arithmetic
+check above.  The result is qualitative: it gives no explicit delta with C_6.6 <= m* - delta.
+
+WHAT THE NEW INGREDIENT IS AND WHY IT BITES (direction 2, physical-space positivity)
+  The LP extremal g* = m* chi_[-1,1] + 2 m* lambda delta_0 needs f to have an atom of mass
+  p = 0.42245 whose cross-correlation with the rest, p nu(a+.), sits UNDER the floor m*, hence
+  nu <= m*/p; and mu-hat(xi0) = 0 needs |nu-hat(xi0)| = p.  A function bounded by m*/p, of
+  mass 1-p, living on an interval of length 1, cannot have such a large Fourier coefficient
+  at xi0: the bathtub maximum is 0.42076 < 0.42245 (0.4% short).
+  This is invisible to (P) and to every DNN lift: it uses that ONE f produces both the atom and
+  the floor (a rank-one / non-convex fact), see "why direction 1 does not bite".
+
+  Evidence that the stored near-extremal obeys exactly this mechanism (structure_m1600.py,
+  floats): spike of mass P = 0.401 at x = 1.019 (width ~0.01), |A-hat(xi0)| = 0.401,
+  max (A*nu~ + nu*A~)/m = 1.000 (cross term pinned to the floor), P^2 = 0.161 < 2 m lambda = 0.178;
+  the remaining h-mass ~0.016 is spread in 0.01 < |t| < 0.1 where w(t) <= 0.1 is cheap, and
+  |f-hat(xi0)| = 0.0118.  I.e. the optimiser keeps P below p* = 0.4225 (where the bathtub would
+  bind) and pays a small deficit instead.  Since w is tiny near 0, the obstruction costs only a
+  little, which is consistent with the true constant being close to m* (gap of order 1e-4).
+
+WHAT IS MISSING FOR A NUMERICAL BOUND
+  An effective (stability) version of Theorem A: deficit D = 1 - 2m(1+lambda) small must force a
+  cluster J (length r) with f(J)^2 ~ 2 m lambda, f-hat_J(xi0) coherent, and the cross term
+  f_J * f_rest within D-controlled distance of the floor.  The valid inequality that would close
+  it is (any split f = A + nu, A >= 0, P = A(R), any m >= 0):
+     |A-hat(xi0)|^2 - |A-hat(xi0)| |f-hat(xi0)|  <=  B_m(P(1-P)) + int (g - m chi - A*A~)_+
+  -- but it needs a "support length <= 1" bathtub (true only approximately: off [-1,1], g = h is
+  D-small except near +-d) and, the real gap, an inverse theorem turning "h has mass ~0.178 within
+  r of lag 0" into "one cluster of f carries it".  Diffuse concentration (many clusters, mass
+  near but not at lag 0) is exactly what the DNN/LP relaxations exploit, and an effective
+  argument must show it costs deficit.  Not done here.
+
+DIRECTION 1 (Bochner / characteristic-function constraints): does not bite -- negative results
+  (a) Rigorous: any inequality involving only |phi|^2 = g-hat/g-hat(0) and valid for all
+      characteristic functions (e.g. 1 - psi(2xi) <= 4(1 - psi(xi))) is already implied by (P):
+      g >= 0 with int g = 1 makes g-hat itself the characteristic function of the probability g.
+  (b) Rigorous: the 3x3 Bochner matrix of phi on {0, xi, 2xi} with free phases is PSD-completable
+      iff |phi(2xi)| >= 2|phi(xi)|^2 - 1, i.e. psi(2xi) >= (2psi(xi) - 1)_+^2.  This IS stronger
+      than what (P) gives (psi(2xi) >= 4psi(xi) - 3 and >= 2psi(xi)^2 - 1), but at xi0 it is
+      vacuous (phi(xi0) = 0), and it is a CONVEX constraint on g-hat, hence satisfied by every
+      mixture of autocorrelations.  Numerically (bochner_check.py, grid of 3e6 points, floats)
+      g*-hat satisfies it on (0,30]; it is tight only to 4th order as xi -> 0.
+  (c) Evidence only: lattice Toeplitz [phi((j-k)xi)], K = 3..8, free phases, moduli from g*.
+      Phase search (bochner_check.py random, bochner_opt.py gradient) finds lambda_min >= 0.13
+      for base xi0 and xi = 0.5 (so no violation there), and slightly NEGATIVE best values
+      (-2e-4 .. -3e-2) for low bases xi in {0.1, 0.2, 0.3, xi0/2}.  Inconclusive: the stored real
+      near-extremal (a genuine f >= 0) has lambda_min = 1e-14 .. 1e-8 at its true phases
+      (bochner_sanity.py), so the feasible set is razor thin and the search is not decisive; and
+      its moduli agree with g*'s to ~3 decimals, so any gain from such constraints is tiny.
+  Why direction 1 cannot see Theorem A's obstruction: the obstruction pairs xi0 with the ATOM of f,
+  i.e. with the |xi| -> infinity behaviour of phi (Wiener: sum p_i^2 = lim mean |phi|^2), which no
+  finite set of frequencies sees; and it is scale-dependent (nu <= m/p uses that the same unit-mass
+  f carries both atom and floor).  In a mixture sum_i w_i g_{mu_i} the analogous cap is
+  nu_i <= m/(w_i p_i), which is weak; so convex constraints in g (copositive kernels, Bochner-type
+  convex cuts, projected SDP lifts) plausibly cannot beat m* at all.  (Heuristic, not proved.)
+
+FILES
+  writeup.txt          this file
+  thmA_check.py        interval-arithmetic certificate of the one numerical inequality in Thm A
+  structure_m1600.py   structure of the stored near-extremal vs Thm A (floats, evidence)
+  bochner_check.py     3x3 condition on (0,30]; random phase search on lattices (evidence)
+  bochner_opt.py       gradient phase search (evidence)
+  bochner_sanity.py    phase search sanity check on a real f >= 0 (evidence)
