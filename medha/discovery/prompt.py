@@ -25,7 +25,7 @@ MAX_PARENT_CHARS = 14000        # a parent longer than this is refused by the pr
 
 DIFF_FORMAT = """Reply with one or more edits of the program to improve, each in exactly this form:
 <<<<<<< SEARCH
-(lines copied exactly from the program)
+(lines copied character for character from the program, indentation included; keep each block short and unique)
 =======
 (the new lines)
 >>>>>>> REPLACE
@@ -50,6 +50,8 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
         parts.append("Notes from this run so far:\n" + "\n".join(f"- {n}" for n in scratchpad))
     parts.append(f"Write an improved version. `{SEARCH_ENTRY}(best, budget_s, seed)` receives the best construction "
                  f"so far and about {budget_s:g} seconds; it must return a construction no worse than it can manage. "
+                 "Change the method itself (the search strategy, the moves, the schedule), not only its constants: an "
+                 "unchanged copy of a program is rejected. Keep every helper the program needs defined. "
                  + (DIFF_FORMAT if diff else "Reply with the complete program in one ```python block."))
     return "\n\n".join(parts)
 
