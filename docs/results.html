@@ -55,7 +55,7 @@
   </div>
   <div class="card">
     <div class="k">Problem 6.6 · lower bound</div>
-    <div class="v">C ≥ 0.409854295236</div>
+    <div class="v">C ≥ 0.410110445539</div>
     <div class="d">previous 0.37 (Barnard–Steinerberger; their construction is worth 0.3793); upper bound 0.411</div>
     <span class="badge good">certified · above the published bound</span>
   </div>
@@ -110,12 +110,19 @@ python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json<
 
 <h2>Problem 6.6: a difference-bases autocorrelation inequality</h2>
 <p>C₆.₆ is the smallest constant with <code>min<sub>0≤t≤1</sub> ∫ f(x)f(x+t) dx ≤ C ‖f‖₁²</code> for all f ∈ L¹(ℝ), so any f gives a lower bound.
-Our construction (<code>data/constructions/6.6_medha_lbfgs_m400.json</code>) is 800 steps of width 1/400, found from scratch. It attains
-<code>min/‖f‖₁² = 0.409854295236</code> at t = 335/400, exactly:</p>
+Our construction (<code>data/constructions/6.6_medha_lbfgs_m800.json</code>) is 1600 steps of width 1/800, found from scratch. It attains
+<code>min/‖f‖₁² = 0.410110445539</code> at t = 637/800, exactly:</p>
 <pre>C ≥ a rational with a 65-digit denominator
 
 python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</pre>
 <p>Two exact computations agree. The first uses the knot formula: the autocorrelation of an equal-width step function is piecewise linear. The second uses direct overlap integration of every pair of steps, with no structural assumption. Both are in rational arithmetic.</p>
+
+<h3>Resolution sweep (6.6)</h3>
+<table>
+  <thead><tr><th>Steps per unit</th><th class="num">50</th><th class="num">100</th><th class="num">200</th><th class="num">400</th><th class="num">800</th></tr></thead>
+  <tbody><tr><td>Best certified bound</td><td class="num">0.406294</td><td class="num">0.408331</td><td class="num">0.409344</td><td class="num">0.409854</td><td class="num"><strong>0.410110</strong></td></tr></tbody>
+</table>
+<p>Each doubling gains about half as much as the one before, which points to a limit near 0.4104, just below the proven upper bound 0.411.</p>
 
 <h3>The discrepancy, and how it was resolved</h3>
 <div class="ok">
@@ -125,11 +132,11 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
   <tbody>
     <tr><td>plain arcsine, support stretched by ε</td><td class="num">0.3183 (→ 1/π)</td></tr>
     <tr><td>Barnard–Steinerberger: stretched arcsine minus ¼·arcsine bump on [−¼, ¼] (stated as 0.37)</td><td class="num">0.3788 (→ 0.3793)</td></tr>
-    <tr class="ours"><td>Medha, 800 steps of width 1/400 (L-BFGS on a smoothed minimum)</td><td class="num">0.409854295236</td></tr>
+    <tr class="ours"><td>Medha, 1600 steps of width 1/800 (L-BFGS on a smoothed minimum)</td><td class="num">0.410110445539</td></tr>
     <tr><td>proven upper bound (their Theorem 2)</td><td class="num">0.411</td></tr>
   </tbody>
 </table>
-<p>Their definition (Theorem 2) is exactly the one we used. The AlphaEvolve summary omitted the "remove mass in the middle" step. Our bound improves the true value of the previous construction by 0.0306, which closes 96% of the gap to the upper bound.</p>
+<p>Their definition (Theorem 2) is exactly the one we used. The AlphaEvolve summary omitted the "remove mass in the middle" step. Our bound improves the true value of the previous construction by 0.0308, which closes 97% of the gap to the upper bound.</p>
 </div>
 
 <h2>Problem 6.59: no isosceles triangle in the 100×100 grid</h2>

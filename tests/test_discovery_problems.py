@@ -206,13 +206,13 @@ def test_barnard_steinerberger_construction_reproduces_their_bound_and_the_plain
 
 
 def test_the_lbfgs_construction_certifies_its_bound_exactly():
-    """16 Dec 2026: scripts/eval/lbfgs_6_6.py (smoothed minimum, zero-refill, continuation), 800 steps of width 1/400 (continuation from 1/50)."""
+    """16 Dec 2026: scripts/eval/lbfgs_6_6.py (smoothed minimum, zero-refill, continuation), 1600 steps of width 1/800 (continuation from 1/50)."""
     import json
     from fractions import Fraction
     from pathlib import Path
 
-    d = json.loads((Path(__file__).resolve().parents[1] / "data/constructions/6.6_medha_lbfgs_m400.json").read_text())
+    d = json.loads((Path(__file__).resolve().parents[1] / "data/constructions/6.6_medha_lbfgs_m800.json").read_text())
     a, m = [Fraction(x) for x in d["heights"]], d["steps_per_unit"]
     s = sum(a)
     best = min(sum(a[i] * a[i + k] for i in range(len(a) - k)) * m / (s * s) for k in range(m + 1))
-    assert 0.40985429 < float(best) < 0.411
+    assert 0.41011044 < float(best) < 0.411
