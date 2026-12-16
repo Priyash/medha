@@ -1,4 +1,4 @@
-# A new upper bound for the first autocorrelation inequality: C ≤ 1.5027841281
+# A new upper bound for the first autocorrelation inequality: C ≤ 1.5027841282
 
 *Medha, 16 December 2026. Construction, certificate and every number below are reproducible from this repository.*
 
@@ -28,7 +28,7 @@ lower bound is C ≥ 1.28 (Cloninger and Steinerberger).
 | 1.50314 | ThetaEvolve | refined AlphaEvolve V2's construction |
 | 1.50286 | TTT-Discover (Jan 2026) | test-time RL on gpt-oss-120b, n = 30,000, from scratch |
 | 1.5028014867 | this work (16 Dec 2026) | L-BFGS with zero-refill on AlphaEvolve V2's construction, n = 21,104 |
-| **1.5027841281** | **this work (16 Dec 2026, later)** | **the same, continued to n = 42,208, with the smoothing sharpened to β = 10⁸** |
+| **1.5027841282** | **this work (16 Dec 2026, later)** | **the same, continued to n = 42,208, with the smoothing sharpened to β = 10⁸** |
 
 The margin under the previous record is 7.6 × 10⁻⁵. TTT-Discover's Table 2 prints 1.50287 and its text 1.50286; we
 compare against the smaller value.
@@ -38,7 +38,7 @@ compare against the smaller value.
 The construction is `data/constructions/6.2_record_n42208_int.json`: 42,208 non-negative integers (heights scaled to
 2^26). Because the heights are integers, the bound is an exact rational number with no floating point anywhere:
 
-    C ≤ 5292610860892323536000 / 3521870348350306081921 = 1.50278412815…
+    C ≤ 5292610860892323536000 / 3521870348350306081921 = 1.502784128146…
 
 Check it (numpy makes it fast; the standard library alone also works, slowly):
 
@@ -98,6 +98,29 @@ Two lessons are the useful part:
   record within minutes from AlphaEvolve's construction.
 - **Zeros are a trap.** With a = x², a zero height has zero gradient and never comes back. Refilling zeros was worth
   0.004 at n = 800.
+
+## Independent verification (16 Dec 2026)
+
+A separate referee, with no access to this repository's code, re-derived the inequality from the source papers. Its own
+checkers are kept in `research/verification/`.
+- Problem 6.2: from the AlphaEvolve paper and Matolcsi-Vinuesa.
+- Problem 6.6: from the AlphaEvolve paper and Barnard-Steinerberger.
+
+Findings:
+- **Both certificates CONFIRMED.**
+  - Problem 6.2: the exact fraction 5292610860892323536000 / 3521870348350306081921, maximum at k = 46984. Two exact
+    methods agree (big-integer Kronecker squaring, and limb-split int64 convolution). f*f on a t-grid five times finer
+    than the knots, and direct integration at 261 points between knots, give 1.502784128147.
+  - Problem 6.6: exact, with the minimum at t = 335/400. Direct integration at 16,401 values of t (including points
+    between knots), and a plain sum on an x-grid 16 times finer, agree.
+- **Controls reproduced:**
+  - Matolcsi-Vinuesa n = 208: 1.509720150746.
+  - Barnard-Steinerberger's construction, built from their formula: 0.37789 at m = 400, 0.37934-0.37949 at larger m.
+    The plain arcsine gives 0.3218.
+- **A rounding error, corrected.** The decimals first quoted were rounded the unsafe way: 1.5027841281 is below the exact
+  value, and 0.409854295237 is above it. An upper bound must be rounded up and a lower bound down. They are now
+  C₆.₂ ≤ 1.5027841282 and C₆.₆ ≥ 0.409854295236, and the verifiers round the safe way by construction.
+- No ambiguity was found in either definition.
 
 ## Scope: what this result does and does not show
 

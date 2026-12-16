@@ -49,13 +49,13 @@
 <div class="cards">
   <div class="card">
     <div class="k">Problem 6.2 · upper bound</div>
-    <div class="v">C ≤ 1.5027841281</div>
+    <div class="v">C ≤ 1.5027841282</div>
     <div class="d">previous record 1.50286 (TTT-Discover, Jan 2026)</div>
     <span class="badge good">certified · below the published record</span>
   </div>
   <div class="card">
     <div class="k">Problem 6.6 · lower bound</div>
-    <div class="v">C ≥ 0.409854295237</div>
+    <div class="v">C ≥ 0.409854295236</div>
     <div class="d">previous 0.37 (Barnard–Steinerberger; their construction is worth 0.3793); upper bound 0.411</div>
     <span class="badge good">certified · above the published bound</span>
   </div>
@@ -72,7 +72,7 @@
   <li><strong>6.6:</strong> every paper citing Barnard and Steinerberger, arXiv:1903.08731 ("Three convolution inequalities on the real line with connections to additive combinatorics"). Look for any lower bound above 0.3793, or any new upper bound below 0.411.</li>
   <li><strong>6.2:</strong> anything after January 2026 on "autocorrelation inequality" or "Sidon" that might beat 1.50286, including updates to the AlphaEvolve problem repository (Problem 2) and to TTT-Discover's released constructions.</li>
 </ul>
-An independent referee (with no access to our code; it writes its own checker from the papers) is verifying both certificates.</div>
+Both certificates have been confirmed by an independent referee (see below).</div>
 
 <h2>Problem 6.2: the first autocorrelation inequality</h2>
 <p>C is the largest constant with <code>max<sub>|t|≤1/2</sub> (f∗f)(t) ≥ C (∫f)²</code> for every non-negative f supported on [−1/4, 1/4].
@@ -89,13 +89,13 @@ Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with 
     <tr><td>ThetaEvolve</td><td>refined AlphaEvolve V2</td><td class="num">1.50314</td></tr>
     <tr><td>TTT-Discover (Jan 2026)</td><td>test-time RL, gpt-oss-120b, n = 30,000, from scratch</td><td class="num">1.50286</td></tr>
     <tr class="ours"><td>Medha (16 Dec 2026)</td><td>L-BFGS refinement of AlphaEvolve V2, n = 21,104</td><td class="num">1.5028014867</td></tr>
-    <tr class="ours"><td>Medha (16 Dec 2026, later)</td><td>the same to n = 42,208, smoothing sharpened to β = 10⁸</td><td class="num">1.5027841281</td></tr>
+    <tr class="ours"><td>Medha (16 Dec 2026, later)</td><td>the same to n = 42,208, smoothing sharpened to β = 10⁸</td><td class="num">1.5027841282</td></tr>
   </tbody>
 </table>
 
 <h3>Certificate</h3>
 <p>The construction (<code>data/constructions/6.2_record_n42208_int.json</code>) has 42,208 non-negative <em>integer</em> heights, so the bound is an exact fraction with no floating point:</p>
-<pre>C ≤ 5292610860892323536000 / 3521870348350306081921 = 1.50278412815…
+<pre>C ≤ 5292610860892323536000 / 3521870348350306081921 = 1.502784128146…
 
 python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json</pre>
 <p>Every convolution entry is at most max(q)·Σq &lt; 2⁶³, so 64-bit integer arithmetic is exact. The problem's FFT scorer and a direct convolution agree, and a test pins the exact fraction.</p>
@@ -111,7 +111,7 @@ python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json<
 <h2>Problem 6.6: a difference-bases autocorrelation inequality</h2>
 <p>C₆.₆ is the smallest constant with <code>min<sub>0≤t≤1</sub> ∫ f(x)f(x+t) dx ≤ C ‖f‖₁²</code> for all f ∈ L¹(ℝ), so any f gives a lower bound.
 Our construction (<code>data/constructions/6.6_medha_lbfgs_m400.json</code>) is 800 steps of width 1/400, found from scratch. It attains
-<code>min/‖f‖₁² = 0.409854295237</code> at t = 335/400, exactly:</p>
+<code>min/‖f‖₁² = 0.409854295236</code> at t = 335/400, exactly:</p>
 <pre>C ≥ a rational with a 65-digit denominator
 
 python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</pre>
@@ -125,7 +125,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
   <tbody>
     <tr><td>plain arcsine, support stretched by ε</td><td class="num">0.3183 (→ 1/π)</td></tr>
     <tr><td>Barnard–Steinerberger: stretched arcsine minus ¼·arcsine bump on [−¼, ¼] (stated as 0.37)</td><td class="num">0.3788 (→ 0.3793)</td></tr>
-    <tr class="ours"><td>Medha, 800 steps of width 1/400 (L-BFGS on a smoothed minimum)</td><td class="num">0.409854295237</td></tr>
+    <tr class="ours"><td>Medha, 800 steps of width 1/400 (L-BFGS on a smoothed minimum)</td><td class="num">0.409854295236</td></tr>
     <tr><td>proven upper bound (their Theorem 2)</td><td class="num">0.411</td></tr>
   </tbody>
 </table>
@@ -134,6 +134,21 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
 
 <h2>Problem 6.59: no isosceles triangle in the 100×100 grid</h2>
 <p>The record stays at 164 points. Our exact integer scorer confirms AlphaEvolve's published set, and its 112-point set on the 64×64 grid. The 164-point set is four-fold symmetric, and no single cell can be added to it. A tabu search for 165 points got down to 3 violating triples, not 0.</p>
+
+<h2>Independent verification</h2>
+<div class="ok">
+<p>A separate referee with <strong>no access to this repository's code</strong> re-derived both inequalities from the source papers and wrote its own exact checkers (kept in <code>research/verification/</code>).</p>
+<table>
+  <thead><tr><th>Check</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>6.2 certificate (exact fraction, maximum at k = 46984)</td><td><strong>CONFIRMED</strong>: two exact methods, plus grid and between-knot integration (1.502784128147)</td></tr>
+    <tr><td>6.6 certificate (minimum at t = 335/400)</td><td><strong>CONFIRMED</strong>: exact, plus direct integration at 16,401 values of t</td></tr>
+    <tr><td>Control: Matolcsi–Vinuesa, n = 208</td><td>1.509720150746, matching their paper</td></tr>
+    <tr><td>Control: Barnard–Steinerberger, built from their formula</td><td>≈ 0.379 (0.37789 at m = 400, up to 0.37949); the plain arcsine gives 0.3218</td></tr>
+    <tr><td>Decimal rounding</td><td>corrected: an upper bound is rounded up and a lower bound down (C ≤ 1.5027841282, C ≥ 0.409854295236)</td></tr>
+  </tbody>
+</table>
+</div>
 
 <h2>The experiments, including what failed</h2>
 <table>

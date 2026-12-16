@@ -40,13 +40,20 @@ def exact_bound(heights) -> Fraction:
     return Fraction(2 * n * top, sum(ints) ** 2)
 
 
+def decimal_up(r: Fraction, digits: int) -> str:
+    """The smallest decimal with `digits` places that is >= r (an upper bound must never be rounded down)."""
+    q = -((-r.numerator * 10**digits) // r.denominator)
+    return f"{q // 10**digits}.{q % 10**digits:0{digits}d}"
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     heights = json.loads(open(sys.argv[1]).read())
     r = exact_bound(heights)
     print(f"n = {len(heights)}")
-    print(f"C_6.2 <= {float(r):.10f}")
+    # an upper bound is rounded UP, so the printed decimal still follows from the construction
+    print(f"C_6.2 <= {decimal_up(r, 10)}")
     print(f"exactly {r.numerator} / {r.denominator}")
 
 

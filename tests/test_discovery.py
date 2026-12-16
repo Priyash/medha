@@ -70,7 +70,7 @@ def test_our_certified_record_construction_beats_ttt_discover_exactly():
 
 def test_the_n42208_construction_improves_the_record_exactly():
     """16 Dec 2026, later: continuation to n = 42208 and L-BFGS with beta raised to 1e8 (an agent's run); integer heights at
-    scale 2^26. Exact: 1.5027841281 < 1.5028014867."""
+    scale 2^26. Exact: 1.5027841282 < 1.5028014867."""
     import json
     from fractions import Fraction
     from pathlib import Path

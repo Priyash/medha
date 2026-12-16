@@ -71,6 +71,7 @@ scripts/eval/
     census.py                  Signal census: how much learning signal does a base model give the self-play loop? (15 Dec 2026; registered in UNBOUNDED 21e)
     judge_selfplay.py          Score a self-play replicate's base and its trained adapters on the frozen yardstick, in one batched pass
     lbfgs_6_2.py               Problem 6.2, the strongest no-LLM optimiser so far: L-BFGS on a smoothed maximum, with zero heights refilled
+    lbfgs_6_6.py               Problem 6.6 (lower bound), the 6.2 method ported: L-BFGS on a smoothed minimum, zero-refill, continuation, any support
     optimise_6_2.py            A stronger no-LLM optimiser for problem 6.2: smoothed descent, then a Newton-type minimax polish, with continuation in n
     rejudge_persample.py       Re-judge saved adapters with a per-sample statistic, and compare arms with a paired permutation test over functions
     search_6_59.py             No-LLM search for Problem 6.59: a large subset of the n x n grid with no isosceles triangle (no three distinct points

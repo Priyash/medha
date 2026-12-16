@@ -1,4 +1,4 @@
-# A new lower bound for Problem 6.6: C ≥ 0.409854295237
+# A new lower bound for Problem 6.6: C ≥ 0.409854295236
 
 *Medha, 16 December 2026. The construction and every number below are reproducible from this repository.*
 
@@ -19,7 +19,7 @@ exploration and discovery at scale" (2025), and Problem 6 of the AlphaEvolve pro
 | 0.37 ≤ C₆.₆ ≤ 0.411 | Barnard and Steinerberger, "Three convolution inequalities on the real line with connections to additive combinatorics" (arXiv:1903.08731, Theorem 2) |
 | ≈ 0.3793 | the true value of their construction: (π/4)/1.439². It is the stretched arcsine minus a quarter arcsine bump on [−1/4, 1/4]. Our scorer gives 0.37878 at 400 steps per unit |
 | AlphaEvolve: no improvement | the direct-mode attempt exploited numerical integration ("impossibly high scores"); the repository lists Problem 6 as "worse than record" |
-| **C₆.₆ ≥ 0.409854295237** | **this work (16 Dec 2026)**: 800 steps of width 1/400, from scratch (scripts/eval/lbfgs_6_6.py) |
+| **C₆.₆ ≥ 0.409854295236** | **this work (16 Dec 2026)**: 800 steps of width 1/400, from scratch (scripts/eval/lbfgs_6_6.py) |
 
 The gain is 0.0306 over the true value of the previous construction (0.0399 over the stated 0.37). It closes
 96% of the gap between the previous lower bound and the upper bound 0.411.
@@ -65,6 +65,29 @@ The paper's suggested setup, never run by its authors, was used: bounded step fu
 
 A flat start at m = 100 stalled at 0.342, so coarse-to-fine continuation mattered, as it did for Problem 6.2. Total
 compute was a few CPU-minutes on a Mac, with no GPU and no language model.
+
+## Independent verification (16 Dec 2026)
+
+A separate referee, with no access to this repository's code, re-derived the inequality from the source papers. Its own
+checkers are kept in `research/verification/`.
+- Problem 6.2: from the AlphaEvolve paper and Matolcsi-Vinuesa.
+- Problem 6.6: from the AlphaEvolve paper and Barnard-Steinerberger.
+
+Findings:
+- **Both certificates CONFIRMED.**
+  - Problem 6.2: the exact fraction 5292610860892323536000 / 3521870348350306081921, maximum at k = 46984. Two exact
+    methods agree (big-integer Kronecker squaring, and limb-split int64 convolution). f*f on a t-grid five times finer
+    than the knots, and direct integration at 261 points between knots, give 1.502784128147.
+  - Problem 6.6: exact, with the minimum at t = 335/400. Direct integration at 16,401 values of t (including points
+    between knots), and a plain sum on an x-grid 16 times finer, agree.
+- **Controls reproduced:**
+  - Matolcsi-Vinuesa n = 208: 1.509720150746.
+  - Barnard-Steinerberger's construction, built from their formula: 0.37789 at m = 400, 0.37934-0.37949 at larger m.
+    The plain arcsine gives 0.3218.
+- **A rounding error, corrected.** The decimals first quoted were rounded the unsafe way: 1.5027841281 is below the exact
+  value, and 0.409854295237 is above it. An upper bound must be rounded up and a lower bound down. They are now
+  C₆.₂ ≤ 1.5027841282 and C₆.₆ ≥ 0.409854295236, and the verifiers round the safe way by construction.
+- No ambiguity was found in either definition.
 
 ## Scope
 

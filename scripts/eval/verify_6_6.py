@@ -45,6 +45,12 @@ def g_direct(a: list[Fraction], m: int, t: Fraction) -> Fraction:
     return total
 
 
+def decimal_down(r: Fraction, digits: int) -> str:
+    """The largest decimal with `digits` places that is <= r (a lower bound must never be rounded up)."""
+    q = (r.numerator * 10**digits) // r.denominator
+    return f"{q // 10**digits}.{q % 10**digits:0{digits}d}"
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -60,7 +66,8 @@ def main():
     assert direct[0] == r, "the two exact computations disagree"
     assert all(v >= r for v in direct), "a point between knots is lower: g is not piecewise linear here"
     print(f"n = {len(a)} steps of width 1/{m} (support length {len(a) / m:g})")
-    print(f"C_6.6 >= {float(r):.12f}   (minimum at t = {k}/{m})")
+    # a lower bound is rounded DOWN, so the printed decimal still follows from the construction
+    print(f"C_6.6 >= {decimal_down(r, 12)}   (minimum at t = {k}/{m})")
     print(f"exactly {r.numerator} / {r.denominator}" if len(str(r.denominator)) < 60 else
           f"exactly a rational with a {len(str(r.denominator))}-digit denominator")
     print("direct overlap integration agrees at the knot and is higher between knots:",
