@@ -1,0 +1,9 @@
+{
+ "state": "failed",
+ "attempts": [
+  {
+   "backend": "colab",
+   "result": "no_gpu: no GPU granted: L4: [colab] Backend returned HTTP 502 while allocating L4. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/ once in a browser to accept the Colab Terms of S; L4: [colab] Backend returned HTTP 502 while allocating L4. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/ once in a browser to accept the Colab Terms of S; L4: [colab] Backend returned HTTP 502 while allocating L4. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/ once in a browser to accept the Colab Terms of S; L4: [colab] Backend returned HTTP 502 while allocating L4. If this is a newly entitled or first-time Colab account, open https://colab.research.google.com/ once in a browser to accept the Colab Terms of S"
+  }
+ ]
+}
