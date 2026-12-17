@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from medha.compute import RUNGS, Estimator, Step, Workload, flavor, model, rung
+from medha.compute import RUNGS, Estimator, Step, Workload, flavor, model
+from retired_rungs import rung
 from medha.compute.timing import SCENARIOS, TimeModel
 
 ROOT = Path(__file__).resolve().parents[1]

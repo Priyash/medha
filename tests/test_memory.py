@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from medha.compute import rung
+from retired_rungs import rung
 from medha.compute.hardware import flavor
 from medha.compute.memory import as_served, needs_bitsandbytes, plan, train_gb, weights_gb
 from medha.compute.models import MODELS

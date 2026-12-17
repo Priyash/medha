@@ -253,7 +253,8 @@ def test_training_then_a_separate_batched_judge_merges_into_the_report_and_cache
 
 def test_the_amended_rungs_fit_a_free_kaggle_session_and_colab_and_the_v1_rungs_are_gone():
     import importlib.util
-    from medha.compute import RUNGS, rung
+    from medha.compute import RUNGS
+    from retired_rungs import rung
     from medha.compute.hardware import flavor
     from medha.compute.runners.launch import LaunchPlan, _hours
 
@@ -344,7 +345,7 @@ def test_the_rollout_client_loads_each_adapter_once_and_groups_batched_completio
 
 def test_the_rollout_server_is_local_only_and_self_play_jobs_install_vllm():
     from medha.core.rollout_server import RolloutServer
-    from medha.compute import rung
+    from retired_rungs import rung
 
     cmd = RolloutServer("m", quantization="bitsandbytes").command()
     assert cmd[cmd.index("--host") + 1] == "127.0.0.1" and "--enable-lora" in cmd and "--disable-log-requests" not in cmd
@@ -380,7 +381,7 @@ def test_entropy_is_recorded_and_a_collapse_stops_the_run(tiny):
 
 
 def test_the_amended_rungs_take_250_updates_on_a_rollout_server_one_arm_each():
-    from medha.compute import rung
+    from retired_rungs import rung
     from medha.selfplay.loop import ARMS
     assert ARMS["grpo-anchored"]["anchor"] and ARMS["grpo-world-v2"]["beta"] == 0.001
     for seed in (1, 2, 3):
@@ -472,7 +473,7 @@ def test_checkpoints_are_judged_with_base_and_final_into_a_learning_curve(tiny, 
 
 def test_seeds_2_and_3_carry_the_half_way_checkpoint_and_still_fit_kaggle():
     import importlib.util
-    from medha.compute import rung
+    from retired_rungs import rung
     from medha.compute.runners.launch import LaunchPlan, _hours
     spec = importlib.util.spec_from_file_location("gpu_run", ROOT / "scripts/infra/gpu_run.py")
     gpu_run = importlib.util.module_from_spec(spec)

@@ -1,14 +1,14 @@
 """Run a rung on Hugging Face Jobs (paid GPUs), with the cost computed before any money is spent.
 
-    python scripts/infra/hf_job.py estimate --rung census           # price a rung on every flavor that fits
-    python scripts/infra/hf_job.py estimate --rung census --flavor a100-large --max-usd 60
-    python scripts/infra/hf_job.py compare --rung census            # HF Jobs vs RunPod, Vast, Thunder, Colab, Kaggle, Mac
-    python scripts/infra/hf_job.py check --rung census --flavor a100-large                   # free: token, Jobs access, model ids
-    python scripts/infra/hf_job.py launch --rung census --flavor a100-large --max-usd 60      # needs HF_TOKEN (write)
+    python scripts/infra/hf_job.py estimate --rung discovery2-6.2-qwen3-8b-s1           # price a rung on every flavor that fits
+    python scripts/infra/hf_job.py estimate --rung discovery2-6.2-qwen3-8b-s1 --flavor a100-large --max-usd 12
+    python scripts/infra/hf_job.py compare --rung discovery2-6.2-qwen3-8b-s1            # HF Jobs vs RunPod, Vast, Thunder, Colab, Kaggle, Mac
+    python scripts/infra/hf_job.py check --rung discovery2-6.2-qwen3-8b-s1 --flavor a100-large                   # free: token, Jobs access, model ids
+    python scripts/infra/hf_job.py launch --rung discovery2-6.2-qwen3-8b-s1 --flavor a100-large --max-usd 12      # needs HF_TOKEN (write)
     python scripts/infra/hf_job.py status --run-name NAME
     python scripts/infra/hf_job.py collect --run-name NAME --out results/gpu
     python scripts/infra/hf_job.py cancel --run-name NAME
-    python scripts/infra/hf_job.py execute --rung census --run-name NAME --results-repo USER/medha-results   # inside the Job
+    python scripts/infra/hf_job.py execute --rung discovery2-6.2-qwen3-8b-s1 --run-name NAME --results-repo USER/medha-results   # inside the Job
 
 Results travel through a private HF dataset repo (default <your user>/medha-results), uploaded after every
 step, so a timeout or crash keeps everything finished so far. The Job timeout is capped by --max-usd, so the
@@ -264,17 +264,17 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("estimate")
-    p.add_argument("--rung", default="census", choices=sorted(RUNGS))
+    p.add_argument("--rung", default="discovery2-6.2-qwen3-8b-s1", choices=sorted(RUNGS))
     p.add_argument("--flavor", choices=sorted(FLAVORS))
     p.add_argument("--max-usd", type=float)
     p.add_argument("--detail", action="store_true", help="per-step tables for every fitting flavor")
     p.add_argument("--markdown")
     p.add_argument("--json")
     p = sub.add_parser("compare")
-    p.add_argument("--rung", default="census", choices=sorted(RUNGS))
+    p.add_argument("--rung", default="discovery2-6.2-qwen3-8b-s1", choices=sorted(RUNGS))
     p.add_argument("--markdown")
     p = sub.add_parser("check")
-    p.add_argument("--rung", default="census", choices=sorted(RUNGS))
+    p.add_argument("--rung", default="discovery2-6.2-qwen3-8b-s1", choices=sorted(RUNGS))
     p.add_argument("--flavor", default=None)
     for nm in ("launch", "status", "cancel", "collect", "execute"):
         p = sub.add_parser(nm)

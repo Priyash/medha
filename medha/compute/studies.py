@@ -25,37 +25,18 @@ class Stage:
     gate: str    # what its result decides (registered in research/UNBOUNDED.md)
 
 
-STUDY = ("The signal census; the discovery track's canary and calibration (research/DISCOVERY_PLAN.md); self-play study 1 "
-         "(research/UNBOUNDED.md 21-21e). The RL-science track adds its rungs once registered.")
+STUDY = ("Discovery session 2 (research/DISCOVERY_PLAN.md): an open model improves our seed program from scratch, against the "
+         "seed-only control. Session 3 (test-time RL) adds its rungs when built.")
 
 ACTIVE: tuple[Stage, ...] = (
-    Stage("census", "Signal census of four bases (Qwen3-4B/8B/14B, Qwen2.5-Coder-14B): informative-group share and list_functions headroom; "
-          "no training", "STARVED bases (I_loop < 0.30) get no self-play arm; bases are ranked by I_loop, then DEV headroom (21e)"),
-    Stage("discovery2-canary", "Session-2 canary: Qwen3-8B (16-bit) on the L4/T4s, the L-BFGS seed program, PUCT, diff edits",
-          "the session-2 arms run only after it shows valid diff and full children and a scored best"),
-    Stage("discovery2-6.2-qwen3-8b-s1", "Session 2, seed 1: Qwen3-8B improves the seed program from scratch, 200 min",
-          "pass: certified < 1.50317 (AlphaEvolve V2) and below the seed-only control at equal time"),
-    Stage("discovery2-6.2-qwen3-14b-s1", "Session 2, seed 1: Qwen3-14B (NF4)", "the same bars; the better model gets seeds 2-3"),
-    Stage("discovery-canary", "Discovery loop on a GPU in minutes: Qwen3-4B on vLLM, LangChain, LangGraph, problem 6.2",
-          "the calibration runs only after the canary's report shows valid programs and a scored best"),
-    Stage("discovery-6.2-4b-s1", "Discovery calibration, seed 1: can the loop beat the pre-AlphaEvolve bound 1.50972?",
-          "below 1.50972 within two sessions: targets 6.6 and 6.59 next; otherwise debug on 6.2 (DISCOVERY_PLAN.md)"),
-    Stage("discovery-6.2-4b-s2", "Discovery calibration, seed 2", "seeds 2-3 give the samples-to-bound spread for the paper"),
-    Stage("discovery-6.2-4b-s3", "Discovery calibration, seed 3", "as above"),
-    Stage("bakeoff-6.2-qwen3-4b-s1", "Model bake-off: Qwen3-4B, 200 minutes on problem 6.2", "with the other four: which open model to use"),
-    Stage("bakeoff-6.2-qwen3-8b-s1", "Model bake-off: Qwen3-8B (16-bit over both T4s)", "as above"),
-    Stage("bakeoff-6.2-qwen3-14b-s1", "Model bake-off: Qwen3-14B (NF4)", "as above"),
-    Stage("bakeoff-6.2-qwen25-coder-14b-s1", "Model bake-off: Qwen2.5-Coder-14B (NF4), the code specialist", "as above"),
-    Stage("bakeoff-6.2-phi4-14b-s1", "Model bake-off: Phi-4 14B (NF4), another lab's lineage",
-          "the winner (best value, then improvement per GPU-hour) becomes the default; the router ablation pairs the top two"),
-    Stage("census-4b", "The same census for Qwen3-4B alone, at 32 tasks a depth", "run only if `census` cannot get a session"),
-    Stage("selfplay2-4b-s1-world", "Seed 1, world-only GRPO arm (the 15 Dec run used v1 code: a pilot, 21e)",
-          "re-run from tag selfplay2-study-v2 only if the census leaves Qwen3-4B above STARVED"),
-    Stage("selfplay2-4b-s1-anchored", "Seed 1, anchored self-play arm", "with seed-1 world: per-sample re-judge, H2 and H4 (21d)"),
-    Stage("selfplay2-4b-s2-world", "Seed 2, world arm", "seeds 2-3 only if seed 1 shows the anchored arm ahead"),
-    Stage("selfplay2-4b-s2-anchored", "Seed 2, anchored arm", "as above"),
-    Stage("selfplay2-4b-s3-world", "Seed 3, world arm", "as above"),
-    Stage("selfplay2-4b-s3-anchored", "Seed 3, anchored arm", "headline: H2 and H4 both significant, each ahead in at least 2 of 3 seeds"),
+    Stage("discovery2-canary", "Session-2 canary: Qwen3-8B, the L-BFGS seed program, PUCT, diff edits (ran 16 Dec, passed)",
+          "rerun only after a change to the loop or its GPU path"),
+    Stage("discovery2-6.2-qwen3-8b-s1", "Session 2, seed 1: Qwen3-8B (16-bit) improves the seed program from scratch, 200 min",
+          "pass: certified < 1.50317 (AlphaEvolve V2) and clearly below the seed-only control (1.5147584)"),
+    Stage("discovery2-6.2-qwen3-8b-s2", "Session 2, seed 2", "seeds 2-3 only if seed 1 passes"),
+    Stage("discovery2-6.2-qwen3-8b-s3", "Session 2, seed 3", "as above"),
+    Stage("discovery2-6.2-qwen3-14b-s1", "Session 2, seed 1 with Qwen3-14B (NF4 on T4s, 16-bit on an A100)",
+          "the better model gets seeds 2-3"),
 )
 
 

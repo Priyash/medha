@@ -49,7 +49,7 @@ def test_the_census_rungs_fit_a_free_kaggle_session_and_use_the_study_settings()
     spec = importlib.util.spec_from_file_location("gpu_run", ROOT / "scripts/infra/gpu_run.py")
     gpu_run = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gpu_run)
-    from medha.compute import rung
+    from retired_rungs import rung
     from medha.compute.runners.launch import LaunchPlan, _hours
 
     for name, models in (("census-4b", 1), ("census", 4)):

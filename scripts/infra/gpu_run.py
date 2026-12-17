@@ -1,8 +1,8 @@
 """Run a rung on Kaggle's free GPUs, or on Colab with prepaid units if Kaggle cannot take it.
 
-    python scripts/infra/gpu_run.py check  --rung census                       # free: sign-ins, quota, balance, fit
-    python scripts/infra/gpu_run.py launch --rung census --max-units 3          # Kaggle first, then Colab
-    python scripts/infra/gpu_run.py collect --rung census --run-name NAME       # fetch a Kaggle run that kept running
+    python scripts/infra/gpu_run.py check  --rung discovery2-6.2-qwen3-8b-s1                       # free: sign-ins, quota, balance, fit
+    python scripts/infra/gpu_run.py launch --rung discovery2-6.2-qwen3-8b-s1 --max-units 3          # Kaggle first, then Colab
+    python scripts/infra/gpu_run.py collect --rung discovery2-6.2-qwen3-8b-s1 --run-name NAME       # fetch a Kaggle run that kept running
     python scripts/infra/gpu_run.py collect ... --fallback-colab --max-units 3     # and redo it on Colab if it failed
 
 Credentials come from the environment, as in .github/workflows/gpu-run.yml: KAGGLE_USERNAME with
@@ -179,7 +179,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("check", "launch", "collect", "withdraw"):
         p = sub.add_parser(name)
-        p.add_argument("--rung", default="census", choices=sorted(RUNGS))
+        p.add_argument("--rung", default="discovery2-6.2-qwen3-8b-s1", choices=sorted(RUNGS))
         p.add_argument("--max-units", type=float, default=3.0, help="Colab cap for this run, in compute units")
         p.add_argument("--gpus", default="T4,L4,A100", help="Colab GPUs to ask for, cheapest first; each one must fit the rung "
                                                             "and cost no more than max_units to be used")
