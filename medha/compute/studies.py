@@ -26,7 +26,7 @@ class Stage:
 
 
 STUDY = ("Discovery session 2 (research/DISCOVERY_PLAN.md): an open model improves our seed program from scratch, against the "
-         "seed-only control. Session 3 (test-time RL) adds its rungs when built.")
+         "seed-only control. Session 3 (test-time RL) against the same loop frozen.")
 
 ACTIVE: tuple[Stage, ...] = (
     Stage("discovery2-canary", "Session-2 canary: Qwen3-8B, the L-BFGS seed program, PUCT, diff edits (ran 16 Dec, passed)",
@@ -37,6 +37,16 @@ ACTIVE: tuple[Stage, ...] = (
     Stage("discovery2-6.2-qwen3-8b-s3", "Session 2, seed 3", "as above"),
     Stage("discovery2-6.2-qwen3-14b-s1", "Session 2, seed 1 with Qwen3-14B (NF4 on T4s, 16-bit on an A100)",
           "the better model gets seeds 2-3"),
+    Stage("ttrl-canary", "Session-3 canary: two generations with two LoRA updates served by vLLM (Qwen3-8B)",
+          "every path: the LoRA server, the trainer beside it, two adapter loads, report.json with ttrl_steps"),
+    Stage("ttrl-6.2-qwen3-8b-train-s1", "Session 3, seed 1, RL arm: test-time RL (entropic GRPO between generations), 200 min",
+          "pass (with 6.6 later): best certified below the frozen arm's in 2 of 3 seeds"),
+    Stage("ttrl-6.2-qwen3-8b-frozen-s1", "Session 3, seed 1, frozen arm: the same path with no update, 200 min, same GPU",
+          "the comparison for the RL arm"),
+    Stage("ttrl-6.2-qwen3-8b-train-s2", "Session 3, seed 2, RL arm", "seeds 2-3 after seed 1's pair"),
+    Stage("ttrl-6.2-qwen3-8b-frozen-s2", "Session 3, seed 2, frozen arm", "as above"),
+    Stage("ttrl-6.2-qwen3-8b-train-s3", "Session 3, seed 3, RL arm", "as above"),
+    Stage("ttrl-6.2-qwen3-8b-frozen-s3", "Session 3, seed 3, frozen arm", "as above"),
 )
 
 

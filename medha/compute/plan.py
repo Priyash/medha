@@ -39,6 +39,8 @@ class Step:
     seed_program: bool = False      # discovery: start from the problem's seed program (session 2), not the identity
     selection: str = "weighted"     # discovery: parent selection, "weighted" | "puct"
     diff_prob: float = 0.0          # discovery: share of children asked for SEARCH/REPLACE edits
+    ttrl: str = ""                  # discovery: test-time RL, "train" (LoRA-trained between generations) | "frozen" | ""
+    group_size: int = 1             # discovery: children sharing one parent and prompt (the RL group)
 
     @property
     def out(self) -> str:
@@ -47,7 +49,8 @@ class Step:
         if self.kind == "discovery":
             return (f"results/discovery/{self.problem}-{self.model}-s{self.seeds[0]}" + ("-hints" if self.hints else "")
                     + (f"-{self.minutes}min" if self.minutes else "") + ("-seeded" if self.seed_program else "")
-                    + (f"-{self.selection}" if self.selection != "weighted" else ""))
+                    + (f"-{self.selection}" if self.selection != "weighted" else "")
+                    + (f"-ttrl-{self.ttrl}" if self.ttrl else ""))
         raise ValueError(f"unknown step kind {self.kind!r}")
 
     def argv(self) -> list[str]:
@@ -67,6 +70,8 @@ class Step:
                     *(["--seed-program", "problem"] if self.seed_program else []),
                     *(["--selection", self.selection] if self.selection != "weighted" else []),
                     *(["--diff-prob", f"{self.diff_prob:g}"] if self.diff_prob else []),
+                    *(["--ttrl", *(["--no-train"] if self.ttrl == "frozen" else [])] if self.ttrl else []),
+                    *(["--group-size", str(self.group_size)] if self.group_size > 1 else []),
                     "--out", self.out, *self.extra]
         raise ValueError(f"unknown step kind {self.kind!r}")
 
@@ -100,6 +105,21 @@ RUNGS: dict[str, Rung] = {
         f"session 2, seed {seed}: {m} improves the L-BFGS seed program for 200 minutes, from scratch (pass: < 1.50317 "
         "and below the seed-only control)")
        for m in ("qwen3-8b", "qwen3-14b") for seed in (1, 2, 3)},
+    # SESSION 3 (17 Dec; research/DISCOVERY_PLAN.md "Session 3 registration" and its amendment): test-time RL. Both arms run
+    # the same path (one LoRA-enabled vLLM server, the trainer in the job, two groups of eight children a generation sharing
+    # a parent and a prompt, sampled at temperature 1); "train" takes one entropic-advantage GRPO step after each
+    # generation and serves the new adapter, "frozen" never updates. Equal wall-clock (200 minutes) on the same GPU.
+    "ttrl-canary": Rung("ttrl-canary", (
+        Step("discovery", "qwen3-8b", (0,), cycles=2, problem="6.2", islands=1, children=8, budget_s=20.0, hints=True,
+             seed_program=True, selection="puct", diff_prob=0.5, ttrl="train", group_size=4,
+             extra=("--max-tokens", "3072")),),
+        "session-3 canary: Qwen3-8B, two generations of 6.2 with two LoRA updates served by vLLM"),
+    **{f"ttrl-6.2-qwen3-8b-{arm}-s{seed}": Rung(f"ttrl-6.2-qwen3-8b-{arm}-s{seed}", (
+        Step("discovery", "qwen3-8b", (seed,), cycles=1000, problem="6.2", islands=2, children=8, budget_s=30.0,
+             hints=True, minutes=200, seed_program=True, selection="puct", diff_prob=0.6, ttrl=arm, group_size=8,
+             extra=("--max-tokens", "3072")),),
+        f"session 3, seed {seed}, {arm} arm: test-time RL vs the same loop frozen, 200 minutes of 6.2 from the seed program")
+       for arm in ("train", "frozen") for seed in (1, 2, 3)},
 }
 
 

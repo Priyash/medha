@@ -21,7 +21,7 @@ on:
         default: estimate
       rung:
         type: choice
-        options: [discovery2-canary, discovery2-6.2-qwen3-8b-s1, discovery2-6.2-qwen3-8b-s2, discovery2-6.2-qwen3-8b-s3, discovery2-6.2-qwen3-14b-s1, other]
+        options: [discovery2-canary, discovery2-6.2-qwen3-8b-s1, discovery2-6.2-qwen3-8b-s2, discovery2-6.2-qwen3-8b-s3, discovery2-6.2-qwen3-14b-s1, ttrl-canary, ttrl-6.2-qwen3-8b-train-s1, ttrl-6.2-qwen3-8b-frozen-s1, ttrl-6.2-qwen3-8b-train-s2, ttrl-6.2-qwen3-8b-frozen-s2, ttrl-6.2-qwen3-8b-train-s3, ttrl-6.2-qwen3-8b-frozen-s3, other]
         default: discovery2-6.2-qwen3-8b-s1
       rung_other:
         description: "only when rung is other: any rung in medha/compute/plan.py"

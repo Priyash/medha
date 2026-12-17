@@ -308,6 +308,32 @@ research/digests/ttt_discover.md) find better constructions than the same loop w
   best-of-N 2.6× on its kernel task.
 - **Order:** after session 2 has a result. The RL arm reuses the rollout server and the GRPO trainer built for self-play.
 
+### Session 3 amendment (17 Dec 2026, written with the code, before any run)
+
+- **The frozen arm** is the same TTRL path with the update switched off (`--ttrl --no-train`), not session 2's gateway arm:
+  - the same LoRA-enabled vLLM server, groups, temperature 1 and prompts;
+  - so the RL update is the only difference.
+
+  Session 2's arm stays a separate reference point.
+- **Groups:**
+  - 2 groups of 8 children per generation; each group shares one PUCT parent and one prompt;
+  - 30 s per program, 200 minutes per arm on the same GPU flavour (equal wall-clock, so the RL arm pays for its training
+    time in fewer generations).
+- **Objective, as in the digest:**
+  - adaptive β with KL(q‖uniform) = ln 2 and a leave-one-out advantage;
+  - an invalid child has weight 0 (A = −1). A lone valid child's advantage is capped at N − 1, the full-group-mean value,
+    instead of 1/ε.
+  - One step per generation: AdamW with lr 4e-5 and β₂ 0.95; LoRA r = 32 with α = 64 on the attention projections; a
+    k3 KL penalty of 0.1 to the base.
+- **Hardware:** HF a100-large (80 GB) only.
+  - Training plus a LoRA server for Qwen3-8B does not fit 2×T4 (training needs both GPUs) or a 40 GB A100.
+  - About $9 an arm, so about $18 for each seed's pair.
+- **Problem 6.6** joins once it has a seed program in the loop (port of scripts/eval/lbfgs_6_6.py). Until then the
+  verdict is on 6.2 alone and is reported as such.
+- **Code and rungs:**
+  - code: medha/core/rl.py (`entropic_advantages`), medha/discovery/ttrl.py, and LoopConfig.group_size;
+  - rungs: `ttrl-canary`, then `ttrl-6.2-qwen3-8b-{train,frozen}-s{1,2,3}`.
+
 ### Session 2 control, result (16-17 Dec 2026, Mac, 8 workers, 200 min)
 
 - Seed-only, from scratch: 209 generations, 1,672 programs, all valid.

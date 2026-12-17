@@ -12,7 +12,8 @@ One generation:
     check      extract the program; refuse exact repeats (embedding novelty: step 3)
     evaluate   the cascade, in parallel worker processes, each child starting from the best construction so far
     archive    record every child; update the best construction; count the parent's children; tell the model router
-               (if the proposer is one) whether each child beat its parent
+               (if the proposer is one) whether each child beat its parent; give a learning proposer (test-time RL,
+               ttrl.py) every (prompt, answer, fitness) so it can train before the next generation
     reflect    every `reflect_every` generations, notes for later prompts (a summary of what worked; step 3: by the LLM)
     reset      every `reset_every` generations, the worst half of the islands restart from a good one
 """
@@ -56,10 +57,13 @@ class LoopConfig:
     diff_prob: float = 0.0               # share of children asked for SEARCH/REPLACE edits instead of a full program
     patience: int = 0                    # stop after this many generations without a relative gain of patience_tol (0: off)
     patience_tol: float = 1e-5
+    group_size: int = 1                  # children that share one parent and one prompt (an RL group; 1: every child its own)
 
     def __post_init__(self):
         if self.selection not in SELECTIONS:
             raise ValueError(f"selection must be one of {SELECTIONS}, not {self.selection!r}")
+        if self.group_size < 1 or (self.islands * self.children_per_island) % self.group_size:
+            raise ValueError("group_size must divide islands x children_per_island")
 
 
 IDENTITY = "def search(best, budget_s, seed):\n    return best\n"
@@ -78,6 +82,8 @@ class Child:
     reason: str = ""
     diff: bool = False                   # asked for edits (prompt.DIFF_FORMAT)
     patch: str = "full"                  # what the answer was: "full" | "diff"
+    answer: str = ""                     # the model's raw answer (what a learning proposer trains on)
+    group: int = 0                       # children of one group share the parent and the prompt
 
 
 def _code_key(code: str) -> str:
@@ -104,23 +110,30 @@ class Loop:
 
     # ------------------------------------------------------------------ nodes
     def node_select(self, st: RunState) -> list[Child]:
+        g = self.cfg.group_size
         if self.cfg.selection == "puct":
-            return [Child(p.island, p.id) for p in select.puct_parents(st, st.islands * self.cfg.children_per_island)]
-        out = []
-        for i in range(st.islands):
-            for _ in range(self.cfg.children_per_island):
-                p = select.parent(st, i, self.rng)
-                if p is not None:
-                    out.append(Child(i, p.id))
-        return out
+            heads = [Child(p.island, p.id) for p in select.puct_parents(st, st.islands * self.cfg.children_per_island // g)]
+        else:
+            heads = []
+            for i in range(st.islands):
+                for _ in range(self.cfg.children_per_island // g):
+                    p = select.parent(st, i, self.rng)
+                    if p is not None:
+                        heads.append(Child(i, p.id))
+        return [Child(h.island, h.parent, group=n) for n, h in enumerate(heads) for _ in range(g)]
 
     def node_prompt(self, st: RunState, kids: list[Child]) -> list[Child]:
+        built: dict[int, Child] = {}                         # one prompt (and one diff draw) a group
         for k in kids:
+            if k.group in built and self.cfg.group_size > 1:
+                k.prompt, k.diff = built[k.group].prompt, built[k.group].diff
+                continue
             par = st.by_id(k.parent)
             insp = select.inspirations(st, k.island, par.id, self.cfg.inspirations)
             k.diff = self.cfg.diff_prob > 0 and self.rng.random() < self.cfg.diff_prob   # no draw when off: same runs
             k.prompt = prompts.build(self.problem, par, insp, best_value=st.best_value, scratchpad=st.scratchpad,
                                      hints=self.cfg.hints, budget_s=self.cfg.budget_s, diff=k.diff)
+            built[k.group] = k
         return kids
 
     def node_propose(self, st: RunState, kids: list[Child]) -> list[Child]:
@@ -130,6 +143,7 @@ class Loop:
             return kids
         for k, ans in zip(kids, self.proposer.propose([k.prompt for k in kids])):
             k.code, k.patch, why = prompts.extract(ans.text, st.by_id(k.parent).code)
+            k.answer = ans.text
             k.model, k.tokens, k.gen_seconds = ans.model, ans.tokens, ans.seconds
             k.reason = why
             st.ledger.llm_calls += 1
@@ -159,17 +173,21 @@ class Loop:
 
     def node_archive(self, st: RunState, results) -> RunState:
         learn = getattr(self.proposer, "feedback", None)       # a router learns which model / temperature pays off
+        observe = getattr(self.proposer, "observe", None)      # a proposer that trains on the generation (test-time RL)
+        rows = []
         for k, ev in results:
             p = self._record(st, k, ev)
             if learn is not None and k.model:
                 learn(k.model, 1.0 if p.valid and p.fitness > st.by_id(k.parent).fitness else 0.0)
+            rows.append((k.group, k.prompt, k.answer, p.fitness if p.valid else float("-inf")))
+        trained = observe(rows) if observe is not None and rows else None
         # children carry the generation they were made in: count them before the counter moves on (the 15 Dec canary's
         # history said 0 valid children while 7 of 8 were valid)
         valid = [p for p in st.programs if p.generation == st.generation and p.valid and p.patch in ("full", "diff")]
         st.generation += 1
         st.history.append({"generation": st.generation, "best": st.best_value, "llm_calls": st.ledger.llm_calls,
                            "tokens": st.ledger.tokens, "eval_seconds": round(st.ledger.eval_seconds, 2),
-                           "valid_children": len(valid)})
+                           "valid_children": len(valid), **({"train": trained} if trained else {})})
         return st
 
     def node_reflect(self, st: RunState) -> RunState:

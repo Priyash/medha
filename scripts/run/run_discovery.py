@@ -2,12 +2,17 @@
 
     python scripts/run/run_discovery.py --problem 6.2 --model Qwen/Qwen3-4B --generations 60 --hints --out results/discovery/x
     python scripts/run/run_discovery.py --problem 6.2 --scripted --generations 2 --out /tmp/d      # the pipeline, no GPU
+    python scripts/run/run_discovery.py --problem 6.2 --model Qwen/Qwen3-8B --ttrl --group-size 8 ... # test-time RL (session 3)
 
 Each --model gets its own vLLM server on this machine (127.0.0.1, OpenAI API). Every LLM call goes through the model
 gateway (medha/gateway): the router (--router fixed | rules | bandit) picks the model and temperature before the call,
 with failover between servers. The clients are LangChain's ChatOpenAI, and the loop is the LangGraph graph
 (medha/discovery/graph.py). Without those packages it falls back to the standard-library client and the plain driver,
 which run the same nodes; the report records which ran.
+
+--ttrl (DISCOVERY_PLAN session 3): one vLLM server with LoRA and a LoRA trainer in this process; after each generation one
+GRPO step with TTT-Discover's entropic advantage on the groups (--group-size children share a parent and a prompt), and
+the server serves the new adapter. --ttrl --no-train is the frozen arm: the same path with the update switched off.
 
 Writes into --out:
   - state.json: every program, saved after each generation (a rerun with the same --out resumes from it);
@@ -99,6 +104,40 @@ def start_servers(models: list[tuple[str, str]], out: Path, max_model_len: int):
     return servers
 
 
+def start_ttrl(a, out: Path):
+    """The test-time RL proposer: a LoRA-enabled vLLM server (the second GPU when there are two, else 40% of the only one)
+    beside a LoRA trainer on the training placement (16-bit, or NF4 QLoRA on T4s), the server started first so vLLM claims
+    its share before the trainer loads."""
+    import torch
+
+    from medha.compute.memory import placement_for
+    from medha.core.backends import HFBackend
+    from medha.core.device import cuda_native_bf16
+    from medha.core.rl import GRPOTrainer, lora_targets
+    from medha.core.rollout_server import RolloutServer, ServerBackend
+    from medha.discovery.ttrl import TestTimeRL
+
+    model = a.model[0]
+    p = placement_for(model)
+    gpus = torch.cuda.device_count()
+    if p is not None and p.train_gpus > 1:
+        sys.exit("training needs both GPUs here, so the rollout server has no room: use one larger GPU (an A100)")
+    gpu, share = ("1", 0.85) if gpus >= 2 else ("0", 0.40)
+    srv = RolloutServer(model, gpu=gpu, memory=share, max_model_len=a.max_model_len, max_lora_rank=a.lora_rank,
+                        quantization="bitsandbytes" if p is not None and p.quantized else None,
+                        dtype="auto" if cuda_native_bf16() else "half", log=str(out / "vllm-server.log"), start_timeout=1500)
+    print(f"[ttrl] starting the LoRA rollout server on GPU {gpu} ({share:.0%} of it)", flush=True)
+    srv.start()
+    hf = HFBackend(model)
+    lora = {"r": a.lora_rank, "lora_alpha": 2 * a.lora_rank, "lora_dropout": 0.0, "target_modules": lora_targets(hf.model),
+            "task_type": "CAUSAL_LM"}
+    trainer = GRPOTrainer(hf.model, hf.tok, lr=a.lr, beta=a.kl, lora=lora, micro=1, max_len=a.max_model_len,
+                          advantage="entropic", betas=(0.9, 0.95))
+    prop = TestTimeRL(ServerBackend(srv, hf.tok), trainer, out / "live", a.max_tokens, a.temperature,
+                      name=model + ("" if a.train else " (frozen)"), train=a.train)
+    return srv, prop
+
+
 def make_gateway(a, models: list[tuple[str, str]], urls: list[str]):
     """The model gateway over the served models, with the chosen router policy."""
     from medha.compute.models import MODELS
@@ -181,6 +220,13 @@ def main():
     ap.add_argument("--minutes", type=float, default=0,
                     help="stop starting generations after this many minutes (the bake-off's equal GPU time; 0: none)")
     ap.add_argument("--reserve-min", type=float, default=10, help="minutes kept before MEDHA_DEADLINE for the report")
+    ap.add_argument("--ttrl", action="store_true", help="test-time RL: train the model on its own search (session 3)")
+    ap.add_argument("--no-train", dest="train", action="store_false", help="with --ttrl: the frozen arm (no update)")
+    ap.add_argument("--group-size", type=int, default=1, help="children sharing one parent and prompt (an RL group)")
+    ap.add_argument("--lora-rank", type=int, default=32)
+    ap.add_argument("--lr", type=float, default=4e-5)
+    ap.add_argument("--kl", type=float, default=0.1, help="KL penalty to the base (TTT-Discover's lambda)")
+    ap.add_argument("--temperature", type=float, default=1.0, help="--ttrl sampling temperature")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -197,7 +243,7 @@ def main():
                      workers=a.workers or os.cpu_count() or 2, hints=a.hints, reset_every=a.reset_every,
                      reflect_every=a.reflect_every, max_llm_calls=a.max_llm_calls, seed=a.seed,
                      deadline=deadline, selection=a.selection, diff_prob=a.diff_prob, patience=a.patience,
-                     patience_tol=a.patience_tol,
+                     patience_tol=a.patience_tol, group_size=a.group_size,
                      seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
     if a.seed_program == "problem" and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")
@@ -211,6 +257,9 @@ def main():
             from medha.discovery.propose import ControlProposer
 
             proposer, used = ControlProposer(cfg.seed_programs[0]), "control"
+        elif a.ttrl:
+            srv, proposer = start_ttrl(a, out)
+            servers, used = [srv], "ttrl" if a.train else "ttrl-frozen"
         elif a.scripted:
             from medha.discovery.propose import ScriptedProposer
 
@@ -227,6 +276,8 @@ def main():
         st, driver = run_loop(loop, st, state_path, a.driver)
         (out / "best.json").write_text(json.dumps(st.best_construction))
         extra = {"proposer": used, "driver": driver}
+        if hasattr(proposer, "steps"):
+            extra["ttrl_steps"] = proposer.steps
         if hasattr(proposer, "ledger"):
             extra.update(client=proposer.kind, gateway=proposer.ledger(), router=a.router,
                          arms=policy.table() if hasattr(policy, "table") else None)

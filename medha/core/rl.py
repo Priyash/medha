@@ -14,6 +14,7 @@ sampled is the policy updated (the importance ratio is 1 and clipping is moot); 
 is refused rather than silently wrong.
 
     group_advantages   per-group normalised rewards (None for a group with no spread)
+    entropic_advantages  TTT-Discover's adaptive-beta leave-one-out entropic advantage (test-time RL, DISCOVERY_PLAN session 3)
     GRPOTrainer        LoRA policy, reference = adapters off, one step per call; returns what it did
     logits_at          next-token logits only at selected positions (memory: the head runs on those alone)
     lora_targets       the attention projections LoRA adapts, by this model's own module names
@@ -36,6 +37,54 @@ def group_advantages(rewards: list[float], eps: float = 1e-4) -> list[float] | N
     return [(r - m) / (sd + eps) for r in rewards]
 
 
+def _kl_to_uniform(r: list[float], beta: float) -> float:
+    top = max(r)
+    w = [math.exp(beta * (x - top)) if x > -math.inf else 0.0 for x in r]
+    z = sum(w)
+    return sum(q * math.log(len(r) * q) for q in (x / z for x in w) if q > 0)
+
+
+def entropic_beta(r: list[float], gamma: float = math.log(2), hi: float = 1e12, iters: int = 200) -> float:
+    """The beta >= 0 with KL(q_beta || uniform) = gamma, q_beta(n) ~ exp(beta r_n), by bisection in log beta (TTT-Discover
+    appendix, gamma = ln 2). The KL grows with beta; if it is already >= gamma at 0 (enough invalid children), beta = 0."""
+    if _kl_to_uniform(r, 0.0) >= gamma:
+        return 0.0
+    finite = [x for x in r if x > -math.inf]
+    spread = max(finite) - min(finite)
+    if _kl_to_uniform(r, hi / spread) < gamma:          # the best few are tied: as sharp as it gets
+        return hi / spread
+    lo, up = 0.0, 1.0 / spread
+    while _kl_to_uniform(r, up) < gamma:
+        lo, up = up, up * 4
+    for _ in range(iters):
+        mid = (lo + up) / 2
+        lo, up = (mid, up) if _kl_to_uniform(r, mid) < gamma else (lo, mid)
+        if up - lo <= 1e-12 * up:
+            break
+    return (lo + up) / 2
+
+
+def entropic_advantages(rewards: list[float], gamma: float = math.log(2), eps: float = 1e-8) -> list[float] | None:
+    """TTT-Discover's advantage for one group sharing a start state (research/digests/ttt_discover.md, L1280-1317):
+    beta from entropic_beta, then A_n = exp(beta (r_n - r_max)) / (Z_-n + eps) - 1, with Z_-n the leave-one-out mean of
+    the other weights. Affine-invariant in the reward, so a fitness that moves in the sixth decimal needs no rescaling.
+    A reward of -inf (an invalid child) has weight 0, so A = -1. When the others all weigh ~0, Z_-n -> 0 and A_n would be
+    ~1/eps: it is capped at N - 1, the value the full-group mean gives a lone survivor. None: no signal (fewer than two
+    rewards, no valid one, or all valid ones equal with none invalid)."""
+    n = len(rewards)
+    finite = [x for x in rewards if x > -math.inf]
+    if n < 2 or not finite or (len(finite) == n and max(finite) - min(finite) < 1e-15 * max(1.0, abs(max(finite)))):
+        return None
+    beta = 0.0 if max(finite) == min(finite) else entropic_beta(rewards, gamma)
+    top = max(finite)
+    w = [math.exp(beta * (x - top)) if x > -math.inf else 0.0 for x in rewards]
+    tot = sum(w)
+    return [min(n - 1.0, wi / ((tot - wi) / (n - 1) + eps) - 1.0) for wi in w]
+
+
+ADVANTAGES = {"grpo": group_advantages, "entropic": entropic_advantages}
+
+
 @dataclass
 class StepReport:
     loss: float
@@ -53,7 +102,12 @@ class StepReport:
 class GRPOTrainer:
     def __init__(self, model, tok, lr: float = 1e-5, beta: float = 0.04, lora: dict | None = None,
                  checkpointing: bool = True, clip: float | None = 1.0, micro: int = 4, max_len: int = 2048,
-                 epochs: int = 1):
+                 epochs: int = 1, advantage: str = "grpo", betas: tuple[float, float] = (0.9, 0.999)):
+        """advantage: "grpo" (group-normalised) or "entropic" (TTT-Discover's; its KL to the base is this trainer's beta,
+        0.1 in the paper, applied as the usual k3 penalty)."""
+        if advantage not in ADVANTAGES:
+            raise ValueError(f"advantage must be one of {sorted(ADVANTAGES)}")
+        self.advantage = ADVANTAGES[advantage]
         if epochs != 1:
             raise ValueError("epochs > 1 reuses stale rollouts and needs the importance ratio; not implemented")
         import torch
@@ -73,7 +127,7 @@ class GRPOTrainer:
                 inner.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         self.params = [p for p in self.model.parameters() if p.requires_grad]
         self._entropy_sum, self._entropy_n = 0.0, 0
-        self.opt = torch.optim.AdamW(self.params, lr=lr)
+        self.opt = torch.optim.AdamW(self.params, lr=lr, betas=betas)
         self.steps = 0
 
     def _encode(self, prompt: str, answer: str) -> tuple[list[int], int]:
@@ -109,8 +163,8 @@ class GRPOTrainer:
 
         rows, skipped, rewards = [], 0, []
         for prompt, answers, rs in groups:
-            rewards += rs
-            adv = group_advantages(rs)
+            rewards += [x for x in rs if x > -math.inf]
+            adv = self.advantage(rs)
             if adv is None:
                 skipped += 1
                 continue
@@ -190,4 +244,4 @@ def lora_targets(model) -> list[str]:
     raise ValueError(f"no known attention projections among {sorted(names)[:20]}...")
 
 
-__all__ = ["GRPOTrainer", "StepReport", "group_advantages", "logits_at", "lora_targets"]
+__all__ = ["ADVANTAGES", "GRPOTrainer", "StepReport", "entropic_advantages", "entropic_beta", "group_advantages", "logits_at", "lora_targets"]

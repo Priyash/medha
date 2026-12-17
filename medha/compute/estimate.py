@@ -83,7 +83,7 @@ class Estimator:
         notes, ok = [], True
         for key in r.models():
             m = model(key)
-            serve_only = all(s.kind == "discovery" for s in r.steps if s.model == key)
+            serve_only = all(s.kind == "discovery" and not s.ttrl for s in r.steps if s.model == key)
             try:
                 p = (memory.serve_plan(m, g.mem_gb, g.gpus, g.bf16) if serve_only
                      else memory.plan(m, g.mem_gb, g.gpus, g.bf16, g.host_ram_gb))
@@ -91,7 +91,8 @@ class Estimator:
                 ok = False
                 notes.append(str(e))
                 continue
-            served_rollouts = [s for s in r.steps if s.model == key and s.kind == "selfplay" and s.sp_rollouts == "vllm"]
+            served_rollouts = [s for s in r.steps if s.model == key and ((s.kind == "selfplay" and s.sp_rollouts == "vllm")
+                                                                          or (s.kind == "discovery" and s.ttrl))]
             if served_rollouts and (p.train_gpus > 1 or (g.gpus < 2 and 0.35 * g.mem_gb < p.weights_gb + 2.0)):
                 ok = False
                 notes.append(f"{key}: no room for a vLLM rollout server beside training on {g.gpus} x {g.gpu}")
