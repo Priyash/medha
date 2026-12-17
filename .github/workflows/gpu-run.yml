@@ -87,8 +87,8 @@ jobs:
           python - <<'EOF'
           import os, re, sys
           units = float(os.environ["MAX_UNITS"])
-          if not 0 < units <= 20:
-              sys.exit("max_units must be between 0 and 20")
+          if not 0 < units <= 30:
+              sys.exit("max_units must be between 0 and 30 (one A100 discovery arm needs ~28)")
           if not re.fullmatch(r"[A-Za-z0-9,]+", os.environ["GPUS"]):
               sys.exit("gpus must look like T4,L4,A100")
           if not 1 <= float(os.environ["KAGGLE_WAIT"]) <= 120:
