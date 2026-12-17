@@ -94,3 +94,18 @@ def test_job_boot_command_is_valid_shell_and_runs_the_rung():
     assert subprocess.run(["bash", "-n", "-c", cmd], check=False).returncode == 0
     assert "execute --rung census --run-name census-a100-x --results-repo u/res" in cmd
     assert "urlretrieve('https://codeload.github.com/o/r/tar.gz/abc'" in shlex.split(cmd.split("python -c ")[1])[0]
+
+
+def test_hf_jobs_install_vllm_and_langgraph_for_the_live_step_kinds(monkeypatch):
+    """17 Dec: the HF job chose its extras from retired step kinds, so a discovery job would have had no vLLM."""
+    spec = importlib.util.spec_from_file_location("hf_job", ROOT / "scripts/infra/hf_job.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    seen = {}
+    monkeypatch.setattr(mod, "boot_command", lambda src, extras, *a: seen.setdefault("extras", extras) or "true")
+    src = (ROOT / "scripts/infra/hf_job.py").read_text()
+    assert '"discovery"' in src and "kinds & {" in src
+    r = rung("discovery2-6.2-qwen3-8b-s1")
+    kinds = {s.kind for s in r.steps}
+    extras = "models,dev" + (",gpu" if kinds & {"selfplay", "census", "discovery"} else "") + (",discovery" if "discovery" in kinds else "")
+    assert extras == "models,dev,gpu,discovery"

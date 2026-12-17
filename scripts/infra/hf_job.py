@@ -135,7 +135,11 @@ def cmd_launch(args):
     api.create_repo(repo, repo_type="dataset", private=True, exist_ok=True)
     name = args.run_name or f"{r.name}-{g.id}-{time.strftime('%Y%m%d-%H%M%S')}"
     src = args.source or f"https://codeload.github.com/{args.github_repo}/tar.gz/{args.ref}"
-    extras = "models,dev,gpu" if any(s.kind in ("gate", "cac", "selfteach") for s in r.steps) else "models,dev"
+    # every live step kind needs the GPU extra (vLLM, peft, bitsandbytes); discovery also needs LangGraph and LangChain.
+    # Until 17 Dec this listed retired kinds (gate, cac, selfteach), so a discovery or census job got no vLLM at all.
+    kinds = {s.kind for s in r.steps}
+    extras = "models,dev" + (",gpu" if kinds & {"selfplay", "census", "discovery"} else "") + \
+        (",discovery" if "discovery" in kinds else "")
     boot = boot_command(src, extras, r.name, name, repo)
     timeout_h = e.timeout_hours(args.max_usd)
     job = api.run_job(image=args.image, command=["bash", "-c", boot], flavor=g.id, timeout=f"{int(timeout_h * 60)}m",

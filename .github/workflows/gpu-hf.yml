@@ -21,8 +21,11 @@ on:
         default: estimate
       rung:
         type: choice
-        options: [calibrate, gate, rung1, rung1-benches, rung1-cac, rung2, rung3]
-        default: calibrate
+        options: [census, discovery2-canary, discovery2-6.2-qwen3-8b-s1, discovery2-6.2-qwen3-14b-s1, discovery-canary, discovery-6.2-4b-s1, discovery-6.2-4b-s2, discovery-6.2-4b-s3, bakeoff-6.2-qwen3-4b-s1, bakeoff-6.2-qwen3-8b-s1, bakeoff-6.2-qwen3-14b-s1, bakeoff-6.2-qwen25-coder-14b-s1, bakeoff-6.2-phi4-14b-s1, census-4b, selfplay2-4b-s1-world, selfplay2-4b-s1-anchored, selfplay2-4b-s2-world, selfplay2-4b-s2-anchored, selfplay2-4b-s3-world, selfplay2-4b-s3-anchored, other]
+        default: discovery2-6.2-qwen3-8b-s1
+      rung_other:
+        description: "only when rung is other: any rung in medha/compute/plan.py"
+        default: ""
       flavor:
         type: choice
         options: [l40sx1, rtx-pro-6000, a100-large, h200, a10g-large, a10g-small, l4x1, t4-medium, t4-small]
@@ -39,7 +42,7 @@ concurrency:
   group: gpu-hf-${{ inputs.action }}-${{ inputs.run_name || inputs.rung }}
   cancel-in-progress: false
 env:
-  RUNG: ${{ inputs.rung }}
+  RUNG: ${{ inputs.rung == 'other' && inputs.rung_other || inputs.rung }}
   FLAVOR: ${{ inputs.flavor }}
   MAX_USD: ${{ inputs.max_usd }}
   RUN_NAME: ${{ inputs.run_name }}
