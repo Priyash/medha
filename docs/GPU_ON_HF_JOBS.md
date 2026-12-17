@@ -6,25 +6,22 @@ rung on an HF Jobs flavor with the cost computed first and the bill capped by `m
 `medha/compute/estimate.py`; prices are from the HF Jobs table read on 2026-12-01, and the workflow's `check` action shows
 live prices.
 
-Example, the four-base census on one A100 80GB:
+Example, the session-2 discovery arm (Qwen3-8B in 16-bit) on one A100 80GB:
 
-## census: signal census of four bases (4B, 8B, 14B, 14B coder): which base gives the loop learnable tasks
+## discovery2-6.2-qwen3-8b-s1: session 2, seed 1: qwen3-8b improves the L-BFGS seed program for 200 minutes, from scratch (pass: < 1.50317 and below the seed-only control)
 
 | Flavor | GPU | $/h | Hours (opt / exp / pess) | Cost (opt / exp / pess) |
 | --- | --- | --- | --- | --- |
-| `a100-large` | A100 80GB | 2.50 | 1.5 / 3.4 / 6.7 | $3.71 / $8.58 / $17 |
+| `a100-large` | A100 80GB | 2.50 | 3.5 / 3.6 / 3.7 | $8.75 / $8.96 / $9.25 |
 
-### census on `a100-large` (1x A100 80GB, $2.50/h)
+### discovery2-6.2-qwen3-8b-s1 on `a100-large` (1x A100 80GB, $2.50/h)
 
 | Step | optimistic | expected | pessimistic |
 | --- | --- | --- | --- |
-| startup, downloads, model loads | 0.21 h | 0.36 h | 0.65 h |
-| qwen3-4b signal census (k=16), 1 seed(s) | 0.16 h | 0.38 h | 0.78 h |
-| qwen3-8b signal census (k=16), 1 seed(s) | 0.26 h | 0.63 h | 1.25 h |
-| qwen3-14b signal census (k=16), 1 seed(s) | 0.42 h | 1.02 h | 1.99 h |
-| qwen25-coder-14b signal census (k=16), 1 seed(s) | 0.42 h | 1.02 h | 2.00 h |
-| **Total time** | **1.5 h** | **3.4 h** | **6.7 h** |
-| **Cost** | **$3.71** | **$8.58** | **$17** |
+| startup, downloads, model loads | 0.13 h | 0.20 h | 0.33 h |
+| qwen3-8b discovery on 6.2 (1000 generations), 1 seed(s) | 3.37 h | 3.37 h | 3.37 h |
+| **Total time** | **3.5 h** | **3.6 h** | **3.7 h** |
+| **Cost** | **$8.75** | **$8.96** | **$9.25** |
 
 ## Running it
 

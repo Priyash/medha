@@ -1,6 +1,6 @@
 """Price a rung on a GPU flavor (Kaggle, Colab, HF Jobs): seconds per step under each scenario, then dollars.
 
-    est = Estimator().estimate(rung("census"), flavor("kaggle-t4"))
+    est = Estimator().estimate(rung("discovery2-6.2-qwen3-8b-s1"), flavor("kaggle-t4"))
     print(est.markdown())
 """
 
@@ -76,7 +76,7 @@ HF_GENERATE = 2.0
 
 
 class Estimator:
-    """Every live step kind (census, selfplay) loads through the backends' placement (compute.memory) and is priced
+    """Every live step kind (selfplay, discovery) loads through the backends' placement (compute.memory) and is priced
     by formula."""
 
     def fits(self, r: Rung, g: Flavor) -> tuple[bool, str]:
@@ -135,11 +135,9 @@ class Estimator:
             m, secs = self.served(step, g), {}
             for name, sc in SCENARIOS.items():
                 tm = TimeModel(sc)
-                secs[name] = (self._census_seconds(step, m, g, tm, sc) if step.kind == "census"
-                              else self._discovery_seconds(step, m, g, tm, sc) if step.kind == "discovery"
+                secs[name] = (self._discovery_seconds(step, m, g, tm, sc) if step.kind == "discovery"
                               else self._selfplay_seconds(step, m, g, tm, sc))
-            label = (f"{step.model} signal census (k={step.gate_k})" if step.kind == "census"
-                     else f"{step.model} discovery on {step.problem} ({step.cycles} generations)" if step.kind == "discovery"
+            label = (f"{step.model} discovery on {step.problem} ({step.cycles} generations)" if step.kind == "discovery"
                      else f"{step.model} self-play arm {step.arms[0]} ({step.cycles} rounds)")
             est.steps.append(StepCost(f"{label}, {len(step.seeds)} seed(s)", secs))
         return est
@@ -154,15 +152,6 @@ class Estimator:
         per_gen = math.ceil(kids / cores) * (smoke_s + step.budget_s + 2.0)
         total = tm.generate_seconds(w, m, g) + step.cycles * per_gen * sc.host_factor
         return min(total, step.minutes * 60 + per_gen) if step.minutes else total
-
-    @staticmethod
-    def _census_seconds(step, m, g, tm, sc, depths: int = 10) -> float:
-        """The census: one vLLM start, then k samples (at 384 tokens) for depths x gate_tasks world tasks and `external` functions, each
-        scored in the sandbox (4 threads, about 60 ms a check)."""
-        tasks = depths * step.gate_tasks + step.external
-        w = Workload(loads=1, gen_calls=tasks, gen_prompts=tasks, gen_seqs=tasks * step.gate_k, prompt_chars=tasks * 1300,
-                     max_tokens=384)
-        return tm.generate_seconds(w, m, g) + tasks * step.gate_k * 0.06 / 4 * sc.host_factor
 
     @staticmethod
     def _selfplay_seconds(step, m, g, tm, sc, answer_chars: int = 700, prompt_chars: int = 1300) -> float:

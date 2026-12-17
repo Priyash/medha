@@ -342,8 +342,8 @@ def _est():
     return Estimator()
 
 
-# a small census (one model, a handful of tasks): cheap on every GPU, so the launch tests are about the launcher
-TINY = Rung("tiny", (Step("census", "qwen3-4b", (1,), gate_k=8, gate_tasks=1, external=10),))
+# a small discovery step (one model, two generations): cheap on every GPU, so the launch tests are about the launcher
+TINY = Rung("tiny", (Step("discovery", "qwen3-4b", (1,), cycles=2, problem="6.2", islands=1, children=2, budget_s=1.0),))
 
 
 def _plan(tmp_path, r=None, **kw):
@@ -375,7 +375,7 @@ def test_every_job_installs_vllm_and_bitsandbytes_only_when_a_model_is_nf4(tmp_p
     assert "vllm" in small and not bnb(small)
     arm = pushed_packages(rung("selfplay2-4b-s1-world"))   # the rollout server and the judge, and LoRA training
     assert "vllm" in arm and "peft" in arm
-    assert bnb(pushed_packages(rung("census")))                # the 14B bases are NF4 on T4s
+    assert bnb(pushed_packages(rung("discovery2-6.2-qwen3-14b-s1")))   # the 14B base is NF4 on T4s
     disc = pushed_packages(rung("discovery-canary"))            # the agent loop: LangGraph and LangChain over vLLM
     assert "vllm" in disc and "langgraph" in disc and "langchain-openai" in disc
 
@@ -439,7 +439,7 @@ def test_vllm_context_and_memory_share_are_fitted_to_the_gpu(monkeypatch):
 
 def test_colab_fallback_for_a_vllm_rung_skips_the_t4(tmp_path):
     fc = FakeColab(grant={"T4": True, "L4": True})
-    r14 = Rung("tiny14", (Step("census", "qwen3-14b", (1,), gate_k=8, gate_tasks=1, external=10),))   # 14B: an L4, not a T4
+    r14 = Rung("tiny14", (Step("discovery", "qwen3-14b", (1,), cycles=2, problem="6.2", islands=1, children=2, budget_s=1.0),))   # 14B: an L4, not a T4
     res = launch(_plan(tmp_path, r=r14, order=("colab",)), _est(), None, _colab(fc), log=lambda *a: None)
     asked = [c[c.index("--gpu") + 1] for c in fc.calls if c and c[0] == "new"]
     assert res["state"] == "complete" and asked == ["L4"]
@@ -686,10 +686,10 @@ def test_auto_collect_picks_only_kaggle_runs_launched_and_not_yet_collected(tmp_
 
     run("selfplay2-canary-20261214-120000", {"state": "running", "backend": "kaggle"})          # pending
     run("selfplay-canary-20261214-110619", {"state": "complete", "backend": "kaggle"}, True)     # collected
-    run("census-20261215-130000", {"state": "queued", "backend": "kaggle"})                     # pending
+    run("discovery-canary-20261215-130000", {"state": "queued", "backend": "kaggle"})           # pending
     run("selfteach-20261212-113121", {"state": "running", "backend": "colab"})                  # watched by its launch
     run("no-such-rung-20261214-140000", {"state": "running", "backend": "kaggle"})              # never guessed
-    assert ac.pending(tmp_path, RETIRED) == [("census-20261215-130000", "census"),
+    assert ac.pending(tmp_path, RETIRED) == [("discovery-canary-20261215-130000", "discovery-canary"),
                                            ("selfplay2-canary-20261214-120000", "selfplay2-canary")]
     wf = yaml.safe_load((ROOT / ".github/workflows/gpu-collect.yml").read_text())
     assert wf["concurrency"]["group"] == "gpu-run"                       # never races gpu-run on gpu-results
@@ -739,7 +739,7 @@ def test_a_costlier_gpu_in_the_list_is_used_only_if_it_fits_the_cap_too(tmp_path
 
 
 def test_a_gpu_over_the_cap_is_not_a_fallback_for_one_that_was_not_granted(tmp_path):
-    """The small census fits an L4 cheaply and an A100 only at 5.4 units an hour: with the L4 refused, the A100 must not be
+    """The small discovery step fits an L4 cheaply and an A100 only at 5.4 units an hour: with the L4 refused, the A100 must not be
     asked for (vLLM jobs skip Colab's T4)."""
     fc = FakeColab(grant={"A100": True})                                    # only the A100 would be granted
     res = launch(_plan(tmp_path, order=("colab",), max_units=1.2), _est(), None,

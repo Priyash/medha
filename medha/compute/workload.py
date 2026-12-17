@@ -1,6 +1,6 @@
 """The work a run does, counted in model calls and tokens, so the time model can price it on any GPU.
 
-The estimator builds one per step by formula (estimate.py): no profiling replay is needed for census or self-play.
+The estimator builds one per step by formula (estimate.py): no profiling replay is needed for discovery or self-play.
 """
 
 from __future__ import annotations

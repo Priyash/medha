@@ -1,4 +1,4 @@
-"""Retired rungs, kept only as test fixtures for the step kinds they exercise (census, self-play, discovery session 1).
+"""Retired rungs, kept only as test fixtures for the step kinds they exercise (self-play, discovery session 1).
 
 They were removed from medha.compute.plan on 17 Dec 2026 (finished or superseded); `rung` looks up live rungs first.
 """
@@ -31,9 +31,6 @@ RETIRED: dict[str, Rung] = {
              external=250, sp_rollouts="vllm", sp_ckpt_every=0 if seed == 1 else 5),),
         f"amended self-play study, Qwen3-4B seed {seed}: {arm} (250 updates, vLLM rollouts)")
        for seed in (1, 2, 3) for tag, arm in (("world", "grpo-world-v2"), ("anchored", "grpo-anchored"))},
-    # THE SIGNAL CENSUS (15 Dec; research/UNBOUNDED.md 21e, registered before any data): before spending 8.5 T4 hours on an arm, measure how many
-    # training groups a base gives any gradient (base only, no training, about 20 minutes a model). census-4b answers it for the study's own
-    # base; census adds Qwen3-8B and the two 14B bases (NF4 on both T4s), so the choice of a stronger base rests on data, not on the papers.
     # DISCOVERY (15 Dec; research/DISCOVERY_PLAN.md, approved before any run): an open model proposes search programs for
     # problem 6.2, an exact scorer judges them. The canary first (every GPU path in minutes: vLLM, LangChain, LangGraph,
     # the cascade, the report), then the calibration: below the pre-AlphaEvolve bound (1.50972, Matolcsi-Vinuesa; AlphaEvolve quotes 1.50992) within two sessions, or the
@@ -55,12 +52,7 @@ RETIRED: dict[str, Rung] = {
              minutes=200),),
         f"model bake-off on problem 6.2: {m}, 200 minutes, the same loop and prompts as every other candidate")
        for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen25-coder-14b", "phi4-14b")},
-
-    "census-4b": Rung("census-4b", (Step("census", "qwen3-4b", (1,), gate_k=16, gate_tasks=32, external=250),),
-                      "signal census of the study's base: informative-group share by depth and learnable share of list_functions"),
-    "census": Rung("census", tuple(Step("census", m, (1,), gate_k=16, gate_tasks=16, external=250)
-                                   for m in ("qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen25-coder-14b")),
-                   "signal census of four bases (4B, 8B, 14B, 14B coder): which base gives the loop learnable tasks"),}
+}
 
 
 def rung(name: str) -> Rung:

@@ -69,8 +69,8 @@ def test_nf4_memory_keeps_embeddings_16bit_and_costs_dequantisation():
 
 def test_bitsandbytes_is_installed_only_for_runs_that_quantize():
     fl = [flavor("kaggle-t4"), flavor("colab-l4")]
-    assert needs_bitsandbytes(rung("census"), fl)                                 # the 14B bases are NF4 on T4s
-    assert not needs_bitsandbytes(rung("census-4b"), fl) and not needs_bitsandbytes(rung("selfplay2-4b-s1-world"), fl)
+    assert needs_bitsandbytes(rung("discovery2-6.2-qwen3-14b-s1"), fl)            # the 14B base is NF4 on T4s
+    assert not needs_bitsandbytes(rung("discovery-canary"), fl) and not needs_bitsandbytes(rung("selfplay2-4b-s1-world"), fl)
 
 
 def test_lora_targets_follow_the_models_projection_names():

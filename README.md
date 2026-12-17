@@ -16,7 +16,7 @@ the checker or it does not, so a gain cannot come from a lenient judge.
 |---|---|---|
 | **Discovery** | Can a small open model, inside an evolutionary search with an exact scorer, find programs and constructions that match or beat published results, at a small fraction of AlphaEvolve's cost? | papers in `research/paper/`; digests and a registration come before any code (`medha/discovery/`) |
 | **RL science** | Does reinforcement learning with verifiable rewards teach a model new skills, or only sharpen skills it already has? The task world knows the ground-truth program for every task, so this can be answered under control. | papers in `research/paper/`; registration next (`medha/rlscience/`) |
-| **Self-play study 1** | Does GRPO on self-proposed tasks beat GRPO on world tasks? | registered (`research/UNBOUNDED.md` 21-21e); the 15 Dec pilot had 62% of updates with no gradient, so the **signal census** of four bases runs first |
+| **Self-play study 1** | Does GRPO on self-proposed tasks beat GRPO on world tasks? | paused (`research/UNBOUNDED.md` 21-21e); the 15 Dec pilot had 62% of updates with no gradient. The signal census was dropped on 17 Dec; its rungs and script are in git history |
 
 Every study before these (compounding libraries, certified memory slots, self-directed consolidation) is in the tag
 `archive/cac-cps-cse-2026-12-15`, with its records in `research/archive/`.
@@ -33,7 +33,7 @@ medha/
                live list (studies.py), Kaggle / Colab / HF Jobs runners
 scripts/
   run/         run_selfplay
-  eval/        census, judge_selfplay, rejudge_persample, selfplay_report, canary_check
+  eval/        judge_selfplay, rejudge_persample, selfplay_report, canary_check
   analysis/    selfplay_logs
   infra/       gpu_run (Kaggle, then Colab), hf_job (paid GPUs), gpu_probe, auto_collect, fetch_list_functions, repo_map
 research/      UNBOUNDED.md (registrations and results, in order), digests/ (papers read end to end), paper/ (the PDFs),
@@ -47,7 +47,7 @@ tests/         the test suite (about a minute on a CPU)
 ```bash
 pip install -e ".[dev]"             # torch + pytest; add [models] for transformers, [gpu] for vLLM, peft, bitsandbytes
 python -m pytest -q                  # the whole suite on a CPU
-python scripts/infra/gpu_run.py check --rung census      # whether a rung fits each GPU and what it costs (nothing starts)
+python scripts/infra/gpu_run.py check --rung discovery2-canary   # whether a rung fits each GPU and what it costs (nothing starts)
 ```
 
 GPU runs go through the GitHub workflow `gpu-run`. It tries Kaggle's free T4s first and Colab second

@@ -14,12 +14,12 @@ from .models import MODELS
 
 @dataclass(frozen=True)
 class Step:
-    kind: str                       # "census" | "selfplay" | "discovery"
+    kind: str                       # "selfplay" | "discovery"
     model: str                      # a key of medha.compute.models.MODELS
     seeds: tuple[int, ...] = (0,)
     cycles: int = 10                # selfplay: rounds
-    gate_k: int = 64                # census: answers a task; selfplay: the yardstick's k
-    gate_tasks: int = 20            # census: world tasks a depth; selfplay: held-out world tasks a depth
+    gate_k: int = 64                # selfplay: the yardstick's k
+    gate_tasks: int = 20            # selfplay: held-out world tasks a depth
     arms: tuple[str, ...] = ()      # selfplay: arms[0] names the arm
     extra: tuple[str, ...] = field(default_factory=tuple)
     # selfplay steps (scripts/run/run_selfplay.py): updates per round, answers per task, external functions judged
@@ -42,8 +42,6 @@ class Step:
 
     @property
     def out(self) -> str:
-        if self.kind == "census":      # the signal census (scripts/eval/census.py), one folder per base
-            return f"results/census/{self.model}"
         if self.kind == "selfplay":
             return f"results/selfplay/{self.model}-{self.arms[0]}-s{self.seeds[0]}"
         if self.kind == "discovery":
@@ -69,10 +67,6 @@ class Step:
                     *(["--seed-program", "problem"] if self.seed_program else []),
                     *(["--selection", self.selection] if self.selection != "weighted" else []),
                     *(["--diff-prob", f"{self.diff_prob:g}"] if self.diff_prob else []),
-                    "--out", self.out, *self.extra]
-        if self.kind == "census":
-            return ["python", "scripts/eval/census.py", "--model", MODELS[self.model].hf_id, "--seed", str(self.seeds[0]),
-                    "--k", str(self.gate_k), "--world-per-depth", str(self.gate_tasks), "--external", "data/list_functions",
                     "--out", self.out, *self.extra]
         raise ValueError(f"unknown step kind {self.kind!r}")
 

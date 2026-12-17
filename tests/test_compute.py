@@ -47,11 +47,10 @@ def test_every_rung_step_is_accepted_by_the_script_it_runs(name, monkeypatch):
 
 
 def test_steps_name_their_outputs_and_refuse_unknown_kinds():
-    assert Step("census", "qwen3-8b", (1,)).out == "results/census/qwen3-8b"
     assert Step("selfplay", "qwen3-4b", (2,), arms=("grpo-world-v2",)).out == "results/selfplay/qwen3-4b-grpo-world-v2-s2"
     with pytest.raises(ValueError):
         Step("bench", "qwen3-4b").argv()
-    assert rung("census").models() == ["qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen25-coder-14b"]
+    assert rung("bakeoff-6.2-qwen3-4b-s1").models() == ["qwen3-4b"]
 
 
 def test_workload_arithmetic_keeps_token_cap():
@@ -62,7 +61,7 @@ def test_workload_arithmetic_keeps_token_cap():
 
 
 def test_estimate_orders_scenarios_and_bills_per_minute():
-    e = Estimator().estimate(rung("census-4b"), flavor("a100-large"))
+    e = Estimator().estimate(rung("discovery2-canary"), flavor("a100-large"))
     assert e.fits
     h = [e.hours(k) for k in SCENARIOS]
     assert h[0] < h[1] < h[2]
@@ -77,8 +76,8 @@ def test_a_self_play_arm_needs_room_for_its_rollout_server():
     assert est.fits(arm, flavor("kaggle-t4"))[0]                        # training on one T4, the server on the other
     ok, note = est.fits(arm, flavor("colab-t4"))
     assert not ok and "rollout server" in note
-    ok, note = est.fits(rung("census"), flavor("kaggle-t4"))
-    assert ok and "NF4" in note                                          # the 14B bases are quantized on T4s
+    ok, note = est.fits(rung("discovery2-6.2-qwen3-14b-s1"), flavor("kaggle-t4"))
+    assert ok and "NF4" in note                                          # the 14B base is quantized on T4s
 
 
 def test_more_bandwidth_is_faster_for_small_batches():
@@ -91,9 +90,9 @@ def test_job_boot_command_is_valid_shell_and_runs_the_rung():
     spec = importlib.util.spec_from_file_location("hf_job", ROOT / "scripts/infra/hf_job.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    cmd = mod.boot_command("https://codeload.github.com/o/r/tar.gz/abc", "models,dev", "census", "census-a100-x", "u/res")
+    cmd = mod.boot_command("https://codeload.github.com/o/r/tar.gz/abc", "models,dev", "discovery2-canary", "discovery2-canary-a100-x", "u/res")
     assert subprocess.run(["bash", "-n", "-c", cmd], check=False).returncode == 0
-    assert "execute --rung census --run-name census-a100-x --results-repo u/res" in cmd
+    assert "execute --rung discovery2-canary --run-name discovery2-canary-a100-x --results-repo u/res" in cmd
     assert "urlretrieve('https://codeload.github.com/o/r/tar.gz/abc'" in shlex.split(cmd.split("python -c ")[1])[0]
 
 
@@ -108,5 +107,5 @@ def test_hf_jobs_install_vllm_and_langgraph_for_the_live_step_kinds(monkeypatch)
     assert '"discovery"' in src and "kinds & {" in src
     r = rung("discovery2-6.2-qwen3-8b-s1")
     kinds = {s.kind for s in r.steps}
-    extras = "models,dev" + (",gpu" if kinds & {"selfplay", "census", "discovery"} else "") + (",discovery" if "discovery" in kinds else "")
+    extras = "models,dev" + (",gpu" if kinds & {"selfplay", "discovery"} else "") + (",discovery" if "discovery" in kinds else "")
     assert extras == "models,dev,gpu,discovery"
