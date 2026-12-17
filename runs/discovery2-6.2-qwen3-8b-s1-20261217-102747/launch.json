@@ -1,0 +1,9 @@
+{
+ "state": "failed",
+ "attempts": [
+  {
+   "backend": "colab",
+   "result": "expected to need more units than the cap on every GPU that fits it: not started, so nothing is spent on a run that cannot finish (A100: expected to need up to 27.8 units (~4.6 h), over the cap of 15). T4 would fit (~4.6 h, ~6.5 units): launch with gpus=A100,T4; L4 would fit (~4.6 h, ~13.0 units): launch with gpus=A100,L4"
+  }
+ ]
+}
