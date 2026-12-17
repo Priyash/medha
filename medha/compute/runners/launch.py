@@ -186,7 +186,8 @@ def launch(plan: LaunchPlan, est: Estimator, kaggle: KaggleRunner | None, colab:
                 tried("colab", why)
                 continue
             runner = ColabRunner(colab.cli, gpus=tuple(g for g, _ in usable), min_balance=colab.min_balance,
-                                 request_timeout_s=colab.request_timeout_s, clock=colab.clock, log=colab.log)
+                                 request_timeout_s=colab.request_timeout_s, clock=colab.clock, log=colab.log,
+                                 busy_waits=colab.busy_waits, sleep=colab.sleep)
 
             def make_script(deadline: float) -> str:
                 return render(run_name=plan.run_name, rung=plan.rung.name, platform="colab", src=plan.src,

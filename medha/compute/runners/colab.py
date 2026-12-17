@@ -126,7 +126,11 @@ class ColabOutcome:
 
 class ColabRunner:
     def __init__(self, cli: ColabCLI, gpus: tuple[str, ...] = ("T4", "L4"), min_balance: float = 20.0,
-                 request_timeout_s: float = 900, setup_minutes: float = 15, clock=time.time, log=print):
+                 request_timeout_s: float = 900, setup_minutes: float = 15, clock=time.time, log=print,
+                 busy_waits: tuple[float, ...] = (60, 120, 240), sleep=time.sleep):
+        """busy_waits: pauses before re-asking for the same GPU when Colab's allocator answers with a transient server
+        error (HTTP 5xx, "Bad Gateway"): on 16 Dec an L4 request failed once with HTTP 502 and the whole launch gave up."""
+        self.busy_waits, self.sleep = tuple(busy_waits), sleep
         self.cli, self.gpus, self.min_balance = cli, tuple(gpus), float(min_balance)
         self.request_timeout_s, self.setup_minutes, self.clock, self.log = request_timeout_s, setup_minutes, clock, log
 
@@ -156,13 +160,21 @@ class ColabRunner:
         before = {a["endpoint"] for a in (self.cli.assignments() or [])}
         gpu = None
         for g in self.gpus:
-            code, out = self.cli.run(["new", "-s", session, "--gpu", g], timeout=self.request_timeout_s)
-            if code == 0:
-                gpu = g
+            for attempt in range(len(self.busy_waits) + 1):
+                code, out = self.cli.run(["new", "-s", session, "--gpu", g], timeout=self.request_timeout_s)
+                if code == 0:
+                    gpu = g
+                    break
+                out = clean(out).strip()
+                notes.append(f"{g}: {(out.splitlines()[-1] if out else f'exit {code}')[:200]}")
+                self._stop_late(before, g, notes)
+                transient = any(m in out for m in ("HTTP 50", "Bad Gateway", "Service Unavailable", "Gateway Timeout"))
+                if not transient or attempt == len(self.busy_waits):
+                    break
+                self.log(f"[colab] {g}: transient allocator error, asking again in {self.busy_waits[attempt]:.0f} s")
+                self.sleep(self.busy_waits[attempt])
+            if gpu is not None:
                 break
-            out = clean(out).strip()
-            notes.append(f"{g}: {(out.splitlines()[-1] if out else f'exit {code}')[:200]}")
-            self._stop_late(before, g, notes)
         if gpu is None:
             return ColabOutcome("no_gpu", "no GPU granted: " + "; ".join(notes), log=notes)
         mine = {a["endpoint"] for a in (self.cli.assignments() or [])

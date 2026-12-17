@@ -284,8 +284,9 @@ class FakeColab:
         return 0, f"[medha] step 1/1\n{self.job_tail}"
 
 
-def _colab(fake, gpus=("T4", "L4"), min_balance=20.0):
-    return ColabRunner(fake, gpus=gpus, min_balance=min_balance, log=lambda *a: None)
+def _colab(fake, gpus=("T4", "L4"), min_balance=20.0, busy_waits=()):
+    return ColabRunner(fake, gpus=gpus, min_balance=min_balance, log=lambda *a: None, busy_waits=busy_waits,
+                       sleep=lambda s: None)
 
 
 def test_colab_ready_guards():
@@ -755,3 +756,22 @@ def test_the_workflow_and_script_default_to_a_list_that_includes_the_a100():
     default = wf.get("on", wf.get(True))["workflow_dispatch"]["inputs"]["gpus"]["default"]
     assert default.split(",") == ["T4", "L4", "A100"]                        # cheapest first
     assert 'default="T4,L4,A100"' in (ROOT / "scripts/infra/gpu_run.py").read_text()
+
+
+def test_a_transient_502_from_colab_is_retried_before_giving_up(tmp_path):
+    """16 Dec: an L4 request failed once with HTTP 502 and the launch gave up at once. A server error now gets
+    re-asked (after a pause); a refusal that is not transient still moves straight on."""
+    fc = FakeColab(grant={"L4": True})
+    real = fc.run
+    fails = {"n": 2}
+
+    def flaky(args, timeout=600):
+        if args and args[0] == "new" and fails["n"] > 0:
+            fails["n"] -= 1
+            return 1, "Error: [colab] Backend returned HTTP 502 while allocating L4."
+        return real(args, timeout)
+
+    fc.run = flaky
+    res = launch(_plan(tmp_path, order=("colab",), max_units=3), _est(), None,
+                 _colab(fc, gpus=("T4", "L4"), busy_waits=(1, 1, 1)), log=lambda *a: None)
+    assert res["state"] == "complete" and res["gpu"] == "L4" and _asked(fc) == ["L4"]
