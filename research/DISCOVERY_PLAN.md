@@ -381,3 +381,17 @@ Three investigations (results/investigate/{mechanics,structure,methods}/) change
 - **Arms:** L = an LLM with these flags (`discovery4-6.60p12-<model>-s<seed>`: gpt-oss-120b on one H200 as the paid
   arm, Qwen3-8B 4-bit on the Mac as the free one); S = the same command with `--control` (graded identically), at
   equal wall-clock. The pass rule is unchanged.
+
+### Session 4 amendment 3 (18 Dec 2026, before the run): the Mac arm uses Qwen3-14B
+
+- **What the 8B showed** (1-hour pilot, and a 50-sample controlled study, scripts/eval/proposal_study.py): Qwen3-8B
+  4-bit copies the example programs in the prompt and tweaks constants. 29-60% of its proposals are valid, and none
+  beat the seed policy.
+- **The Mac arm L therefore uses Qwen3-14B 4-bit** (MLX; the largest model this 16 GB Mac can hold), with the
+  small-model fixes (`--small-model`): idea summaries instead of example code, a different search direction per
+  child, rewriting one named function at a time, safe helpers, and prose guidance.
+- **Benchmark and noise floor:** graded fitness with the recalibrated benchmark (n = 10, 11, 12 x 3 seeds, 6 s; noise
+  floor 1.0).
+- **Arm S:** the same command with `--control`, at the same time, 3 workers each, 2 hours.
+- **Unchanged:** the pass rule, and the record attempt at n = 12 through promotion. The 8B results are reported as
+  the small-model baseline.
