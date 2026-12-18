@@ -15,6 +15,12 @@ tunable constants randomly perturbed (parametric mutation). --promote-k K re-run
 the largest gain over their parent for --promote-s seconds (AlphaEvolve's evaluation cascade); --start-from PATH starts
 from a construction file (e.g. the current record) instead of the problem's baseline.
 
+Program grading: --fitness graded scores every program (seeds, children, control children alike) as a search method on
+the problem's fixed benchmark (medha/discovery/grading.py: 6.6, 6.2, 6.60p) instead of by one run from the best
+construction; --grade-budget-s overrides every case's budget. The best construction (the record track) still updates
+from target-instance cases and promotions; report.json gets a "graded" block (seed grade, noise floor, per-generation
+mean/max grade, share of children beating their parent's grade, gain over the seed).
+
 Proposal quality (each off by default; --proposal-quality turns on all five with the values below):
 --feedback (the parent's evaluator feedback in its prompt), --tolerant-diff [--fuzzy-threshold 0.85] (repair SEARCH/REPLACE
 answers that do not apply exactly), --novelty 0.995 (reject near-duplicates before evaluation), --meta-every 2 (lineage
@@ -24,7 +30,14 @@ report.json's "proposal_quality" has the A/B metrics for every run, flags on or 
 Problems 6.60p12 / 6.60p11 (problem 6.60 as a policy search, problems/no_five_sphere_policy.py): the model edits only a
 short policy inside a fixed exact engine; with --seed-program problem the seed policy starts the run, and --control /
 --mutation-control are the seed-policy-only and constant-jitter arms on the same engine. A certified set that beats the
-record is written to data/constructions/6.60_medha_n<N>.json.
+record is written to data/constructions/6.60_medha_n<N>.json. Their --budget-s defaults to the problem's
+default_budget_s (60 s: a policy needs depth; a 10 s run is mostly construction), e.g.
+
+    python scripts/run/run_discovery.py --problem 6.60p12 --seed-program problem --control --workers 4 \
+        --budget-s 60 --generations 100000 --minutes 480 --out results/discovery/s-6.60p12-s1      # arm S
+    python scripts/run/run_discovery.py --problem 6.60p12 --seed-program problem --model MODEL --server-url URL \
+        --proposal-quality --diff-prob 1 --max-tokens 800 --workers 4 \
+        --budget-s 60 --generations 100000 --minutes 480 --out results/discovery/l-6.60p12-s1      # arm L
 
 Each --model gets its own vLLM server on this machine (127.0.0.1, OpenAI API). Every LLM call goes through the model
 gateway (medha/gateway): the router (--router fixed | rules | bandit) picks the model and temperature before the call,
@@ -88,7 +101,9 @@ def parse_models(specs: list[str]) -> list[tuple[str, str]]:
 
 def start_servers(models: list[tuple[str, str]], out: Path, max_model_len: int):
     """One vLLM server per model, placed by the memory planner (16-bit, or NF4 if it must). With two models on a
-    two-GPU machine each gets its own GPU, so a model must then fit one GPU."""
+    two-GPU machine each gets its own GPU, so a model must then fit one GPU. With more GPUs than models (a mixed pool
+    on a 4- or 8-GPU flavor: a small fast model plus a large heavy one) the GPUs beyond one a model go to the models in
+    order, as tensor-parallel splits (each server sees only its own GPUs)."""
     import torch
 
     from medha.compute.memory import serving_placement_for
@@ -99,24 +114,30 @@ def start_servers(models: list[tuple[str, str]], out: Path, max_model_len: int):
     if len(models) > max(1, gpus):
         sys.exit(f"{len(models)} models need {len(models)} GPUs here; this machine has {gpus}")
     servers = []
+    spare, first = gpus - len(models), 0          # GPUs beyond one a model; the next model's first GPU
     for i, (model, _) in enumerate(models):
-        p = serving_placement_for(model)          # discovery only serves the model: 16-bit whenever vLLM fits
+        # discovery only serves the model: 16-bit (or the checkpoint's FP8 / MXFP4) whenever vLLM fits
+        p = serving_placement_for(model) if len(models) == 1 or spare <= 0 else serving_placement_for(model, 1 + spare)
         tp = p.vllm_tp if p is not None else 1
-        if len(models) > 1 and tp > 1:
+        if len(models) > 1 and tp > 1 + max(0, spare):
             sys.exit(f"{model} needs {tp} GPUs, so it cannot share this machine with another model")
+        devices = ",".join(str(d) for d in range(first, first + tp))
+        spare, first = spare - (tp - 1), first + tp
         quant = "bitsandbytes" if p is not None and p.quantized else None
+        native = p is not None and p.weights in ("fp8", "mxfp4")   # vLLM reads the format; no NF4 on top
+        step_q = None if native else "bitsandbytes"
         # if vLLM cannot start (most often too little memory left for the KV cache), step down instead of failing the
         # job: NF4 weights at the same context first (prompts of ~4k tokens plus long answers need the context), then a
         # shorter context; each attempt is logged
-        attempts = [(quant, max_model_len)] + ([("bitsandbytes", max_model_len)] if quant is None else [])
-        attempts.append(("bitsandbytes", max(4096, max_model_len * 3 // 4)))
+        attempts = [(quant, max_model_len)] + ([("bitsandbytes", max_model_len)] if quant is None and not native else [])
+        attempts.append((step_q, max(4096, max_model_len * 3 // 4)))
         for k, (q, length) in enumerate(attempts):
-            srv = RolloutServer(model, port=8011 + i, gpu=str(i) if len(models) > 1 else None, memory=0.88,
+            srv = RolloutServer(model, port=8011 + i, gpu=devices if len(models) > 1 else None, memory=0.88,
                                 max_model_len=length, enable_lora=False, tensor_parallel=tp, quantization=q,
                                 dtype="auto" if cuda_native_bf16() else "half", log=str(out / f"vllm-server-{i}.log"),
                                 start_timeout=1500)
-            print(f"[discovery] starting vLLM for {model} ({'nf4' if q else '16bit'}, tp={tp}, context {length}, "
-                  f"port {srv.port})", flush=True)
+            print(f"[discovery] starting vLLM for {model} ({'nf4' if q else (p.weights if p else '16bit')}, tp={tp}, "
+                  f"context {length}, port {srv.port})", flush=True)
             try:
                 servers.append(srv.start())
                 break
@@ -244,6 +265,10 @@ def report(problem, st: RunState, a, used: dict, seconds: float) -> dict:
            # where the best came from: each ancestor's model, patch kind and gain over its own parent
            "best_program": st.best_program, "best_lineage": st.ancestry(st.best_program),
            "proposal_quality": proposal_quality(problem, st)}
+    if getattr(a, "fitness", "value") == "graded":
+        from medha.discovery import grading
+
+        rep["graded"] = grading.report(st, grading.Benchmark(problem, a.grade_budget_s))
     certify = getattr(sys.modules[type(problem).__module__], "certify", None)
     if certify is not None and st.best_construction is not None:
         try:
@@ -289,7 +314,8 @@ def main():
     ap.add_argument("--islands", type=int, default=4)
     ap.add_argument("--children", type=int, default=4, help="children per island per generation")
     ap.add_argument("--inspirations", type=int, default=2)
-    ap.add_argument("--budget-s", type=float, default=30.0, help="each program's full search budget")
+    ap.add_argument("--budget-s", type=float, default=None,
+                    help="each program's full search budget (default: the problem's default_budget_s, else 30)")
     ap.add_argument("--smoke-s", type=float, default=2.0)
     ap.add_argument("--workers", type=int, default=0, help="programs evaluated at once (0: the CPU count)")
     ap.add_argument("--hints", action="store_true", help="include the expert hints from the problem's source")
@@ -321,6 +347,10 @@ def main():
     ap.add_argument("--max-prompt-tokens", type=int, default=0, help="estimated prompt-token budget (0: none)")
     ap.add_argument("--proposal-quality", action="store_true",
                     help="all five proposal-quality options: " + ", ".join(f"{k}={v}" for k, v in QUALITY_PRESET.items()))
+    ap.add_argument("--fitness", default="value", choices=["value", "graded"],
+                    help="value: one run from the best construction; graded: the grade on the problem's fixed benchmark")
+    ap.add_argument("--grade-budget-s", type=float, default=0.0,
+                    help="with --fitness graded: every benchmark case's budget in seconds (0: the benchmark's own)")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -328,6 +358,8 @@ def main():
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     problem = get(a.problem)
+    if a.budget_s is None:
+        a.budget_s = float(getattr(problem, "default_budget_s", 30.0))
     deadline = float(os.environ.get("MEDHA_DEADLINE") or 0)
     deadline = deadline - a.reserve_min * 60 if deadline else 0.0
     if a.minutes:
@@ -345,7 +377,8 @@ def main():
                      patience_tol=a.patience_tol, group_size=a.group_size, start_from=a.start_from,
                      promote_k=a.promote_k, promote_s=a.promote_s, feedback=a.feedback, tolerant_diff=a.tolerant_diff,
                      fuzzy_threshold=a.fuzzy_threshold, novelty=a.novelty, meta_every=a.meta_every,
-                     max_prompt_tokens=a.max_prompt_tokens, substantive=a.substantive,
+                     max_prompt_tokens=a.max_prompt_tokens, substantive=a.substantive, fitness=a.fitness,
+                     grade_budget_s=a.grade_budget_s,
                      seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
     if a.seed_program == "problem" and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")
@@ -353,6 +386,11 @@ def main():
         sys.exit("--control and --mutation-control run the seed program: give --seed-program problem")
     if (a.control or a.mutation_control) and a.novelty:
         sys.exit("--novelty rejects copies and constant-only changes, which is all the controls propose: leave it off")
+    if a.fitness == "graded":
+        from medha.discovery.grading import supports_grading
+
+        if not supports_grading(problem):
+            sys.exit(f"problem {problem.key} has no benchmark()/grade() hooks: --fitness graded is not available")
     if a.control and a.mutation_control:
         sys.exit("--control and --mutation-control are two different controls: give one")
     a.model = a.model or ["Qwen/Qwen3-4B"]

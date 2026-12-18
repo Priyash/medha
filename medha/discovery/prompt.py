@@ -116,9 +116,11 @@ def _shown_compact(p: Program, parent_code: str, cap: int) -> str:
 
 def build(problem: Problem, parent: Program, inspirations: list[Program], *, best_value: float,
           scratchpad: list[str] = (), hints: bool = False, budget_s: float = 10.0, diff: bool = False,
-          feedback: str = "", meta: Sequence[str] = (), max_prompt_tokens: int = 0, substantive: bool = False) -> str:
-    """The prompt. feedback / meta / max_prompt_tokens are the proposal-quality options (module docstring); left at their
-    defaults, the prompt is exactly the original one."""
+          feedback: str = "", meta: Sequence[str] = (), max_prompt_tokens: int = 0, substantive: bool = False,
+          objective: str = "") -> str:
+    """The prompt. feedback / meta / max_prompt_tokens are the proposal-quality options (module docstring); objective is
+    graded mode's statement of how programs are judged (grading.objective). Left at their defaults, the prompt is exactly
+    the original one."""
     view = getattr(problem, "program_view", None)
     if view is not None:                              # a framed problem: show only the editable block
         parent = dataclasses.replace(parent, code=view(parent.code))
@@ -127,7 +129,7 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
         shown = [f"```python\n{_shown(p)}\n```" for p in inspirations]
         return _assemble(problem, parent, shown, parent.code, best_value=best_value, scratchpad=list(scratchpad),
                          hints=hints, budget_s=budget_s, diff=diff, feedback=feedback, meta=list(meta),
-                         substantive=substantive)
+                         substantive=substantive, objective=objective)
     # the budgeted prompt: give things up in a fixed order until it fits
     insp, notes, code, fb = list(inspirations), list(scratchpad), parent.code, feedback
     caps = [MAX_SHOWN_CHARS, 1500, 800, 400]
@@ -136,7 +138,8 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
     def make(cap):
         shown = [_shown_compact(p, parent.code, cap) for p in insp]
         return _assemble(problem, parent, shown, code, best_value=best_value, scratchpad=notes, hints=hints,
-                         budget_s=budget_s, diff=diff, feedback=fb, meta=meta_l, substantive=substantive)
+                         budget_s=budget_s, diff=diff, feedback=fb, meta=meta_l, substantive=substantive,
+                         objective=objective)
 
     def fits(text):
         return estimate_tokens(text) <= max_prompt_tokens
@@ -166,13 +169,15 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
 
 def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: str, *, best_value: float,
               scratchpad: list[str], hints: bool, budget_s: float, diff: bool, feedback: str, meta: list[str],
-              substantive: bool = False) -> str:
+              substantive: bool = False, objective: str = "") -> str:
     parts = [problem.prompt_block(hints=hints)]
     if shown:
         parts.append("Earlier programs and their scores:\n\n" + "\n\n".join(shown))
     said = f"; its last evaluation said: {parent.reason}" if parent.reason and not feedback else ""
     parts.append(f"The program to improve (score {parent.value:.6g}{said}). The best score so far is "
                  f"{best_value:.6g}.\n\n```python\n{parent_code.strip()}\n```")
+    if objective:                                     # graded mode: what improvement means (grading.objective)
+        parts.append(objective.strip())
     if feedback:
         parts.append("What the evaluator saw when it ran this program:\n" + feedback.strip())
     if scratchpad:

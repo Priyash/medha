@@ -37,6 +37,14 @@ With any of them on, each generation's history row also counts near-duplicates, 
 
 The run starts from problem.baseline(), or from a construction file (start_from: e.g. the current record).
 
+Program grading (fitness="graded", grading.py; default "value" is the behaviour above, unchanged): every program (seeds,
+children, control children alike) is run as a search method on each case of the problem's fixed benchmark (fixed starts,
+budgets and per-case seeds), in parallel sandboxed runs, and its archive fitness (and value) is the aggregate grade; the
+per-case results, the grade and its gain over the seed program's grade are in its detail, and the prompt states the
+objective (grading.objective). The record track stays separate: a case run on the target instance that beats the best
+construction still replaces it, and promotion (promote_k) re-runs the top graded children on the target instance (from
+Benchmark.promote_start: the best construction, or from scratch for 6.60p). Each history row gets a "grade" block.
+
 Framed problems (optional Problem hooks, problems/no_five_sphere_policy.py): when the problem defines program_view, a
 proposal edits only that view of its parent (prompts show it; answers are extracted against it with the problem's
 editable_entry and spliced back by program_from_view) and the novelty filter compares views; when it defines
@@ -56,9 +64,11 @@ from pathlib import Path
 
 from ..gateway.client import FAILED
 from . import evaluate as feedback_
+from . import grading
 from . import prompt as prompts
 from . import select
 from .evaluate import Evaluator
+from .grading import FITNESSES, Benchmark, Grader, GradedEvaluation
 from .novelty import NoveltyFilter
 from .problem import Problem
 from .propose import Proposer
@@ -102,6 +112,9 @@ class LoopConfig:
     meta_every: int = 0                  # lineage notes every N generations (0: off)
     max_prompt_tokens: int = 0           # estimated prompt-token budget (0: none)
     substantive: bool = False            # ask for one named, substantive change (an IDEA: line), not constant tweaks
+    # program grading (grading.py)
+    fitness: str = "value"               # "value": one run from the best construction | "graded": the benchmark grade
+    grade_budget_s: float = 0.0          # graded: every case's budget (0: the benchmark's own)
 
     @property
     def quality(self) -> bool:
@@ -120,6 +133,12 @@ class LoopConfig:
             raise ValueError("novelty must be in [0, 1] (0: off) and fuzzy_threshold in (0, 1]")
         if self.meta_every < 0 or self.max_prompt_tokens < 0:
             raise ValueError("meta_every and max_prompt_tokens must be >= 0")
+        if self.fitness not in FITNESSES or self.grade_budget_s < 0:
+            raise ValueError(f"fitness must be one of {FITNESSES}, and grade_budget_s >= 0")
+
+    @property
+    def graded(self) -> bool:
+        return self.fitness == "graded"
 
 
 IDENTITY = "def search(best, budget_s, seed):\n    return best\n"
@@ -181,6 +200,12 @@ class Loop:
         self.promoter: Evaluator | None = None                # node_promote's long-budget evaluator (made on first use)
         self.view = getattr(problem, "program_view", None)          # a framed problem's editable block (or None)
         self.novelty = NoveltyFilter(cfg.novelty, view=self.view) if cfg.novelty else None
+        self.bench: Benchmark | None = None                          # graded mode: the benchmark and its runner
+        self.grader: Grader | None = None
+        self._seed_grades: dict[str, GradedEvaluation] = {}          # a seed program is graded once, not per island
+        if cfg.graded:
+            self.bench = Benchmark(problem, cfg.grade_budget_s)
+            self.grader = Grader(problem, self.bench, runner=getattr(self.evaluator, "runner", None), smoke_s=cfg.smoke_s)
 
     # ------------------------------------------------------------------ start
     def init(self) -> RunState:
@@ -188,9 +213,18 @@ class Loop:
         st = RunState(self.problem.key, self.cfg.seed, self.cfg.islands, best_construction=start)
         base = self.problem.evaluate(st.best_construction)
         st.best_value = st.start_value = base.value
+        if self.cfg.graded:                                  # every distinct seed graded once, its cases in parallel
+            codes = list(dict.fromkeys(self.cfg.seed_programs or (IDENTITY,)))
+            self._seed_grades = dict(zip(codes, self.grader.grade_all(codes, self.cfg.workers)))
         for i in range(self.cfg.islands):
             for code in self.cfg.seed_programs or (IDENTITY,):
-                self._record(st, Child(i, -1, code=code, model="seed"), patch="seed")
+                p = self._record(st, Child(i, -1, code=code, model="seed"), patch="seed")
+                if self.cfg.graded and st.seed_grade != st.seed_grade and p.valid:
+                    st.seed_grade = p.fitness                # the first seed program: what "gain over seed" is against
+        if self.cfg.graded:
+            for p in st.programs:
+                if p.valid:
+                    p.detail["gain_over_seed"] = p.fitness - st.seed_grade
         return st
 
     # ------------------------------------------------------------------ nodes
@@ -218,8 +252,12 @@ class Loop:
             insp = select.inspirations(st, k.island, par.id, self.cfg.inspirations)
             k.diff = self.cfg.diff_prob > 0 and self.rng.random() < self.cfg.diff_prob   # no draw when off: same runs
             extra = self._prompt_extras(st, par) if self.cfg.quality else {}
-            k.prompt = prompts.build(self.problem, par, insp, best_value=st.best_value, scratchpad=st.scratchpad,
-                                     hints=self.cfg.hints, budget_s=self.cfg.budget_s, diff=k.diff, **extra)
+            if self.cfg.graded:                              # graded: say what improvement means; scores are grades
+                best = max((p.fitness for p in st.programs if p.valid), default=float("nan"))
+                extra["objective"] = grading.objective(self.bench, par, seed_grade=st.seed_grade, best_grade=best)
+            k.prompt = prompts.build(self.problem, par, insp, best_value=best if self.cfg.graded else st.best_value,
+                                     scratchpad=st.scratchpad, hints=self.cfg.hints, budget_s=self.cfg.budget_s,
+                                     diff=k.diff, **extra)
             if self.cfg.quality:
                 k.info.update(prompt_tokens=prompts.estimate_tokens(k.prompt), asked_diff=k.diff)
             built[k.group] = k
@@ -311,6 +349,10 @@ class Loop:
 
     def node_evaluate(self, st: RunState, kids: list[Child]) -> list[tuple[Child, object]]:
         todo = [k for k in kids if not k.reason]
+        if self.cfg.graded:                    # every child on every case (fixed per-case seeds), all runs in one pool
+            evals = self.grader.grade_all([k.code for k in todo], self.cfg.workers)
+            by = dict(zip(map(id, todo), evals))
+            return [(k, by.get(id(k))) for k in kids]
         start = st.best_construction
         seeds = [self.rng.randrange(2**31) for _ in todo]      # drawn in order, before the threads: reproducible
         with ThreadPoolExecutor(max(1, self.cfg.workers)) as ex:
@@ -322,13 +364,14 @@ class Loop:
         learn = getattr(self.proposer, "feedback", None)       # a router learns which model / temperature pays off
         observe = getattr(self.proposer, "observe", None)      # a proposer that trains on the generation (test-time RL)
         rows = []
-        if self.cfg.feedback:                                  # every child of the generation started from this score
+        if self.cfg.feedback and not self.cfg.graded:         # every child of the generation started from this score
             for k, _ in results:
                 k.info.setdefault("start_value", st.best_value)
+        noise = self.bench.noise if self.cfg.graded else 0.0  # graded: a win must clear the benchmark's noise floor
         for k, ev in results:
             p = self._record(st, k, ev)
             if learn is not None and k.model:
-                learn(k.model, 1.0 if p.valid and p.fitness > st.by_id(k.parent).fitness else 0.0)
+                learn(k.model, 1.0 if p.valid and p.fitness > st.by_id(k.parent).fitness + noise else 0.0)
             rows.append((k.group, k.prompt, k.answer, p.fitness if p.valid else float("-inf")))
         trained = observe(rows) if observe is not None and rows else None
         # children carry the generation they were made in: count them before the counter moves on (the 15 Dec canary's
@@ -338,6 +381,9 @@ class Loop:
         st.history.append({"generation": st.generation, "best": st.best_value, "llm_calls": st.ledger.llm_calls,
                            "tokens": st.ledger.tokens, "eval_seconds": round(st.ledger.eval_seconds, 2),
                            "valid_children": len(valid), **({"train": trained} if trained else {})})
+        if self.cfg.graded:
+            made = [p for p in st.programs if p.generation == st.generation - 1 and p.patch in ("full", "diff")]
+            st.history[-1]["grade"] = grading.generation_stats(st, made, self.bench.noise)
         if self.cfg.quality:
             self._quality_row(st)
         return st
@@ -359,12 +405,18 @@ class Loop:
 
     def node_promote(self, st: RunState) -> RunState:
         """Re-run the generation's most promising children with the long budget (promote_s), from the best construction
-        so far. Most promising: valid, the largest fitness gain over the parent. Off when promote_k is 0."""
+        so far. Most promising: valid, the largest fitness gain over the parent. Off when promote_k is 0.
+        Graded mode: the children with the highest grades, on the target instance, from Benchmark.promote_start (the best
+        construction, or from scratch for 6.60p); a promoted copy keeps its child's grade as fitness (the archive stays in
+        grade units) and its target-instance result goes to the record track and its detail."""
         if not self.cfg.promote_k:
             return st
         made = st.generation - 1                               # node_archive has moved the counter on
         kids = [p for p in st.programs if p.generation == made and p.valid and p.patch in ("full", "diff")]
-        kids.sort(key=lambda p: (-(p.fitness - st.by_id(p.parent).fitness), p.id))
+        if self.cfg.graded:
+            kids.sort(key=lambda p: (-p.fitness, p.id))
+        else:
+            kids.sort(key=lambda p: (-(p.fitness - st.by_id(p.parent).fitness), p.id))
         top = kids[: self.cfg.promote_k]
         if not top:
             return st
@@ -372,6 +424,8 @@ class Loop:
             self.promoter = Evaluator(self.problem, runner=getattr(self.evaluator, "runner", None),
                                       budget_s=self.cfg.promote_s, smoke_s=self.cfg.smoke_s)
         start, before = st.best_construction, st.best_value
+        if self.cfg.graded:
+            start = self.bench.promote_start(start)
         seeds = [self.rng.randrange(2**31) for _ in top]
         with ThreadPoolExecutor(max(1, min(self.cfg.workers, len(top)))) as ex:
             evals = list(ex.map(lambda ps: self.promoter(ps[0].code, start, ps[1]), zip(top, seeds)))
@@ -379,8 +433,10 @@ class Loop:
         for p, ev in zip(top, evals):
             q = self._record(st, Child(p.island, p.id, code=p.code, model=p.model), ev, patch="promoted")
             q.generation = made
-            rows.append({"program": q.id, "child": p.id, "model": p.model, "value": q.value, "valid": q.valid,
-                         "seconds": round(q.eval_seconds, 2)})
+            value = q.detail.get("target_value", q.value) if self.cfg.graded else q.value
+            rows.append({"program": q.id, "child": p.id, "model": p.model, "value": value,
+                         "valid": bool(ev.score.valid) if self.cfg.graded else q.valid,
+                         "seconds": round(q.eval_seconds, 2), **({"grade": p.fitness} if self.cfg.graded else {})})
         st.history[-1].update(best=st.best_value, best_before_promote=before, promoted=rows,
                               eval_seconds=round(st.ledger.eval_seconds, 2))
         return st
@@ -443,8 +499,11 @@ class Loop:
         if k.parent >= 0 and patch != "promoted":           # a promotion re-runs its child: it is not an offspring
             st.by_id(k.parent).children += 1
         if ev is None and patch == "seed":
-            ev = self.evaluator(p.code, st.best_construction, self.cfg.seed)
-        if ev is not None:
+            ev = (self._graded_seed(p.code) if self.cfg.graded
+                  else self.evaluator(p.code, st.best_construction, self.cfg.seed))
+        if self.cfg.graded and ev is not None:
+            self._record_graded(st, k, p, ev, patch)
+        elif ev is not None:
             st.ledger.evaluations += 1
             st.ledger.eval_seconds += ev.seconds
             p.stage, p.eval_seconds, p.detail = ev.stage, ev.seconds, dict(ev.score.detail)
@@ -465,6 +524,37 @@ class Loop:
             st.ledger.fail(p.reason)
         st.programs.append(p)
         return p
+
+    def _graded_seed(self, code: str) -> GradedEvaluation:
+        if code not in self._seed_grades:
+            self._seed_grades[code] = self.grader(code, self.cfg.workers)
+        return self._seed_grades[code]
+
+    def _record_graded(self, st: RunState, k: Child, p: Program, ev, patch: str) -> None:
+        """Graded mode: fitness and value are the grade (a promoted copy keeps its child's); the record track takes any
+        target-instance construction better than the best."""
+        st.ledger.evaluations += len(getattr(ev, "cases", ())) or 1
+        st.ledger.eval_seconds += ev.seconds
+        p.stage, p.eval_seconds = ev.stage, ev.seconds
+        if patch == "promoted":                                # ev: one plain run on the target instance
+            child = st.by_id(k.parent)
+            p.detail = {**child.detail, "target_value": ev.score.value if ev.score.valid else float("nan"),
+                        "promoted_stage": ev.stage, **({"target_reason": ev.score.reason} if not ev.score.valid else {})}
+            p.value, p.fitness = child.value, child.fitness
+            target, tvalue = (ev.construction, ev.score.value) if ev.score.valid else (None, float("nan"))
+        else:
+            p.detail = dict(ev.score.detail)
+            if ev.score.valid:
+                p.value = p.fitness = ev.score.value
+                if st.seed_grade == st.seed_grade:
+                    p.detail["gain_over_seed"] = p.fitness - st.seed_grade
+            else:
+                p.reason = ev.score.reason
+            target, tvalue = ev.construction, ev.target_value
+            if self.cfg.feedback and ev.note:
+                p.detail["note"] = "per case: " + ev.note
+        if target is not None and self.problem.better(tvalue, st.best_value):
+            st.best_value, st.best_construction, st.best_program = tvalue, target, p.id
 
 
 __all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "load_construction", "ModelUnavailable"]

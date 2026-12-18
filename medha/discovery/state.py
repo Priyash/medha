@@ -66,6 +66,7 @@ class RunState:
     scratchpad: list[str] = field(default_factory=list)
     ledger: Ledger = field(default_factory=Ledger)
     history: list[dict] = field(default_factory=list)  # one row per generation: best value, valid share, cost so far
+    seed_grade: float = math.nan                       # graded mode (grading.py): the first seed program's grade
 
     # ------------------------------------------------------------------ queries
     def by_id(self, pid: int) -> Program:

@@ -23,6 +23,7 @@ Checks: f = 1 on [0, 2] (m = 1, heights [1, 1]) gives exactly 1/4; support short
 
 from __future__ import annotations
 
+import json
 import math
 from fractions import Fraction
 
@@ -178,6 +179,37 @@ class MinAutocorrelation66(Problem):
             return Score.invalid(f"score {value} exceeds the proven upper bound {UPPER_BOUND}: scorer failure")
         return Score(True, value, detail={"steps": len(a), "steps_per_unit": m, "support": len(a) / m,
                                           "negative_steps": int(np.count_nonzero(a < 0))})
+
+    # -------------------------------------------------------------- program grading (medha/discovery/grading.py)
+    GRADE_BUDGET_S = 15.0
+    # two evaluation seeds of the seed program differ by ~4.6e-5 after 30 s (results/investigate/llm_loop, 18 Dec 2026);
+    # the grade is a mean over 4 shorter cases, so the floor is set a little above that
+    grade_noise = 1e-4
+    grade_about = "the mean over the cases of the exact score R reached (an invalid case counts as R = 0)"
+
+    def benchmark(self) -> list:
+        """Four fixed starts at moderate resolution, the same for every program: our m = 100 construction, a fixed
+        multiplicative perturbation of it, a coarse random step function (m = 64), and the arcsine density (m = 50)."""
+        from pathlib import Path
+
+        from ..grading import Case
+
+        d = json.loads((Path(__file__).resolve().parents[3] / "data" / "constructions" / "6.6_medha_m100.json").read_text())
+        m100 = {"steps_per_unit": int(d["steps_per_unit"]), "heights": [float(x) for x in d["heights"]]}
+        rng = np.random.default_rng(6606)
+        noisy = np.asarray(m100["heights"]) * np.exp(0.3 * rng.standard_normal(len(m100["heights"])))
+        rough = np.random.default_rng(6607).uniform(0.2, 1.0, 80)
+        b = self.GRADE_BUDGET_S
+        return [Case("m100", m100, b, 1001, f"our m=100 construction (R = {d['score']:.6f})"),
+                Case("m100_perturbed", {"steps_per_unit": 100, "heights": noisy.tolist()}, b, 1002,
+                     "the m=100 construction with every height multiplied by exp(0.3 N(0,1)), fixed draw"),
+                Case("random_m64", {"steps_per_unit": 64, "heights": rough.tolist()}, b, 1003,
+                     "uniform random heights in [0.2, 1] on 80 steps of width 1/64 (support 1.25)"),
+                Case("arcsine_m50", {"steps_per_unit": 50, "heights": arcsine_heights(50, 1.2)}, b, 1004,
+                     "the arcsine density on support 1.2, m=50")]
+
+    def grade(self, results: list) -> float:
+        return float(np.mean([r["value"] if r["valid"] else 0.0 for r in results]))
 
 
 __all__ = ["MinAutocorrelation66", "exact_ratio", "certify", "float_ratio", "arcsine_heights", "UPPER_BOUND"]

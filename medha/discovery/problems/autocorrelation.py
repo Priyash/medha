@@ -137,5 +137,35 @@ class Autocorrelation62(Problem):
         a = a / a.max()                                       # scale-free: keeps the FFT well conditioned
         return Score(True, ratio(a), detail={"steps": len(a), "support": float(np.count_nonzero(a) / len(a))})
 
+    # -------------------------------------------------------------- program grading (medha/discovery/grading.py)
+    GRADE_BUDGET_S = 15.0
+    GRADE_WORST = 3.0           # an invalid case, and the cap on a valid one (a constant function scores 2)
+    grade_noise = 1e-4          # not measured for 6.2 yet: the 6.6 floor
+    grade_about = ("minus the mean over the cases of the exact score R reached (R is minimised; an invalid case counts "
+                   f"as R = {GRADE_WORST:g})")
+
+    def benchmark(self) -> list:
+        """Four fixed small-n starts, the same for every program: the Matolcsi-Vinuesa n = 208 construction, a fixed
+        multiplicative perturbation of it, uniform random heights (n = 200), and the inverse square root (n = 100)."""
+        import json
+        from pathlib import Path
+
+        from ..grading import Case
+
+        mv = [float(x) for x in json.loads((Path(__file__).resolve().parents[3] / "data" / "constructions"
+                                            / "6.2_matolcsi_vinuesa_n208.json").read_text())]
+        noisy = np.asarray(mv) * np.exp(0.3 * np.random.default_rng(6206).standard_normal(len(mv)))
+        rough = np.random.default_rng(6207).uniform(0.2, 1.0, 200)
+        x = (np.arange(100) + 0.5) / 200                       # cell midpoints of (0, 1/2), i.e. 2x + 1/2 on (-1/4, 1/4)
+        b = self.GRADE_BUDGET_S
+        return [Case("mv208", mv, b, 2001, f"Matolcsi-Vinuesa n=208 (R = {ratio(mv):.6f})"),
+                Case("mv208_perturbed", noisy.tolist(), b, 2002,
+                     "Matolcsi-Vinuesa with every height multiplied by exp(0.3 N(0,1)), fixed draw"),
+                Case("random_n200", rough.tolist(), b, 2003, "uniform random heights in [0.2, 1], n=200"),
+                Case("invsqrt_n100", (1 / np.sqrt(2 * x)).tolist(), b, 2004, "f = (2x + 1/2)^(-1/2) sampled, n=100")]
+
+    def grade(self, results: list) -> float:
+        return -float(np.mean([min(r["value"], self.GRADE_WORST) if r["valid"] else self.GRADE_WORST for r in results]))
+
 
 __all__ = ["Autocorrelation62", "autoconvolution", "ratio", "certify"]
