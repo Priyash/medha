@@ -90,8 +90,24 @@ OTHER: dict[str, Flavor] = {f.id: f for f in [
 ]}
 
 
+# Multi-GPU HF Jobs flavors for the large models (compute.models LARGE) whose existence and price this repository
+# has NOT verified (no network when they were added, 18 Dec 2026). Prices are a linear extrapolation of the verified
+# per-GPU price above (h200: $5.00 a GPU-hour, as h200x2 is; a100x4: $2.50 a GPU-hour), so treat them as a guess.
+# Kept out of FLAVORS so no default listing, `estimate` sweep or launch uses them; `flavor()` finds them for an
+# explicit estimate, and `hf_job.py check --flavor` prints the live price. Move an entry into FLAVORS once checked.
+UNVERIFIED: dict[str, Flavor] = {f.id: f for f in [
+    Flavor("h200x4", "H200", 4, 141, 20.00, 989, 4.8, note="price unverified: 4 x the h200 price"),
+    Flavor("h200x8", "H200", 8, 141, 40.00, 989, 4.8, note="price unverified: 8 x the h200 price"),
+    Flavor("a100x8", "A100 80GB", 8, 80, 20.00, 312, 2.0, note="price unverified: 2 x the a100x4 price"),
+]}
+
+
+def price_verified(fid: str) -> bool:
+    return fid not in UNVERIFIED
+
+
 def flavor(fid: str) -> Flavor:
-    try:
-        return FLAVORS[fid] if fid in FLAVORS else OTHER[fid]
-    except KeyError:
-        raise ValueError(f"unknown flavor {fid!r}; known: {sorted(FLAVORS) + sorted(OTHER)}") from None
+    for table in (FLAVORS, OTHER, UNVERIFIED):
+        if fid in table:
+            return table[fid]
+    raise ValueError(f"unknown flavor {fid!r}; known: {sorted(FLAVORS) + sorted(OTHER) + sorted(UNVERIFIED)}")

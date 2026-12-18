@@ -3,8 +3,9 @@
 An Arm is one choice: an alias and a temperature. A Policy picks one arm per prompt and learns from feedback.
 
     FixedPolicy    always the same arm (a single-model run, and the bake-off's arms)
-    RulesPolicy    role -> tier (LocalMesh's "rules first"): the fast tier for volume, the heavy one for planning and
-                   reflection, and every k-th proposal from the heavy tier (AlphaEvolve's Flash + Pro mix)
+    RulesPolicy    role -> tier (LocalMesh's "rules first"): the fast tier for volume (the coder tier instead, when
+                   one is served), the heavy one for planning and reflection, and every k-th proposal from the heavy
+                   tier (AlphaEvolve's Flash + Pro mix)
     BanditPolicy   UCB1 over arms. The reward is 1 when a child beats its parent. An arm is chosen by
                    (mean reward + exploration bonus) / cost, so a 14B model must improve about 3.5x as often per call as
                    a 4B one to be picked (ShinkaEvolve's bandit, made cost-aware; research/digests/shinka_evolve.md L257-264)
@@ -55,7 +56,9 @@ class RulesPolicy:
     HEAVY_ROLES = ("plan", "reflect", "review")
 
     def __init__(self, reg: Registry, heavy_every: int = 4):
-        self.fast, self.heavy = arms_of(reg, _aliases(reg, "fast")), arms_of(reg, _aliases(reg, "heavy"))
+        # proposals go to the coder tier when one is served, else the fast tier (registry.ROLE_TIERS)
+        volume = "coder" if reg.tier("coder") else "fast"
+        self.fast, self.heavy = arms_of(reg, _aliases(reg, volume)), arms_of(reg, _aliases(reg, "heavy"))
         if not self.fast and not self.heavy:
             raise ValueError("the registry serves no model")
         self.heavy_every, self.count = heavy_every, 0

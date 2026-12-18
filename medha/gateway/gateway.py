@@ -69,7 +69,7 @@ class Gateway:
 
     def _ladder(self, arm: Arm) -> list[Endpoint]:
         same = self.reg.by_alias(arm.alias)
-        other_tier = "heavy" if same[0].tier == "fast" else "fast"
+        other_tier = self.reg.failover_tier(same[0].tier)     # fast <-> heavy; coder -> fast, else heavy
         others = [e for e in self.reg.tier(other_tier)][:1]
         return same + others
 

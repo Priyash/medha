@@ -3,6 +3,7 @@
     python scripts/infra/hf_job.py estimate --rung discovery2-6.2-qwen3-8b-s1           # price a rung on every flavor that fits
     python scripts/infra/hf_job.py estimate --rung discovery2-6.2-qwen3-8b-s1 --flavor a100-large --max-usd 12
     python scripts/infra/hf_job.py compare --rung discovery2-6.2-qwen3-8b-s1            # HF Jobs vs RunPod, Vast, Thunder, Colab, Kaggle, Mac
+    python scripts/infra/hf_job.py large                                                # large models: cheapest flavor, proposals/h, $ (docs/GPU_ON_HF_JOBS.md)
     python scripts/infra/hf_job.py check --rung discovery2-6.2-qwen3-8b-s1 --flavor a100-large                   # free: token, Jobs access, model ids
     python scripts/infra/hf_job.py launch --rung discovery2-6.2-qwen3-8b-s1 --flavor a100-large --max-usd 12      # needs HF_TOKEN (write)
     python scripts/infra/hf_job.py status --run-name NAME
@@ -30,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from medha.compute.estimate import money  # noqa: E402
 from medha.compute import FLAVORS, OTHER, RUNGS, Estimator, flavor, model, rung  # noqa: E402
+from medha.compute.hardware import UNVERIFIED  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-devel"
@@ -42,6 +44,9 @@ def estimator() -> Estimator:
 # ------------------------------------------------------------------ cost
 def cmd_estimate(args):
     r, est = rung(args.rung), estimator()
+    if args.flavor in UNVERIFIED:
+        print(f"WARNING: {args.flavor}'s price ({UNVERIFIED[args.flavor].note}) is not verified: run `check --flavor "
+              f"{args.flavor}` for the live price before trusting this estimate.")
     flavors = [flavor(args.flavor)] if args.flavor else [f for f in FLAVORS.values() if f.gpus == 1]
     results, out = [], []
     for g in flavors:
@@ -98,6 +103,22 @@ def cmd_compare(args):
                      f"{h:.0f} | {money(e.usd('optimistic'))} / {money(e.usd('expected'))} / {money(e.usd('pessimistic'))} | "
                      f"{'; '.join(extra)} |")
     text = "\n".join(lines) + "\n"
+    print(text)
+    if args.markdown:
+        Path(args.markdown).write_text(text)
+
+
+def cmd_large(args):
+    """The large-model table: each model's cheapest HF flavor at its own precision (and the cheapest H200 one),
+    proposals an hour for a short-answer and an edit arm, a 3-hour arm's bill; then where test-time RL fits."""
+    from medha.compute.estimate import ARMS, large_model_table, ttrl_table
+    from medha.compute.models import LARGE
+
+    keys = args.models.split(",") if args.models else LARGE
+    reasoning = {k: args.reasoning_tokens for k in keys} if args.reasoning_tokens else None
+    text = ("Arms: " + "; ".join(f"{k}: {v[2]}" for k, v in ARMS.items()) + "\n\n" + large_model_table(keys, reasoning)
+            + "\nTest-time RL (LoRA between generations; start_ttrl trains on one GPU beside a rollout server):\n\n"
+            + ttrl_table(keys))
     print(text)
     if args.markdown:
         Path(args.markdown).write_text(text)
@@ -265,11 +286,17 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("estimate")
     p.add_argument("--rung", default="discovery2-6.2-qwen3-8b-s1", choices=sorted(RUNGS))
-    p.add_argument("--flavor", choices=sorted(FLAVORS))
+    p.add_argument("--flavor", choices=sorted(FLAVORS) + sorted(UNVERIFIED),
+                   help="HF Jobs flavor (h200x4, h200x8, a100x8: price unverified)")
     p.add_argument("--max-usd", type=float)
     p.add_argument("--detail", action="store_true", help="per-step tables for every fitting flavor")
     p.add_argument("--markdown")
     p.add_argument("--json")
+    p = sub.add_parser("large")
+    p.add_argument("--models", default="", help="comma-separated model keys (default: compute.models.LARGE)")
+    p.add_argument("--reasoning-tokens", type=int, default=0,
+                   help="tokens each answer spends reasoning first (gpt-oss and R1 always reason)")
+    p.add_argument("--markdown")
     p = sub.add_parser("compare")
     p.add_argument("--rung", default="discovery2-6.2-qwen3-8b-s1", choices=sorted(RUNGS))
     p.add_argument("--markdown")

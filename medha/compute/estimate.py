@@ -9,9 +9,11 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+import dataclasses
+
 from . import memory
-from .hardware import Flavor
-from .models import ModelSpec, model
+from .hardware import FLAVORS, UNVERIFIED, Flavor, price_verified
+from .models import LARGE, ModelSpec, model
 from .plan import Rung, Step
 from .workload import Workload
 from .timing import SCENARIOS, TimeModel
@@ -178,4 +180,188 @@ class Estimator:
                 + sc.vllm_init_s * (2 if step.sp_rollouts == "vllm" else 1))
 
 
-__all__ = ["Estimate", "Estimator", "StepCost"]
+# ---------------------------------------------------------------------------------------------------- large models
+# A discovery arm's proposal rate on one vLLM server, for the large-model cost table (docs/GPU_ON_HF_JOBS.md). It is
+# the TimeModel's vLLM roofline made aware of a mixture of experts: each decode step reads the shared weights plus the
+# experts the batch routes to (ModelSpec.weights_read_gb) and the KV cache of every sequence in flight, and computes
+# with the ACTIVE parameters; prefill is compute-bound. Steady state with `concurrency` requests in flight (the
+# gateway's Endpoint.concurrency, 16 by default), fewer if the KV pool holds fewer. One server (start_servers runs one
+# per model), so the flavor's GPUs beyond the model's tensor-parallel split sit idle and are still paid for.
+# Not counted: the CPU evaluation of each program (a 6.6 arm evaluates on the job's cores and can bind first), and the
+# reasoning tokens of a model that always thinks (gpt-oss, DeepSeek-R1 and its distill): give those `answer_tokens`
+# that include the reasoning.
+
+ARMS = {   # (prompt tokens, answer tokens, what)
+    "short": (2000, 600, "6.60-style short-answer arm (~2k-token prompt, ~600-token answer)"),
+    "edit": (4500, 1500, "6.6-style edit arm (~4.5k-token prompt: parent program + inspirations; ~1.5k-token "
+                         "answer: a full program or SEARCH/REPLACE edits)"),
+}
+TP_EFF = 0.8          # as TimeModel: tensor parallel loses ~20% to all-reduce
+HOPPER = ("H100", "H200", "B200")
+
+
+@dataclass
+class ArmRate:
+    model: str
+    flavor: Flavor
+    weights: str
+    tp: int
+    in_flight: float
+    step_ms: float
+    proposals_per_hour: float
+    note: str = ""
+
+    @property
+    def per_usd(self) -> float:
+        return self.proposals_per_hour / self.flavor.usd_per_hour if self.flavor.usd_per_hour else math.inf
+
+
+def _serve(spec: ModelSpec, g: Flavor, allow_nf4: bool) -> memory.Placement:
+    force = None if allow_nf4 or spec.weight_format in memory.NATIVE else "16bit"
+    return memory.serve_plan(spec, g.mem_gb, g.gpus, g.bf16, force=force)
+
+
+def arm_rate(key: str, g: Flavor, prompt_tokens: int, answer_tokens: int, concurrency: int = 16,
+             scenario: str = "expected", allow_nf4: bool = False) -> ArmRate:
+    """Proposals an hour one vLLM server of `key` writes on `g` (ValueError if it does not fit). allow_nf4: False
+    keeps a bf16 checkpoint in 16-bit (the table's "fits at its own precision")."""
+    spec = model(key)
+    p = _serve(spec, g, allow_nf4)
+    m, tp, sc = memory.as_served(spec, p.weights), p.vllm_tp, SCENARIOS[scenario]
+    scale = tp * (TP_EFF if tp > 1 else 1.0)
+    seq = prompt_tokens + answer_tokens
+    kv = m.kv_capacity_tokens(g.mem_gb, m.vllm_utilisation(g.mem_gb, tp=tp), tp)
+    if kv < seq:
+        raise ValueError(f"{key} on {g.id}: a KV pool of {kv:.0f} tokens holds no {seq}-token sequence")
+    b = max(1.0, min(float(concurrency), kv / seq))
+    kv_read = b * (prompt_tokens + answer_tokens / 2) * m.kv_kb_per_token * m.kv_replication(tp) * 1e3
+    bw, peak = g.tbps * 1e12 * scale * sc.bw_eff, g.tflops * 1e12 * scale * sc.mfu
+    step = (m.weights_read_gb(b) * 1e9 + kv_read) / bw + 2 * m.compute_b * 1e9 * b / peak + sc.vllm_step_ms / 1e3
+    prefill = 2 * m.compute_b * 1e9 * prompt_tokens * b / peak
+    notes = []
+    if p.weights == "mxfp4" and g.gpu not in HOPPER:
+        notes.append("MXFP4 kernels on this GPU unverified")
+    if p.weights == "fp8" and g.gpu.startswith("A100"):
+        notes.append("FP8 through Marlin weight-only kernels")
+    if p.quantized:
+        notes.append("NF4")
+    if not price_verified(g.id):
+        notes.append("price unverified")
+    if g.gpus > tp:
+        notes.append(f"{g.gpus - tp} GPU(s) idle")
+    return ArmRate(key, g, p.weights, tp, b, step * 1e3, b * 3600 / (prefill + answer_tokens * step), "; ".join(notes))
+
+
+def arm_usd(r: ArmRate, hours: float = 3.0, scenario: str = "expected") -> float:
+    """A `hours`-long arm billed per minute, with the job's start-up, the weights' download and vLLM's start."""
+    sc = SCENARIOS[scenario]
+    over = sc.startup_min * 60 + TimeModel(sc).download_seconds(model(r.model)) + sc.vllm_init_s
+    return math.ceil((hours * 3600 + over) / 60) * r.flavor.usd_per_minute
+
+
+def hf_flavors(verified_only: bool = False) -> list[Flavor]:
+    return list(FLAVORS.values()) + ([] if verified_only else list(UNVERIFIED.values()))
+
+
+def cheapest(key: str, prompt_tokens: int = 2000, answer_tokens: int = 600, h200: bool = False,
+             verified_only: bool = False) -> ArmRate | None:
+    """The cheapest HF Jobs flavor (per hour) that serves `key` at its own precision (h200: among H200 flavors)."""
+    best = None
+    for g in sorted(hf_flavors(verified_only), key=lambda f: (f.usd_per_hour, -f.total_mem_gb)):
+        if h200 and g.gpu != "H200":
+            continue
+        try:
+            return arm_rate(key, g, prompt_tokens, answer_tokens)
+        except ValueError:
+            continue
+    return best
+
+
+# 16-bit checkpoints an FP8 build trains on (compute.memory refuses to train on FP8 / MXFP4 weights)
+TRAIN_ON = {"qwen3-32b-fp8": "qwen3-32b", "qwen3-30b-a3b-fp8": "qwen3-30b-a3b",
+            "qwen3-coder-30b-a3b-fp8": "qwen3-coder-30b-a3b"}
+
+
+def ttrl_fit(key: str, g: Flavor) -> tuple[bool, str]:
+    """Whether test-time RL (LoRA training between generations, scripts/run/run_discovery.py start_ttrl) fits `g`:
+    the trainer on ONE GPU (start_ttrl refuses a split trainer) and the LoRA rollout server beside it (the second GPU
+    at 85%, or 40% of the only one). 16-bit first, then NF4 QLoRA."""
+    spec = model(TRAIN_ON.get(key, key))
+    upstream = ""
+    if spec.weight_format in memory.NATIVE:   # no 16-bit checkpoint registered: price the bf16 one upstream
+        upstream = (" (bf16 weights; gpt-oss ships MXFP4 only, so its LoRA path dequantises)" if key.startswith("gpt-oss")
+                    else " (its bf16 checkpoint, not registered)")
+        spec = dataclasses.replace(spec, bytes_per_param=2.0, weight_format="16bit")
+    notes = []
+    for force in ("16bit", "nf4"):
+        try:
+            p = memory.plan(spec, g.mem_gb, g.gpus, g.bf16, g.host_ram_gb, force=force)
+        except ValueError:
+            notes.append(f"{force}: training needs ~{memory.train_gb(spec, force):.0f} GB, more than "
+                         f"{g.gpus} x {g.mem_gb:.0f} GB")
+            continue
+        if p.train_gpus > 1:
+            notes.append(f"{force}: training needs ~{memory.train_gb(spec, force):.0f} GB, {p.train_gpus} GPUs "
+                         f"(start_ttrl trains on one)")
+            continue
+        served = memory.as_served(spec, force)
+        room = (served.vllm_mem_gb(1) <= 0.85 * g.mem_gb if g.gpus >= 2
+                else 0.35 * g.mem_gb >= p.weights_gb + 2.0)
+        if not room:
+            notes.append(f"{force}: training fits one GPU but leaves no room for the rollout server")
+            continue
+        what = "QLoRA (NF4)" if force == "nf4" else "16-bit LoRA"
+        caveat = "; bitsandbytes on MoE experts unverified" if force == "nf4" and spec.moe else ""
+        return True, f"{what} on {g.id}{upstream}{caveat}"
+    return False, "; ".join(notes) + upstream
+
+
+def large_model_table(keys=LARGE, reasoning: dict | None = None) -> str:
+    """The large-model rows of docs/GPU_ON_HF_JOBS.md: per model the cheapest HF flavor that serves it at its own
+    precision (and the cheapest H200 flavor when that differs), proposals an hour for the two arm shapes at 16 and 64
+    requests in flight, proposals per dollar, and a 3-hour arm's bill (16 in flight; the bill does not depend on it).
+    reasoning: key -> extra tokens each answer spends reasoning first (added to both arms' answers)."""
+    reasoning = reasoning or {}
+    rows = ["| Model | Active / total B | Format | Flavor | $/h | TP | Short arm proposals/h (16 / 64 in flight) | "
+            "Edit arm proposals/h (16 / 64) | Short proposals per $ (16 / 64) | 3-h arm $ | Notes |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for key in keys:
+        spec, extra, seen = model(key), reasoning.get(key, 0), set()
+        (sp, sa, _), (ep, ea, _) = ARMS["short"], ARMS["edit"]
+        for h200 in (False, True):
+            r = cheapest(key, sp, sa + extra, h200=h200)
+            if r is None or r.flavor.id in seen:
+                continue
+            seen.add(r.flavor.id)
+            rate = lambda p_, a_, c_: arm_rate(key, r.flavor, p_, a_, concurrency=c_)  # noqa: E731
+            s16, s64 = r, rate(sp, sa + extra, 64)
+            try:
+                edit = f"{rate(ep, ea + extra, 16).proposals_per_hour:,.0f} / {rate(ep, ea + extra, 64).proposals_per_hour:,.0f}"
+            except ValueError:
+                edit = "no room"
+            name = key + (f" (+{extra} reasoning tokens)" if extra else "")
+            rows.append(f"| {name} | {spec.compute_b:g} / {spec.weights_b:g} | {r.weights} | `{r.flavor.id}` | "
+                        f"{r.flavor.usd_per_hour:.2f} | {r.tp} | {s16.proposals_per_hour:,.0f} / "
+                        f"{s64.proposals_per_hour:,.0f} | {edit} | {s16.per_usd:,.0f} / {s64.per_usd:,.0f} | "
+                        f"{money(arm_usd(r))} | {r.note} |")
+        if not seen:
+            rows.append(f"| {key} | {spec.compute_b:g} / {spec.weights_b:g} | {spec.weight_format} | none fits | | | | | "
+                        f"| | |")
+    return "\n".join(rows) + "\n"
+
+
+def ttrl_table(keys=LARGE, flavors=("a100-large", "h200", "h200x2", "h200x8")) -> str:
+    from .hardware import flavor
+
+    rows = ["| Model | " + " | ".join(f"`{f}`" for f in flavors) + " |", "| --- |" + " --- |" * len(flavors)]
+    for key in keys:
+        cells = []
+        for f in flavors:
+            ok, why = ttrl_fit(key, flavor(f))
+            cells.append(("fits: " if ok else "no: ") + why)
+        rows.append(f"| {key} | " + " | ".join(cells) + " |")
+    return "\n".join(rows) + "\n"
+
+
+__all__ = ["Estimate", "Estimator", "StepCost", "ARMS", "ArmRate", "arm_rate", "arm_usd", "cheapest", "ttrl_fit",
+           "large_model_table", "ttrl_table"]

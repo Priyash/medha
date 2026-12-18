@@ -10,6 +10,19 @@ A registry is plain data and loads from a dict or a JSON/YAML file:
     endpoints:
       - {alias: fast, model: Qwen/Qwen3-4B, base_url: http://127.0.0.1:8000/v1, tier: fast, cost: 1.0}
       - {alias: heavy, model: Qwen/Qwen3-14B, base_url: http://127.0.0.1:8001/v1, tier: heavy, cost: 3.5}
+
+Tiers. "fast" (volume), "heavy" (planning and reflection) and, since 18 Dec 2026, "coder": a code-specialised model
+(Qwen3-Coder-30B-A3B, say) that takes the proposal volume when one is served. ROLE_TIERS says which tier each
+gateway role prefers, first served wins: the coder and debugger roles' "propose" goes to the coder tier, else the fast
+one, else the heavy one; the strategist's "plan" and the researcher's and analyst's "reflect" go to the heavy tier, else
+the fast one. A mixed pool, then, is one small fast model plus one large heavy model (plus, optionally, a coder model):
+
+    endpoints:
+      - {alias: fast, model: openai/gpt-oss-20b, base_url: http://127.0.0.1:8011/v1, tier: fast, cost: 1.0}
+      - {alias: coder, model: Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8, base_url: http://127.0.0.1:8012/v1, tier: coder}
+      - {alias: heavy, model: openai/gpt-oss-120b, base_url: http://127.0.0.1:8013/v1, tier: heavy, cost: 2.0}
+
+When an alias is down the gateway fails over to the first served tier of FAILOVER[tier] (failover_tier).
 """
 
 from __future__ import annotations
@@ -18,7 +31,18 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-TIERS = ("fast", "heavy")
+TIERS = ("fast", "heavy", "coder")
+ROLE_TIERS = {             # gateway role -> tiers in order of preference (router.RulesPolicy)
+    "propose": ("coder", "fast", "heavy"),
+    "plan": ("heavy", "fast", "coder"),
+    "reflect": ("heavy", "fast", "coder"),
+    "review": ("heavy", "fast", "coder"),
+}
+FAILOVER = {               # an alias's tier -> the tiers that answer when every endpoint of it is down
+    "fast": ("heavy", "coder"),
+    "heavy": ("fast", "coder"),
+    "coder": ("fast", "heavy"),
+}
 
 
 @dataclass(frozen=True)
@@ -51,6 +75,19 @@ class Registry:
     def aliases(self) -> list[str]:
         return list(dict.fromkeys(e.alias for e in self.endpoints))
 
+    def tier_for(self, role: str) -> str | None:
+        """The served tier a gateway role goes to (ROLE_TIERS; an unknown role is a proposal), or None if none is."""
+        for t in ROLE_TIERS.get(role, ROLE_TIERS["propose"]):
+            if self.tier(t):
+                return t
+        return None
+
+    def failover_tier(self, tier: str) -> str:
+        """The tier whose first alias answers when `tier`'s alias is down: the first served one of FAILOVER[tier]
+        (fast -> heavy and heavy -> fast, as before the coder tier existed)."""
+        order = FAILOVER.get(tier, ("fast", "heavy"))
+        return next((t for t in order if self.tier(t)), order[0])
+
     def by_alias(self, alias: str) -> list[Endpoint]:
         out = [e for e in self.endpoints if e.alias == alias]
         if not out:
@@ -71,4 +108,4 @@ class Registry:
         return cls.from_dict(json.loads(text))
 
 
-__all__ = ["Endpoint", "Registry", "TIERS"]
+__all__ = ["Endpoint", "Registry", "TIERS", "ROLE_TIERS", "FAILOVER"]
