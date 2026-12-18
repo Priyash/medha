@@ -395,3 +395,13 @@ Three investigations (results/investigate/{mechanics,structure,methods}/) change
 - **Arm S:** the same command with `--control`, at the same time, 3 workers each, 2 hours.
 - **Unchanged:** the pass rule, and the record attempt at n = 12 through promotion. The 8B results are reported as
   the small-model baseline.
+
+### Session 4, result of the registered 14B pair (19 Dec 2026)
+
+Qwen3-14B 4-bit with `--small-model`, against the seed-only control. Both arms: 2 hours, graded with deterministic
+800-step cases, noise floor 1.2.
+- **L:** 18 generations, 72 children, 37.5% valid. The best grade was +0.05 over the seed; no child beat it.
+- **S:** 38 generations; reached 33 at n = 12 (equal to AlphaEvolve's record).
+- **The pass rule is not met.** On 6.60 a 14B open model does not beat the strong classical seed. The remaining
+  registered test of the LLM is a much stronger model (gpt-oss-120b on one H200).
+

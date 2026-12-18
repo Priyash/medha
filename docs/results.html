@@ -87,7 +87,7 @@ Both certificates have been confirmed by an independent referee (see below).</di
 <ul>
   <li>resolution pushes (6.6 at m = 10,000; 6.2 at n = 168,832);</li>
   <li>the 8B model with fixes from the study (idea summaries instead of copyable code, a different search direction per child, rewriting one function at a time, safer helpers), against a seed-only control under the same graded fitness;</li>
-  <li>then the same pair with Qwen3-14B, the largest model that fits this Mac, as a model-size comparison;</li>
+  <li>the Qwen3-14B pair: done, no gain over the seed (see Problem 6.60);</li>
   <li>pending: one run with a much stronger open model (gpt-oss-120b on one H200, about $17).</li>
 </ul>
 <p><strong>Before announcing anything:</strong> a literature check for work after January 2026 (6.2) and November 2025 (6.6), and expert review of the 6.6 upper-bound proof.</p>
@@ -263,6 +263,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
 </table>
 <div class="note"><strong>Reading:</strong> AlphaEvolve's 33 can be reproduced in an hour with our engine and seed, so 34 (a record) is a realistic target for the engine with more compute. Seed-only runs of 60 minutes at n = 12 and n = 11 are under way. The small model did not help: it mostly copied or broke the strong seed. The grading benchmark also saturated, with every control child within 0.02 of the seed, because the small cases reach their ceilings. Fixes are in progress: harder grading cases, a list of ideas already tried shown in the prompt, and static checks of the engine API. A fair test of whether an LLM helps needs a much stronger model (gpt-oss-120b on one H200, about $17).</div>
 <p><strong>Qwen3-14B with the small-model fixes (25-minute pilot, 18 Dec):</strong> 69% of its proposals were valid and none were near-copies (8B: 29–60% valid, 30–45% near-copies). Its best child graded +1.95 over the seed inside the run. Re-graded side by side on the official seeds it was +0.04, and on two sets of fresh seeds +0.03 and +1.04: a mean of +0.37, below the noise floor of 1.0 (<code>results/small14/regrade_fresh_seeds.json</code>). So it ties the seed. The in-run +1.95 was an artefact of benchmark cases timed in seconds on a busy machine; the grading is being made deterministic (fixed step budgets) before the registered 2-hour 14B pair.</p>
+<p><strong>The registered Qwen3-14B pair (2 hours each, deterministic grading with an 800-step budget per case, noise floor 1.2):</strong> the LLM arm (all small-model fixes) ran 18 generations with 72 children, 37.5% valid. Its best child graded +0.05 over the seed, and none beat it. The seed-only control ran 38 generations and again reached <strong>33 at n = 12</strong>, equal to the record. <strong>Verdict: on this problem, a 14B open model does not improve on a strong classical seed.</strong> The registered pass was not met.</p>
 <p><strong>Why the 8B model does not help (a controlled study on the Mac GPU, 56 samples (final), <code>scripts/eval/proposal_study.py</code>):</strong> the same parent, the same evaluation, one factor changed per arm.</p>
 <table>
   <thead><tr><th>Arm</th><th class="num">Valid</th><th class="num">Near-copies</th><th class="num">Mean size of valid (seed 31.5)</th></tr></thead>
