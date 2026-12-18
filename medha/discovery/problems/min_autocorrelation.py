@@ -32,7 +32,7 @@ import numpy as np
 from ..problem import Problem, Score
 
 MAX_STEPS = 20_000
-MAX_STEPS_PER_UNIT = 5_000
+MAX_STEPS_PER_UNIT = 20_000      # raised from 5,000 on 18 Dec 2026: the exact scorer costs ~5 s at m = 10,000; resolution gains ~1/m
 UPPER_BOUND = 0.411           # Barnard and Steinerberger (paper L865): no f can score above it
 
 
