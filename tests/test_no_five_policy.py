@@ -9,6 +9,7 @@ from __future__ import annotations
 import itertools
 import json
 import os
+import re
 import time
 from pathlib import Path
 
@@ -234,6 +235,49 @@ def test_engine_tampering_and_inadmissible_policies_are_refused(edit, why):
     assert bad != p.seed_program()
     reason = p.check_program(bad)
     assert reason and why in reason, reason
+
+
+# ---------------------------------------------------------------- misuse of the engine's API is refused statically
+SEED_LINE = "    tabu = m[\"tabu\"] > state.step\n"
+
+
+@pytest.mark.parametrize("edit, why", [
+    # the 18 Dec pilot's crash: AttributeError: 'State' object has no attribute 'temp'
+    (lambda c: c.replace(SEED_LINE, SEED_LINE + "    t = state.temp * 0.99\n"), "reads state.temp"),
+    (lambda c: c.replace("def accept(move, delta, state, rng):\n    return True",
+                         "def accept(move, delta, s, rng):\n    return delta <= 0 or rng.random() < s.temperature"),
+     "reads state.temperature"),                                     # accept's state by position, any name
+    (lambda c: c.replace(SEED_LINE, SEED_LINE + "    st = state\n    k = st.best_set\n"), "reads state.best_set"),
+    (lambda c: c.replace(SEED_LINE, SEED_LINE + "    state.temp = 1.0\n"), "assigns state.temp"),
+    (lambda c: c.replace(SEED_LINE, SEED_LINE + "    j = rng.randint(5)\n"), "rng.randint"),
+    (lambda c: c.replace(SEED_LINE, SEED_LINE + "    state.memory.kick = 0\n"),
+     "state.memory is a dict"),
+    # the pilot's NameError: name 'init' is not defined (propose_move still called the init it deleted)
+    (lambda c: c.replace("def init(state, rng):", "def setup(state, rng):"), "calls init(), which it never defines"),
+])
+def test_a_policy_that_misuses_the_engine_api_is_refused_with_a_teaching_reason(edit, why):
+    p = get("6.60p12")
+    bad = edit(p.seed_program())
+    assert bad != p.seed_program()
+    reason = p.check_program(bad)
+    assert reason and why in reason, reason
+    if "reads state." in why:                                       # the reason lists every valid attribute
+        assert all(name in reason for name in ("free_cells", "swap_matrix", "best_size", "memory", "time_left"))
+
+
+def test_the_state_api_is_read_from_the_engine_and_the_prompt_lists_exactly_it():
+    p = get("6.60p12")
+    ns = engine_ns(p)
+    st = new_state(ns, 6)
+    public = {a for a in dir(st) if not a.startswith("_")}
+    assert p.state_api == public                                   # the static check knows exactly the real State
+    listed = set(re.findall(r"state\.(\w+)", p.prompt_block()))
+    assert listed == p.state_api                                   # the prompt lists exactly the API, nothing else
+    for variant in ("tabu", "plateau"):                            # the seeds use only the API
+        assert p.check_program(p.seed_program(variant)) is None
+    ok = p.seed_program().replace(SEED_LINE, SEED_LINE + "    a, b = state.best_points(), state.xyz(0)\n"
+                                  "    state.memory['t'] = state.memory.get('t', 1.0) * 0.99\n")
+    assert p.check_program(ok) is None                             # API reads and writes into state.memory pass
 
 
 def test_the_loop_rejects_a_tampered_child_before_evaluation_and_splices_a_policy_answer():

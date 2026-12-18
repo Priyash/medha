@@ -14,6 +14,8 @@ Proposal-quality options (each off by default; with all of them off, build() and
 - feedback: the evaluator's feedback on the parent (evaluate.feedback: problem diagnostics, runtime, failure), shown
   under the parent's code (AlphaEvolve's "evaluation feedback", ShinkaEvolve's text feedback);
 - meta: the run's lineage notes (evaluate.lineage_notes: which edit kinds and ideas beat their parent);
+- tried: what recent children of the parent (and of the run) already tried (their IDEA: lines, idea_line()) and how each
+  fared (valid / beat the parent / an unchanged copy / a repeat / failed), with the warning that copies are rejected;
 - max_prompt_tokens: a prompt budget. Over it, the inspirations are cut first (shown compactly: docstrings and comments
   dropped, or as a diff against the parent when that is shorter), then dropped; then the parent's module docstring goes
   (SEARCH text is still copied from lines that exist in the parent verbatim), then the run notes, then the feedback;
@@ -55,6 +57,20 @@ SUBSTANTIVE = ("Make ONE substantive change to the method, and name it first: st
                "restart or perturbation strategy, a smarter choice of what to change next, or using information the program "
                "currently throws away. Changing only numbers, names, comments or formatting is not accepted: such answers "
                "are detected as near-copies and discarded without being run.")
+
+TRIED_HEADER = ("Already tried from the program to improve (and lately in this run), with what came of it; do not repeat "
+                "these. An unchanged copy of the program, or a near-copy, is rejected without being run:")
+IDEA_LINE = re.compile(r"^[ \t>*#`-]*IDEA:[ \t]*(.+?)[ \t`*]*$", re.M)
+MAX_IDEA_CHARS = 160
+
+
+def idea_line(answer: str) -> str:
+    """The answer's first `IDEA: ...` line (the SUBSTANTIVE instruction asks for one), cut to MAX_IDEA_CHARS; '' if none."""
+    m = IDEA_LINE.search(answer or "")
+    if not m:
+        return ""
+    idea = " ".join(m.group(1).split())
+    return idea if len(idea) <= MAX_IDEA_CHARS else idea[:MAX_IDEA_CHARS - 3] + "..."
 
 DIFF_FORMAT = """Reply with one or more edits of the program to improve, each in exactly this form:
 <<<<<<< SEARCH
@@ -117,10 +133,11 @@ def _shown_compact(p: Program, parent_code: str, cap: int) -> str:
 def build(problem: Problem, parent: Program, inspirations: list[Program], *, best_value: float,
           scratchpad: list[str] = (), hints: bool = False, budget_s: float = 10.0, diff: bool = False,
           feedback: str = "", meta: Sequence[str] = (), max_prompt_tokens: int = 0, substantive: bool = False,
-          objective: str = "") -> str:
+          objective: str = "", tried: Sequence[str] = ()) -> str:
     """The prompt. feedback / meta / max_prompt_tokens are the proposal-quality options (module docstring); objective is
-    graded mode's statement of how programs are judged (grading.objective). Left at their defaults, the prompt is exactly
-    the original one."""
+    graded mode's statement of how programs are judged (grading.objective); tried lists what recent children of this
+    parent (and of the run) already tried and how each fared (the loop's tried_lines). Left at their defaults, the prompt
+    is exactly the original one."""
     view = getattr(problem, "program_view", None)
     if view is not None:                              # a framed problem: show only the editable block
         parent = dataclasses.replace(parent, code=view(parent.code))
@@ -129,17 +146,17 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
         shown = [f"```python\n{_shown(p)}\n```" for p in inspirations]
         return _assemble(problem, parent, shown, parent.code, best_value=best_value, scratchpad=list(scratchpad),
                          hints=hints, budget_s=budget_s, diff=diff, feedback=feedback, meta=list(meta),
-                         substantive=substantive, objective=objective)
+                         substantive=substantive, objective=objective, tried=list(tried))
     # the budgeted prompt: give things up in a fixed order until it fits
     insp, notes, code, fb = list(inspirations), list(scratchpad), parent.code, feedback
     caps = [MAX_SHOWN_CHARS, 1500, 800, 400]
-    meta_l = list(meta)
+    meta_l, tried_l = list(meta), list(tried)
 
     def make(cap):
         shown = [_shown_compact(p, parent.code, cap) for p in insp]
         return _assemble(problem, parent, shown, code, best_value=best_value, scratchpad=notes, hints=hints,
                          budget_s=budget_s, diff=diff, feedback=fb, meta=meta_l, substantive=substantive,
-                         objective=objective)
+                         objective=objective, tried=tried_l)
 
     def fits(text):
         return estimate_tokens(text) <= max_prompt_tokens
@@ -155,11 +172,13 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
             return text
     code = strip_module_docstring(code)               # 3. the parent without its module docstring
     text = make(caps[-1])
-    while not fits(text) and (notes or meta_l):       # 4. the oldest run notes, then the lineage notes
-        if notes:
+    while not fits(text) and (notes or meta_l or len(tried_l) > 2):   # 4. the oldest run notes, the lineage notes,
+        if notes:                                                       # then all but two tried ideas
             notes.pop(0)
-        else:
+        elif meta_l:
             meta_l.pop()
+        else:
+            tried_l.pop()
         text = make(caps[-1])
     if not fits(text) and len(fb) > 300:              # 5. a shorter feedback (the parent is never cut)
         fb = fb[:300] + " ..."
@@ -169,7 +188,7 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
 
 def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: str, *, best_value: float,
               scratchpad: list[str], hints: bool, budget_s: float, diff: bool, feedback: str, meta: list[str],
-              substantive: bool = False, objective: str = "") -> str:
+              substantive: bool = False, objective: str = "", tried: Sequence[str] = ()) -> str:
     parts = [problem.prompt_block(hints=hints)]
     if shown:
         parts.append("Earlier programs and their scores:\n\n" + "\n\n".join(shown))
@@ -185,6 +204,8 @@ def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: 
     if meta:
         parts.append("What has worked in this run so far (from the lineage of every program):\n"
                      + "\n".join(f"- {n}" for n in meta))
+    if tried:                                         # proposal quality: 21 of 48 pilot children were copies (18 Dec)
+        parts.append(TRIED_HEADER + "\n" + "\n".join(f"- {t}" for t in tried))
     if substantive:                                   # proposal quality: small models make timid edits (18 Dec MLX trial)
         parts.append(SUBSTANTIVE)
     instruction = getattr(problem, "answer_instruction", None)
@@ -354,4 +375,4 @@ def extract(text: str, parent_code: str = "", entry: str = SEARCH_ENTRY) -> tupl
 
 
 __all__ = ["build", "extract", "apply_edits", "apply_edits_tolerant", "parse_edits", "repair", "estimate_tokens",
-           "compact", "strip_module_docstring", "MATCH_PATHS", "FUZZY_THRESHOLD"]
+           "compact", "strip_module_docstring", "idea_line", "MATCH_PATHS", "FUZZY_THRESHOLD", "TRIED_HEADER"]

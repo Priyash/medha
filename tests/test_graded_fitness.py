@@ -232,20 +232,39 @@ def test_policy_660_benchmark_composes_the_policy_for_each_n_and_keeps_the_tie_b
     p = get("6.60p12")
     hooks = grading.hooks_for(p)
     cases = hooks.benchmark()
-    assert [c.name for c in cases] == ["n8", "n9", "n10", "n11"] and all(c.start == [] for c in cases)
+    assert [c.name for c in cases] == [f"n{n}s{k}" for n in (10, 11, 12) for k in (1, 2, 3)]
+    assert all(c.start == [] for c in cases) and len({c.seed for c in cases}) == len(cases)
     seed = p.seed_program()
     for c in cases:
+        n = int(c.name[1:3])
+        if c.instance is None:                              # n = 12 is 6.60p12's own instance: the record track
+            assert n == p.n and c.adapt is None
+            continue
         src = c.adapt(seed)
-        assert c.instance.n == int(c.name[1:]) and c.instance.check_program(src) is None
+        assert c.instance.n == n and c.instance.check_program(src) is None
         assert p.program_view(src) == p.program_view(seed)
-    rows = [{"case": c.name, "valid": True, "value": 20.0, "budget_s": 15.0, "detail": {"best_at_s": 0.0}}
+    rows = [{"case": c.name, "valid": True, "value": 20.0, "budget_s": 6.0, "detail": {"best_at_s": 0.0}}
             for c in cases]
     top = hooks.grade(rows)
-    assert 80 < top < 81                                    # four perfect tie-breaks are still under one point
-    rows[0]["detail"]["best_at_s"] = 14.0
-    assert 80 < hooks.grade(rows) < top
+    assert 180 < top < 181                                  # nine perfect tie-breaks are still under one point
+    rows[0]["detail"]["best_at_s"] = 5.5
+    assert 180 < hooks.grade(rows) < top
     rows[0]["valid"] = False
-    assert hooks.grade(rows) < 61
+    assert hooks.grade(rows) < 161
     assert hooks.promote_start([[1, 2, 3]]) == []           # promotion on the target instance runs from scratch
     p11 = grading.hooks_for(get("6.60p11")).benchmark()
-    assert p11[-1].instance is None and p11[-1].adapt is None   # n = 11 is 6.60p11's own instance: the record track
+    assert [c.instance is None for c in p11] == [n == 11 for n in (10, 11, 12) for _ in range(3)]
+
+
+def test_policy_660_cases_leave_headroom_and_the_noise_floor_is_one_point_of_size():
+    """The 18 Dec pilot: on n = 8..11 at 15 s every control child graded within 0.02 of the seed, under the 0.5 floor.
+    The recalibrated cases (n = 10..12, 6 s, 3 seeds each) sit below every record (the tabu seed finds 26-27 / 28-29 /
+    31-32 against 28 / 31 / 33) and the floor is the measured seed-to-seed spread (one point of size)."""
+    p = get("6.60p12")
+    bench = grading.Benchmark(p)
+    assert bench.noise == 1.0 and {c.budget_s for c in bench.cases} == {6.0} and len(bench.cases) == 9
+    seed_sizes = {10: 27, 11: 29, 12: 32}                   # the tabu seed's best per size in the calibration
+    for c in bench.cases:
+        inst = c.instance or p
+        assert inst.best_known > seed_sizes[inst.n]          # every case can still be improved on
+    assert sum(c.budget_s for c in bench.cases) <= 4 * 15.0  # no dearer than the old benchmark

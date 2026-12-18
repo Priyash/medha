@@ -11,7 +11,11 @@ differs, so a gain is the policy's. The program evaluated is
 
 Prompts show only the policy (program_view); answers (a whole policy, or SEARCH/REPLACE edits of it) are spliced back
 into the engine (program_from_view); check_program rejects, before any evaluation, a program whose engine part differs
-from the fixed engine, or whose policy redefines an engine name or touches the engine's private state. These are the
+from the fixed engine, or whose policy redefines an engine name or touches the engine's private state; it also refuses
+(statically, naming the attribute and listing the valid ones, so the feedback teaches the model) a policy that reads a
+state.<name> outside the State's public API (state_api(), read from the engine source, and exactly what prompt_block
+lists), writes any state attribute, uses an rng.<name> numpy's Generator lacks, or calls a function defined nowhere
+(the 18 Dec pilot lost a child to AttributeError: 'State' object has no attribute 'temp'). These are the
 optional Problem hooks the loop and the prompt use when a problem defines them (problem.py).
 
 The search returns {"construction": [[x, y, z], ...], "stats": {...}}: the engine's counters (moves, acceptance, when
@@ -33,10 +37,13 @@ Registered as 6.60p12 (record 33) and 6.60p11 (record 31).
 from __future__ import annotations
 
 import ast
+import builtins
 import itertools
 import json
 import re
 from pathlib import Path
+
+import numpy as np
 
 from ..problem import SEARCH_ENTRY, Score
 from .no_five_sphere import NoFiveOnSphere660
@@ -143,6 +150,81 @@ def _policy_problems(tree: ast.Module, engine_names: set[str]) -> str | None:
     return None
 
 
+# the positions of (state, rng) in the policy's entry points; any parameter named state / rng counts too
+ENTRY_PARAMS = {"propose_move": (0, 1), "init": (0, 1), "accept": (2, 3)}
+RNG_API = frozenset(a for a in dir(np.random.Generator) if not a.startswith("_"))
+DICT_API = frozenset(a for a in dir(dict) if not a.startswith("_"))
+
+
+def state_api(engine: str) -> frozenset[str]:
+    """The engine State's public read-only API, read from the engine source: its public methods and properties, and the
+    public attributes its __init__ sets."""
+    cls = next(n for n in ast.parse(engine).body if isinstance(n, ast.ClassDef) and n.name == "State")
+    names = {f.name for f in cls.body if isinstance(f, ast.FunctionDef) and not f.name.startswith("_")}
+    init = next(f for f in cls.body if isinstance(f, ast.FunctionDef) and f.name == "__init__")
+    for node in ast.walk(init):
+        if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store) and isinstance(node.value, ast.Name) \
+                and node.value.id == "self" and not node.attr.startswith("_"):
+            names.add(node.attr)
+    return frozenset(names)
+
+
+def _api_problems(tree: ast.Module, api: frozenset[str]) -> str | None:
+    """Why a policy misuses the objects the engine hands it (None: it does not): it reads state.<name> that the State
+    does not have, assigns any attribute of the state (read-only; own data goes in state.memory), calls rng.<name> that
+    numpy's Generator does not have, uses state.memory.<name> that a dict does not have, or calls a function that is
+    defined nowhere (a builtin, the policy, or numpy as np)."""
+    valid = ", ".join(sorted(api))
+    bound = set(dir(builtins)) | {"np", "time", "itertools"}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(node.name)
+        elif isinstance(node, ast.arg):
+            bound.add(node.arg)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            bound.add(node.id)
+        elif isinstance(node, ast.alias):
+            bound.add((node.asname or node.name).split(".")[0])
+    for fn in ast.walk(tree):
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        args = [a.arg for a in fn.args.posonlyargs + fn.args.args]
+        si, ri = ENTRY_PARAMS.get(getattr(fn, "name", ""), (None, None))
+        states = {a for a in args if a == "state"} | ({args[si]} if si is not None and si < len(args) else set())
+        rngs = {a for a in args if a == "rng"} | ({args[ri]} if ri is not None and ri < len(args) else set())
+        for node in ast.walk(fn):                             # simple aliases: st = state
+            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Name) and len(node.targets) == 1 \
+                    and isinstance(node.targets[0], ast.Name):
+                if node.value.id in states:
+                    states.add(node.targets[0].id)
+                elif node.value.id in rngs:
+                    rngs.add(node.targets[0].id)
+        for node in ast.walk(fn):
+            if not isinstance(node, ast.Attribute):
+                continue
+            base = node.value
+            if isinstance(base, ast.Name) and base.id in states:
+                if isinstance(node.ctx, (ast.Store, ast.Del)):
+                    return (f"the policy assigns state.{node.attr}, but the state is read-only (the engine changes it); "
+                            "keep your own data in the dict state.memory, e.g. state.memory['x'] = ...")
+                if node.attr not in api:
+                    return (f"the policy reads state.{node.attr}, which the engine's state does not have (it would "
+                            f"crash with AttributeError); the state's read-only API is exactly: {valid}; keep your own "
+                            "data in the dict state.memory")
+            elif isinstance(base, ast.Name) and base.id in rngs and node.attr not in RNG_API:
+                return (f"the policy uses rng.{node.attr}, which numpy's Generator (rng = np.random.default_rng(seed)) "
+                        "does not have; use rng.random, rng.integers, rng.choice, rng.permutation, rng.shuffle, "
+                        "rng.normal, rng.uniform or rng.exponential")
+            elif isinstance(base, ast.Attribute) and base.attr == "memory" and isinstance(base.value, ast.Name) \
+                    and base.value.id in states and node.attr not in DICT_API:
+                return (f"the policy uses state.memory.{node.attr}, but state.memory is a dict: use "
+                        f"state.memory['{node.attr}'] (or .get / .setdefault / .update)")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id not in bound:
+            return f"the policy calls {node.func.id}(), which it never defines (it would crash with NameError)"
+    return None
+
+
 class NoFiveSpherePolicy660(NoFiveOnSphere660):
     """6.60 with a fixed engine: proposals change only the policy block."""
 
@@ -182,6 +264,7 @@ class NoFiveSpherePolicy660(NoFiveOnSphere660):
             elif isinstance(node, (ast.Import, ast.ImportFrom)):
                 names |= {(a.asname or a.name).split(".")[0] for a in node.names}
         self.engine_names = names
+        self.state_api = state_api(self.engine)
 
     # ------------------------------------------------------------------ the frame (Problem hooks)
     def seed_policy(self, variant: str = "tabu") -> str:
@@ -224,7 +307,7 @@ class NoFiveSpherePolicy660(NoFiveOnSphere660):
             tree = ast.parse(policy)
         except SyntaxError as e:
             return f"SyntaxError in the policy: {e.msg} (line {e.lineno})"
-        return _policy_problems(tree, self.engine_names)
+        return _policy_problems(tree, self.engine_names) or _api_problems(tree, self.state_api)
 
     def answer_instruction(self, budget_s: float, diff: bool) -> str:
         return ("Write an improved policy. Change how moves are chosen or accepted (the neighbourhood, move scoring, "
@@ -252,8 +335,9 @@ found so far), or a list of add/remove/swap moves applied together with one acce
 Cells are integers c = (x*n + y)*n + z; p must be in S and c outside it; impossible moves are ignored and counted. \
 delta is the change in state.violations, the number of 5-subsets of S on a common sphere or plane. S may hold \
 violations for a while, but only valid sets (violations == 0) count.
-The state (read-only, exact):
-  state.points() (cells of S), state.size, state.violations, state.n, state.ncell
+The state (read-only, exact; these are all of its attributes, anything else does not exist and is refused):
+  state.points() (cells of S), state.best_points() (cells of the best valid set), state.size, state.violations, \
+state.n, state.ncell, state.max_size (S never grows past it)
   state.free_cells(): cells outside S whose addition creates no violation
   state.block[c]: for c outside S, the violations adding c creates; for p in S, the violations containing p
   state.conflicts(): block of each point of state.points()
@@ -262,8 +346,11 @@ The state (read-only, exact):
   state.blocks_if_added(c) / state.block_gain(c): the free cells adding c would block / how many (cached until S changes)
   state.add_delta(c), state.remove_delta(p), state.swap_delta(p, c)
   state.blockers(c): the 4-point subsets of S (rows of 4 cells) whose sphere or plane passes through c
-  state.coords[c] (x, y, z), state.cell(x, y, z), state.in_set[c], state.last_changed[c] (step of its last change)
-  state.step, state.since_best, state.best_step, state.best_size, state.time_left(), state.memory (your own data)
+  state.coords[c] (x, y, z), state.xyz(c) (the same as a tuple), state.cell(x, y, z), state.in_set[c], \
+state.last_changed[c] (step of its last change)
+  state.step, state.since_best, state.best_step, state.best_size, state.best_time, state.accepted, state.bad_moves, \
+state.resets, state.elapsed(), state.time_left()
+  state.memory: a dict for your own data (the only thing you may write: state.memory["x"] = ...)
 Costs: applying an add or swap at 30+ points takes about 5 ms (it finds the spheres through the new point exactly), \
 and so does a first block_gain(c); swap_matrix() and the other read-only helpers take well under 1 ms. So choose moves \
 with the delta helpers before proposing them.{advice}"""

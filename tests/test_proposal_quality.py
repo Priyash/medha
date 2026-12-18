@@ -350,3 +350,62 @@ def test_local_servers_get_one_request_at_a_time():
     ep = Endpoint("fast", "m", "http://127.0.0.1:8080/v1", concurrency=1)
     client, _ = client_for(ep, 0.8)
     assert getattr(client, "max_concurrency", getattr(client, "concurrency", None)) == 1
+
+
+# ------------------------------------------------------------------------------------- copies and what was tried
+def test_an_unchanged_copy_of_the_parent_is_named_as_such_only_with_proposal_quality_on():
+    from medha.discovery.loop import UNCHANGED
+
+    copy = "IDEA: keep everything as it is\n```python\n" + PERTURB + "\n```"
+    st = Loop(P62, Answers([copy]), _cfg(substantive=True)).run(log=lambda *_: None)
+    kids = [p for p in st.programs if p.patch == "full"]
+    assert kids and all(p.reason == UNCHANGED and p.eval_seconds == 0 for p in kids)
+    assert all(p.detail["idea"] == "keep everything as it is" for p in kids)
+    assert st.ledger.failures == {UNCHANGED: len(kids)}
+    st = Loop(P62, Answers([copy]), _cfg()).run(log=lambda *_: None)          # every option off: as before
+    kids = [p for p in st.programs if p.patch == "full"]
+    assert all(p.reason == "repeat of an earlier program" and "idea" not in p.detail for p in kids)
+
+
+def test_the_idea_line_is_read_from_the_answer():
+    assert prompts.idea_line("IDEA: anneal the acceptance\n```python\nx\n```") == "anneal the acceptance"
+    assert prompts.idea_line("Sure.\n**IDEA: use   block_gain**\n") == "use block_gain"
+    assert prompts.idea_line("no idea here") == ""
+    assert len(prompts.idea_line("IDEA: " + "x" * 500)) == prompts.MAX_IDEA_CHARS
+
+
+def test_tried_lines_say_what_each_recent_child_tried_and_how_it_fared():
+    from medha.discovery.loop import UNCHANGED, tried_lines
+
+    st = RunState("6.2", 0, 1)
+    st.programs = [Program(0, "a", 0, None, 0, fitness=-1.6, value=1.6, patch="seed"),
+                   Program(1, "b", 0, 0, 1, fitness=-1.5, value=1.5, patch="diff", detail={"idea": "restarts"}),
+                   Program(2, "a", 0, 0, 1, reason=UNCHANGED, patch="diff", detail={"idea": "tabu"}),
+                   Program(3, "c", 0, 0, 1, fitness=-1.7, value=1.7, patch="full"),
+                   Program(4, "d", 0, 0, 1, reason="repeat of an earlier program", patch="full"),
+                   Program(5, "e", 0, 0, 1, reason="near-duplicate: of program 1 (similarity 0.999)", patch="diff"),
+                   Program(6, "f", 0, 0, 1, reason="AttributeError: 'State' object has no attribute 'temp'", patch="full"),
+                   Program(7, "g", 0, 1, 2, fitness=-1.4, value=1.4, patch="full", detail={"idea": "swap pairs"})]
+    lines = tried_lines(st, st.programs[0])
+    assert len(lines) == 6                                  # the parent's last 5 children + 1 idea from elsewhere
+    text = "\n".join(lines)
+    assert "restarts" not in text                           # older than the parent's last five
+    assert "from this program: tabu -> rejected: an unchanged copy of its parent" in text
+    assert "(no IDEA line; a full rewrite) -> valid, did not beat its parent (-1.7 vs -1.6)" in text
+    assert "rejected: a repeat of an earlier program" in text and "rejected: a near-copy" in text
+    assert "failed: AttributeError: 'State' object has no attribute 'temp'" in text
+    assert lines[-1] == "from another program: swap pairs -> valid, beat its parent (-1.4 vs -1.5)"
+    assert tried_lines(st, st.programs[0], noise=0.5)[-1].endswith("did not beat its parent (-1.4 vs -1.5)")
+    assert tried_lines(RunState("6.2", 0, 1, programs=st.programs[:1]), st.programs[0]) == []
+
+
+def test_the_next_prompt_lists_what_was_tried_and_says_copies_are_rejected():
+    copy = "IDEA: change nothing\n```python\n" + PERTURB + "\n```"
+    prop = Answers([copy])
+    Loop(P62, prop, _cfg(generations=2, substantive=True)).run(log=lambda *_: None)
+    assert prompts.TRIED_HEADER not in prop.prompts[0]      # nothing tried yet: the first prompt is as before
+    later = prop.prompts[2:]
+    assert later and all(prompts.TRIED_HEADER in p and "change nothing -> rejected: an unchanged copy of its parent" in p
+                         for p in later)
+    par = Program(0, PERTURB, 0, None, 0, fitness=-1.6, value=1.6)
+    assert prompts.build(P62, par, [], best_value=1.6) == prompts.build(P62, par, [], best_value=1.6, tried=())

@@ -33,6 +33,10 @@ proposal is precious:
                        accepted sibling) is rejected before evaluation, reason "near-duplicate: ..." (novelty.py)
     meta_every         archive: every N generations, rule-based lineage notes (evaluate.lineage_notes), shown in prompts
     max_prompt_tokens  prompt: a token budget (estimated); inspirations are cut first (prompt.build)
+With any of them on, a child whose program is its parent's unchanged is refused as "unchanged copy of the parent"
+(otherwise: "repeat of an earlier program", as for any other repeat), each child's IDEA: line (prompt.idea_line) is kept
+in its detail ("idea"), and the prompt lists what recent children of the parent (and of the run) tried and how each fared
+(tried_lines), saying that copies are rejected (the 18 Dec pilot: 20 of 48 children were unchanged copies of the parent).
 With any of them on, each generation's history row also counts near-duplicates, diff-match paths and prompt sizes.
 
 The run starts from problem.baseline(), or from a construction file (start_from: e.g. the current record).
@@ -184,6 +188,43 @@ def _code_key(code: str) -> str:
     return hashlib.sha256(" ".join(code.split()).encode()).hexdigest()
 
 
+UNCHANGED = "unchanged copy of the parent"
+TRIED_FROM_PARENT = 5                    # tried_lines: the parent's latest children shown
+TRIED_FROM_RUN = 3                       # ... and the run's latest other children with an IDEA: line
+
+
+def _outcome(st: RunState, p: Program, noise: float) -> str:
+    """How a child fared, in a few words, for tried_lines."""
+    if p.valid:
+        par = st.by_id(p.parent) if p.parent is not None else None
+        if par is None or not par.valid:
+            return f"valid, score {p.fitness:.6g}"
+        verdict = "beat its parent" if p.fitness > par.fitness + noise else "did not beat its parent"
+        return f"valid, {verdict} ({p.fitness:.6g} vs {par.fitness:.6g})"
+    if p.reason == UNCHANGED:
+        return "rejected: an unchanged copy of its parent"
+    if p.reason.startswith("repeat of"):
+        return "rejected: a repeat of an earlier program"
+    if p.reason.startswith("near-duplicate"):
+        return "rejected: a near-copy of an earlier program"
+    return f"failed: {' '.join(p.reason.split())[:90]}"
+
+
+def tried_lines(st: RunState, par: Program, noise: float = 0.0) -> list[str]:
+    """The latest children of `par` (any outcome) and the run's latest other children that named an idea: their IDEA:
+    line (or what kind of answer it was) and how each fared (_outcome). Empty for a parent with no children and a run
+    with no ideas yet, so a first prompt is unchanged."""
+    kids = [p for p in st.programs if p.patch in ("full", "diff")]
+    mine = [p for p in kids if p.parent == par.id][-TRIED_FROM_PARENT:]
+    others = [p for p in kids if p.parent != par.id and p.detail.get("idea")][-TRIED_FROM_RUN:]
+    out = []
+    for p, whose in [(p, "this program") for p in mine] + [(p, "another program") for p in others]:
+        idea = p.detail.get("idea") or ("(no IDEA line; a set of edits)" if p.patch == "diff" else
+                                        "(no IDEA line; a full rewrite)")
+        out.append(f"from {whose}: {idea} -> {_outcome(st, p, noise)}")
+    return out
+
+
 class ModelUnavailable(RuntimeError):
     """The model stopped answering (max_failed_streak calls in a row failed): the run stops instead of filling its archive
     with empty answers."""
@@ -272,6 +313,7 @@ class Loop:
             extra["feedback"] = feedback_.feedback(self.problem, par, budget_s=cfg.budget_s, smoke_s=cfg.smoke_s)
         if cfg.meta_every:
             extra["meta"] = next((h["meta"] for h in reversed(st.history) if h.get("meta")), [])
+        extra["tried"] = tried_lines(st, par, self.bench.noise if cfg.graded else 0.0)
         return extra
 
     def node_propose(self, st: RunState, kids: list[Child]) -> list[Child]:
@@ -285,6 +327,8 @@ class Loop:
                 raise ModelUnavailable(f"{self._failed_streak} model calls in a row failed; the last said: {ans.text[:200]}")
             k.code, k.patch, why = self._extract(ans.text, st.by_id(k.parent).code)
             k.answer = ans.text
+            if self.cfg.quality and (idea := prompts.idea_line(ans.text)):
+                k.info["idea"] = idea
             k.model, k.tokens, k.gen_seconds = ans.model, ans.tokens, ans.seconds
             k.reason = why
             st.ledger.llm_calls += 1
@@ -313,7 +357,8 @@ class Loop:
             if k.code is None:
                 k.reason = k.reason or "no program in the answer"
             elif _code_key(k.code) in seen:
-                k.reason = "repeat of an earlier program"
+                same = self.cfg.quality and k.parent >= 0 and _code_key(k.code) == _code_key(st.by_id(k.parent).code)
+                k.reason = UNCHANGED if same else "repeat of an earlier program"
             else:
                 seen.add(_code_key(k.code))
         if self.novelty is not None:
@@ -557,4 +602,5 @@ class Loop:
             st.best_value, st.best_construction, st.best_program = tvalue, target, p.id
 
 
-__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "load_construction", "ModelUnavailable"]
+__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "load_construction", "ModelUnavailable", "UNCHANGED",
+           "tried_lines"]

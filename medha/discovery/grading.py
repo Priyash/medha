@@ -236,15 +236,25 @@ def report(st, bench: Benchmark) -> dict:
 
 # ---------------------------------------------------------------------------------------------------- 6.60p adapter
 class PolicyBenchmark660:
-    """Graded-mode hooks for problem 6.60p (NoFiveSpherePolicy660), from outside its module: from scratch at n = 8..11,
-    each case running the program's POLICY inside the fixed engine composed for that n (the class's own constructor and
-    compose()). grade = sum of the sizes + a tie-break below one point of size in total: per case, the share of the budget
-    left when its best set was reached (stats best_at_s); if the engine ever reports "min_violations_above_best" (the
-    fewest violations it saw at size best + 1), that is used instead, as 1 / (1 + v)."""
+    """Graded-mode hooks for problem 6.60p (NoFiveSpherePolicy660), from outside its module: from scratch at n = 10, 11,
+    12, REPEATS fixed seeds each, each case running the program's POLICY inside the fixed engine composed for that n (the
+    class's own constructor and compose()). grade = sum of the sizes + a tie-break below one point of size in total: per
+    case, the share of the budget left when its best set was reached (stats best_at_s); if the engine ever reports
+    "min_violations_above_best" (the fewest violations it saw at size best + 1), that is used instead, as 1 / (1 + v).
 
-    SIZES = (8, 9, 10, 11)
-    BUDGET_S = 15.0
-    grade_noise = 0.5
+    Calibration (18 Dec 2026, after the 1-hour pilot found every control child graded 102.64-102.66 on the old n = 8..11
+    at 15 s cases, so nothing could clear the 0.5 floor): the tabu seed stops improving within ~1-6 s, so longer budgets
+    add nothing. At n = 10, 11, 12 and 6 s the tabu seed finds 26-27 / 28-29 / 31-32 (records 28 / 31 / 33: headroom on
+    every case) and the plateau seed 25-27 / 27-29 / 30-31; three seeds per size average the +-1 luck of one run.
+    Through this grader (sandbox, smoke + full): tabu 259.78, 259.74, 260.74 on three seed sets (the official one and all
+    case seeds + 1000 / + 2000; sd 0.6), re-graded on the official seeds 259.775 (deterministic to 0.003); plateau 254.84,
+    256.81. In-process, 6 seeds: the sum of the three sizes has sd 0.7 for tabu (~1.2 over 9 cases). grade_noise = 1.0:
+    one point of size, between those two estimates. Cost: 9 x (6 s + 1.5 s smoke) ~ the old 4 x (15 s + 2 s)."""
+
+    SIZES = (10, 11, 12)
+    REPEATS = 3
+    BUDGET_S = 6.0
+    grade_noise = 1.0
     grade_about = ("the sum over the cases of the size of the valid set found, plus a tie-break worth less than one point "
                    "in total that rewards reaching it sooner")
 
@@ -260,9 +270,10 @@ class PolicyBenchmark660:
         return lambda code: inst.compose(view(code))
 
     def benchmark(self) -> list[Case]:
-        return [Case(f"n{n}", [], self.BUDGET_S, 6600 + n, f"from scratch (empty set) in the {n}^3 grid "
-                     f"(record {self.instances[n].best_known if self.instances[n] else self.problem.best_known:g})",
-                     self.instances[n], self._adapt(n)) for n in self.SIZES]
+        return [Case(f"n{n}s{k + 1}", [], self.BUDGET_S, 6600 + 100 * k + n, f"from scratch (empty set) in the {n}^3 "
+                     f"grid, seed {k + 1} (record "
+                     f"{self.instances[n].best_known if self.instances[n] else self.problem.best_known:g})",
+                     self.instances[n], self._adapt(n)) for n in self.SIZES for k in range(self.REPEATS)]
 
     def grade(self, results: list[dict]) -> float:
         sizes, ties = 0.0, 0.0

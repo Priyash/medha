@@ -77,7 +77,8 @@ def fixable(st: RunState, debugged: set) -> list:
     """The last generation's failed programs a debugger can work on: there is code, it failed in evaluation (not a repeat,
     not an empty answer), and nobody has asked for its fix yet."""
     return [p for p in st.programs if p.generation == st.generation - 1 and p.patch in ("full", "diff") and not p.valid
-            and p.code and p.reason and not p.reason.startswith("repeat of") and p.id not in debugged]
+            and p.code and p.reason and not p.reason.startswith(("repeat of", "unchanged copy"))
+            and p.id not in debugged]
 
 
 def signals(st: RunState, rnd: int, reviewed_value: float, debugged: set) -> Signals:
