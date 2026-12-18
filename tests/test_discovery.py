@@ -99,6 +99,21 @@ def test_the_n84416_construction_improves_the_record_exactly():
     assert exact < Fraction(5292610860892323536000, 3521870348350306081921)
 
 
+def test_the_n168832_construction_improves_the_record_exactly():
+    """18 Dec 2026, later: the n = 84416 record doubled to n = 168832 with the same gentle refill; 24-bit heights.
+    Exact: 1.5027571268 < 1.5027682281; the referee's checker gives the same fraction."""
+    import json
+    from fractions import Fraction
+    from pathlib import Path
+
+    q = json.loads((Path(__file__).resolve().parents[1] / "data/constructions/6.2_record_n168832_int.json").read_text())
+    assert len(q) == 168832 and min(q) >= 0 and max(q) * sum(q) < 2**63
+    a = np.array(q, dtype=np.int64)
+    exact = Fraction(2 * len(q) * int(np.convolve(a, a).max()), int(a.sum()) ** 2)
+    assert exact == Fraction(177937471606225894528, 118407338379326150449)
+    assert exact < Fraction(42021609166412792656, 27962801171302385025)
+
+
 def test_a_record_is_judged_in_the_problems_direction():
     rng = np.random.default_rng(1)
     s = P62.evaluate((1 + 0.1 * rng.random(50)).tolist())

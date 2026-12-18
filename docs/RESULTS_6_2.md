@@ -1,4 +1,4 @@
-# A new upper bound for the first autocorrelation inequality: C ≤ 1.5027682281
+# A new upper bound for the first autocorrelation inequality: C ≤ 1.5027571268
 
 *Medha, 16 December 2026. Construction, certificate and every number below are reproducible from this repository.*
 
@@ -28,7 +28,8 @@ lower bound is C ≥ 1.28 (Cloninger and Steinerberger).
 | 1.50314 | ThetaEvolve | refined AlphaEvolve V2's construction |
 | 1.50286 | TTT-Discover (Jan 2026) | test-time RL on gpt-oss-120b, n = 30,000, from scratch |
 | 1.5028014867 | this work (16 Dec 2026) | L-BFGS with zero-refill on AlphaEvolve V2's construction, n = 21,104 |
-| **1.5027682281** | **this work (18 Dec 2026)** | **doubled to n = 84,416 and re-optimised from a blunt smoothing with a gentle 0.2% refill** |
+| **1.5027571268** | **this work (18 Dec 2026, later)** | **doubled again to n = 168,832, the same gentle refill** |
+| 1.5027682281 | this work (18 Dec 2026) | doubled to n = 84,416 and re-optimised from a blunt smoothing with a gentle 0.2% refill |
 | 1.5027841282 | this work (16 Dec 2026, later) | the same, continued to n = 42,208, with the smoothing sharpened to β = 10⁸ |
 
 The margin under the previous record is 7.6 × 10⁻⁵. TTT-Discover's Table 2 prints 1.50287 and its text 1.50286; we
@@ -47,7 +48,8 @@ upper bounds, rounded up:
 | ThetaEvolve, 8B, refining AlphaEvolve v2 | 1319 | 1.5031324360 |
 | ThetaEvolve, 8B, from its own initial program | 200 | 1.5068026728 |
 | TTT-Discover (gpt-oss-120b, from scratch) | 30,000 | 1.5028628983 |
-| **this work** | 84,416 | **1.5027682281** |
+| **this work** | 168,832 | **1.5027571268** |
+| this work | 84,416 | 1.5027682281 |
 | this work | 42,208 | 1.5027841282 |
 
 Sources: data/constructions/discover/ (TTT-Discover's results/mathematics/ttt_ac1_sequence.json) and
@@ -210,4 +212,16 @@ Findings:
 - **Credit:** our optimiser pipeline. No language model was involved.
 - **Gains:** 1.59e-5 below our 16 Dec record, 9.5e-5 below TTT-Discover's released construction (1.5028628983), and
   3.95e-4 below AlphaEvolve V2's (1.5031635547).
+
+## 18 Dec 2026, later: C ≤ 1.5027571268 (n = 168,832), certified twice
+
+- **Construction:** `data/constructions/6.2_record_n168832_int.json` (24-bit heights). It is the n = 84,416 record
+  doubled and re-optimised with the same gentle refill: `lbfgs_6_2.py --n 168832 --bmin 300 --fill 0.002
+  --cycles 400 --kick 0.003 --cbeta 3000`, 90 minutes on one core.
+- **Exact check (`verify_6_2.py`):** C ≤ 1.5027571268, exactly 177937471606225894528 / 118407338379326150449.
+- **The referee's checker (`research/verification/p62.py`, written by a separate AI agent from the source papers):** the
+  same fraction. The Kronecker and limb-split methods agree (argmax knot k = 61674). An FFT on a grid 5 times finer,
+  and direct integration at 261 values of t, give 1.502757126726.
+- **Trend:** each doubling gains about 0.7 of the previous one (1.59e-5, then 1.11e-5). That points to a limit near
+  1.50273 for this basin.
 

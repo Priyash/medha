@@ -49,7 +49,7 @@
 <div class="cards">
   <div class="card">
     <div class="k">Problem 6.2 · upper bound</div>
-    <div class="v">C ≤ 1.5027682281</div>
+    <div class="v">C ≤ 1.5027571268</div>
     <div class="d">previous record 1.50286 (TTT-Discover, Jan 2026)</div>
     <span class="badge good">certified · below the published record</span>
   </div>
@@ -78,7 +78,7 @@ Both certificates have been confirmed by an independent referee (see below).</di
 <div class="ok">
 <p><strong>What can be claimed now, with certificates:</strong> on AlphaEvolve's own showcase problems, classical optimisation on a laptop CPU (L-BFGS on smoothed objectives, continuation in resolution, tabu search), run inside this repository's discovery loop and certified by two independent exact checkers, gives:</p>
 <ul>
-  <li><strong>6.2:</strong> C ≤ 1.5027682281: 3.95e-4 below AlphaEvolve V2 and 9.5e-5 below TTT-Discover (RL on a 120B model).</li>
+  <li><strong>6.2:</strong> C ≤ 1.5027571268: 4.06e-4 below AlphaEvolve V2 and 1.06e-4 below TTT-Discover (RL on a 120B model).</li>
   <li><strong>6.6:</strong> C ≥ 0.410326885099: 0.031 above the previous published construction (AlphaEvolve had no valid value).</li>
   <li><strong>6.60 (n = 12):</strong> 33 points from scratch in an hour, equal to AlphaEvolve's record.</li>
 </ul>
@@ -108,6 +108,7 @@ Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with 
     <tr><td>ThetaEvolve</td><td>refined AlphaEvolve V2</td><td class="num">1.50314</td></tr>
     <tr><td>TTT-Discover (Jan 2026)</td><td>test-time RL, gpt-oss-120b, n = 30,000, from scratch</td><td class="num">1.50286</td></tr>
     <tr class="ours"><td>Medha (16 Dec 2026)</td><td>L-BFGS refinement of AlphaEvolve V2, n = 21,104</td><td class="num">1.5028014867</td></tr>
+    <tr class="ours"><td>Medha (18 Dec 2026, later)</td><td>doubled again to n = 168,832, the same gentle refill; certified by both checkers</td><td class="num">1.5027571268</td></tr>
     <tr class="ours"><td>Medha (18 Dec 2026)</td><td>doubled to n = 84,416, re-optimised with a gentle 0.2% refill; certified by our verifier and the referee's</td><td class="num">1.5027682281</td></tr>
     <tr class="ours"><td>Medha (16 Dec 2026, later)</td><td>the same to n = 42,208, smoothing sharpened to β = 10⁸</td><td class="num">1.5027841282</td></tr>
   </tbody>
@@ -123,6 +124,7 @@ Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with 
     <tr><td>ThetaEvolve (8B), refining AlphaEvolve v2</td><td class="num">1319</td><td class="num">1.5031324360</td></tr>
     <tr><td>ThetaEvolve (8B), from its own start</td><td class="num">200</td><td class="num">1.5068026728</td></tr>
     <tr><td>TTT-Discover (gpt-oss-120b), from scratch</td><td class="num">30,000</td><td class="num">1.5028628983</td></tr>
+    <tr class="ours"><td>Medha</td><td class="num">168,832</td><td class="num">1.5027571268</td></tr>
     <tr class="ours"><td>Medha</td><td class="num">84,416</td><td class="num">1.5027682281</td></tr>
     <tr class="ours"><td>Medha</td><td class="num">42,208</td><td class="num">1.5027841282</td></tr>
   </tbody>
