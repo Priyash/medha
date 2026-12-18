@@ -325,9 +325,10 @@ def test_skills_round_trip_across_runs(tmp_path):
     saved = Library(skills).load("6.2")
     assert {s.name for s in saved} == set(first.librarian.saved)
     assert all(s.source == "a" and 0 < s.gain < math.inf and s.value < 2.0 for s in saved)
+    expected = [s.name for s in Library(skills).offer(P62, 2)]       # before the run: it may save skills of its own
     second = run(Request("6.2", loop=_loop(generations=1), skills_dir=str(skills), run_id="b"),
                  ControlProposer(IDENTITY), **QUIET)
-    assert second.librarian.offered == [s.name for s in Library(skills).offer(P62, 2)]
+    assert second.librarian.offered == expected
     seeds = {p.code for p in second.state.programs if p.patch == "seed"}
     assert {s.program for s in saved if s.name in second.librarian.offered} <= seeds
     assert any(n.startswith("skill ") for n in second.state.scratchpad)
