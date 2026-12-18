@@ -324,3 +324,29 @@ def test_the_substantive_instruction_is_added_only_when_asked_and_keeps_the_defa
         asked = prompts.build(p, par, [], best_value=0.4, substantive=True)
         assert prompts.SUBSTANTIVE not in plain and prompts.SUBSTANTIVE in asked and "IDEA:" in asked
         assert asked.replace(prompts.SUBSTANTIVE + "\n\n", "") == plain
+
+
+def test_a_run_stops_loudly_when_the_model_keeps_failing():
+    import pytest
+
+    from medha.discovery.loop import Loop, LoopConfig, ModelUnavailable
+    from medha.discovery.problems import get
+    from medha.gateway.client import FAILED, Proposal
+
+    class Dead:
+        def propose(self, prompts):
+            return [Proposal(f"{FAILED}: generation thread died)", "dead", 0, 0.0) for _ in prompts]
+
+    cfg = LoopConfig(islands=1, children_per_island=2, generations=50, budget_s=0.2, smoke_s=0.1, workers=1,
+                     max_failed_streak=5)
+    with pytest.raises(ModelUnavailable):
+        Loop(get("6.2"), Dead(), cfg).run(log=lambda *a: None)
+
+
+def test_local_servers_get_one_request_at_a_time():
+    from medha.gateway.client import client_for
+    from medha.gateway.registry import Endpoint
+
+    ep = Endpoint("fast", "m", "http://127.0.0.1:8080/v1", concurrency=1)
+    client, _ = client_for(ep, 0.8)
+    assert getattr(client, "max_concurrency", getattr(client, "concurrency", None)) == 1

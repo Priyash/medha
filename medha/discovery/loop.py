@@ -54,6 +54,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..gateway.client import FAILED
 from . import evaluate as feedback_
 from . import prompt as prompts
 from . import select
@@ -80,6 +81,8 @@ class LoopConfig:
     reset_every: int = 0                 # 0: never
     reflect_every: int = 0               # 0: never
     max_llm_calls: int = 0               # 0: no cap
+    max_failed_streak: int = 40          # stop when this many model calls in a row fail (0: never): a dead server must
+                                         # end a run loudly (18 Dec: 2,195 empty answers in a row went unnoticed)
     seed: int = 0
     deadline: float = 0.0                # epoch seconds: no generation starts after it (0: none)
     seed_programs: tuple[str, ...] = field(default_factory=tuple)   # empty: the identity search
@@ -162,6 +165,11 @@ def _code_key(code: str) -> str:
     return hashlib.sha256(" ".join(code.split()).encode()).hexdigest()
 
 
+class ModelUnavailable(RuntimeError):
+    """The model stopped answering (max_failed_streak calls in a row failed): the run stops instead of filling its archive
+    with empty answers."""
+
+
 class Loop:
     """Holds what the nodes need besides the state: the problem, the model pool, the evaluator, the RNG."""
 
@@ -169,6 +177,7 @@ class Loop:
         self.problem, self.proposer, self.cfg = problem, proposer, cfg
         self.evaluator = evaluator or Evaluator(problem, budget_s=cfg.budget_s, smoke_s=cfg.smoke_s)
         self.rng = random.Random(cfg.seed)
+        self._failed_streak = 0
         self.promoter: Evaluator | None = None                # node_promote's long-budget evaluator (made on first use)
         self.view = getattr(problem, "program_view", None)          # a framed problem's editable block (or None)
         self.novelty = NoveltyFilter(cfg.novelty, view=self.view) if cfg.novelty else None
@@ -233,6 +242,9 @@ class Loop:
         if not kids:
             return kids
         for k, ans in zip(kids, self.proposer.propose([k.prompt for k in kids])):
+            self._failed_streak = self._failed_streak + 1 if ans.text.startswith(FAILED) else 0
+            if self.cfg.max_failed_streak and self._failed_streak >= self.cfg.max_failed_streak:
+                raise ModelUnavailable(f"{self._failed_streak} model calls in a row failed; the last said: {ans.text[:200]}")
             k.code, k.patch, why = self._extract(ans.text, st.by_id(k.parent).code)
             k.answer = ans.text
             k.model, k.tokens, k.gen_seconds = ans.model, ans.tokens, ans.seconds
@@ -455,4 +467,4 @@ class Loop:
         return p
 
 
-__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "load_construction"]
+__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "load_construction", "ModelUnavailable"]

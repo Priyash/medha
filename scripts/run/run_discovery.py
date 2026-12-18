@@ -162,7 +162,7 @@ def start_ttrl(a, out: Path):
     return srv, prop
 
 
-def make_gateway(a, models: list[tuple[str, str]], urls: list[str]):
+def make_gateway(a, models: list[tuple[str, str]], urls: list[str], concurrency: int = 16):
     """The model gateway over the served models, with the chosen router policy."""
     from medha.compute.models import MODELS
     from medha.gateway.gateway import Gateway
@@ -173,7 +173,7 @@ def make_gateway(a, models: list[tuple[str, str]], urls: list[str]):
     weight = {m.hf_id: m.compute_b for m in MODELS.values()}
     base = weight.get(models[0][0], 4.0)
     reg = Registry([Endpoint(tier, model, url, tier, round(weight.get(model, base) / base, 2), temps, a.max_tokens,
-                             thinking=getattr(a, "thinking", False))
+                             thinking=getattr(a, "thinking", False), concurrency=concurrency)
                     for (model, tier), url in zip(models, urls)])
     first = reg.endpoints[0]
     policy = {"fixed": lambda: FixedPolicy(Arm(first.alias, temps[0])), "rules": lambda: RulesPolicy(reg),
@@ -274,6 +274,8 @@ def main():
                     help="the mutation control: no model; every child is the seed program with perturbed constants")
     ap.add_argument("--mutation-sigma", type=float, default=0.5, help="log-normal scale of a constant's perturbation")
     ap.add_argument("--mutation-rate", type=float, default=0.3, help="chance that each tunable constant is perturbed")
+    ap.add_argument("--server-concurrency", type=int, default=1,
+                    help="requests in flight at once to a --server-url server (1: a Mac's MLX server crashed with 4)")
     ap.add_argument("--server-url", action="append", default=None,
                     help="an already-running OpenAI-compatible server for the matching --model (repeat, in order)")
     ap.add_argument("--start-from", default="", help="a construction JSON to start from instead of the baseline")
@@ -374,7 +376,7 @@ def main():
 
             proposer, used = ScriptedProposer([SCRIPTED.replace("STEP", s) for s in ("0.2", "0.05", "0.01")]), "scripted"
         elif a.server_url:
-            proposer, policy = make_gateway(a, models, server_urls(a.server_url, models))
+            proposer, policy = make_gateway(a, models, server_urls(a.server_url, models), a.server_concurrency)
             used = "gateway"
         else:
             servers = start_servers(models, out, a.max_model_len)

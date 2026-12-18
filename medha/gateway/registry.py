@@ -31,6 +31,8 @@ class Endpoint:
     temperatures: tuple[float, ...] = (0.8,)
     max_tokens: int = 2048
     thinking: bool = False           # Qwen3's thinking mode (off: ~2,000 fewer tokens an answer)
+    concurrency: int = 16            # requests in flight at once (1 for a Mac's MLX server: on 18 Dec four long
+                                     # thinking-mode requests at once killed its generation thread)
 
     def __post_init__(self):
         if self.tier not in TIERS:

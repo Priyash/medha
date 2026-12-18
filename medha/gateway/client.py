@@ -93,11 +93,11 @@ def client_for(endpoint, temperature: float, prefer: str = "langchain"):
         try:
             chat = local_vllm(endpoint.model, base_url=endpoint.base_url, temperature=temperature,
                               max_tokens=endpoint.max_tokens, thinking=endpoint.thinking)
-            return LangChainProposer(chat, name=endpoint.model), "langchain"
+            return LangChainProposer(chat, name=endpoint.model, max_concurrency=endpoint.concurrency), "langchain"
         except ImportError:
             pass
     return ChatServerProposer(endpoint.model, endpoint.base_url, temperature, endpoint.max_tokens,
-                              endpoint.thinking), "stdlib"
+                              endpoint.thinking, endpoint.concurrency), "stdlib"
 
 
 __all__ = ["Proposal", "LangChainProposer", "ChatServerProposer", "local_vllm", "client_for", "FAILED"]
