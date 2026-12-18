@@ -209,6 +209,21 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
 </table>
 <div class="note"><strong>Reading:</strong> rerunning the seed alone gains only 0.00017 in 200 minutes, and is flat after about 20 generations. To show the model helps, the LLM arm (Qwen3-8B, same 200 minutes) must clearly beat 1.51476. The registered pass also needs it below AlphaEvolve V2's 1.50317. The LLM arm is waiting for a GPU: Colab refused the L4 with an HTTP 502.</div>
 
+<h2>18 Dec: why the LLM loop had not improved anything, and the fixes</h2>
+<p>An outside review gave two blunt verdicts. Every record so far came from our hand-written optimisers, not from the open-model loop. And the chance of a record credited to the LLM was about 2–20%. Three investigations then measured why the loop never improved anything; each step below is committed in the repository.</p>
+<table>
+  <thead><tr><th>Cause (measured)</th><th>Evidence</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td><strong>No learning signal</strong>: every child starts from the global best and must return one no worse</td><td>In the 6.2 control, 95% of 1,672 children tied their start exactly; PUCT expanded the newest generation 98.7% of the time</td><td><strong>Program grading</strong> (<code>--fitness graded</code>): each program runs on a fixed benchmark (6.60: n = 8–11 from scratch; 6.6 and 6.2: four fixed starts) with fixed seeds, and is scored as a search method. A good program now grades clearly apart from a useless one (6.6: 0.4041 vs 0.2822)</td></tr>
+    <tr><td><strong>A strawman seed on 6.60</strong></td><td>The first policy accepted only non-worsening moves and froze at its first maximal set: 98% of its proposals were no-ops</td><td>A <strong>strong seed and control</strong>: conflict-driven tabu search plus a min-blocking constructor. 32 at n = 12 and 30 at n = 11 from scratch in about 40 s (records 33 and 31)</td></tr>
+    <tr><td><strong>Rigid records</strong></td><td>Exhaustive check: every 6.60 record is maximal and isolated; +1 at n = 12 needs at least 6 removals and 7 additions</td><td>Start from scratch and use diversified restarts; warm starts from the record are dropped</td></tr>
+    <tr><td><strong>The answer did not fit</strong></td><td>The 6.6 seed is about 3,200 tokens, so full rewrites were cut off at 2,048; small-model edits were 99.7–100% copies</td><td>Short policy blocks (6.60, about 600 tokens), edits only on 6.6, a <code>--substantive</code> instruction, near-duplicate rejection, and prompts that state the objective</td></tr>
+    <tr><td><strong>Model size and throughput</strong></td><td>Qwen3-8B in 4-bit on a Mac makes about 70–100 proposals an hour</td><td>Large models supported (tensor parallel up to 8 GPUs, MoE, FP8, MXFP4). Recommended paid arm: <strong>gpt-oss-120b on one H200, about $17 for 3 hours</strong> (about 6,500 short proposals an hour)</td></tr>
+    <tr><td><strong>Silent failures</strong></td><td>A Mac MLX server's generation thread died, and 2,195 empty answers went unnoticed</td><td>A run now stops after 40 failed model calls in a row; local servers get one request at a time, with a capped prompt cache</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Credit, stated plainly:</strong> the 6.6 record (0.410326885099) came from our optimiser pipeline and the discovery loop's seed program, with no language model. A result credited to the LLM needs the LLM arm to beat a strong seed-only control at equal compute, under graded fitness. That is registered as session 4 (<code>research/DISCOVERY_PLAN.md</code>), and its first pilot is running on the Mac.</div>
+
 <h2>The experiments, including what failed</h2>
 <table>
   <thead><tr><th>Experiment</th><th class="num">Best (6.2)</th><th>Lesson</th></tr></thead>
