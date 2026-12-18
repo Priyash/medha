@@ -50,6 +50,12 @@ MATCH_PATHS = ("exact", "whitespace", "fuzzy")      # repair()'s paths, from the
 MAX_SHOWN_CHARS = 2500          # per inspiration: they are cut, not dropped; the parent is always shown whole
 MAX_PARENT_CHARS = 14000        # a parent longer than this is refused by the prompt (it would not fit the context)
 
+SUBSTANTIVE = ("Make ONE substantive change to the method, and name it first: start your answer with a line "
+               "`IDEA: <one sentence>`. Good changes: a new move or neighbourhood, a different acceptance rule or schedule, a "
+               "restart or perturbation strategy, a smarter choice of what to change next, or using information the program "
+               "currently throws away. Changing only numbers, names, comments or formatting is not accepted: such answers "
+               "are detected as near-copies and discarded without being run.")
+
 DIFF_FORMAT = """Reply with one or more edits of the program to improve, each in exactly this form:
 <<<<<<< SEARCH
 (lines copied character for character from the program, indentation included; keep each block short and unique)
@@ -110,7 +116,7 @@ def _shown_compact(p: Program, parent_code: str, cap: int) -> str:
 
 def build(problem: Problem, parent: Program, inspirations: list[Program], *, best_value: float,
           scratchpad: list[str] = (), hints: bool = False, budget_s: float = 10.0, diff: bool = False,
-          feedback: str = "", meta: Sequence[str] = (), max_prompt_tokens: int = 0) -> str:
+          feedback: str = "", meta: Sequence[str] = (), max_prompt_tokens: int = 0, substantive: bool = False) -> str:
     """The prompt. feedback / meta / max_prompt_tokens are the proposal-quality options (module docstring); left at their
     defaults, the prompt is exactly the original one."""
     view = getattr(problem, "program_view", None)
@@ -120,7 +126,8 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
     if not max_prompt_tokens:
         shown = [f"```python\n{_shown(p)}\n```" for p in inspirations]
         return _assemble(problem, parent, shown, parent.code, best_value=best_value, scratchpad=list(scratchpad),
-                         hints=hints, budget_s=budget_s, diff=diff, feedback=feedback, meta=list(meta))
+                         hints=hints, budget_s=budget_s, diff=diff, feedback=feedback, meta=list(meta),
+                         substantive=substantive)
     # the budgeted prompt: give things up in a fixed order until it fits
     insp, notes, code, fb = list(inspirations), list(scratchpad), parent.code, feedback
     caps = [MAX_SHOWN_CHARS, 1500, 800, 400]
@@ -129,7 +136,7 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
     def make(cap):
         shown = [_shown_compact(p, parent.code, cap) for p in insp]
         return _assemble(problem, parent, shown, code, best_value=best_value, scratchpad=notes, hints=hints,
-                         budget_s=budget_s, diff=diff, feedback=fb, meta=meta_l)
+                         budget_s=budget_s, diff=diff, feedback=fb, meta=meta_l, substantive=substantive)
 
     def fits(text):
         return estimate_tokens(text) <= max_prompt_tokens
@@ -158,7 +165,8 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
 
 
 def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: str, *, best_value: float,
-              scratchpad: list[str], hints: bool, budget_s: float, diff: bool, feedback: str, meta: list[str]) -> str:
+              scratchpad: list[str], hints: bool, budget_s: float, diff: bool, feedback: str, meta: list[str],
+              substantive: bool = False) -> str:
     parts = [problem.prompt_block(hints=hints)]
     if shown:
         parts.append("Earlier programs and their scores:\n\n" + "\n\n".join(shown))
@@ -172,6 +180,8 @@ def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: 
     if meta:
         parts.append("What has worked in this run so far (from the lineage of every program):\n"
                      + "\n".join(f"- {n}" for n in meta))
+    if substantive:                                   # proposal quality: small models make timid edits (18 Dec MLX trial)
+        parts.append(SUBSTANTIVE)
     instruction = getattr(problem, "answer_instruction", None)
     if instruction is not None:
         parts.append(instruction(budget_s, diff))

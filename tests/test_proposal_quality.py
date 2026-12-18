@@ -310,3 +310,17 @@ def test_the_script_takes_the_proposal_quality_flags_and_reports_the_ab_metrics(
     bad = subprocess.run(cmd[:-3] + ["--seed-program", "problem", "--mutation-control", "--novelty", "0.99", "--out",
                                      str(tmp_path / "x")], capture_output=True, text=True, timeout=60, check=False)
     assert bad.returncode != 0 and "--novelty" in bad.stderr
+
+
+def test_the_substantive_instruction_is_added_only_when_asked_and_keeps_the_default_prompt_unchanged():
+    from medha.discovery import prompt as prompts
+    from medha.discovery.problems import get
+    from medha.discovery.state import Program
+
+    for key in ("6.6", "6.60p12"):
+        p = get(key)
+        par = Program(0, p.seed_program(), 0, None, 0, value=0.4)
+        plain = prompts.build(p, par, [], best_value=0.4)
+        asked = prompts.build(p, par, [], best_value=0.4, substantive=True)
+        assert prompts.SUBSTANTIVE not in plain and prompts.SUBSTANTIVE in asked and "IDEA:" in asked
+        assert asked.replace(prompts.SUBSTANTIVE + "\n\n", "") == plain

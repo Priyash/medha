@@ -172,7 +172,8 @@ def make_gateway(a, models: list[tuple[str, str]], urls: list[str]):
     temps = tuple(float(t) for t in a.temperatures.split(","))
     weight = {m.hf_id: m.compute_b for m in MODELS.values()}
     base = weight.get(models[0][0], 4.0)
-    reg = Registry([Endpoint(tier, model, url, tier, round(weight.get(model, base) / base, 2), temps, a.max_tokens)
+    reg = Registry([Endpoint(tier, model, url, tier, round(weight.get(model, base) / base, 2), temps, a.max_tokens,
+                             thinking=getattr(a, "thinking", False))
                     for (model, tier), url in zip(models, urls)])
     first = reg.endpoints[0]
     policy = {"fixed": lambda: FixedPolicy(Arm(first.alias, temps[0])), "rules": lambda: RulesPolicy(reg),
@@ -198,7 +199,8 @@ def run_loop(loop: Loop, state, save_to: Path, driver: str):
     return loop.run(state, save_to=save_to), "plain"
 
 
-QUALITY_PRESET = {"feedback": True, "tolerant_diff": True, "novelty": 0.995, "meta_every": 2, "max_prompt_tokens": 3800}
+QUALITY_PRESET = {"feedback": True, "tolerant_diff": True, "novelty": 0.995, "meta_every": 2, "max_prompt_tokens": 3800,
+                  "substantive": True}
 
 
 def proposal_quality(problem, st: RunState) -> dict:
@@ -305,6 +307,10 @@ def main():
     ap.add_argument("--kl", type=float, default=0.1, help="KL penalty to the base (TTT-Discover's lambda)")
     ap.add_argument("--temperature", type=float, default=1.0, help="--ttrl sampling temperature")
     ap.add_argument("--feedback", action="store_true", help="the parent's evaluator feedback in its prompt")
+    ap.add_argument("--substantive", action="store_true",
+                    help="ask for one named, substantive change (an IDEA: line), not constant tweaks")
+    ap.add_argument("--thinking", action="store_true",
+                    help="Qwen3 thinking mode on (better reasoning, ~1-3k more tokens an answer; raise --max-tokens)")
     ap.add_argument("--tolerant-diff", action="store_true", help="repair SEARCH/REPLACE answers that do not apply exactly")
     ap.add_argument("--fuzzy-threshold", type=float, default=0.85, help="with --tolerant-diff: least fuzzy similarity")
     ap.add_argument("--novelty", type=float, default=0.0,
@@ -325,7 +331,7 @@ def main():
     if a.minutes:
         deadline = min(deadline or float("inf"), time.time() + a.minutes * 60)
     if a.proposal_quality:              # the preset fills in only what was not given explicitly
-        a.feedback = a.tolerant_diff = True
+        a.feedback = a.tolerant_diff = a.substantive = True
         a.novelty = a.novelty or QUALITY_PRESET["novelty"]
         a.meta_every = a.meta_every or QUALITY_PRESET["meta_every"]
         a.max_prompt_tokens = a.max_prompt_tokens or QUALITY_PRESET["max_prompt_tokens"]
@@ -337,7 +343,7 @@ def main():
                      patience_tol=a.patience_tol, group_size=a.group_size, start_from=a.start_from,
                      promote_k=a.promote_k, promote_s=a.promote_s, feedback=a.feedback, tolerant_diff=a.tolerant_diff,
                      fuzzy_threshold=a.fuzzy_threshold, novelty=a.novelty, meta_every=a.meta_every,
-                     max_prompt_tokens=a.max_prompt_tokens,
+                     max_prompt_tokens=a.max_prompt_tokens, substantive=a.substantive,
                      seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
     if a.seed_program == "problem" and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")

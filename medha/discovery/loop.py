@@ -98,11 +98,13 @@ class LoopConfig:
     novelty: float = 0.0                 # near-duplicate similarity threshold (0: off; e.g. 0.995)
     meta_every: int = 0                  # lineage notes every N generations (0: off)
     max_prompt_tokens: int = 0           # estimated prompt-token budget (0: none)
+    substantive: bool = False            # ask for one named, substantive change (an IDEA: line), not constant tweaks
 
     @property
     def quality(self) -> bool:
         """Any proposal-quality option on."""
-        return bool(self.feedback or self.tolerant_diff or self.novelty or self.meta_every or self.max_prompt_tokens)
+        return bool(self.feedback or self.tolerant_diff or self.novelty or self.meta_every or self.max_prompt_tokens
+                    or self.substantive)
 
     def __post_init__(self):
         if self.selection not in SELECTIONS:
@@ -217,6 +219,8 @@ class Loop:
     def _prompt_extras(self, st: RunState, par: Program) -> dict:
         cfg = self.cfg
         extra: dict = {"max_prompt_tokens": cfg.max_prompt_tokens}
+        if cfg.substantive:
+            extra["substantive"] = True
         if cfg.feedback:
             extra["feedback"] = feedback_.feedback(self.problem, par, budget_s=cfg.budget_s, smoke_s=cfg.smoke_s)
         if cfg.meta_every:
