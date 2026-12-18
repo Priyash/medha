@@ -80,6 +80,9 @@ Findings:
     than the knots, and direct integration at 261 points between knots, give 1.502784128147.
   - Problem 6.6: exact, with the minimum at t = 335/400. Direct integration at 16,401 values of t (including points
     between knots), and a plain sum on an x-grid 16 times finer, agree.
+  - **Scope (added 18 Dec 2026):** the referee checked the m = 400 construction (0.409854295236). The later headline,
+    0.410238427767 from the m = 1600 construction, is certified by this repository's exact verifier
+    (`scripts/eval/verify_6_6.py`) but has not yet been re-checked by the referee's own checker.
 - **Controls reproduced:**
   - Matolcsi-Vinuesa n = 208: 1.509720150746.
   - Barnard-Steinerberger's construction, built from their formula: 0.37789 at m = 400, 0.37934-0.37949 at larger m.

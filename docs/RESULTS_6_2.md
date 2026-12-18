@@ -67,10 +67,13 @@ Every convolution entry is at most max(q)·Σq < 2^63, so the 64-bit integer con
 construction (`6.2_record_n21104_int.json`, C ≤ 112626325439866496 / 74944246753021827 = 1.5028014867) is kept, and
 both are pinned by tests.
 
-Three independent computations agree:
+Independent computations agree on the n = 42,208 record:
 - the exact integer computation above;
-- the problem's FFT scorer (`medha/discovery/problems/autocorrelation.py`) on the float heights, 1.5028009801;
-- a direct O(n²) floating-point convolution, 1.5028009801.
+- the outside referee's two exact methods (big-integer Kronecker squaring, and a limb-split int64 convolution), and its
+  grid and between-knot integration, 1.502784128147 (see "Independent verification" below).
+
+(An earlier version of this list quoted 1.5028009801 from the FFT scorer and a direct float convolution. Those are the
+float scores of the n = 21,104 construction, not of this record; corrected 18 Dec 2026 after an internal review.)
 
 Rounding the heights to 20-bit integers costs 5 × 10⁻⁷. `tests/test_discovery.py` pins the exact fraction.
 

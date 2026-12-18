@@ -131,4 +131,7 @@ FILES
   structure_m1600.py   structure of the stored near-extremal vs Thm A (floats, evidence)
   bochner_check.py     3x3 condition on (0,30]; random phase search on lattices (evidence)
   bochner_opt.py       gradient phase search (evidence)
+  (Note, 18 Dec 2026: the three evidence scripts above were not kept in this repository; only thmA_check.py and this
+  file are. The theorem's one numerical inequality rests on thmA_check.py alone; the structure numbers quoted above are
+  unverified evidence until those scripts are rewritten.)
   bochner_sanity.py    phase search sanity check on a real f >= 0 (evidence)
