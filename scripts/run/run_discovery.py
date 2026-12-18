@@ -3,6 +3,17 @@
     python scripts/run/run_discovery.py --problem 6.2 --model Qwen/Qwen3-4B --generations 60 --hints --out results/discovery/x
     python scripts/run/run_discovery.py --problem 6.2 --scripted --generations 2 --out /tmp/d      # the pipeline, no GPU
     python scripts/run/run_discovery.py --problem 6.2 --model Qwen/Qwen3-8B --ttrl --group-size 8 ... # test-time RL (session 3)
+    python scripts/run/run_discovery.py --problem 6.6 --seed-program problem --control --start-from \
+        data/constructions/6.6_medha_lbfgs_m1600.json --promote-k 1 --promote-s 300 --out /tmp/c  # control, from the record
+    python scripts/run/run_discovery.py --problem 6.6 --model qwen3:8b --server-url http://127.0.0.1:11434 ...  # Ollama
+
+--server-url (repeatable, one per --model, in order): use an OpenAI-compatible server that is already running (MLX,
+Ollama, a remote vLLM) instead of starting vLLM here; the calls still go through the gateway.
+
+Controls (no model): --control reruns the seed program unchanged; --mutation-control runs the seed program with its
+tunable constants randomly perturbed (parametric mutation). --promote-k K re-runs the K children of each generation with
+the largest gain over their parent for --promote-s seconds (AlphaEvolve's evaluation cascade); --start-from PATH starts
+from a construction file (e.g. the current record) instead of the problem's baseline.
 
 Each --model gets its own vLLM server on this machine (127.0.0.1, OpenAI API). Every LLM call goes through the model
 gateway (medha/gateway): the router (--router fixed | rules | bandit) picks the model and temperature before the call,
@@ -156,6 +167,13 @@ def make_gateway(a, models: list[tuple[str, str]], urls: list[str]):
     return Gateway(reg, policy), policy
 
 
+def server_urls(urls: list[str], models: list[tuple[str, str]]) -> list[str]:
+    """--server-url values, one per --model, as OpenAI base URLs (".../v1" is added when missing)."""
+    if len(urls) != len(models):
+        sys.exit(f"--server-url pairs with --model: {len(urls)} URLs for {len(models)} models")
+    return [u.rstrip("/") if u.rstrip("/").endswith("/v1") else u.rstrip("/") + "/v1" for u in urls]
+
+
 def run_loop(loop: Loop, state, save_to: Path, driver: str):
     if driver == "graph":
         try:
@@ -168,13 +186,20 @@ def run_loop(loop: Loop, state, save_to: Path, driver: str):
 
 
 def report(problem, st: RunState, a, used: dict, seconds: float) -> dict:
-    kids = [p for p in st.programs if p.patch not in ("seed", "migrant")]
+    kids = [p for p in st.programs if p.patch not in ("seed", "migrant", "promoted")]
+    promoted = [p for p in st.programs if p.patch == "promoted"]
     rep = {"problem": problem.key, "title": problem.title, "direction": problem.direction, "models": a.model,
            "hints": a.hints, "seed": a.seed, "selection": a.selection, **used, "best_value": st.best_value, "prior_best": problem.prior_best,
            "best_known": problem.best_known, "beats_prior": problem.beats(st.best_value, problem.prior_best),
            "beats_record": problem.beats(st.best_value), "generations": st.generation, "programs": len(kids),
            "valid_share": sum(p.valid for p in kids) / max(1, len(kids)), "ledger": vars(st.ledger),
-           "history": st.history, "seconds": round(seconds), "config": {k: v for k, v in vars(a).items()}}
+           "history": st.history, "seconds": round(seconds), "config": {k: v for k, v in vars(a).items()},
+           "start_value": st.start_value, "beats_start": problem.beats(st.best_value, st.start_value),
+           "promotions": {"runs": len(promoted), "valid": sum(p.valid for p in promoted),
+                          "raised_best": sum(problem.better(h["best"], h["best_before_promote"]) for h in st.history
+                                             if "best_before_promote" in h)},
+           # where the best came from: each ancestor's model, patch kind and gain over its own parent
+           "best_program": st.best_program, "best_lineage": st.ancestry(st.best_program)}
     certify = getattr(sys.modules[type(problem).__module__], "certify", None)
     if certify is not None and st.best_construction is not None:
         try:
@@ -201,6 +226,16 @@ def main():
     ap.add_argument("--diff-prob", type=float, default=0.0, help="share of children asked for SEARCH/REPLACE edits")
     ap.add_argument("--control", action="store_true",
                     help="the seed-only control: no model; every child reruns the seed program (needs --seed-program)")
+    ap.add_argument("--mutation-control", action="store_true",
+                    help="the mutation control: no model; every child is the seed program with perturbed constants")
+    ap.add_argument("--mutation-sigma", type=float, default=0.5, help="log-normal scale of a constant's perturbation")
+    ap.add_argument("--mutation-rate", type=float, default=0.3, help="chance that each tunable constant is perturbed")
+    ap.add_argument("--server-url", action="append", default=None,
+                    help="an already-running OpenAI-compatible server for the matching --model (repeat, in order)")
+    ap.add_argument("--start-from", default="", help="a construction JSON to start from instead of the baseline")
+    ap.add_argument("--promote-k", type=int, default=0,
+                    help="re-run this many of each generation's best children with the long budget (0: off)")
+    ap.add_argument("--promote-s", type=float, default=300.0, help="the promotion budget per child, in seconds")
     ap.add_argument("--patience", type=int, default=0,
                     help="stop after this many generations without a relative gain of --patience-tol (0: off)")
     ap.add_argument("--patience-tol", type=float, default=1e-5)
@@ -243,12 +278,15 @@ def main():
                      workers=a.workers or os.cpu_count() or 2, hints=a.hints, reset_every=a.reset_every,
                      reflect_every=a.reflect_every, max_llm_calls=a.max_llm_calls, seed=a.seed,
                      deadline=deadline, selection=a.selection, diff_prob=a.diff_prob, patience=a.patience,
-                     patience_tol=a.patience_tol, group_size=a.group_size,
+                     patience_tol=a.patience_tol, group_size=a.group_size, start_from=a.start_from,
+                     promote_k=a.promote_k, promote_s=a.promote_s,
                      seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
     if a.seed_program == "problem" and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")
-    if a.control and not cfg.seed_programs:
-        sys.exit("--control reruns the seed program: give --seed-program problem")
+    if (a.control or a.mutation_control) and not cfg.seed_programs:
+        sys.exit("--control and --mutation-control run the seed program: give --seed-program problem")
+    if a.control and a.mutation_control:
+        sys.exit("--control and --mutation-control are two different controls: give one")
     a.model = a.model or ["Qwen/Qwen3-4B"]
     models = parse_models(a.model)
     servers, policy, t0 = [], None, time.time()
@@ -257,6 +295,11 @@ def main():
             from medha.discovery.propose import ControlProposer
 
             proposer, used = ControlProposer(cfg.seed_programs[0]), "control"
+        elif a.mutation_control:
+            from medha.discovery.propose import MutationProposer
+
+            proposer = MutationProposer(cfg.seed_programs[0], sigma=a.mutation_sigma, rate=a.mutation_rate, seed=a.seed)
+            used = "mutation-control"
         elif a.ttrl:
             srv, proposer = start_ttrl(a, out)
             servers, used = [srv], "ttrl" if a.train else "ttrl-frozen"
@@ -264,6 +307,9 @@ def main():
             from medha.discovery.propose import ScriptedProposer
 
             proposer, used = ScriptedProposer([SCRIPTED.replace("STEP", s) for s in ("0.2", "0.05", "0.01")]), "scripted"
+        elif a.server_url:
+            proposer, policy = make_gateway(a, models, server_urls(a.server_url, models))
+            used = "gateway"
         else:
             servers = start_servers(models, out, a.max_model_len)
             proposer, policy = make_gateway(a, models, [srv.base + "/v1" for srv in servers])

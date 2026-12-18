@@ -15,16 +15,25 @@ One generation:
                (if the proposer is one) whether each child beat its parent; give a learning proposer (test-time RL,
                ttrl.py) every (prompt, answer, fitness) so it can train before the next generation
     reflect    every `reflect_every` generations, notes for later prompts (a summary of what worked; step 3: by the LLM)
+    promote    (off unless promote_k > 0) AlphaEvolve's evaluation cascade, one stage further: the promote_k valid
+               children of this generation with the largest fitness gain over their parent are re-run for promote_s
+               seconds from the best construction so far; each re-run is recorded as its own program (patch "promoted", parent: the
+               child) and in the generation's history row
+    reflect    every `reflect_every` generations, notes for later prompts (a summary of what worked; step 3: by the LLM)
     reset      every `reset_every` generations, the worst half of the islands restart from a good one
+
+The run starts from problem.baseline(), or from a construction file (start_from: e.g. the current record).
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from . import prompt as prompts
 from . import select
@@ -58,12 +67,17 @@ class LoopConfig:
     patience: int = 0                    # stop after this many generations without a relative gain of patience_tol (0: off)
     patience_tol: float = 1e-5
     group_size: int = 1                  # children that share one parent and one prompt (an RL group; 1: every child its own)
+    start_from: str = ""                 # a construction file to start from ("": problem.baseline())
+    promote_k: int = 0                   # children re-run with the long budget after each generation (0: no promotion)
+    promote_s: float = 300.0             # the promotion budget per child
 
     def __post_init__(self):
         if self.selection not in SELECTIONS:
             raise ValueError(f"selection must be one of {SELECTIONS}, not {self.selection!r}")
         if self.group_size < 1 or (self.islands * self.children_per_island) % self.group_size:
             raise ValueError("group_size must divide islands x children_per_island")
+        if self.promote_k < 0 or (self.promote_k and self.promote_s <= 0):
+            raise ValueError("promote_k must be >= 0, and promote_s > 0 when promoting")
 
 
 IDENTITY = "def search(best, budget_s, seed):\n    return best\n"
@@ -86,6 +100,24 @@ class Child:
     group: int = 0                       # children of one group share the parent and the prompt
 
 
+def load_construction(problem: Problem, path: str | Path):
+    """A construction from a JSON file, checked by the problem. Accepts the bare construction (best.json), a dict
+    holding it under "construction", or a record file with extra keys (data/constructions/*.json: score, method...), from which
+    only the keys of the problem's own format are kept (or "heights", for problems whose construction is a list)."""
+    d = json.loads(Path(path).read_text())
+    base = problem.baseline()
+    if isinstance(d, dict) and "construction" in d:
+        d = d["construction"]
+    if isinstance(base, dict) and isinstance(d, dict):
+        d = {k: d[k] for k in base if k in d}
+    elif isinstance(base, (list, tuple)) and isinstance(d, dict):
+        d = d.get("heights")
+    score = problem.evaluate(d)
+    if not score.valid:
+        raise ValueError(f"{path} is not a valid construction for problem {problem.key}: {score.reason}")
+    return d
+
+
 def _code_key(code: str) -> str:
     return hashlib.sha256(" ".join(code.split()).encode()).hexdigest()
 
@@ -97,12 +129,14 @@ class Loop:
         self.problem, self.proposer, self.cfg = problem, proposer, cfg
         self.evaluator = evaluator or Evaluator(problem, budget_s=cfg.budget_s, smoke_s=cfg.smoke_s)
         self.rng = random.Random(cfg.seed)
+        self.promoter: Evaluator | None = None                # node_promote's long-budget evaluator (made on first use)
 
     # ------------------------------------------------------------------ start
     def init(self) -> RunState:
-        st = RunState(self.problem.key, self.cfg.seed, self.cfg.islands, best_construction=self.problem.baseline())
+        start = load_construction(self.problem, self.cfg.start_from) if self.cfg.start_from else self.problem.baseline()
+        st = RunState(self.problem.key, self.cfg.seed, self.cfg.islands, best_construction=start)
         base = self.problem.evaluate(st.best_construction)
-        st.best_value = base.value
+        st.best_value = st.start_value = base.value
         for i in range(self.cfg.islands):
             for code in self.cfg.seed_programs or (IDENTITY,):
                 self._record(st, Child(i, -1, code=code, model="seed"), patch="seed")
@@ -190,6 +224,34 @@ class Loop:
                            "valid_children": len(valid), **({"train": trained} if trained else {})})
         return st
 
+    def node_promote(self, st: RunState) -> RunState:
+        """Re-run the generation's most promising children with the long budget (promote_s), from the best construction
+        so far. Most promising: valid, the largest fitness gain over the parent. Off when promote_k is 0."""
+        if not self.cfg.promote_k:
+            return st
+        made = st.generation - 1                               # node_archive has moved the counter on
+        kids = [p for p in st.programs if p.generation == made and p.valid and p.patch in ("full", "diff")]
+        kids.sort(key=lambda p: (-(p.fitness - st.by_id(p.parent).fitness), p.id))
+        top = kids[: self.cfg.promote_k]
+        if not top:
+            return st
+        if self.promoter is None:
+            self.promoter = Evaluator(self.problem, runner=getattr(self.evaluator, "runner", None),
+                                      budget_s=self.cfg.promote_s, smoke_s=self.cfg.smoke_s)
+        start, before = st.best_construction, st.best_value
+        seeds = [self.rng.randrange(2**31) for _ in top]
+        with ThreadPoolExecutor(max(1, min(self.cfg.workers, len(top)))) as ex:
+            evals = list(ex.map(lambda ps: self.promoter(ps[0].code, start, ps[1]), zip(top, seeds)))
+        rows = []
+        for p, ev in zip(top, evals):
+            q = self._record(st, Child(p.island, p.id, code=p.code, model=p.model), ev, patch="promoted")
+            q.generation = made
+            rows.append({"program": q.id, "child": p.id, "model": p.model, "value": q.value, "valid": q.valid,
+                         "seconds": round(q.eval_seconds, 2)})
+        st.history[-1].update(best=st.best_value, best_before_promote=before, promoted=rows,
+                              eval_seconds=round(st.ledger.eval_seconds, 2))
+        return st
+
     def node_reflect(self, st: RunState) -> RunState:
         if not self.cfg.reflect_every or st.generation % self.cfg.reflect_every:
             return st
@@ -227,7 +289,7 @@ class Loop:
         kids = self.node_select(st)
         kids = self.node_propose(st, self.node_prompt(st, kids))
         st = self.node_archive(st, self.node_evaluate(st, self.node_check(st, kids)))
-        return self.node_reset(self.node_reflect(st))
+        return self.node_reset(self.node_reflect(self.node_promote(st)))
 
     def run(self, st: RunState | None = None, save_to=None, log=print) -> RunState:
         st = st or self.init()
@@ -244,7 +306,7 @@ class Loop:
         patch = patch or k.patch
         p = Program(len(st.programs), k.code or "", k.island, None if k.parent < 0 else k.parent, st.generation,
                     model=k.model, patch=patch, tokens=k.tokens, gen_seconds=k.gen_seconds, reason=k.reason)
-        if k.parent >= 0:
+        if k.parent >= 0 and patch != "promoted":           # a promotion re-runs its child: it is not an offspring
             st.by_id(k.parent).children += 1
         if ev is None and patch == "seed":
             ev = self.evaluator(p.code, st.best_construction, self.cfg.seed)
@@ -264,4 +326,4 @@ class Loop:
         return p
 
 
-__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS"]
+__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "load_construction"]

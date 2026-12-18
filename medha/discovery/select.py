@@ -86,7 +86,7 @@ def reset_islands(state: RunState, rng: random.Random) -> list[int]:
 #   - expansion   one LLM child of a parent. In the paper an expansion is a group of 64 rollouts from one start state, of
 #                 which the top 2 children enter the archive (L1353); here each expansion makes one child, so "top 2 per
 #                 parent" holds by construction. Every recorded child is an expansion, valid or not (a broken answer still
-#                 spent the visit); seeds and island-reset migrants are not.
+#                 spent the visit); seeds, island-reset migrants and promotion re-runs (loop.node_promote) are not.
 #   - n, m, T     derived from the parent links rather than stored, so a saved run resumes with them and the weighted
 #                 selector is untouched: n(s) = expansions of s or any descendant (visits backpropagate to every ancestor,
 #                 L1349); m(s) = the best valid direct child (the paper updates m for the direct parent only, L1347);
@@ -104,7 +104,7 @@ def reset_islands(state: RunState, rng: random.Random) -> list[int]:
 
 
 def _expansions(state: RunState):
-    return (c for c in state.programs if c.parent is not None and c.patch != "migrant")
+    return (c for c in state.programs if c.parent is not None and c.patch not in ("migrant", "promoted"))
 
 
 def puct_stats(state: RunState) -> tuple[dict[int, int], dict[int, float], int]:

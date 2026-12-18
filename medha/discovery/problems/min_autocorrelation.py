@@ -58,6 +58,13 @@ def exact_ratio(heights, m: int) -> Fraction:
     return Fraction(m * best, l1 * l1)
 
 
+def certify(construction) -> Fraction:
+    """The exact score of a construction {"steps_per_unit": m, "heights": [...]}, for record claims (run reports)."""
+    if not isinstance(construction, dict) or set(construction) != {"steps_per_unit", "heights"}:
+        raise ValueError("not a 6.6 construction")
+    return exact_ratio(construction["heights"], int(construction["steps_per_unit"]))
+
+
 def float_ratio(heights, m: int) -> float:
     """The same quantity in floating point, for search loops (not for records: use exact_ratio)."""
     a = np.asarray(heights, dtype=np.float64)
@@ -84,8 +91,10 @@ class MinAutocorrelation66(Problem):
     # Barnard and Steinerberger (2020), Theorem 2: 0.37 <= C <= 0.411. Their construction (the stretched arcsine minus a
     # quarter arcsine bump on [-1/4, 1/4]) is worth (pi/4)/1.439^2 = 0.3793; our scorer gives 0.37878 for it at 400 steps
     # per unit. The AlphaEvolve paper describes it as the plain arcsine, which is worth only 1/pi (16 Dec 2026).
+    # The best known value is ours (docs/RESULTS_6_6.md): data/constructions/6.6_medha_lbfgs_m1600.json, certified exactly,
+    # rounded down. Until 18 Dec 2026 this said 0.3793, so prompts stated a stale record and beats_record was trivially true.
     prior_best = 0.37
-    best_known = 0.3793
+    best_known = 0.410238427767
     source = ("Georgiev, Gomez-Serrano, Tao, Wagner 2025, Problem 6.6; Barnard and Steinerberger (0.37 <= C <= 0.411); "
               "google-deepmind/alphaevolve_repository_of_problems status.json")
     hints = (
@@ -106,6 +115,12 @@ class MinAutocorrelation66(Problem):
 
     def baseline(self) -> dict:
         return {"steps_per_unit": 1, "heights": [1.0, 1.0]}
+
+    def seed_program(self) -> str:
+        """Our L-BFGS search with continuation in m (medha/discovery/seeds/min_autocorrelation_lbfgs.py)."""
+        from pathlib import Path
+
+        return (Path(__file__).resolve().parents[1] / "seeds" / "min_autocorrelation_lbfgs.py").read_text()
 
     def evaluate(self, construction) -> Score:
         if callable(construction) or isinstance(construction, str):
@@ -132,4 +147,4 @@ class MinAutocorrelation66(Problem):
                                           "negative_steps": int(np.count_nonzero(a < 0))})
 
 
-__all__ = ["MinAutocorrelation66", "exact_ratio", "float_ratio", "arcsine_heights", "UPPER_BOUND"]
+__all__ = ["MinAutocorrelation66", "exact_ratio", "certify", "float_ratio", "arcsine_heights", "UPPER_BOUND"]

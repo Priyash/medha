@@ -137,7 +137,8 @@ def test_our_6_6_constructions_are_certified():
     for f in sorted(DATA.glob("6.6_medha_*.json")):
         d = json.loads(f.read_text())
         s = P66.evaluate({"steps_per_unit": d["steps_per_unit"], "heights": d["heights"]})
-        assert s.valid and s.value == d["score"] and P66.beats(s.value) and s.value <= mac.UPPER_BOUND
+        assert s.valid and s.value == d["score"] and P66.beats(s.value, 0.3793) and s.value <= mac.UPPER_BOUND
+        assert s.value <= P66.best_known + 1e-12 or not f.name.startswith("6.6_medha_lbfgs")   # best_known is our best
         assert float(exact_ratio(d["heights"], d["steps_per_unit"])) == s.value
 
 
@@ -178,7 +179,7 @@ def test_a_score_above_the_proven_upper_bound_is_refused_not_reported(monkeypatc
 def test_both_problems_are_registered_with_their_records():
     assert {"6.6", "6.59"} <= set(PROBLEMS)
     assert P66.direction == P659.direction == "max"
-    assert (P66.prior_best, P66.best_known, P659.prior_best, P659.best_known) == (0.37, 0.3793, 160, 164)
+    assert (P66.prior_best, P66.best_known, P659.prior_best, P659.best_known) == (0.37, 0.410238427767, 160, 164)
     for p in (P66, P659):
         assert p.evaluate(p.baseline()).valid and p.hints and p.describe()
         assert str(p.best_known) in p.prompt_block()

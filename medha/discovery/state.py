@@ -61,6 +61,7 @@ class RunState:
     best_construction: object = None
     best_value: float = math.nan
     best_program: int | None = None
+    start_value: float = math.nan                      # the starting construction's score (baseline or start_from)
     generation: int = 0
     scratchpad: list[str] = field(default_factory=list)
     ledger: Ledger = field(default_factory=Ledger)
@@ -75,6 +76,19 @@ class RunState:
 
     def valid_on(self, i: int) -> list[Program]:
         return [p for p in self.island(i) if p.valid]
+
+    def ancestry(self, pid: int | None) -> list[dict]:
+        """The chain from program pid back to its seed: each link's model, patch kind, value and fitness gain over its
+        own parent (None for a seed, or when either is invalid), so credit for a result can be traced."""
+        out = []
+        while pid is not None:
+            p = self.by_id(pid)
+            par = None if p.parent is None else self.by_id(p.parent)
+            gain = p.fitness - par.fitness if par is not None and p.valid and par.valid else None
+            out.append({"id": p.id, "generation": p.generation, "model": p.model, "patch": p.patch, "value": p.value,
+                        "fitness": p.fitness, "gain": gain, "parent": p.parent})
+            pid = p.parent
+        return out
 
     # ------------------------------------------------------------------ persistence
     def save(self, path: str | Path) -> None:

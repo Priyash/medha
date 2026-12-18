@@ -1,6 +1,6 @@
 """The discovery loop as a LangGraph StateGraph: the same nodes as loop.Loop, wired as a graph.
 
-    select -> prompt -> propose -> check -> evaluate -> archive -> reflect -> reset -> (done? END : select)
+    select -> prompt -> propose -> check -> evaluate -> archive -> promote -> reflect -> reset -> (done? END : select)
 
 Each graph node is a thin wrapper that calls the matching Loop.node_* method on the shared state, so the plain driver
 (Loop.run) and this graph give identical runs (tests/test_discovery_graph.py checks it). The graph is the place to grow
@@ -18,7 +18,7 @@ from typing import Any, TypedDict
 from .loop import Loop
 from .state import RunState
 
-NODES = ("select", "prompt", "propose", "check", "evaluate", "archive", "reflect", "reset")
+NODES = ("select", "prompt", "propose", "check", "evaluate", "archive", "promote", "reflect", "reset")
 
 
 class GraphState(TypedDict, total=False):
@@ -49,6 +49,9 @@ def build(loop: Loop, save_to=None, log=print):
     def archive(s):
         return {"run": loop.node_archive(s["run"], s["results"]), "kids": [], "results": []}
 
+    def promote(s):
+        return {"run": loop.node_promote(s["run"])}
+
     def reflect(s):
         return {"run": loop.node_reflect(s["run"])}
 
@@ -60,7 +63,7 @@ def build(loop: Loop, save_to=None, log=print):
         return {"run": st}
 
     g = StateGraph(GraphState)
-    for name, fn in zip(NODES, (select, prompt, propose, check, evaluate, archive, reflect, reset)):
+    for name, fn in zip(NODES, (select, prompt, propose, check, evaluate, archive, promote, reflect, reset)):
         g.add_node(name, fn)
     g.add_edge(START, "select")
     for a, b in zip(NODES, NODES[1:]):
