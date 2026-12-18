@@ -22,6 +22,19 @@ One generation:
     reflect    every `reflect_every` generations, notes for later prompts (a summary of what worked; step 3: by the LLM)
     reset      every `reset_every` generations, the worst half of the islands restart from a good one
 
+Proposal-quality options (all off by default; off, the run is exactly the one without them), for small models whose every
+proposal is precious:
+    feedback           the parent's evaluator feedback in its prompt (evaluate.feedback: the problem's diagnostics of the
+                       construction it returned, whether it improved its start, runtime against budget, failure)
+    tolerant_diff      check: SEARCH/REPLACE answers that did not apply exactly are repaired (prompt.repair: loose
+                       markers, whitespace-normalised, then a unique fuzzy match >= fuzzy_threshold); the path each edit
+                       took is recorded in the program's detail ("diff_match", "edit_paths")
+    novelty            check: a child whose normalised code is >= this similar to a valid archived program (or an
+                       accepted sibling) is rejected before evaluation, reason "near-duplicate: ..." (novelty.py)
+    meta_every         archive: every N generations, rule-based lineage notes (evaluate.lineage_notes), shown in prompts
+    max_prompt_tokens  prompt: a token budget (estimated); inspirations are cut first (prompt.build)
+With any of them on, each generation's history row also counts near-duplicates, diff-match paths and prompt sizes.
+
 The run starts from problem.baseline(), or from a construction file (start_from: e.g. the current record).
 """
 
@@ -35,9 +48,11 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import evaluate as feedback_
 from . import prompt as prompts
 from . import select
 from .evaluate import Evaluator
+from .novelty import NoveltyFilter
 from .problem import Problem
 from .propose import Proposer
 from .state import Program, RunState
@@ -70,6 +85,18 @@ class LoopConfig:
     start_from: str = ""                 # a construction file to start from ("": problem.baseline())
     promote_k: int = 0                   # children re-run with the long budget after each generation (0: no promotion)
     promote_s: float = 300.0             # the promotion budget per child
+    # proposal quality (module docstring); every one off by default
+    feedback: bool = False               # the parent's evaluator feedback in its prompt
+    tolerant_diff: bool = False          # repair SEARCH/REPLACE answers that do not apply exactly
+    fuzzy_threshold: float = prompts.FUZZY_THRESHOLD
+    novelty: float = 0.0                 # near-duplicate similarity threshold (0: off; e.g. 0.995)
+    meta_every: int = 0                  # lineage notes every N generations (0: off)
+    max_prompt_tokens: int = 0           # estimated prompt-token budget (0: none)
+
+    @property
+    def quality(self) -> bool:
+        """Any proposal-quality option on."""
+        return bool(self.feedback or self.tolerant_diff or self.novelty or self.meta_every or self.max_prompt_tokens)
 
     def __post_init__(self):
         if self.selection not in SELECTIONS:
@@ -78,6 +105,10 @@ class LoopConfig:
             raise ValueError("group_size must divide islands x children_per_island")
         if self.promote_k < 0 or (self.promote_k and self.promote_s <= 0):
             raise ValueError("promote_k must be >= 0, and promote_s > 0 when promoting")
+        if not 0 <= self.novelty <= 1 or not 0 < self.fuzzy_threshold <= 1:
+            raise ValueError("novelty must be in [0, 1] (0: off) and fuzzy_threshold in (0, 1]")
+        if self.meta_every < 0 or self.max_prompt_tokens < 0:
+            raise ValueError("meta_every and max_prompt_tokens must be >= 0")
 
 
 IDENTITY = "def search(best, budget_s, seed):\n    return best\n"
@@ -98,6 +129,7 @@ class Child:
     patch: str = "full"                  # what the answer was: "full" | "diff"
     answer: str = ""                     # the model's raw answer (what a learning proposer trains on)
     group: int = 0                       # children of one group share the parent and the prompt
+    info: dict = field(default_factory=dict)   # proposal-quality bookkeeping, copied into the program's detail
 
 
 def load_construction(problem: Problem, path: str | Path):
@@ -130,6 +162,7 @@ class Loop:
         self.evaluator = evaluator or Evaluator(problem, budget_s=cfg.budget_s, smoke_s=cfg.smoke_s)
         self.rng = random.Random(cfg.seed)
         self.promoter: Evaluator | None = None                # node_promote's long-budget evaluator (made on first use)
+        self.novelty = NoveltyFilter(cfg.novelty) if cfg.novelty else None
 
     # ------------------------------------------------------------------ start
     def init(self) -> RunState:
@@ -161,14 +194,27 @@ class Loop:
         for k in kids:
             if k.group in built and self.cfg.group_size > 1:
                 k.prompt, k.diff = built[k.group].prompt, built[k.group].diff
+                k.info = dict(built[k.group].info)
                 continue
             par = st.by_id(k.parent)
             insp = select.inspirations(st, k.island, par.id, self.cfg.inspirations)
             k.diff = self.cfg.diff_prob > 0 and self.rng.random() < self.cfg.diff_prob   # no draw when off: same runs
+            extra = self._prompt_extras(st, par) if self.cfg.quality else {}
             k.prompt = prompts.build(self.problem, par, insp, best_value=st.best_value, scratchpad=st.scratchpad,
-                                     hints=self.cfg.hints, budget_s=self.cfg.budget_s, diff=k.diff)
+                                     hints=self.cfg.hints, budget_s=self.cfg.budget_s, diff=k.diff, **extra)
+            if self.cfg.quality:
+                k.info.update(prompt_tokens=prompts.estimate_tokens(k.prompt), asked_diff=k.diff)
             built[k.group] = k
         return kids
+
+    def _prompt_extras(self, st: RunState, par: Program) -> dict:
+        cfg = self.cfg
+        extra: dict = {"max_prompt_tokens": cfg.max_prompt_tokens}
+        if cfg.feedback:
+            extra["feedback"] = feedback_.feedback(self.problem, par, budget_s=cfg.budget_s, smoke_s=cfg.smoke_s)
+        if cfg.meta_every:
+            extra["meta"] = next((h["meta"] for h in reversed(st.history) if h.get("meta")), [])
+        return extra
 
     def node_propose(self, st: RunState, kids: list[Child]) -> list[Child]:
         if self.cfg.max_llm_calls and st.ledger.llm_calls + len(kids) > self.cfg.max_llm_calls:
@@ -186,6 +232,9 @@ class Loop:
         return kids
 
     def node_check(self, st: RunState, kids: list[Child]) -> list[Child]:
+        if self.cfg.tolerant_diff:
+            for k in kids:
+                self._repair(st, k)
         seen = {_code_key(p.code) for p in st.programs}
         for k in kids:
             if k.code is None:
@@ -194,7 +243,30 @@ class Loop:
                 k.reason = "repeat of an earlier program"
             else:
                 seen.add(_code_key(k.code))
+        if self.novelty is not None:
+            for i, why in self.novelty.check(st.programs, kids).items():
+                kids[i].reason = why
         return kids
+
+    def _repair(self, st: RunState, k: Child) -> None:
+        """tolerant_diff: an answer extract() could not use gets prompt.repair(); a diff that applied exactly is counted."""
+        if k.code is not None:
+            if k.patch == "diff":
+                k.info.update(diff_match="exact")
+            return
+        if k.parent < 0 or not k.answer or k.reason not in ("diff did not apply", "no program in the answer"):
+            return
+        code, patch, why, paths = prompts.repair(k.answer, st.by_id(k.parent).code, self.cfg.fuzzy_threshold)
+        if paths:
+            k.info.update(edit_paths=paths)
+        if code is not None:
+            k.code, k.patch, k.reason = code, patch, ""
+            if patch == "diff":                      # the loosest path any edit needed
+                k.info.update(diff_match=max(paths, key=prompts.MATCH_PATHS.index))
+            else:
+                k.info.update(diff_match="fallback to the full program")
+        elif why != "no program in the answer":
+            k.reason, k.patch = why, patch
 
     def node_evaluate(self, st: RunState, kids: list[Child]) -> list[tuple[Child, object]]:
         todo = [k for k in kids if not k.reason]
@@ -209,6 +281,9 @@ class Loop:
         learn = getattr(self.proposer, "feedback", None)       # a router learns which model / temperature pays off
         observe = getattr(self.proposer, "observe", None)      # a proposer that trains on the generation (test-time RL)
         rows = []
+        if self.cfg.feedback:                                  # every child of the generation started from this score
+            for k, _ in results:
+                k.info.setdefault("start_value", st.best_value)
         for k, ev in results:
             p = self._record(st, k, ev)
             if learn is not None and k.model:
@@ -222,7 +297,24 @@ class Loop:
         st.history.append({"generation": st.generation, "best": st.best_value, "llm_calls": st.ledger.llm_calls,
                            "tokens": st.ledger.tokens, "eval_seconds": round(st.ledger.eval_seconds, 2),
                            "valid_children": len(valid), **({"train": trained} if trained else {})})
+        if self.cfg.quality:
+            self._quality_row(st)
         return st
+
+    def _quality_row(self, st: RunState) -> None:
+        made = [p for p in st.programs if p.generation == st.generation - 1 and p.patch in ("full", "diff")]
+        row = st.history[-1]
+        row["near_duplicates"] = sum(p.reason.startswith("near-duplicate") for p in made)
+        paths: dict = {}
+        for p in made:
+            if "diff_match" in p.detail:
+                paths[p.detail["diff_match"]] = paths.get(p.detail["diff_match"], 0) + 1
+        row["diff_match"] = paths
+        toks = [p.detail["prompt_tokens"] for p in made if "prompt_tokens" in p.detail]
+        if toks:
+            row["prompt_tokens"] = {"max": max(toks), "mean": round(sum(toks) / len(toks))}
+        if self.cfg.meta_every and st.generation % self.cfg.meta_every == 0:
+            row["meta"] = feedback_.lineage_notes(st)
 
     def node_promote(self, st: RunState) -> RunState:
         """Re-run the generation's most promising children with the long budget (promote_s), from the best construction
@@ -304,6 +396,7 @@ class Loop:
     # ------------------------------------------------------------------ bookkeeping
     def _record(self, st: RunState, k: Child, ev=None, patch: str | None = None) -> Program:
         patch = patch or k.patch
+        before = st.best_value
         p = Program(len(st.programs), k.code or "", k.island, None if k.parent < 0 else k.parent, st.generation,
                     model=k.model, patch=patch, tokens=k.tokens, gen_seconds=k.gen_seconds, reason=k.reason)
         if k.parent >= 0 and patch != "promoted":           # a promotion re-runs its child: it is not an offspring
@@ -314,12 +407,19 @@ class Loop:
             st.ledger.evaluations += 1
             st.ledger.eval_seconds += ev.seconds
             p.stage, p.eval_seconds, p.detail = ev.stage, ev.seconds, dict(ev.score.detail)
+            if self.cfg.feedback:
+                diag = feedback_.diagnose(self.problem, ev.construction) if ev.score.valid else ""
+                note, full_s = getattr(ev, "note", ""), getattr(ev, "full_seconds", 0.0)
+                p.detail.update({k: v for k, v in (("diagnostics", diag), ("note", note), ("full_seconds", full_s)) if v})
+                k.info.setdefault("start_value", before)
             if ev.score.valid:
                 p.value, p.fitness = ev.score.value, self.problem.fitness(ev.score)
                 if self.problem.better(ev.score.value, st.best_value):
                     st.best_value, st.best_construction, st.best_program = ev.score.value, ev.construction, p.id
             else:
                 p.reason = ev.score.reason
+        if k.info:
+            p.detail.update(k.info)
         if p.reason:
             st.ledger.fail(p.reason)
         st.programs.append(p)

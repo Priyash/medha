@@ -98,6 +98,26 @@ class Autocorrelation62(Problem):
 
         return (Path(__file__).resolve().parents[1] / "seeds" / "autocorrelation_lbfgs.py").read_text()
 
+    def diagnostics(self, construction) -> str:
+        """For the next prompt (evaluate.feedback): where the autoconvolution maximum sits and how flat its top is (the
+        best constructions equalise many near-maximal lags), how the mass is spread, n. Floats, not a certificate."""
+        a = np.asarray(construction, dtype=np.float64)
+        n = len(a)
+        a = a / a.max()
+        c = autoconvolution(a)
+        top = c.max()
+        k = int(c.argmax())
+        t = lambda j: -0.5 + (j + 1) / (2 * n)                                   # noqa: E731  lag j's knot
+        near3 = np.flatnonzero(c >= top * (1 - 1e-3))
+        near6 = int(np.count_nonzero(c >= top * (1 - 1e-6)))
+        q = np.array_split(a, 4)
+        mass = [x.sum() / a.sum() for x in q]
+        return (f"n={n}, R={2 * n * top / a.sum() ** 2:.8f}. max of f*f at t={t(k):+.3f} (lag {k} of {2 * n - 2}); "
+                f"{len(near3)} lags within 0.1% of the max (t in [{t(near3[0]):+.3f}, {t(near3[-1]):+.3f}]), "
+                f"{near6} within 1e-6. Mass by quarter of (-1/4,1/4): " + "/".join(f"{m:.0%}" for m in mass)
+                + f"; zero heights {np.count_nonzero(a == 0) / n:.0%}; max/mean height {1 / a.mean():.2f}; "
+                f"end heights {a[0]:.2f}, {a[-1]:.2f} (of max 1).")
+
     def evaluate(self, construction) -> Score:
         if not isinstance(construction, (list, tuple)) or not construction:
             return Score.invalid("not a non-empty list of numbers")

@@ -1,0 +1,312 @@
+"""Proposal quality for small models: evaluator feedback, tolerant diffs, near-duplicate rejection, lineage notes and the
+prompt budget (medha/discovery/prompt.py, evaluate.py, novelty.py and their hooks in loop.py). Every option is off by
+default, and off the loop must behave exactly as before."""
+
+import json
+import math
+
+import pytest
+
+from medha.discovery import evaluate as fb
+from medha.discovery import novelty, prompt as prompts
+from medha.discovery.evaluate import Evaluator
+from medha.discovery.loop import Child, Loop, LoopConfig
+from medha.discovery.problems import get
+from medha.discovery.propose import Proposal, ScriptedProposer
+from medha.discovery.state import Program, RunState
+
+P62, P66 = get("6.2"), get("6.6")
+
+PERTURB = '''
+import numpy as np, time
+
+def search(best, budget_s, seed):
+    rng = np.random.default_rng(seed)
+    a = np.array(best, dtype=float)
+    def r(x):
+        return 2 * len(x) * np.convolve(x, x).max() / x.sum() ** 2
+    cur, t0 = r(a), time.time()
+    while time.time() - t0 < budget_s:
+        b = np.clip(a + 0.05 * rng.standard_normal(len(a)), 0, None)
+        if b.sum() > 0 and r(b) < cur:
+            a, cur = b, r(b)
+    return a.tolist()
+'''
+
+
+def _cfg(**kw):
+    base = dict(islands=1, children_per_island=2, generations=1, budget_s=0.3, smoke_s=0.1, workers=2, seed=3,
+                seed_programs=(PERTURB,))
+    base.update(kw)
+    return LoopConfig(**base)
+
+
+class Answers:
+    """A proposer that replies with fixed raw answers in turn (edits, fences, prose: whatever a model might send)."""
+
+    def __init__(self, texts):
+        self.texts, self.n, self.prompts = list(texts), 0, []
+
+    def propose(self, ps):
+        out = []
+        for p in ps:
+            self.prompts.append(p)
+            out.append(Proposal(self.texts[self.n % len(self.texts)], "answers", 10, 0.0))
+            self.n += 1
+        return out
+
+
+def _edit(old, new, lt="<<<<<<<", eq="=======", gt=">>>>>>>"):
+    return f"{lt} SEARCH\n{old}\n{eq}\n{new}\n{gt} REPLACE"
+
+
+# ------------------------------------------------------------------------------------------------- 2. tolerant diffs
+PARENT = ("def search(best, budget_s, seed):\n    step = 0.1\n    for i in range(3):\n        step = step * 0.5\n"
+          "        best = best\n    return best\n")
+
+
+def test_exact_edits_keep_the_exact_path():
+    code, paths, why = prompts.apply_edits_tolerant(PARENT, [("    step = 0.1", "    step = 0.2")])
+    assert why == "" and paths == ["exact"] and code == prompts.apply_edits(PARENT, [("    step = 0.1", "    step = 0.2")])
+
+
+def test_indentation_drift_applies_by_whitespace_and_is_reindented():
+    old = "for i in range(3):\n    step = step * 0.5"                   # the model dropped one indentation level
+    new = "for i in range(5):\n    step = step * 0.7"
+    assert prompts.apply_edits(PARENT, [(old, new)]) is None              # the strict path refuses it
+    code, paths, why = prompts.apply_edits_tolerant(PARENT, [(old, new)])
+    assert why == "" and paths == ["whitespace"]
+    assert "    for i in range(5):\n        step = step * 0.7\n" in code and "range(3)" not in code
+    compile(code, "x", "exec")
+
+
+def test_slightly_wrong_context_applies_by_a_unique_fuzzy_match():
+    old = "    for i in range(3):\n        step = step*0.50\n        best = best  # keep"
+    new = "    for i in range(4):\n        step = step * 0.9\n        best = best"
+    code, paths, why = prompts.apply_edits_tolerant(PARENT, [(old, new)])
+    assert why == "" and paths == ["fuzzy"] and "range(4)" in code and "0.9" in code and "range(3)" not in code
+    compile(code, "x", "exec")
+
+
+def test_ambiguous_or_unrelated_or_one_line_mismatches_are_never_applied():
+    twice = PARENT + "\ndef other(best):\n    for i in range(3):\n        step = step * 0.5\n        best = best\n"
+    old = "for i in range(3):\n  step = step * 0.5\n  best = best"
+    code, _, why = prompts.apply_edits_tolerant(twice, [(old, "pass")])
+    assert code is None and "more than one place" in why
+    old = "    for i in range(3):\n        step = step*0.50\n        best = best  # keep"
+    code, _, why = prompts.apply_edits_tolerant(twice, [(old, "pass")])  # two fuzzy windows above the threshold
+    assert code is None and "more than one place" in why
+    code, _, why = prompts.apply_edits_tolerant(PARENT, [("    x = np.zeros(10)\n    y = x + 1", "pass")])
+    assert code is None and "matches nowhere" in why
+    code, _, why = prompts.apply_edits_tolerant(PARENT, [("    step = 0.3", "    step = 0.2")])   # one line: no fuzzy
+    assert code is None and "matches nowhere" in why
+
+
+def test_loose_markers_are_parsed_and_a_full_program_is_the_fallback():
+    text = ("```\n<<<<<< SEARCH  \r\n    step = 0.1\r\n======= \r\n    step = 0.3\r\n>>>>>>>> REPLACE\n```\n"
+            "and a deletion:\n<<<<<<< SEARCH\n        best = best\n=======\n>>>>>>> REPLACE")
+    assert prompts.extract(text, PARENT)[2] == "no program in the answer"         # the strict parser sees nothing
+    code, patch, why, paths = prompts.repair(text, PARENT)
+    assert why == "" and patch == "diff" and paths == ["exact", "exact"]
+    assert "step = 0.3" in code and "best = best" not in code
+    both = _edit("    nothing like this", "    x = 1") + "\n```python\n" + PERTURB + "\n```"
+    code, patch, why, _ = prompts.repair(both, PARENT)
+    assert patch == "full" and code.strip() == PERTURB.strip()
+
+
+def test_the_loop_repairs_drifted_edits_only_when_asked_and_counts_the_paths():
+    drift = _edit("  rng = np.random.default_rng(seed)\n  a = np.array(best, dtype=float)",    # indentation drift
+                  "  rng = np.random.default_rng(seed)\n  a = np.array(best, dtype=float) * 1.0")
+    exact = _edit("    cur, t0 = r(a), time.time()", "    cur, t0 = r(a), time.time()  # timed")
+    off = Loop(P62, Answers([drift, exact]), _cfg(diff_prob=1.0)).run(log=lambda *_: None)
+    kids = [p for p in off.programs if p.patch == "diff"]
+    assert sum(p.reason == "diff did not apply" for p in kids) == 1
+    assert all("diff_match" not in p.detail for p in off.programs) and "diff_match" not in off.history[-1]
+    on = Loop(P62, Answers([drift, exact]), _cfg(diff_prob=1.0, tolerant_diff=True)).run(log=lambda *_: None)
+    kids = [p for p in on.programs if p.patch == "diff"]
+    assert len(kids) == 2 and all(p.valid for p in kids)
+    assert sorted(p.detail["diff_match"] for p in kids) == ["exact", "whitespace"]
+    assert on.history[-1]["diff_match"] == {"exact": 1, "whitespace": 1}
+    assert "    a = np.array(best, dtype=float) * 1.0\n" in next(p.code for p in kids if p.detail["diff_match"] != "exact")
+
+
+# ---------------------------------------------------------------------------------------------- 3. novelty rejection
+def test_normalised_tokens_ignore_comments_formatting_docstrings_and_constants():
+    a = PERTURB
+    b = '"""doc"""\n' + PERTURB.replace("0.05", "0.01").replace("    cur, t0", "    # comment\n    cur,   t0")
+    assert novelty.tokens(a) == novelty.tokens(b) and novelty.similarity(a, b) == 1.0
+    c = PERTURB.replace("            a, cur = b, r(b)", "            a, cur = b, r(b)\n            a = a / a.max()")
+    assert 0.9 < novelty.similarity(a, c) < 0.995
+    assert novelty.similarity(a, P62.seed_program()) < 0.8
+    assert novelty.tokens("def broken(:\n  x = 1  # c") == ["def", "broken", "(", ":", "x", "=", "<num>"]
+
+
+def test_near_duplicates_are_rejected_before_evaluation_and_siblings_count():
+    tweak = PERTURB.replace("0.05", "0.02")                                     # constants only
+    new = PERTURB.replace("            a, cur = b, r(b)", "            a, cur = b, r(b)\n            a = a / a.max()")
+    prop = ScriptedProposer([tweak, new, new.replace("0.05", "0.07")])
+    st = Loop(P62, prop, _cfg(children_per_island=3, novelty=0.995)).run(log=lambda *_: None)
+    kids = [p for p in st.programs if p.patch == "full"]
+    dup = [p for p in kids if p.reason.startswith(novelty.NEAR_DUPLICATE)]
+    assert len(dup) == 2 and all(p.stage == "" and not p.valid for p in dup)    # never evaluated
+    assert "of program 0" in dup[0].reason and "a sibling" in dup[1].reason
+    assert [p for p in kids if p.valid][0].code.strip() == new.strip()
+    assert st.ledger.failures.get("near-duplicate") == 2 and st.history[-1]["near_duplicates"] == 2
+    assert novelty.near_duplicate_share(st.programs)["near_duplicates"] == 2
+
+
+def test_a_fix_of_a_failed_program_is_not_a_duplicate_of_the_failure():
+    st = RunState("6.2", 0, 1)
+    broken = PERTURB.replace("return a.tolist()", "return None")
+    st.programs.append(Program(0, broken, 0, None, 0, reason="not a list"))
+    k = Child(0, 0, code=PERTURB)
+    assert novelty.NoveltyFilter(0.99).check(st.programs, [k]) == {}
+
+
+def test_the_post_hoc_share_works_on_a_run_without_the_filter():
+    prop = ScriptedProposer([PERTURB.replace("0.05", "0.02"), PERTURB.replace("0.05", "0.03")])
+    st = Loop(P62, prop, _cfg()).run(log=lambda *_: None)
+    share = novelty.near_duplicate_share(st.programs)
+    assert share["children_with_code"] == 2 and share["near_duplicates"] == 2 and share["share"] == 1.0
+
+
+# ------------------------------------------------------------------------------------------------ 1. evaluator feedback
+def test_the_6_2_and_6_6_diagnostics_say_where_the_extremes_are():
+    d2 = P62.diagnostics([1.0, 2.0, 2.0, 1.0])
+    assert "n=4" in d2 and "max of f*f at t=" in d2 and "lags within 0.1% of the max" in d2 and "Mass by quarter" in d2
+    assert len(d2) <= 400
+    d6 = P66.diagnostics({"steps_per_unit": 1, "heights": [1.0, 1.0]})
+    assert "m=1, n=2 (support 2.000)" in d6 and "R=0.2500000000" in d6 and "t=1 binds" in d6
+    assert "Gap to the proved upper bound 0.4107675: 1.608e-01" in d6 and len(d6) <= 400
+    from medha.discovery.problems.min_autocorrelation import arcsine_heights, float_ratio
+
+    big = {"steps_per_unit": 1000, "heights": (arcsine_heights(1000, 2.0) * 2)[:3000]}   # n > 2048: the FFT path
+    r = float(P66.diagnostics(big).split("R=")[1].split(" ")[0])
+    assert r == pytest.approx(float_ratio(big["heights"], 1000), abs=1e-9)
+
+
+def test_feedback_is_short_and_says_runtime_start_and_failure():
+    p = Program(1, "x", 0, 0, 1, fitness=-1.9, value=1.9, stage="full", eval_seconds=12.3,
+                detail={"diagnostics": "n=600, R=1.9.", "start_value": 1.9, "full_seconds": 9.9})
+    text = fb.feedback(P62, p, budget_s=10, smoke_s=2)
+    assert "n=600" in text and "exactly its starting score" in text and "9.9 s of its 10 s budget" in text
+    bad = Program(2, "x", 0, 0, 1, reason="timed out", stage="smoke", eval_seconds=2.5, detail={"steps": 3})
+    text = fb.feedback(P62, bad, budget_s=10, smoke_s=2)
+    assert "Failure: timed out" in text and "steps=3" in text and "last stage reached: smoke" in text
+    long = Program(3, "x", 0, 0, 1, reason="E" * 2000, detail={"diagnostics": "D" * 400, "note": "N" * 300})
+    assert len(fb.feedback(P62, long, budget_s=10, smoke_s=2)) <= fb.FEEDBACK_CHARS
+
+
+def test_a_failed_full_run_is_noted_by_the_evaluator():
+    code = PERTURB.replace("    rng = ", "    if budget_s > 0.2:\n        raise RuntimeError('boom')\n    rng = ")
+    ev = Evaluator(P62, budget_s=0.3, smoke_s=0.1)(code, P62.baseline(), 1)
+    assert ev.stage == "smoke" and ev.score.valid and "the full run failed (RuntimeError: boom" in ev.note
+
+
+def test_the_loop_shows_the_parents_feedback_in_the_next_prompt():
+    prop = Answers(["```python\n" + PERTURB.replace("0.05", "0.04") + "\n```"])
+    lp = Loop(P62, prop, _cfg(generations=2, feedback=True))
+    st = lp.run(log=lambda *_: None)
+    seed = st.programs[0]
+    assert "diagnostics" in seed.detail and "start_value" in seed.detail and seed.detail["full_seconds"] > 0
+    assert all("What the evaluator saw when it ran this program:" in p for p in prop.prompts)
+    assert any("max of f*f at t=" in p and "Runtime:" in p for p in prop.prompts)
+    assert all("prompt_tokens" in p.detail for p in st.programs if p.patch == "full")
+
+
+# ---------------------------------------------------------------------------------------------------- 4. meta-notes
+def test_lineage_notes_say_which_edit_kinds_and_ideas_paid_off():
+    st = RunState("6.2", 0, 1)
+    base = PERTURB
+    grow = PERTURB.replace("    return a.tolist()", "    a = np.repeat(a, 2)\n    return a.tolist()")
+    anneal = PERTURB.replace("        if b.sum()", "        temperature = 0.1\n        if b.sum()")
+    st.programs = [Program(0, base, 0, None, 0, fitness=-1.6, value=1.6, patch="seed"),
+                   Program(1, grow, 0, 0, 1, fitness=-1.55, value=1.55, patch="diff", detail={"asked_diff": True}),
+                   Program(2, anneal, 0, 0, 1, fitness=-1.7, value=1.7, patch="full", detail={"asked_diff": True}),
+                   Program(3, base.replace("0.05", "0.5"), 0, 0, 1, fitness=-1.65, value=1.65, patch="full"),
+                   Program(4, "x", 0, 0, 1, reason="timed out", patch="full"),
+                   Program(5, "y", 0, 0, 1, reason="timed out", patch="full")]
+    notes = fb.lineage_notes(st)
+    text = " ".join(notes)
+    assert notes[0].startswith("5 proposals so far: 3 valid, 1 beat their parent (diff edits 1/1, full rewrites 0/4)")
+    assert "1 edit requests came back as full programs" in notes[0]
+    assert "continuation in resolution" in text and "annealing" in text and "constants only" in text
+    assert "timed out (2)" in text and "run out of time" in text and sum(map(len, notes)) <= 600
+
+
+def test_the_loop_writes_lineage_notes_and_the_next_prompts_show_them():
+    prop = Answers(["```python\n" + PERTURB.replace("0.05", "0.04").replace("    cur,", "    lr = 1\n    cur,") + "\n```",
+                    "```python\n" + PERTURB.replace("    cur,", "    kick = 2\n    cur,") + "\n```"])
+    st = Loop(P62, prop, _cfg(generations=2, meta_every=1)).run(log=lambda *_: None)
+    assert st.history[0]["meta"][0].startswith("2 proposals so far")
+    assert "What has worked in this run so far" not in prop.prompts[0]
+    assert all("What has worked in this run so far" in p for p in prop.prompts[2:])
+
+
+# --------------------------------------------------------------------------------------------------- 5. prompt economy
+def test_the_prompt_budget_cuts_inspirations_first_and_keeps_the_parent_lines():
+    seed = P66.seed_program()
+    par = Program(0, seed, 0, None, 0, fitness=0.41, value=0.41)
+    near = Program(1, seed.replace("BETA_LAST = 1e7", "BETA_LAST = 1e8"), 0, None, 0, fitness=0.4, value=0.4)
+    far = Program(2, P62.seed_program(), 0, None, 0, fitness=0.3, value=0.3)
+    kw = dict(best_value=0.41, hints=True, budget_s=30, diff=True)
+    full = prompts.build(P66, par, [near, far], **kw)
+    assert prompts.estimate_tokens(full) > 4000                                # the 6.6 prompt did not fit before
+    roomy = prompts.build(P66, par, [near, far], max_prompt_tokens=20000, **kw)
+    assert "```diff" in roomy and "+BETA_LAST = 100000000.0" in roomy            # a near relative is shown as a diff
+    tight = prompts.build(P66, par, [near, far], feedback="F" * 600, meta=["M" * 150] * 3, max_prompt_tokens=3800, **kw)
+    assert prompts.estimate_tokens(tight) <= 3800 and "F" * 600 in tight and "M" * 150 in tight
+    assert "Earlier programs" not in tight                                     # the inspirations went first
+    body = prompts.strip_module_docstring(seed)
+    assert body in tight and len(body) < len(seed)                             # the parent's lines, verbatim
+    mid = prompts.build(P62, Program(0, P62.seed_program(), 0, None, 0, fitness=-1.6, value=1.6), [far],
+                        max_prompt_tokens=3500, **kw)
+    assert "Earlier programs" in mid and P62.seed_program().strip() in mid     # a short parent keeps its docstring
+
+
+def test_prompt_options_left_at_their_defaults_change_nothing():
+    par = Program(0, PERTURB, 0, None, 0, fitness=-1.6, value=1.6, reason="slow")
+    ins = [Program(1, P62.seed_program(), 0, None, 0, fitness=-1.7, value=1.7)]
+    a = prompts.build(P62, par, ins, best_value=1.6, scratchpad=["n"], hints=True, budget_s=3, diff=True)
+    b = prompts.build(P62, par, ins, best_value=1.6, scratchpad=["n"], hints=True, budget_s=3, diff=True, feedback="",
+                      meta=(), max_prompt_tokens=0)
+    assert a == b and "its last evaluation said: slow" in a and "What the evaluator saw" not in a
+
+
+def test_with_every_option_off_the_run_is_unchanged():
+    cfg = _cfg(generations=2, diff_prob=0.5)
+    assert not cfg.quality
+    a = Loop(P62, ScriptedProposer([PERTURB.replace("0.05", s) for s in ("0.02", "0.03", "0.04")]), cfg)
+    st = a.run(log=lambda *_: None)
+    assert all(set(p.detail) <= {"steps", "support"} for p in st.programs)
+    assert all(set(h) == {"generation", "best", "llm_calls", "tokens", "eval_seconds", "valid_children"}
+               for h in st.history)
+    with pytest.raises(ValueError):
+        LoopConfig(novelty=1.5)
+    with pytest.raises(ValueError):
+        LoopConfig(meta_every=-1)
+
+
+# --------------------------------------------------------------------------------------------------- the script
+def test_the_script_takes_the_proposal_quality_flags_and_reports_the_ab_metrics(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    cmd = [sys.executable, str(root / "scripts/run/run_discovery.py"), "--problem", "6.2", "--scripted", "--generations",
+           "2", "--islands", "1", "--children", "3", "--budget-s", "0.3", "--smoke-s", "0.1", "--driver", "plain",
+           "--proposal-quality", "--out", str(tmp_path)]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+    assert r.returncode == 0, r.stdout[-800:] + r.stderr[-800:]
+    rep = json.loads((tmp_path / "report.json").read_text())
+    cfg = rep["config"]
+    assert cfg["feedback"] and cfg["tolerant_diff"] and cfg["novelty"] == 0.995 and cfg["meta_every"] == 2
+    assert cfg["max_prompt_tokens"] == 3800
+    q = rep["proposal_quality"]
+    assert q["llm_calls"] == 6 and q["proposals"] == 6 and 0 <= q["valid_share"] <= 1
+    assert q["prompt_tokens"]["max"] <= 3800 and set(q["near_duplicates"]) >= {"share", "near_duplicates"}
+    assert math.isfinite(q["gain_per_proposal"]) and "meta" in rep["history"][1]
+    bad = subprocess.run(cmd[:-3] + ["--seed-program", "problem", "--mutation-control", "--novelty", "0.99", "--out",
+                                     str(tmp_path / "x")], capture_output=True, text=True, timeout=60, check=False)
+    assert bad.returncode != 0 and "--novelty" in bad.stderr

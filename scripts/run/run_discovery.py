@@ -15,6 +15,12 @@ tunable constants randomly perturbed (parametric mutation). --promote-k K re-run
 the largest gain over their parent for --promote-s seconds (AlphaEvolve's evaluation cascade); --start-from PATH starts
 from a construction file (e.g. the current record) instead of the problem's baseline.
 
+Proposal quality (each off by default; --proposal-quality turns on all five with the values below):
+--feedback (the parent's evaluator feedback in its prompt), --tolerant-diff [--fuzzy-threshold 0.85] (repair SEARCH/REPLACE
+answers that do not apply exactly), --novelty 0.995 (reject near-duplicates before evaluation), --meta-every 2 (lineage
+notes in prompts), --max-prompt-tokens 3800 (a prompt budget, about 3300 Qwen3 tokens; inspirations are cut first).
+report.json's "proposal_quality" has the A/B metrics for every run, flags on or off.
+
 Each --model gets its own vLLM server on this machine (127.0.0.1, OpenAI API). Every LLM call goes through the model
 gateway (medha/gateway): the router (--router fixed | rules | bandit) picks the model and temperature before the call,
 with failover between servers. The clients are LangChain's ChatOpenAI, and the loop is the LangGraph graph
@@ -44,6 +50,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from medha.discovery.loop import Loop, LoopConfig  # noqa: E402
+from medha.discovery.novelty import near_duplicate_share  # noqa: E402
+from medha.discovery.problem import Score  # noqa: E402
 from medha.discovery.problems import PROBLEMS, get  # noqa: E402
 from medha.discovery.state import RunState  # noqa: E402
 
@@ -185,6 +193,33 @@ def run_loop(loop: Loop, state, save_to: Path, driver: str):
     return loop.run(state, save_to=save_to), "plain"
 
 
+QUALITY_PRESET = {"feedback": True, "tolerant_diff": True, "novelty": 0.995, "meta_every": 2, "max_prompt_tokens": 3800}
+
+
+def proposal_quality(problem, st: RunState) -> dict:
+    """The proposal-quality A/B metrics, the same for every run (flags on or off): per LLM proposal, how many gave a
+    program, were valid, were near-duplicates (novelty.near_duplicate_share; rejected ones count), beat their parent;
+    the diff-match paths; and the gain per proposal (best over the start, in fitness units, divided by LLM calls)."""
+    kids = [p for p in st.programs if p.patch in ("full", "diff")]
+    calls = max(1, st.ledger.llm_calls)
+    beat = sum(p.valid and p.parent is not None and st.by_id(p.parent).valid
+               and p.fitness > st.by_id(p.parent).fitness for p in kids)
+    paths: dict = {}
+    for p in kids:
+        if "diff_match" in p.detail:
+            paths[p.detail["diff_match"]] = paths.get(p.detail["diff_match"], 0) + 1
+    gain = problem.fitness(Score(True, st.best_value)) - problem.fitness(Score(True, st.start_value)) \
+        if st.best_value == st.best_value and st.start_value == st.start_value else float("nan")
+    toks = [p.detail["prompt_tokens"] for p in kids if "prompt_tokens" in p.detail]
+    return {"llm_calls": st.ledger.llm_calls, "proposals": len(kids),
+            "with_program": sum(bool(p.code) for p in kids), "valid": sum(p.valid for p in kids),
+            "valid_share": sum(p.valid for p in kids) / calls, "beat_parent": beat, "beat_parent_share": beat / calls,
+            "diff_did_not_apply": sum(p.reason.startswith("diff did not apply") for p in kids),
+            "diff_match": paths, "near_duplicates": near_duplicate_share(st.programs),
+            "best_gain_over_start": gain, "gain_per_proposal": gain / calls,
+            "prompt_tokens": {"max": max(toks), "mean": round(sum(toks) / len(toks))} if toks else None}
+
+
 def report(problem, st: RunState, a, used: dict, seconds: float) -> dict:
     kids = [p for p in st.programs if p.patch not in ("seed", "migrant", "promoted")]
     promoted = [p for p in st.programs if p.patch == "promoted"]
@@ -199,7 +234,8 @@ def report(problem, st: RunState, a, used: dict, seconds: float) -> dict:
                           "raised_best": sum(problem.better(h["best"], h["best_before_promote"]) for h in st.history
                                              if "best_before_promote" in h)},
            # where the best came from: each ancestor's model, patch kind and gain over its own parent
-           "best_program": st.best_program, "best_lineage": st.ancestry(st.best_program)}
+           "best_program": st.best_program, "best_lineage": st.ancestry(st.best_program),
+           "proposal_quality": proposal_quality(problem, st)}
     certify = getattr(sys.modules[type(problem).__module__], "certify", None)
     if certify is not None and st.best_construction is not None:
         try:
@@ -262,6 +298,15 @@ def main():
     ap.add_argument("--lr", type=float, default=4e-5)
     ap.add_argument("--kl", type=float, default=0.1, help="KL penalty to the base (TTT-Discover's lambda)")
     ap.add_argument("--temperature", type=float, default=1.0, help="--ttrl sampling temperature")
+    ap.add_argument("--feedback", action="store_true", help="the parent's evaluator feedback in its prompt")
+    ap.add_argument("--tolerant-diff", action="store_true", help="repair SEARCH/REPLACE answers that do not apply exactly")
+    ap.add_argument("--fuzzy-threshold", type=float, default=0.85, help="with --tolerant-diff: least fuzzy similarity")
+    ap.add_argument("--novelty", type=float, default=0.0,
+                    help="reject a child at least this similar to an archived program, before evaluation (0: off)")
+    ap.add_argument("--meta-every", type=int, default=0, help="lineage notes in prompts every N generations (0: off)")
+    ap.add_argument("--max-prompt-tokens", type=int, default=0, help="estimated prompt-token budget (0: none)")
+    ap.add_argument("--proposal-quality", action="store_true",
+                    help="all five proposal-quality options: " + ", ".join(f"{k}={v}" for k, v in QUALITY_PRESET.items()))
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -273,18 +318,27 @@ def main():
     deadline = deadline - a.reserve_min * 60 if deadline else 0.0
     if a.minutes:
         deadline = min(deadline or float("inf"), time.time() + a.minutes * 60)
+    if a.proposal_quality:              # the preset fills in only what was not given explicitly
+        a.feedback = a.tolerant_diff = True
+        a.novelty = a.novelty or QUALITY_PRESET["novelty"]
+        a.meta_every = a.meta_every or QUALITY_PRESET["meta_every"]
+        a.max_prompt_tokens = a.max_prompt_tokens or QUALITY_PRESET["max_prompt_tokens"]
     cfg = LoopConfig(islands=a.islands, children_per_island=a.children, inspirations=a.inspirations,
                      generations=a.generations, budget_s=a.budget_s, smoke_s=a.smoke_s,
                      workers=a.workers or os.cpu_count() or 2, hints=a.hints, reset_every=a.reset_every,
                      reflect_every=a.reflect_every, max_llm_calls=a.max_llm_calls, seed=a.seed,
                      deadline=deadline, selection=a.selection, diff_prob=a.diff_prob, patience=a.patience,
                      patience_tol=a.patience_tol, group_size=a.group_size, start_from=a.start_from,
-                     promote_k=a.promote_k, promote_s=a.promote_s,
+                     promote_k=a.promote_k, promote_s=a.promote_s, feedback=a.feedback, tolerant_diff=a.tolerant_diff,
+                     fuzzy_threshold=a.fuzzy_threshold, novelty=a.novelty, meta_every=a.meta_every,
+                     max_prompt_tokens=a.max_prompt_tokens,
                      seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
     if a.seed_program == "problem" and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")
     if (a.control or a.mutation_control) and not cfg.seed_programs:
         sys.exit("--control and --mutation-control run the seed program: give --seed-program problem")
+    if (a.control or a.mutation_control) and a.novelty:
+        sys.exit("--novelty rejects copies and constant-only changes, which is all the controls propose: leave it off")
     if a.control and a.mutation_control:
         sys.exit("--control and --mutation-control are two different controls: give one")
     a.model = a.model or ["Qwen/Qwen3-4B"]

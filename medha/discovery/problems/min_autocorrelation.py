@@ -122,6 +122,39 @@ class MinAutocorrelation66(Problem):
 
         return (Path(__file__).resolve().parents[1] / "seeds" / "min_autocorrelation_lbfgs.py").read_text()
 
+    # the upper bound the diagnostics measure the gap to (as given in the proposal-quality brief, 18 Dec 2026; the
+    # scorer's own guard stays UPPER_BOUND = 0.411, Barnard and Steinerberger)
+    DIAGNOSTIC_UPPER = 0.4107675
+
+    def diagnostics(self, construction) -> str:
+        """For the next prompt (evaluate.feedback): which lags attain the minimum (the best constructions equalise g over
+        most of [0, 1]), whether t = 1 binds, support, m, mass spread, the gap to the upper bound. Floats, not a
+        certificate (certify() is exact)."""
+        m, a = int(construction["steps_per_unit"]), np.asarray(construction["heights"], dtype=np.float64)
+        n = len(a)
+        if n > 2048:
+            size = 1 << (2 * n - 1).bit_length()
+            spec = np.fft.rfft(a, size)
+            c = np.fft.irfft(spec * np.conj(spec), size)[:n]
+        else:
+            c = np.correlate(a, a, mode="full")[n - 1:]
+        lags = c[: m + 1] if m < n else np.concatenate([c, np.zeros(m + 1 - n)])
+        r = m * lags / np.abs(a).sum() ** 2
+        lo = float(r.min())
+        k = int(r.argmin())
+        tol = 1e-6 * max(abs(lo), 1e-300)
+        at = np.flatnonzero(r <= lo + tol)
+        near3 = int(np.count_nonzero(r <= lo + 1e-3 * max(abs(lo), 1e-300)))
+        shown = ", ".join(f"{j / m:.3f}" for j in at[:6]) + (" ..." if len(at) > 6 else "")
+        q = np.array_split(np.abs(a), 4)
+        mass = [x.sum() / np.abs(a).sum() for x in q]
+        return (f"m={m}, n={n} (support {n / m:.3f}), R={lo:.10f} (float). min of g at t={k / m:.3f} (k={k}); "
+                f"{len(at)} of {m + 1} lags within 1e-6 of the min (t = {shown}), {near3} within 1e-3; t=1 "
+                f"{'binds' if r[m] <= lo + tol else f'does not bind (r(1)/R-1={r[m] / lo - 1:.1e})' if lo > 0 else 'n/a'}"
+                f". Negative steps {int(np.count_nonzero(a < 0))}. Mass by quarter of the support: "
+                + "/".join(f"{x:.0%}" for x in mass)
+                + f". Gap to the proved upper bound {self.DIAGNOSTIC_UPPER}: {self.DIAGNOSTIC_UPPER - lo:.3e}.")
+
     def evaluate(self, construction) -> Score:
         if callable(construction) or isinstance(construction, str):
             return Score.invalid("functions and formulas are refused: give a step function (steps_per_unit, heights)")
