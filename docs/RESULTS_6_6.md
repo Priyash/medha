@@ -1,4 +1,4 @@
-# A new lower bound for Problem 6.6: C ≥ 0.410326885099
+# A new lower bound for Problem 6.6: C ≥ 0.410346381562
 
 *Medha, 16 December 2026. The construction and every number below are reproducible from this repository.*
 
@@ -173,4 +173,13 @@ and no single cell can be added to it. Tabu search for 165 points reached 3 viol
   - The error falls as 1/m, and extrapolation gives about 0.41037 for this basin.
   - Of the gap to our upper bound 0.4107675 (unreviewed), about 24% is resolution: +4e-5 more needs the problem's
     5000 steps-per-unit cap raised. The other 76% needs a different construction or a lower upper bound.
+
+## 18 Dec 2026, later: C ≥ 0.410346381562 (m = 10,000), certified twice
+
+`data/constructions/6.6_medha_lbfgs_m10000.json` (10,130 steps of width 1/10000), continued from m = 5000 after the
+problem's resolution cap was raised to 20,000. verify_6_6.py: C ≥ 0.410346381562, minimum at t = 7076/10000, with a
+72-digit denominator. The referee's checker (written by a separate AI agent) gives the same exact fraction,
+88600224346416040844852369943162408838231183068560333844338291664486400 /
+215915695440057158531148252607790234960064728564741678448099991145808121. This matches the ceiling analysis's
+prediction for raising the cap (+2e-5); the remaining limit for this basin is about 0.41037.
 

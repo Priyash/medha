@@ -55,7 +55,7 @@
   </div>
   <div class="card">
     <div class="k">Problem 6.6 · lower bound</div>
-    <div class="v">C ≥ 0.410326885099</div>
+    <div class="v">C ≥ 0.410346381562</div>
     <div class="d">previous 0.37 (Barnard–Steinerberger; their construction is worth 0.3793); upper bound 0.41077</div>
     <span class="badge good">certified · above the published bound</span>
   </div>
@@ -79,7 +79,7 @@ Both certificates have been confirmed by an independent referee (see below).</di
 <p><strong>What can be claimed now, with certificates:</strong> on AlphaEvolve's own showcase problems, classical optimisation on a laptop CPU (L-BFGS on smoothed objectives, continuation in resolution, tabu search), run inside this repository's discovery loop and certified by two independent exact checkers, gives:</p>
 <ul>
   <li><strong>6.2:</strong> C ≤ 1.5027571268: 4.06e-4 below AlphaEvolve V2 and 1.06e-4 below TTT-Discover (RL on a 120B model).</li>
-  <li><strong>6.6:</strong> C ≥ 0.410326885099: 0.031 above the previous published construction (AlphaEvolve had no valid value).</li>
+  <li><strong>6.6:</strong> C ≥ 0.410346381562 (m = 10,000; previously 0.410326885099 at m = 5000): 0.031 above the previous published construction (AlphaEvolve had no valid value).</li>
   <li><strong>6.60 (n = 12):</strong> 33 points from scratch in an hour, equal to AlphaEvolve's record.</li>
 </ul>
 <p><strong>What cannot be claimed yet:</strong> that an open language model contributed. In a controlled study, Qwen3-8B (4-bit) copied the example programs it was shown and tweaked constants; no proposal beat the seed. The improvements above came from optimisers, partly designed by AI coding agents (a closed frontier model, outside the open-model system).</p>
@@ -179,7 +179,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
 
 <h3>The upper bound, examined</h3>
 <div class="ok">
-<p>Barnard and Steinerberger's argument gives exactly <strong>1/(2(1+λ)) = 0.4107674882</strong>, with λ = −min sin(x)/x; their 0.411 is a rounding up. The constant is therefore pinned to <strong>0.410327 ≤ C₆.₆ ≤ 0.41077</strong>, a window of 0.00044.</p>
+<p>Barnard and Steinerberger's argument gives exactly <strong>1/(2(1+λ)) = 0.4107674882</strong>, with λ = −min sin(x)/x; their 0.411 is a rounding up. The constant is therefore pinned to <strong>0.410346 ≤ C₆.₆ ≤ 0.41077</strong>, a window of 0.00042.</p>
 <p><strong>Negative result:</strong> their method cannot go lower. An explicit function with every property the proof uses attains 0.41069. Tightening the bound needs an argument that uses g = f∗f̃ with f ≥ 0. That is open, and it is the natural next mathematical step.</p>
 <p><strong>Strict inequality (proof needs expert review):</strong> the bound is never attained, so C₆.₆ &lt; 0.4107674882. The proof uses f ≥ 0 in physical space and an interval-certified bathtub estimate (0.42076 &lt; 0.42245). Compactness makes it non-quantitative; an explicit gain needs an inverse theorem that is still open.</p>
 </div>
@@ -192,6 +192,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
   <tbody>
     <tr><td>plain arcsine, support stretched by ε</td><td class="num">0.3183 (→ 1/π)</td></tr>
     <tr><td>Barnard–Steinerberger: stretched arcsine minus ¼·arcsine bump on [−¼, ¼] (stated as 0.37)</td><td class="num">0.3788 (→ 0.3793)</td></tr>
+    <tr class="ours"><td>Medha, 10,130 steps of width 1/10000 (18 Dec, later; both checkers)</td><td class="num">0.410346381562</td></tr>
     <tr class="ours"><td>Medha, 5065 steps of width 1/5000 (continuation, 18 Dec; certified by our verifier and the referee's)</td><td class="num">0.410326885099</td></tr>
     <tr class="ours"><td>Medha discovery loop, seed program only, promotion stage (18 Dec)</td><td class="num">0.410303911342</td></tr>
     <tr class="ours"><td>Medha, 3200 steps of width 1/1600 (L-BFGS on a smoothed minimum, 16 Dec)</td><td class="num">0.410238427767</td></tr>
