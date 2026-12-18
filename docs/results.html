@@ -183,7 +183,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
   <thead><tr><th>Check</th><th>Result</th></tr></thead>
   <tbody>
     <tr><td>6.2 certificate (exact fraction, maximum at k = 46984)</td><td><strong>CONFIRMED</strong>: two exact methods, plus grid and between-knot integration (1.502784128147)</td></tr>
-    <tr><td>6.6 certificate (minimum at t = 335/400)</td><td><strong>CONFIRMED</strong>: exact, plus direct integration at 16,401 values of t. Scope: the m = 400 construction (0.409854295236); the m = 1600 headline (0.410238427767) is certified by our own exact verifier, not yet by the referee's checker</td></tr>
+    <tr><td>6.6 certificate (minimum at t = 335/400)</td><td><strong>CONFIRMED</strong>: exact, plus direct integration at 16,401 values of t. Both the m = 400 construction (0.409854295236) and, re-checked 18 Dec, the m = 1600 headline (0.410238427767 at t = 1068/1600; direct integration at 64,401 values of t agrees)</td></tr>
     <tr><td>Control: Matolcsi–Vinuesa, n = 208</td><td>1.509720150746, matching their paper</td></tr>
     <tr><td>Control: Barnard–Steinerberger, built from their formula</td><td>≈ 0.379 (0.37789 at m = 400, up to 0.37949); the plain arcsine gives 0.3218</td></tr>
     <tr><td>Decimal rounding</td><td>corrected: an upper bound is rounded up and a lower bound down (C ≤ 1.5027841282, C ≥ 0.409854295236)</td></tr>
