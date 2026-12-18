@@ -341,3 +341,24 @@ research/digests/ttt_discover.md) find better constructions than the same loop w
 - Trajectory: 1.514924 at generation 1, 1.514787 at 21, 1.514758 at 209. The arm is flat after about 20 generations.
 - The LLM arm must clearly beat this at equal time to show the model contributes.
 - Files: results/discovery/control2-6.2-s1/ (git-ignored run output).
+
+## Session 4 registration: the 6.60 policy track (written 18 Dec 2026, before any run)
+
+The pivot in research/DIRECTION_REVIEW.md. Problem 6.60 (no five points of [n]^3 on a common sphere or plane), n = 12
+(record 33, AlphaEvolve) and n = 11 (record 31). The model writes only a short local-search policy; a fixed exact
+engine, the same in every arm, runs it (medha/discovery/problems/no_five_sphere_policy.py; engine tampering is rejected
+before evaluation).
+
+- **Arms, equal wall-clock and equal CPU workers (4 each) on the same Mac:**
+  - L: Qwen3-8B (4-bit, MLX on the Mac's GPU), proposal-quality flags on, diff edits, answers capped at 800 tokens;
+  - S: the seed policy only (`--control`);
+  - R: random mutation of the seed policy's constants (`--mutation-control`).
+- **Order:** a 20-minute seed-policy check at n = 11 and 12 first. If the seed policy alone already beats a record there,
+  that is reported as the engine's result, and the LLM claim moves to the other n.
+- **Seeds:** L and S run in pairs, one pair a night, at 8 hours each; seeds 1-3. R runs 3 seeds after them.
+- **Pass (an LLM-credited record), all of:**
+  - L certifies a set larger than the record (exact check of every 5-subset);
+  - no S or R run reaches that size;
+  - the winning policy, re-run 10 times from scratch for 8 minutes, reaches the record size at least 3 times, and the seed
+    policy at most 0 times out of 10.
+- **Reported in any case:** valid share, near-duplicate share, gain per proposal, the best size per arm and seed.
