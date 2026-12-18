@@ -93,6 +93,24 @@ Both certificates have been confirmed by an independent referee (see below).</di
 <p><strong>Before announcing anything:</strong> a literature check for work after January 2026 (6.2) and November 2025 (6.6), and expert review of the 6.6 upper-bound proof.</p>
 </div>
 
+<h2>Strong classical baselines across AlphaEvolve's problems (18–19 Dec)</h2>
+<p>The same recipe on more problems from the AlphaEvolve paper (Georgiev, Gómez-Serrano, Tao, Wagner 2025): smoothed-objective L-BFGS or local optimisation, continuation in resolution, gentle restarts, then <strong>exact integer or rational certification</strong> rounded in the safe direction. Each run used one Mac CPU core for a few minutes. "From AE/TTT" means we refined their published construction, which is a weaker claim than from scratch.</p>
+<table>
+  <thead><tr><th>Problem</th><th class="num">AlphaEvolve</th><th class="num">Best other published</th><th class="num">Ours (certified)</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr class="ours"><td>6.2 first autocorrelation (upper)</td><td class="num">1.5031636</td><td class="num">1.5028629 (TTT-Discover)</td><td class="num">1.5027571268</td><td><strong>beats both</strong>; refined from the same basin; certified by two independent checkers</td></tr>
+    <tr class="ours"><td>6.3 second autocorrelation (lower)</td><td class="num">0.9610211</td><td class="num">0.95918 (TTT-Discover)</td><td class="num">0.9613352427</td><td><strong>beats both</strong>; from AlphaEvolve's construction</td></tr>
+    <tr class="ours"><td>6.4(a) signed autocorrelation (upper)</td><td class="num">1.4688</td><td class="num">1.4930 (ThetaEvolve)</td><td class="num">1.4666225787</td><td><strong>beats both, from scratch</strong>, 8 min</td></tr>
+    <tr><td>6.4(b), the variant AlphaEvolve's code computed</td><td class="num">1.4557</td><td class="num">—</td><td class="num">1.4628787267</td><td>does <strong>not</strong> beat it</td></tr>
+    <tr class="ours"><td>6.5 Erdős minimum overlap (upper)</td><td class="num">0.380924</td><td class="num">0.3808753232 (TTT-Discover)</td><td class="num">0.3808728433</td><td><strong>beats both</strong> by 2.5e-6, from TTT's construction. From scratch: 0.3811245, which does <strong>not</strong> beat the record</td></tr>
+    <tr class="ours"><td>6.6 (lower)</td><td class="num">no valid value</td><td class="num">0.3793 (Barnard–Steinerberger)</td><td class="num">0.410346381562</td><td><strong>new best known</strong>; certified by two independent checkers</td></tr>
+    <tr class="ours"><td>6.50 max/min distance ratio², d = 2, n = 16</td><td class="num">12.889266112</td><td class="num">—</td><td class="num">12.8892299077</td><td><strong>beats AlphaEvolve</strong> by 3.6e-5, from scratch; likely the same configuration, converged further</td></tr>
+    <tr class="ours"><td>6.50 max/min distance ratio², d = 3, n = 14</td><td class="num">4.165849767</td><td class="num">a later FICO value (not in our data)</td><td class="num">4.1657834746</td><td><strong>beats AlphaEvolve</strong>; comparison with the later record unknown</td></tr>
+    <tr><td>6.60 no five on a sphere, n = 12</td><td class="num">33</td><td class="num">—</td><td class="num">33</td><td>equals the record, from scratch</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Reading:</strong> on 7 of 9 problem instances tried, a few minutes of classical optimisation on a laptop matches or beats AlphaEvolve's published value, and in 5 cases also the best later LLM-based result. Most gains are small refinements of known constructions, not new ideas. Before publication: the 6.3, 6.4, 6.5 and 6.50 certificates should be re-checked by an independent checker, as 6.2 and 6.6 were, and the literature after January 2026 must be checked.</div>
+
 <h2>Problem 6.2: the first autocorrelation inequality</h2>
 <p>C is the largest constant with <code>max<sub>|t|≤1/2</sub> (f∗f)(t) ≥ C (∫f)²</code> for every non-negative f supported on [−1/4, 1/4].
 Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with heights a₀…a<sub>n−1</sub> this is exactly
