@@ -92,10 +92,10 @@ class MinAutocorrelation66(Problem):
     # Barnard and Steinerberger (2020), Theorem 2: 0.37 <= C <= 0.411. Their construction (the stretched arcsine minus a
     # quarter arcsine bump on [-1/4, 1/4]) is worth (pi/4)/1.439^2 = 0.3793; our scorer gives 0.37878 for it at 400 steps
     # per unit. The AlphaEvolve paper describes it as the plain arcsine, which is worth only 1/pi (16 Dec 2026).
-    # The best known value is ours (docs/RESULTS_6_6.md): data/constructions/6.6_medha_lbfgs_m1600.json, certified exactly,
+    # The best known value is ours (docs/RESULTS_6_6.md): data/constructions/6.6_medha_lbfgs_m5000.json, certified exactly,
     # rounded down. Until 18 Dec 2026 this said 0.3793, so prompts stated a stale record and beats_record was trivially true.
     prior_best = 0.37
-    best_known = 0.410238427767
+    best_known = 0.410326885099
     source = ("Georgiev, Gomez-Serrano, Tao, Wagner 2025, Problem 6.6; Barnard and Steinerberger (0.37 <= C <= 0.411); "
               "google-deepmind/alphaevolve_repository_of_problems status.json")
     hints = (

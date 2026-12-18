@@ -55,7 +55,7 @@
   </div>
   <div class="card">
     <div class="k">Problem 6.6 · lower bound</div>
-    <div class="v">C ≥ 0.410238427767</div>
+    <div class="v">C ≥ 0.410326885099</div>
     <div class="d">previous 0.37 (Barnard–Steinerberger; their construction is worth 0.3793); upper bound 0.41077</div>
     <span class="badge good">certified · above the published bound</span>
   </div>
@@ -166,7 +166,9 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m100.json</
   <tbody>
     <tr><td>plain arcsine, support stretched by ε</td><td class="num">0.3183 (→ 1/π)</td></tr>
     <tr><td>Barnard–Steinerberger: stretched arcsine minus ¼·arcsine bump on [−¼, ¼] (stated as 0.37)</td><td class="num">0.3788 (→ 0.3793)</td></tr>
-    <tr class="ours"><td>Medha, 3200 steps of width 1/1600 (L-BFGS on a smoothed minimum)</td><td class="num">0.410238427767</td></tr>
+    <tr class="ours"><td>Medha, 5065 steps of width 1/5000 (continuation, 18 Dec; certified by our verifier and the referee's)</td><td class="num">0.410326885099</td></tr>
+    <tr class="ours"><td>Medha discovery loop, seed program only, promotion stage (18 Dec)</td><td class="num">0.410303911342</td></tr>
+    <tr class="ours"><td>Medha, 3200 steps of width 1/1600 (L-BFGS on a smoothed minimum, 16 Dec)</td><td class="num">0.410238427767</td></tr>
     <tr><td>proven upper bound (their Theorem 2: 1/(2(1+λ)), stated as 0.411)</td><td class="num">0.4107674882</td></tr>
   </tbody>
 </table>

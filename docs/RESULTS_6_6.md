@@ -1,4 +1,4 @@
-# A new lower bound for Problem 6.6: C ≥ 0.410238427767
+# A new lower bound for Problem 6.6: C ≥ 0.410326885099
 
 *Medha, 16 December 2026. The construction and every number below are reproducible from this repository.*
 
@@ -19,7 +19,8 @@ exploration and discovery at scale" (2025), and Problem 6 of the AlphaEvolve pro
 | 0.37 ≤ C₆.₆ ≤ 0.411 | Barnard and Steinerberger, "Three convolution inequalities on the real line with connections to additive combinatorics" (arXiv:1903.08731, Theorem 2) |
 | ≈ 0.3793 | the true value of their construction: (π/4)/1.439². It is the stretched arcsine minus a quarter arcsine bump on [−1/4, 1/4]. Our scorer gives 0.37878 at 400 steps per unit |
 | AlphaEvolve: no improvement | the direct-mode attempt exploited numerical integration ("impossibly high scores"); the repository lists Problem 6 as "worse than record" |
-| **C₆.₆ ≥ 0.410238427767** | **this work (16 Dec 2026)**: 3200 steps of width 1/1600, from scratch (scripts/eval/lbfgs_6_6.py) |
+| **C₆.₆ ≥ 0.410326885099** | **this work (18 Dec 2026)**: 5065 steps of width 1/5000, continued from the m = 1600 construction |
+| C₆.₆ ≥ 0.410238427767 | this work (16 Dec 2026): 3200 steps of width 1/1600, from scratch (scripts/eval/lbfgs_6_6.py) |
 
 The gain is 0.0309 over the true value of the previous construction (0.0402 over the stated 0.37). It closes
 98% of the gap between the previous lower bound and the upper bound 0.411.
@@ -101,7 +102,7 @@ Findings:
 
 Each doubling gains about half as much as the one before: 0.0020, 0.0010, 0.0005, 0.0003. That points to a limit near
 0.4104, just below the proven upper bound 0.411. Supports from 1.2 to 2.0 converge to the same function: the optimum
-uses about 1.2 units of support, padded with zeros.
+uses about 1.01-1.03 units of support (two single-cell atoms exactly 1 apart), padded with zeros (corrected 18 Dec 2026; an earlier version said about 1.2).
 
 ## The upper bound, examined (16 Dec 2026, an agent's analysis; research/verification/upper_bound_6_6/)
 
@@ -152,3 +153,24 @@ uses about 1.2 units of support, padded with zeros.
 The largest isosceles-free subset of the 100×100 grid stays at **164** (AlphaEvolve). The published 164-point set is
 confirmed by our exact integer scorer, and so is the 112-point set on the 64×64 grid. It is exactly four-fold symmetric,
 and no single cell can be added to it. Tabu search for 165 points reached 3 violating triples, not 0.
+
+## 18 Dec 2026: C ≥ 0.410326885099 (m = 5000), certified twice
+
+- **Construction:** `data/constructions/6.6_medha_lbfgs_m5000.json`, 5065 steps of width 1/5000 (support length 1.013).
+  It was obtained by continuing the m = 1600 construction to m = 5000: resample, restart from a blunt smoothing
+  (beta ≈ 30) with zero heights refilled, then sharpen. Polishing a repeated copy at high beta stalls.
+- **Exact check (`scripts/eval/verify_6_6.py`):** C ≥ 0.410326885099, minimum at t = 3389/5000. Direct overlap
+  integration agrees at the knot and is higher between knots.
+- **The referee's checker (`research/verification/p66.py`):** the same exact fraction,
+  578286715188383605597284988169229623198795511091973495574981866090953933187973120000 /
+  1409331769835741839552111326709130957190198296835117186115737285111973014591012265009. Direct integration at 200,401
+  values of t and a fine-grid correlation agree. CONFIRMED.
+- **The discovery loop on its own:** started from the m = 1600 record with the seed program only (no model) and the
+  promotion stage. It reached a certified 0.4103039113 in 7 generations (`results/discovery/6.6-control-warm-s1/`).
+  So the discovery system with its seed beat the previous record as well. The m = 5000 value is the stronger of the
+  two. Neither involved a language model.
+- **Ceiling of this approach** (`results/investigate/p66/`):
+  - The error falls as 1/m, and extrapolation gives about 0.41037 for this basin.
+  - Of the gap to our upper bound 0.4107675 (unreviewed), about 24% is resolution: +4e-5 more needs the problem's
+    5000 steps-per-unit cap raised. The other 76% needs a different construction or a lower upper bound.
+

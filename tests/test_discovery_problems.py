@@ -179,7 +179,7 @@ def test_a_score_above_the_proven_upper_bound_is_refused_not_reported(monkeypatc
 def test_both_problems_are_registered_with_their_records():
     assert {"6.6", "6.59"} <= set(PROBLEMS)
     assert P66.direction == P659.direction == "max"
-    assert (P66.prior_best, P66.best_known, P659.prior_best, P659.best_known) == (0.37, 0.410238427767, 160, 164)
+    assert (P66.prior_best, P66.best_known, P659.prior_best, P659.best_known) == (0.37, 0.410326885099, 160, 164)
     for p in (P66, P659):
         assert p.evaluate(p.baseline()).valid and p.hints and p.describe()
         assert str(p.best_known) in p.prompt_block()
