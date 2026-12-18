@@ -2,6 +2,7 @@
 # Manual dispatch, owner only. See scripts/infra/gpu_run.py and medha/compute/runners/ for every guard.
 #
 #   action=check    free: sign-ins, Kaggle GPU hours left, Colab balance, whether the rung fits each GPU
+#   action=diagnose free (a few hundredths of a unit): why Colab refuses GPUs (scripts/infra/colab_diagnose.py)
 #   action=launch   tests first, then Kaggle; Colab only if Kaggle refuses or fails early, and only if the run
 #                   is expected to finish within max_units. Results go to the gpu-results branch.
 #   action=collect  fetch a Kaggle run that was still running at launch (run_name from the launch summary);
@@ -19,7 +20,7 @@ on:
     inputs:
       action:
         type: choice
-        options: [check, launch, collect, withdraw]
+        options: [check, launch, collect, withdraw, diagnose]
         default: check
       rung:
         description: "the active study, in order (docs/RUNS.md); other: any rung in medha/compute/plan.py, named in rung_other"
@@ -110,7 +111,7 @@ jobs:
           # record the CLI version every run uses, so the one that works can be pinned (16 Dec: unpinned, unknown)
           echo "google-colab-cli $(pip show google-colab-cli 2>/dev/null | sed -n 's/^Version: //p')" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tests (must pass before any GPU time is used)
-        if: inputs.action != 'check'
+        if: inputs.action != 'check' && inputs.action != 'diagnose'
         run: python -m pytest -q -x
       - name: Colab sign-in
         env:
@@ -138,6 +139,7 @@ jobs:
             collect) extra=(); [ "$FALLBACK" = "true" ] && extra=(--fallback-colab)
                      python scripts/infra/gpu_run.py collect "${common[@]}" --run-name "$RUN_NAME" "${extra[@]}" ;;
             withdraw) python scripts/infra/gpu_run.py withdraw "${common[@]}" ;;
+            diagnose) python scripts/infra/colab_diagnose.py --gpu "${GPUS%%,*}" --summary summary.md ;;
           esac
           code=$?
           [ -f summary.md ] && cat summary.md >> "$GITHUB_STEP_SUMMARY"

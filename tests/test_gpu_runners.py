@@ -775,3 +775,19 @@ def test_a_transient_502_from_colab_is_retried_before_giving_up(tmp_path):
     res = launch(_plan(tmp_path, order=("colab",), max_units=3), _est(), None,
                  _colab(fc, gpus=("T4", "L4"), busy_waits=(1, 1, 1)), log=lambda *a: None)
     assert res["state"] == "complete" and res["gpu"] == "L4" and _asked(fc) == ["L4"]
+
+
+def test_the_colab_diagnosis_masks_the_account_never_puts_the_token_in_a_url_and_is_a_workflow_action():
+    import importlib.util
+
+    import yaml
+
+    spec = importlib.util.spec_from_file_location("colab_diagnose", ROOT / "scripts/infra/colab_diagnose.py")
+    d = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(d)
+    assert d.mask("silverflash@gmail.com") == "si***h@gmail.com" and d.mask("") == "(none)"
+    src = (ROOT / "scripts/infra/colab_diagnose.py").read_text()
+    assert "tokeninfo?access_token" not in src and "refresh_token" in src     # excluded from the printed fields
+    wf = yaml.safe_load((ROOT / ".github/workflows/gpu-run.yml").read_text())
+    assert "diagnose" in wf.get("on", wf.get(True))["workflow_dispatch"]["inputs"]["action"]["options"]
+    assert "colab_diagnose.py" in (ROOT / ".github/workflows/gpu-run.yml").read_text()
