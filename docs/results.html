@@ -74,6 +74,25 @@
 </ul>
 Both certificates have been confirmed by an independent referee (see below).</div>
 
+<h2>Where this stands (18 Dec 2026, evening)</h2>
+<div class="ok">
+<p><strong>What can be claimed now, with certificates:</strong> on AlphaEvolve's own showcase problems, classical optimisation on a laptop CPU (L-BFGS on smoothed objectives, continuation in resolution, tabu search), run inside this repository's discovery loop and certified by two independent exact checkers, gives:</p>
+<ul>
+  <li><strong>6.2:</strong> C ≤ 1.5027682281: 3.95e-4 below AlphaEvolve V2 and 9.5e-5 below TTT-Discover (RL on a 120B model).</li>
+  <li><strong>6.6:</strong> C ≥ 0.410326885099: 0.031 above the previous published construction (AlphaEvolve had no valid value).</li>
+  <li><strong>6.60 (n = 12):</strong> 33 points from scratch in an hour, equal to AlphaEvolve's record.</li>
+</ul>
+<p><strong>What cannot be claimed yet:</strong> that an open language model contributed. In a controlled study, Qwen3-8B (4-bit) copied the example programs it was shown and tweaked constants; no proposal beat the seed. The improvements above came from optimisers, partly designed by AI coding agents (a closed frontier model, outside the open-model system).</p>
+<p><strong>In progress:</strong></p>
+<ul>
+  <li>resolution pushes (6.6 at m = 10,000; 6.2 at n = 168,832);</li>
+  <li>the 8B model with fixes from the study (idea summaries instead of copyable code, a different search direction per child, rewriting one function at a time, safer helpers), against a seed-only control under the same graded fitness;</li>
+  <li>then the same pair with Qwen3-14B, the largest model that fits this Mac, as a model-size comparison;</li>
+  <li>pending: one run with a much stronger open model (gpt-oss-120b on one H200, about $17).</li>
+</ul>
+<p><strong>Before announcing anything:</strong> a literature check for work after January 2026 (6.2) and November 2025 (6.6), and expert review of the 6.6 upper-bound proof.</p>
+</div>
+
 <h2>Problem 6.2: the first autocorrelation inequality</h2>
 <p>C is the largest constant with <code>max<sub>|t|≤1/2</sub> (f∗f)(t) ≥ C (∫f)²</code> for every non-negative f supported on [−1/4, 1/4].
 Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with heights a₀…a<sub>n−1</sub> this is exactly
