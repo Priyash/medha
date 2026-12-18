@@ -2,11 +2,13 @@
 
     python scripts/eval/baseline_seed.py --key 6.60 --minutes 20 --procs 2 --start baseline
     python scripts/eval/baseline_seed.py --key 6.60 --minutes 20 --procs 2 --start record
-    python scripts/eval/baseline_seed.py --key 6.60p12 --minutes 20 --procs 4 --round-s 10   # engine + seed policy
+    python scripts/eval/baseline_seed.py --key 6.60p12 --minutes 20 --procs 4 --round-s 60   # engine + seed policy
 
 Each of --procs worker processes (independent seeds) calls the seed program's search(best, round_s, seed) again and again
 for --minutes, feeding each round the best construction so far, and scores every result with the problem's exact scorer
-(a program never reports its own score). --start baseline begins from problem.baseline() (the "from scratch" signal:
+(a program never reports its own score). A round restarts the policy from the best set (its tabu memory is lost), so
+rounds must be long: --round-s defaults to the problem's default_budget_s (60 s for 6.60p11/6.60p12), else 60 s, and a
+6.60p round shorter than 60 s is refused. --start baseline begins from problem.baseline() (the "from scratch" signal:
 how far a quick search gets towards the record); --start record begins from the published record construction in
 data/constructions/ (can the seed improve the record at all, or is it a local optimum?). BLAS threads are pinned to 1, so
 the run uses --procs cores. The summary (best value, gap to the record, trajectory, best construction) goes to --out
@@ -71,12 +73,17 @@ def main(default_key: str | None = None):
     ap.add_argument("--key", default=default_key, required=default_key is None, choices=sorted(RECORD_FILES))
     ap.add_argument("--minutes", type=float, default=20.0)
     ap.add_argument("--procs", type=int, default=2)
-    ap.add_argument("--round-s", type=float, default=60.0, help="budget of one search() call")
+    ap.add_argument("--round-s", type=float, default=None,
+                    help="budget of one search() call (default: the problem's default_budget_s, else 60)")
     ap.add_argument("--start", choices=("baseline", "record"), default="baseline")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     p = get(a.key)
+    if a.round_s is None:
+        a.round_s = float(getattr(p, "default_budget_s", 60.0))
+    if a.key.startswith("6.60p") and a.round_s < 60:
+        ap.error("6.60p rounds restart the policy: use --round-s 60 or more (depth, not restarts)")
     jobs = [(a.key, a.start, a.minutes, a.round_s, a.seed + i) for i in range(a.procs)]
     with mp.get_context("spawn").Pool(a.procs) as pool:
         res = pool.map(worker, jobs)

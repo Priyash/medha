@@ -12,7 +12,10 @@ the 4-subset's own points excluded. block[c] = the number of 4-subsets of S that
 for c outside S, the number of degenerate 5-subsets that adding c creates; for c in S, the number of degenerate
 5-subsets that contain c. violations = sum of block over S / 5. Adding a point computes the spheres of its new
 4-subsets; removing one subtracts its stored 4-subsets (no recomputation), so remove and undo are cheap.
-Integers stay below 2^53 (float64-exact; the square test is redone in int64) for n <= 24.
+pair[p][c] = the number of stored 4-subsets that contain p and pass through c, kept incrementally the same way, so every
+swap delta is block[c] - block[p] - pair[p][c], read in O(cells) with no scan of the stored 4-subsets.
+blocks_if_added(c) finds the spheres through c and three points of S exactly (as an add would, without changing S) and
+is cached until S changes. Integers stay below 2^53 (float64-exact; the square test is redone in int64) for n <= 24.
 """
 
 import itertools
@@ -49,6 +52,10 @@ class State:
         self._v = 0
         self._t0, self._t_end = t0, t_end
         self.max_size = 4 * n + 8
+        self._slot = np.full(self.ncell, -1, dtype=np.int64)          # point -> its row of _pair
+        self._free_slots = list(range(self.max_size, -1, -1))         # the last row of _pair stays zero
+        self._pair = np.zeros((self.max_size + 2, self.ncell), dtype=np.int64)
+        self._gain = {}                                                # blocks_if_added cache (cleared on change)
         self.step = 0                 # proposals so far
         self.accepted = 0             # moves applied
         self.bad_moves = 0            # malformed or impossible moves (ignored)
@@ -116,15 +123,42 @@ class State:
 
     def swap_deltas(self, p):
         """For every cell c, the change in violations if p (a point of S) is removed and c added (_BIG for c in S)."""
-        rows = (self._Q == p).any(1)
-        pair = np.bincount(self._hc[rows[self._hr]], minlength=self.ncell)
-        d = self._block - pair - self._block[p]
+        d = self._block - self._pair[self._slot[p]] - self._block[p]
         d[self._in] = _BIG
         return d
 
     def swap_delta(self, p, c):
-        rows = (self._Q == p).any(1)
-        return int(self._block[c] - self._block[p] - np.count_nonzero(rows[self._hr[self._hc == c]]))
+        return int(self._block[c] - self._block[p] - self._pair[self._slot[p], c])
+
+    def swap_matrix(self):
+        """(points(), D) with D[i, c] = the delta of ("swap", points()[i], c) for every cell c (_BIG for c in S)."""
+        pts = self.points()
+        if not len(pts):
+            return pts, np.zeros((0, self.ncell), dtype=np.int64)
+        D = self._block[None, :] - self._pair[self._slot[pts]] - self._block[pts][:, None]
+        D[:, self._in] = _BIG
+        return pts, D
+
+    def blocks_if_added(self, c):
+        """The free cells (outside S, block 0, not c) that adding cell c (outside S) would block: those on a sphere or
+        plane through c and three points of S. Exact; cached until S changes (a first call costs about one add)."""
+        c = int(c)
+        got = self._gain.get(c)
+        if got is None:
+            if len(self._S) < 3 or self._in[c]:
+                got = np.zeros(0, dtype=np.int64)
+            else:
+                P = np.array(self._S, dtype=np.int64)
+                K, e = self._spheres(c, P, self._triples(len(P)))
+                cells = np.unique(self._hits(K, e)[1])
+                got = cells[(self._block[cells] == 0) & ~self._in[cells] & (cells != c)]
+            got.flags.writeable = False
+            self._gain[c] = got
+        return got
+
+    def block_gain(self, c):
+        """How many currently free cells adding c would block (len(blocks_if_added(c)))."""
+        return len(self.blocks_if_added(c))
 
     def blockers(self, c):
         """The 4-subsets of S (rows of 4 cells) whose sphere or plane passes through cell c."""
@@ -202,26 +236,40 @@ class State:
         cells = np.concatenate(xy_l) * n + np.concatenate(z_l)
         return rows, cells
 
+    def _spheres(self, q, P, tri):
+        """(K, e) of the sphere or plane K . lift = e through q and each triple of points P[tri] (exact integers)."""
+        L = self._lift[P] - self._lift[q]
+        A, B, C = L[tri[:, 0]], L[tri[:, 1]], L[tri[:, 2]]
+
+        def det3(i, j, k):
+            return (A[:, i] * (B[:, j] * C[:, k] - B[:, k] * C[:, j])
+                    - A[:, j] * (B[:, i] * C[:, k] - B[:, k] * C[:, i])
+                    + A[:, k] * (B[:, i] * C[:, j] - B[:, j] * C[:, i]))
+
+        K = np.column_stack([det3(1, 2, 3), -det3(0, 2, 3), det3(0, 1, 3), -det3(0, 1, 2)])
+        return K, K @ self._lift[q]
+
+    def _pair_update(self, Q, hr, hc, sign):
+        """pair[p][c] += sign for every hit (row hr of the 4-subsets Q, cell hc) and each of the row's 4 points p."""
+        if len(hc):
+            idx = self._slot[Q[hr]] * self.ncell + hc[:, None]
+            flat = self._pair.reshape(-1)
+            flat += sign * np.bincount(idx.ravel(), minlength=flat.size)
+
     def _add(self, q):
+        self._gain.clear()
+        self._slot[q] = self._free_slots.pop()
         m = len(self._S)
         if m >= 3:
             P = np.array(self._S, dtype=np.int64)
             tri = self._triples(m)
-            L = self._lift[P] - self._lift[q]
-            A, B, C = L[tri[:, 0]], L[tri[:, 1]], L[tri[:, 2]]
-
-            def det3(i, j, k):
-                return (A[:, i] * (B[:, j] * C[:, k] - B[:, k] * C[:, j])
-                        - A[:, j] * (B[:, i] * C[:, k] - B[:, k] * C[:, i])
-                        + A[:, k] * (B[:, i] * C[:, j] - B[:, j] * C[:, i]))
-
-            K = np.column_stack([det3(1, 2, 3), -det3(0, 2, 3), det3(0, 1, 3), -det3(0, 1, 2)])
-            e = K @ self._lift[q]
+            K, e = self._spheres(q, P, tri)
             quads = np.column_stack([np.full(len(tri), q, dtype=np.int64), P[tri]])
             rows, cells = self._hits(K, e)
             own = (quads[rows] == cells[:, None]).any(1)
             rows, cells = rows[~own], cells[~own]
             self._block += np.bincount(cells, minlength=self.ncell)
+            self._pair_update(quads, rows, cells, 1)
             self._hr = np.concatenate([self._hr, rows + len(self._Q)])
             self._hc = np.concatenate([self._hc, cells])
             self._Q = np.concatenate([self._Q, quads])
@@ -231,11 +279,15 @@ class State:
 
     def _remove(self, p):
         """Remove p; returns what _restore needs to undo it exactly."""
+        self._gain.clear()
         rows = (self._Q == p).any(1)
         hm = rows[self._hr]
         local = np.cumsum(rows) - 1
         stash = (self._Q[rows], local[self._hr[hm]], self._hc[hm])
         self._block -= np.bincount(stash[2], minlength=self.ncell)
+        self._pair_update(*stash, -1)
+        self._free_slots.append(int(self._slot[p]))
+        self._slot[p] = -1
         keep = ~rows
         self._hr = (np.cumsum(keep) - 1)[self._hr[~hm]]
         self._hc = self._hc[~hm]
@@ -246,8 +298,11 @@ class State:
         return stash
 
     def _restore(self, p, stash):
+        self._gain.clear()
+        self._slot[p] = self._free_slots.pop()
         Q, hr, hc = stash
         self._block += np.bincount(hc, minlength=self.ncell)
+        self._pair_update(Q, hr, hc, 1)
         self._hr = np.concatenate([self._hr, hr + len(self._Q)])
         self._hc = np.concatenate([self._hc, hc])
         self._Q = np.concatenate([self._Q, Q])

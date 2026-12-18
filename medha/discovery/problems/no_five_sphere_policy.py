@@ -19,6 +19,14 @@ the best was reached) become the score's detail and the evaluator feedback. eval
 (NoFiveOnSphere660); certify() re-checks every 5-subset in pure Python integers, independently of numpy and of the
 engine; save_if_record() writes data/constructions/6.60_medha_n<N>.json only for a certified set larger than the record.
 
+Seed policies (seed_policy(variant)): "tabu", the default and the seed of every arm: conflict-driven tabu search one
+point above the best valid set, with min-blocking growth (engine query block_gain) and ruin-and-regrow restarts when
+stuck; it reaches 31-32 at n = 12 within 20 s. "plateau": the first seed (feasible-only plateau moves), which freezes at
+its first maximal set; kept for reference only.
+
+Budgets: a policy needs depth (a 10 s run is mostly construction), so 6.60p runs use full budgets of at least
+DEFAULT_BUDGET_S = 60 s per program (run_discovery.py takes it as the --budget-s default for these problems).
+
 Registered as 6.60p12 (record 33) and 6.60p11 (record 31).
 """
 
@@ -38,7 +46,10 @@ ROOT = Path(__file__).resolve().parents[3]
 START = "# EVOLVE-BLOCK-START: the policy (the only part a proposal may change)"
 END = "# EVOLVE-BLOCK-END"
 POLICY_ENTRY = "propose_move"
-MAX_POLICY_LINES = 100               # the prompt asks for <= 60; longer is refused before evaluation
+MAX_POLICY_LINES = 100               # the prompt asks for <= 80; longer is refused before evaluation
+POLICY_PROMPT_LINES = 80
+DEFAULT_BUDGET_S = 60.0              # full evaluation budget per policy program (seconds)
+SEED_VARIANTS = {"tabu": "no_five_sphere_policy.py", "plateau": "no_five_sphere_policy_plateau.py"}
 FORBIDDEN_NAMES = {"globals", "locals", "vars", "getattr", "setattr", "delattr", "exec", "eval", "compile",
                    "__import__", "open", "State", "search"}
 STAT_KEYS = ("moves", "moves_per_s", "accept_share", "best_at_move", "best_at_s", "final_size", "final_violations",
@@ -137,11 +148,12 @@ class NoFiveSpherePolicy660(NoFiveOnSphere660):
 
     direction = "max"
     editable_entry = POLICY_ENTRY
+    default_budget_s = DEFAULT_BUDGET_S
     hints = (
         "AlphaEvolve's gain came from trying many different local-search methods (L3490-3492), and its runs started "
         "from scratch.",
-        "Conflict-driven search at a fixed target size (allow violations, then remove them by swaps that lower the "
-        "count, with tabu or annealing) is the classic alternative to feasible-only plateau search.",
+        "The seed is conflict-driven tabu search at size best+1; other classic methods are beam search scored by the "
+        "free cells left (block_gain), simulated annealing on violations, and large-neighbourhood ruin-and-recreate.",
         "state.blockers(c) lists the 4-point subsets whose sphere or plane passes through cell c; removing one point "
         "of each frees c.",
         "Four points of S on one circle or line make every fifth point degenerate, so they never coexist in a valid "
@@ -172,11 +184,11 @@ class NoFiveSpherePolicy660(NoFiveOnSphere660):
         self.engine_names = names
 
     # ------------------------------------------------------------------ the frame (Problem hooks)
-    def seed_policy(self) -> str:
-        return (SEEDS / "no_five_sphere_policy.py").read_text()
+    def seed_policy(self, variant: str = "tabu") -> str:
+        return (SEEDS / SEED_VARIANTS[variant]).read_text()
 
-    def seed_program(self) -> str:
-        return self.compose(self.seed_policy())
+    def seed_program(self, variant: str = "tabu") -> str:
+        return self.compose(self.seed_policy(variant))
 
     def compose(self, policy: str) -> str:
         lines = [x for x in policy.strip("\n").split("\n") if x.strip() not in (START, END)
@@ -207,7 +219,7 @@ class NoFiveSpherePolicy660(NoFiveOnSphere660):
             return "code after the policy block (only the policy block may change)"
         policy = code[i + len(START):j]
         if sum(1 for x in policy.split("\n") if x.strip()) > MAX_POLICY_LINES:
-            return f"the policy is longer than {MAX_POLICY_LINES} lines (keep it to about 60)"
+            return f"the policy is longer than {MAX_POLICY_LINES} lines (keep it to about {POLICY_PROMPT_LINES})"
         try:
             tree = ast.parse(policy)
         except SyntaxError as e:
@@ -217,7 +229,8 @@ class NoFiveSpherePolicy660(NoFiveOnSphere660):
     def answer_instruction(self, budget_s: float, diff: bool) -> str:
         return ("Write an improved policy. Change how moves are chosen or accepted (the neighbourhood, move scoring, "
                 "tabu, annealing, conflict-driven repair at a target size, restarts), not only its constants: an "
-                "unchanged copy is rejected. Return only the policy, at most 60 lines: define propose_move (accept and "
+                f"unchanged copy is rejected. Return only the policy, at most {POLICY_PROMPT_LINES} lines: define "
+                "propose_move (accept and "
                 "init are optional); do not define search or State, and do not use names starting with an underscore. "
                 + (DIFF_INSTRUCTION if diff else "Reply with the complete policy in one ```python block."))
 
@@ -230,7 +243,7 @@ common sphere or a common plane. The score is |S| for a valid set (checked exact
 
 You do not write the search. A fixed, exact local-search engine (identical in every run) holds S, starts from the best \
 set found so far, calls your POLICY in a loop until its time is up, and returns the largest valid set it saw. You \
-write only the policy: at most 60 lines of Python (numpy is imported as np) defining
+write only the policy: at most {POLICY_PROMPT_LINES} lines of Python (numpy is imported as np) defining
   propose_move(state, rng) -> move or None      (required; rng is a numpy Generator)
   accept(move, delta, state, rng) -> bool       (optional; default: accept when delta <= 0)
   init(state, rng)                              (optional; called once at the start)
@@ -245,12 +258,15 @@ The state (read-only, exact):
   state.block[c]: for c outside S, the violations adding c creates; for p in S, the violations containing p
   state.conflicts(): block of each point of state.points()
   state.swap_deltas(p): array over all cells, the delta of ("swap", p, c)
+  state.swap_matrix(): (points(), D) with D[i, c] the delta of ("swap", points()[i], c), all points at once
+  state.blocks_if_added(c) / state.block_gain(c): the free cells adding c would block / how many (cached until S changes)
   state.add_delta(c), state.remove_delta(p), state.swap_delta(p, c)
   state.blockers(c): the 4-point subsets of S (rows of 4 cells) whose sphere or plane passes through c
   state.coords[c] (x, y, z), state.cell(x, y, z), state.in_set[c], state.last_changed[c] (step of its last change)
-  state.step, state.since_best, state.best_size, state.time_left(), state.memory (a dict for your own data)
-Costs: applying an add or swap at 30+ points takes about 5 ms (it finds the spheres through the new point exactly); \
-the read-only helpers take well under 1 ms. So choose moves with the delta helpers before proposing them.{advice}"""
+  state.step, state.since_best, state.best_step, state.best_size, state.time_left(), state.memory (your own data)
+Costs: applying an add or swap at 30+ points takes about 5 ms (it finds the spheres through the new point exactly), \
+and so does a first block_gain(c); swap_matrix() and the other read-only helpers take well under 1 ms. So choose moves \
+with the delta helpers before proposing them.{advice}"""
 
     # ------------------------------------------------------------------ scoring
     def evaluate(self, construction) -> Score:

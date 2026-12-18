@@ -1,11 +1,14 @@
 """Problem 6.60 as a policy search (problems/no_five_sphere_policy.py): the fixed engine's exact incremental bookkeeping
-against brute force, the combined program in the sandbox, refusal of engine tampering, the seed policy, certification
-and record saving, and the loop's framed-problem hooks."""
+(block, pair counts / swap deltas, block_gain) against brute force, the combined program in the sandbox, refusal of
+engine tampering, the seed policies, certification and record saving, and the loop's framed-problem hooks.
+
+MEDHA_SLOW=1 also runs the 20 s check that the tabu seed reaches 31 at n = 12 in the sandbox."""
 
 from __future__ import annotations
 
 import itertools
 import json
+import os
 import time
 from pathlib import Path
 
@@ -20,7 +23,8 @@ from medha.discovery.novelty import NoveltyFilter
 from medha.discovery.problem import SEARCH_ENTRY
 from medha.discovery.problems import PROBLEMS, get
 from medha.discovery.problems.no_five_sphere import degenerate_quintuples
-from medha.discovery.problems.no_five_sphere_policy import END, START, NoFiveSpherePolicy660, certify
+from medha.discovery.problems.no_five_sphere_policy import (END, POLICY_PROMPT_LINES, START, NoFiveSpherePolicy660,
+                                                            certify)
 from medha.discovery.propose import ControlProposer, MutationProposer, ScriptedProposer, tunable_constants
 from medha.discovery.state import Program
 
@@ -93,6 +97,36 @@ def test_engine_block_violations_and_swap_deltas_agree_with_brute_force(n):
                 want = violations(xyz, rest + [int(c)]) - before
                 assert d[c] == want == st.swap_delta(int(q), int(c))
             assert (d[st.points()] >= 1 << 40).all()
+        pts, D = st.swap_matrix()
+        assert all((D[i] == st.swap_deltas(int(q))).all() for i, q in enumerate(pts))
+
+
+@pytest.mark.parametrize("n", [4, 5, 6])
+def test_block_gain_matches_brute_force_and_is_refreshed_after_every_change(n):
+    p = NoFiveSpherePolicy660(n)
+    ns = engine_ns(p)
+    rng = np.random.default_rng(10 + n)
+    sets = [list(rng.choice(n ** 3, int(rng.integers(4, 9)), replace=False)) for _ in range(3)] + structured_sets(n)
+    for cells in sets:
+        st = new_state(ns, n)
+        xyz = st.coords
+        for c in cells:
+            st._add(int(c))
+        for step in range(3):
+            S = list(st.points())
+            free = [int(f) for f in st.free_cells()]
+            outside = [c for c in range(st.ncell) if not st.in_set[c]]
+            for c in [int(c) for c in rng.choice(outside, 5, replace=False)]:
+                with_c = violations(xyz, S + [c])
+                want = sorted(f for f in free if f != c and violations(xyz, S + [c, f]) > with_c)
+                got = st.blocks_if_added(c)
+                assert list(got) == want and st.block_gain(c) == len(want) and st.blocks_if_added(c) is got
+            assert st.block_gain(int(S[0])) == 0                                   # points of S: nothing to add
+            if step == 0:
+                st._add(int(outside[0]))                                            # every change refreshes it
+            else:
+                st._remove(int(rng.choice(list(st.points()))))
+            assert st.violations == violations(xyz, list(st.points()))
 
 
 def test_compound_moves_and_undo_restore_the_state_exactly():
@@ -111,6 +145,9 @@ def test_compound_moves_and_undo_restore_the_state_exactly():
     st._apply(move, lambda m, delta, s, r: True, rng)                             # accepted: exact afterwards
     assert st.violations == violations(st.coords, list(st.points()))
     assert (st.block == brute_block(st, st.coords)).all()
+    rest = [x for x in st.points() if x != st.points()[0]]
+    for c in [c for c in range(216) if not st.in_set[c]][:20]:                    # pair counts survive undo too
+        assert st.swap_delta(int(st.points()[0]), c) == violations(st.coords, rest + [c]) - st.violations
     bad = st.bad_moves
     st._apply(("add", int(st.points()[0])), None, rng)                            # impossible: ignored, counted
     st._apply("nonsense", None, rng)
@@ -146,13 +183,31 @@ def test_the_seed_policy_from_the_record_never_returns_less_than_it_started_with
     assert p.evaluate(out).valid and len(out["construction"]) >= 23
 
 
+def test_the_plateau_seed_is_kept_as_a_reference_variant():
+    p = NoFiveSpherePolicy660(7)
+    old = p.seed_program("plateau")
+    assert old != p.seed_program() and "P_REMOVE" in old and p.check_program(old) is None
+    ns = {"__name__": "__plateau__"}
+    exec(compile(old, "<plateau>", "exec"), ns)
+    assert p.evaluate(ns["search"](p.baseline(), 1.0, 0)).valid
+
+
+@pytest.mark.skipif(os.environ.get("MEDHA_SLOW") != "1", reason="20 s search; run with MEDHA_SLOW=1")
+def test_the_tabu_seed_reaches_31_at_n12_within_20_s_in_the_sandbox():
+    p = get("6.60p12")
+    out = ProgramRunner().call(p.seed_program(), SEARCH_ENTRY, [p.baseline(), 20.0, 0], budget_s=20.0)
+    assert out.ok, out.reason
+    assert p.evaluate(out.value).valid and certify(out.value) >= 31
+
+
 def test_the_policy_view_is_short_and_only_policy_constants_are_tunable():
     p = get("6.60p12")
     code = p.seed_program()
     view = p.program_view(code)
-    assert "class State" not in view and "def propose_move(" in view and len(view.splitlines()) <= 60
+    assert "class State" not in view and "def propose_move(" in view and len(view.splitlines()) <= POLICY_PROMPT_LINES
     assert p.program_from_view(view) == code
-    assert set(tunable_constants(code)) == {"P_REMOVE", "P_RESET", "TABU"}           # never an engine constant
+    assert set(tunable_constants(code)) == {"SAMPLE", "OUT_MIN", "OUT_RANGE", "IN_MIN", "IN_RANGE", "STUCK", "KICK",
+                                            "KICK_EXTRA", "KICK_TABU"}           # never an engine constant
     mp = MutationProposer(code, seed=0)
     for _ in range(5):
         child, changed = mp.mutate()
@@ -184,8 +239,9 @@ def test_engine_tampering_and_inadmissible_policies_are_refused(edit, why):
 def test_the_loop_rejects_a_tampered_child_before_evaluation_and_splices_a_policy_answer():
     p = NoFiveSpherePolicy660(6)
     seed = p.seed_program()
-    policy = p.program_view(seed).replace("TABU = 10", "TABU = 3").replace(
-        "    return delta <= 0", "    return delta <= 0 or rng.random() < 0.0")
+    policy = p.program_view(seed).replace("STUCK = 800", "STUCK = 300").replace(
+        "    return True ", "    return rng.random() < 2.0 ")
+    assert policy != p.program_view(seed)
     tampered = seed.replace("_BIG = 1 << 40", "_BIG = 1 << 39")
     calls = []
 
@@ -211,9 +267,9 @@ def test_framed_extraction_applies_edits_to_the_policy_only_and_controls_pass_th
     p = get("6.60p12")
     seed = p.seed_program()
     loop = Loop(p, ScriptedProposer([seed]), LoopConfig(islands=1, children_per_island=1, seed_programs=(seed,)))
-    edit = "<<<<<<< SEARCH\nTABU = 10\n=======\nTABU = 25\n>>>>>>> REPLACE"
+    edit = "<<<<<<< SEARCH\nSTUCK = 800\n=======\nSTUCK = 400\n>>>>>>> REPLACE"
     code, patch, why = loop._extract(edit, seed)
-    assert patch == "diff" and why == "" and "TABU = 25" in code and p.check_program(code) is None
+    assert patch == "diff" and why == "" and "STUCK = 400" in code and p.check_program(code) is None
     engine_only = "<<<<<<< SEARCH\n        return d\n=======\n        return -d\n>>>>>>> REPLACE"   # text of the engine
     code, patch, why = loop._extract(engine_only, seed)
     assert code is None and why == "diff did not apply"
@@ -234,8 +290,9 @@ def test_the_prompt_shows_only_the_policy_and_states_the_targets():
 def test_novelty_compares_policies_not_the_shared_engine():
     p = get("6.60p12")
     a = p.seed_program()
-    b = a.replace("    if len(ok) == 0:\n        return None\n",
-                  "    if len(ok) == 0:\n        return (\"remove\", int(rng.choice(pts)))\n")
+    b = a.replace("    if not np.isfinite(lo):\n        return None\n",
+                  "    if not np.isfinite(lo):\n        return (\"remove\", int(rng.choice(state.points())))\n")
+    assert b != a
     progs = [Program(0, a, 0, None, 0, fitness=1.0, value=1.0)]
 
     class Kid:

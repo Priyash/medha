@@ -353,6 +353,10 @@ before evaluation).
   - L: Qwen3-8B (4-bit, MLX on the Mac's GPU), proposal-quality flags on, diff edits, answers capped at 800 tokens;
   - S: the seed policy only (`--control`);
   - R: random mutation of the seed policy's constants (`--mutation-control`).
+- **Budget and seed (amended 18 Dec 2026, before any run):** every arm evaluates programs with a 60 s full budget
+  (`--budget-s 60`, the 6.60p default; this replaces DIRECTION_REVIEW's 10 s, which is mostly construction). The seed
+  policy is conflict-driven tabu search at size best+1 with min-blocking growth and ruin restarts (31-32 at n = 12 in
+  20 s); the first, feasible-only seed froze at its first maximal set and is kept only as the `plateau` variant.
 - **Order:** a 20-minute seed-policy check at n = 11 and 12 first. If the seed policy alone already beats a record there,
   that is reported as the engine's result, and the LLM claim moves to the other n.
 - **Seeds:** L and S run in pairs, one pair a night, at 8 hours each; seeds 1-3. R runs 3 seeds after them.
