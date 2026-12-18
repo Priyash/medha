@@ -1,20 +1,24 @@
-"""Run the agent orchestrator (medha/orchestrator) on one problem: a supervisor staffs evolvers, an analyst, a reviewer and
-a librarian within a budget, and writes what it did and why.
+"""Run the agent orchestrator (medha/orchestrator) on one problem: each round a dispatcher staffs the sub-agents the run's
+state calls for (coders, a debugger, a strategist, a researcher, an analyst, the reviewer) within one budget, and writes
+what it did and why.
 
     python scripts/run/run_orchestrator.py --problem 6.2 --scripted --generations 3 --out /tmp/o        # no GPU
     python scripts/run/run_orchestrator.py --problem 6.2 --model Qwen/Qwen3-8B --llm-calls 400 --target-gen-s 120 \
         --skills-dir results/skills --out results/orchestrator/x                                          # vLLM here
     python scripts/run/run_orchestrator.py --problem 6.2 --model Qwen/Qwen3-8B --server-url http://host:8000/v1 \
         --context-capacity 200000 --llm-calls 400 --out /tmp/o                                            # a server elsewhere
-    ... --no-orchestrator          the ablation: one evolver, no analyst, no librarian, the same budget
+    ... --no-orchestrator          the ablation: one coder and the reviewer, nothing else, the same budget
+    ... --disable debugger --disable researcher     switch single roles off
+    ... --llm-plan                 the heavy model proposes each round's team (validated; the rules when it is invalid)
 
 The model flags mirror scripts/run/run_discovery.py (its server start-up and gateway are reused): each --model gets a
 local vLLM server unless --server-url names one, and every LLM call goes through the gateway, whose router picks the model.
 The team size needs the server's KV-cache capacity: the memory planner's figure for a local server, --context-capacity
 for an external one (without either, memory does not limit the team).
 
-Writes into --out: state.json (the archive, after every round), best.json, report.json (the result: switches, team rows
-with their inputs, rounds, ledger per role, the reviewer's certificate and marks, the librarian's skills, the config).
+Writes into --out: state.json (the archive, after every round), best.json, report.json (the result: switches and disabled
+roles, the coders' sizing rows with their inputs, each round's team with its reasons and every worker's report, the
+ledger per role, the reviewer's certificate and marks, the librarian's skills, the config).
 """
 
 from __future__ import annotations
@@ -33,7 +37,7 @@ import run_discovery as rd  # noqa: E402
 
 from medha.discovery.loop import LoopConfig  # noqa: E402
 from medha.discovery.problems import PROBLEMS, get  # noqa: E402
-from medha.orchestrator import Budget, Request, Switches, TeamConfig, run  # noqa: E402
+from medha.orchestrator import Budget, DispatchConfig, Request, Switches, TeamConfig, run  # noqa: E402
 from medha.orchestrator.team import kv_capacity_here  # noqa: E402
 
 
@@ -79,9 +83,15 @@ def main():
     ap.add_argument("--target-gen-s", type=float, default=0, help="seconds a generation should take (0: no limit)")
     ap.add_argument("--prior-tokens-per-call", type=float, default=3000)
     ap.add_argument("--analyst-every", type=int, default=2)
+    ap.add_argument("--debug-fixes", type=int, default=0, help="fix requests a debugger sends a round (0: one coder's)")
+    ap.add_argument("--low-valid", type=float, default=0.5, help="valid share below which a debugger is staffed")
+    ap.add_argument("--plateau", type=int, default=3, help="flat generations that staff a strategist and a researcher")
+    ap.add_argument("--llm-plan", action="store_true", help="the heavy model proposes the team (validated)")
+    ap.add_argument("--digests-dir", default="", help="the researcher's digests (default: research/digests)")
     ap.add_argument("--skills-dir", default="", help="the librarian's directory (empty: no librarian)")
     # the ablations
-    ap.add_argument("--no-orchestrator", action="store_true", help="one evolver, no analyst, no librarian")
+    ap.add_argument("--no-orchestrator", action="store_true", help="one coder and the reviewer, no other role")
+    ap.add_argument("--disable", action="append", default=[], help="switch a role off (repeatable)")
     ap.add_argument("--no-analyst", action="store_true")
     ap.add_argument("--no-librarian", action="store_true")
     ap.add_argument("--seed", type=int, default=1)
@@ -130,10 +140,13 @@ def main():
             used = "gateway"
         team = TeamConfig(max_agents=a.max_agents, kv_tokens=kv, max_answer_tokens=a.max_tokens,
                           prior_tokens_per_call=a.prior_tokens_per_call, target_gen_s=a.target_gen_s, gpus=gpus,
-                          analyst_every=a.analyst_every)
+                          debug_fixes=a.debug_fixes, **({"digests_dir": a.digests_dir} if a.digests_dir else {}))
+        dispatch = DispatchConfig(low_valid=a.low_valid, plateau=a.plateau, analyst_every=a.analyst_every,
+                                  llm_plan=a.llm_plan)
         budget = Budget(a.tokens, a.llm_calls, a.gpu_seconds, a.cpu_seconds, a.minutes * 60)
-        switches = Switches(not a.no_orchestrator, not a.no_analyst, not a.no_librarian)
-        req = Request(problem.key, budget, cfg, switches, team, a.skills_dir, run_id=f"{out.name}-{int(time.time())}")
+        switches = Switches(not a.no_orchestrator, not a.no_analyst, not a.no_librarian, tuple(a.disable))
+        req = Request(problem.key, budget, cfg, switches, team, a.skills_dir, run_id=f"{out.name}-{int(time.time())}",
+                      dispatch=dispatch)
         res = run(req, proposer, save_to=out / "state.json", driver=a.driver)
         (out / "best.json").write_text(json.dumps(res.state.best_construction))
         rep = {**res.to_dict(), "proposer": used, "models": a.model, "config": vars(a)}

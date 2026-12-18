@@ -58,7 +58,7 @@ class Library:
         """Write the run's `top` best programs that beat their parent; prune the problem's skills to the best `keep`."""
         have = {s.name for s in self.load(problem.key)}
         improved = [p for p in st.programs if p.valid and p.parent is not None and p.patch in ("full", "diff")
-                    and p.fitness > st.by_id(p.parent).fitness]
+                    and st.by_id(p.parent).valid and p.fitness > st.by_id(p.parent).fitness]   # a debug fix has no gain
         out = []
         for p in sorted(improved, key=lambda p: -p.fitness):
             name = skill_name(p.code)
