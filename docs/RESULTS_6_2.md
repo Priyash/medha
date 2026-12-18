@@ -1,4 +1,4 @@
-# A new upper bound for the first autocorrelation inequality: C ≤ 1.5027841282
+# A new upper bound for the first autocorrelation inequality: C ≤ 1.5027682281
 
 *Medha, 16 December 2026. Construction, certificate and every number below are reproducible from this repository.*
 
@@ -28,7 +28,8 @@ lower bound is C ≥ 1.28 (Cloninger and Steinerberger).
 | 1.50314 | ThetaEvolve | refined AlphaEvolve V2's construction |
 | 1.50286 | TTT-Discover (Jan 2026) | test-time RL on gpt-oss-120b, n = 30,000, from scratch |
 | 1.5028014867 | this work (16 Dec 2026) | L-BFGS with zero-refill on AlphaEvolve V2's construction, n = 21,104 |
-| **1.5027841282** | **this work (16 Dec 2026, later)** | **the same, continued to n = 42,208, with the smoothing sharpened to β = 10⁸** |
+| **1.5027682281** | **this work (18 Dec 2026)** | **doubled to n = 84,416 and re-optimised from a blunt smoothing with a gentle 0.2% refill** |
+| 1.5027841282 | this work (16 Dec 2026, later) | the same, continued to n = 42,208, with the smoothing sharpened to β = 10⁸ |
 
 The margin under the previous record is 7.6 × 10⁻⁵. TTT-Discover's Table 2 prints 1.50287 and its text 1.50286; we
 compare against the smaller value.
@@ -46,7 +47,8 @@ upper bounds, rounded up:
 | ThetaEvolve, 8B, refining AlphaEvolve v2 | 1319 | 1.5031324360 |
 | ThetaEvolve, 8B, from its own initial program | 200 | 1.5068026728 |
 | TTT-Discover (gpt-oss-120b, from scratch) | 30,000 | 1.5028628983 |
-| **this work** | 42,208 | **1.5027841282** |
+| **this work** | 84,416 | **1.5027682281** |
+| this work | 42,208 | 1.5027841282 |
 
 Sources: data/constructions/discover/ (TTT-Discover's results/mathematics/ttt_ac1_sequence.json) and
 data/constructions/ThetaEvolve/ (Results/FirstAutoCorrIneq/data.json). Both are git-ignored and were never executed.
@@ -167,7 +169,7 @@ Findings:
 
   Every candidate either fell into a shallower basin or collapsed back into ours. The best was 1.5027908, at n = 96,000,
   just above the record.
-- Reading: 1.5027841282 is the bottom of this macro-basin as far as local refinement, resolution and recombination can
+- Reading (16 Dec; superseded 18 Dec, see below): 1.5027841282 is the bottom of this macro-basin as far as local refinement, resolution and recombination can
   reach. A further gain needs a structurally new construction: a different comb period, a different gap layout, or
   something no current system has found.
 
@@ -192,3 +194,20 @@ Findings:
 - `scripts/eval/lbfgs_6_2.py`, `scripts/eval/optimise_6_2.py`, `scripts/eval/baseline_6_2.py`: the optimisers.
 - `research/DISCOVERY_PLAN.md`: the registered plan and the full run record.
 - `research/digests/`: digests of AlphaEvolve, the maths follow-up, ShinkaEvolve, FunSearch (Ellenberg et al.) and TTT-Discover.
+
+## 18 Dec 2026: C ≤ 1.5027682281 (n = 84,416), certified twice
+
+- **Construction:** `data/constructions/6.2_record_n84416_int.json`, 84,416 non-negative integers (24-bit heights).
+- **How it was found:** the n = 42,208 record doubled (each height repeated) and re-optimised by `scripts/eval/lbfgs_6_2.py`:
+  `--n 84416 --bmin 300 --fill 0.002 --cycles 400 --kick 0.003 --cbeta 3000`, 50 minutes on one core. A first
+  attempt with a 2% refill loosened the construction too much (1.502997). The 0.2% refill kept its structure and
+  went below the record. On 16 Dec we read 1.5027841 as the bottom of this basin; that reading was wrong: resolution
+  still pays when the restart is gentle.
+- **Exact check (`scripts/eval/verify_6_2.py`):** C ≤ 1.5027682281, exactly 42021609166412792656 / 27962801171302385025.
+- **The referee's checker (`research/verification/p62.py`):** the same fraction. The Kronecker and limb-split exact
+  autoconvolutions agree (argmax knot k = 93340). An FFT on a grid 5 times finer, and direct integration at 261 values
+  of t including off-knot points, give 1.502768228011. CONFIRMED.
+- **Credit:** our optimiser pipeline. No language model was involved.
+- **Gains:** 1.59e-5 below our 16 Dec record, 9.5e-5 below TTT-Discover's released construction (1.5028628983), and
+  3.95e-4 below AlphaEvolve V2's (1.5031635547).
+

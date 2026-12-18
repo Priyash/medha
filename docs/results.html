@@ -49,7 +49,7 @@
 <div class="cards">
   <div class="card">
     <div class="k">Problem 6.2 · upper bound</div>
-    <div class="v">C ≤ 1.5027841282</div>
+    <div class="v">C ≤ 1.5027682281</div>
     <div class="d">previous record 1.50286 (TTT-Discover, Jan 2026)</div>
     <span class="badge good">certified · below the published record</span>
   </div>
@@ -89,6 +89,7 @@ Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with 
     <tr><td>ThetaEvolve</td><td>refined AlphaEvolve V2</td><td class="num">1.50314</td></tr>
     <tr><td>TTT-Discover (Jan 2026)</td><td>test-time RL, gpt-oss-120b, n = 30,000, from scratch</td><td class="num">1.50286</td></tr>
     <tr class="ours"><td>Medha (16 Dec 2026)</td><td>L-BFGS refinement of AlphaEvolve V2, n = 21,104</td><td class="num">1.5028014867</td></tr>
+    <tr class="ours"><td>Medha (18 Dec 2026)</td><td>doubled to n = 84,416, re-optimised with a gentle 0.2% refill; certified by our verifier and the referee's</td><td class="num">1.5027682281</td></tr>
     <tr class="ours"><td>Medha (16 Dec 2026, later)</td><td>the same to n = 42,208, smoothing sharpened to β = 10⁸</td><td class="num">1.5027841282</td></tr>
   </tbody>
 </table>
@@ -103,6 +104,7 @@ Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with 
     <tr><td>ThetaEvolve (8B), refining AlphaEvolve v2</td><td class="num">1319</td><td class="num">1.5031324360</td></tr>
     <tr><td>ThetaEvolve (8B), from its own start</td><td class="num">200</td><td class="num">1.5068026728</td></tr>
     <tr><td>TTT-Discover (gpt-oss-120b), from scratch</td><td class="num">30,000</td><td class="num">1.5028628983</td></tr>
+    <tr class="ours"><td>Medha</td><td class="num">84,416</td><td class="num">1.5027682281</td></tr>
     <tr class="ours"><td>Medha</td><td class="num">42,208</td><td class="num">1.5027841282</td></tr>
   </tbody>
 </table>
@@ -220,7 +222,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
   </tbody>
 </table>
 <div class="note"><strong>Reading:</strong> AlphaEvolve's 33 can be reproduced in an hour with our engine and seed, so 34 (a record) is a realistic target for the engine with more compute. Seed-only runs of 60 minutes at n = 12 and n = 11 are under way. The small model did not help: it mostly copied or broke the strong seed. The grading benchmark also saturated, with every control child within 0.02 of the seed, because the small cases reach their ceilings. Fixes are in progress: harder grading cases, a list of ideas already tried shown in the prompt, and static checks of the engine API. A fair test of whether an LLM helps needs a much stronger model (gpt-oss-120b on one H200, about $17).</div>
-<p><strong>Problem 6.2, resolution push (18 Dec):</strong> doubling the record to n = 84,416 and restarting from a blunt smoothing with a 2% refill reached 1.502997, <em>above</em> the record 1.5027841282. The refill loosened the construction too much. A gentler attempt (0.2% refill) is running.</p>
+<p><strong>Problem 6.2, resolution push (18 Dec):</strong> doubling the record to n = 84,416 with a 2% refill reached 1.502997, above the record: the refill loosened the construction too much. The gentler attempt (0.2% refill) went below it: <strong>C ≤ 1.5027682281</strong> (exactly 42021609166412792656 / 27962801171302385025), certified by our verifier and by the referee's checker (two exact methods, plus FFT and direct integration). It is a new best-known value, 1.59e-5 below our 16 Dec record, from the optimiser pipeline with no language model.</p>
 
 <h2>18 Dec: why the LLM loop had not improved anything, and the fixes</h2>
 <p>An outside review gave two blunt verdicts. Every record so far came from our hand-written optimisers, not from the open-model loop. And the chance of a record credited to the LLM was about 2–20%. Three investigations then measured why the loop never improved anything; each step below is committed in the repository.</p>
