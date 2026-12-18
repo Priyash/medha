@@ -6,8 +6,12 @@ from ..problem import Problem
 from .autocorrelation import Autocorrelation62
 from .isosceles_grid import IsoscelesGrid659
 from .min_autocorrelation import MinAutocorrelation66
+from .no_five_sphere import NoFiveOnSphere660
+from .ring_loading import RingLoading661
+from .sum_difference import SumDifference642
 
-PROBLEMS: dict[str, Problem] = {p.key: p for p in (Autocorrelation62(), MinAutocorrelation66(), IsoscelesGrid659(100))}
+PROBLEMS: dict[str, Problem] = {p.key: p for p in (Autocorrelation62(), MinAutocorrelation66(), IsoscelesGrid659(100),
+                                                   SumDifference642(), NoFiveOnSphere660(12), RingLoading661())}
 
 
 def get(key: str) -> Problem:
