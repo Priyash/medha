@@ -69,7 +69,7 @@ compute was a few CPU-minutes on a Mac, with no GPU and no language model.
 
 ## Independent verification (16 Dec 2026)
 
-A separate referee, with no access to this repository's code, re-derived the inequality from the source papers. Its own
+A separate AI agent (a Claude subagent, not a person), given only the source papers and no access to this repository's code, re-derived the inequality from the source papers. Its own
 checkers are kept in `research/verification/`.
 - Problem 6.2: from the AlphaEvolve paper and Matolcsi-Vinuesa.
 - Problem 6.6: from the AlphaEvolve paper and Barnard-Steinerberger.

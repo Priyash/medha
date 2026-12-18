@@ -204,7 +204,7 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
 
 <h2>Independent verification</h2>
 <div class="ok">
-<p>A separate referee with <strong>no access to this repository's code</strong> re-derived both inequalities from the source papers and wrote its own exact checkers (kept in <code>research/verification/</code>).</p>
+<p>A separate <strong>AI agent</strong> (a Claude subagent, not a person), given only the source papers and <strong>no access to this repository's code</strong>, re-derived both inequalities from the source papers and wrote its own exact checkers (kept in <code>research/verification/</code>).</p>
 <table>
   <thead><tr><th>Check</th><th>Result</th></tr></thead>
   <tbody>
@@ -241,15 +241,16 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
   </tbody>
 </table>
 <div class="note"><strong>Reading:</strong> AlphaEvolve's 33 can be reproduced in an hour with our engine and seed, so 34 (a record) is a realistic target for the engine with more compute. Seed-only runs of 60 minutes at n = 12 and n = 11 are under way. The small model did not help: it mostly copied or broke the strong seed. The grading benchmark also saturated, with every control child within 0.02 of the seed, because the small cases reach their ceilings. Fixes are in progress: harder grading cases, a list of ideas already tried shown in the prompt, and static checks of the engine API. A fair test of whether an LLM helps needs a much stronger model (gpt-oss-120b on one H200, about $17).</div>
-<p><strong>Why the 8B model does not help (a controlled study on the Mac GPU, 50 samples, <code>scripts/eval/proposal_study.py</code>):</strong> the same parent, the same evaluation, one factor changed per arm.</p>
+<p><strong>Qwen3-14B with the small-model fixes (25-minute pilot, 18 Dec):</strong> 69% of its proposals were valid and none were near-copies (8B: 29–60% valid, 30–45% near-copies). Its best child graded +1.95 over the seed inside the run. Re-graded side by side on the official seeds it was +0.04, and on two sets of fresh seeds +0.03 and +1.04: a mean of +0.37, below the noise floor of 1.0 (<code>results/small14/regrade_fresh_seeds.json</code>). So it ties the seed. The in-run +1.95 was an artefact of benchmark cases timed in seconds on a busy machine; the grading is being made deterministic (fixed step budgets) before the registered 2-hour 14B pair.</p>
+<p><strong>Why the 8B model does not help (a controlled study on the Mac GPU, 56 samples (final), <code>scripts/eval/proposal_study.py</code>):</strong> the same parent, the same evaluation, one factor changed per arm.</p>
 <table>
   <thead><tr><th>Arm</th><th class="num">Valid</th><th class="num">Near-copies</th><th class="num">Mean size of valid (seed 31.5)</th></tr></thead>
   <tbody>
-    <tr><td>A baseline (full rewrite, T = 0.7)</td><td class="num">55%</td><td class="num">36%</td><td class="num">31.5</td></tr>
-    <tr><td>B edits instead of rewrites</td><td class="num">45%</td><td class="num">45%</td><td class="num">31.5</td></tr>
-    <tr><td>C temperature 1.0</td><td class="num">60%</td><td class="num">30%</td><td class="num">31.75</td></tr>
-    <tr><td>D thinking on (4,096 tokens)</td><td class="num">38%</td><td class="num">38%</td><td class="num">31.33 (25% truncated)</td></tr>
-    <tr><td>E minimal prompt (no examples)</td><td class="num">80%</td><td class="num">0%</td><td class="num">27.5</td></tr>
+    <tr><td>A baseline (full rewrite, T = 0.7)</td><td class="num">58%</td><td class="num">33%</td><td class="num">31.57</td></tr>
+    <tr><td>B edits instead of rewrites</td><td class="num">50%</td><td class="num">42%</td><td class="num">31.5</td></tr>
+    <tr><td>C temperature 1.0</td><td class="num">58%</td><td class="num">25%</td><td class="num">31.79</td></tr>
+    <tr><td>D thinking on (4,096 tokens)</td><td class="num">38%</td><td class="num">38%</td><td class="num">31.33 (some truncated)</td></tr>
+    <tr><td>E minimal prompt (no examples)</td><td class="num">92%</td><td class="num">0%</td><td class="num">23.5</td></tr>
   </tbody>
 </table>
 <div class="note"><strong>Diagnosis:</strong> the model copies the example programs it is shown (every near-copy was an exact copy of one of them) and nudges one constant; its stated idea often does not match its code. The same prompt returns nearly the same answer. Thinking mode costs 140–220 s an answer without adding substance. Without examples it stops copying, but writes worse and sometimes crashing code. No proposal beat the seed. What is likely to help: a much stronger proposer, idea summaries instead of copyable examples, a narrower editable hook, worked examples of good edits, and a finer quality measure (the rate of reaching 33 over longer runs).</div>
