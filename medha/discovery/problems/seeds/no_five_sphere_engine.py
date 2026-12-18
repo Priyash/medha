@@ -16,6 +16,12 @@ pair[p][c] = the number of stored 4-subsets that contain p and pass through c, k
 swap delta is block[c] - block[p] - pair[p][c], read in O(cells) with no scan of the stored 4-subsets.
 blocks_if_added(c) finds the spheres through c and three points of S exactly (as an add would, without changing S) and
 is cached until S changes. Integers stay below 2^53 (float64-exact; the square test is redone in int64) for n <= 24.
+
+Budgets. search(best, budget_s, seed) runs until the time budget is spent. If best is a dict with a positive integer
+"max_steps" (the graded benchmark passes one), the driver also stops after that many policy calls, and the time budget
+is only a safety cap; under a step budget state.elapsed(), state.time_left() and state.best_time run on the STEP clock
+(the share of the step budget used, times the time budget), so a run with a given seed is the same whatever the speed
+of the machine (as long as the safety cap is not reached: stats "time_capped" says if it was).
 """
 
 import itertools
@@ -30,7 +36,7 @@ _BIG = 1 << 40
 class State:
     """The point set S and its exact conflict counts. A policy only reads it; the driver changes it."""
 
-    def __init__(self, n, t0, t_end):
+    def __init__(self, n, t0, t_end, max_steps=0):
         if not 3 <= n <= 24:
             raise ValueError("the engine's exact arithmetic is checked for 3 <= n <= 24")
         g = np.arange(n, dtype=np.int64)
@@ -51,6 +57,7 @@ class State:
         self._tri = {}
         self._v = 0
         self._t0, self._t_end = t0, t_end
+        self._max_steps = max(0, int(max_steps or 0))                 # 0: the time budget alone
         self.max_size = 4 * n + 8
         self._slot = np.full(self.ncell, -1, dtype=np.int64)          # point -> its row of _pair
         self._free_slots = list(range(self.max_size, -1, -1))         # the last row of _pair stays zero
@@ -171,10 +178,19 @@ class State:
         return (int(x) * self.n + int(y)) * self.n + int(z)
 
     def elapsed(self):
+        """Seconds since the start (under a step budget: the step clock, see the module docstring)."""
+        if self._max_steps:
+            return (self._t_end - self._t0) * min(1.0, self.step / self._max_steps)
         return time.time() - self._t0
 
     def time_left(self):
+        if self._max_steps:
+            return (self._t_end - self._t0) - self.elapsed()
         return self._t_end - time.time()
+
+    def _running(self):
+        """The driver's test: time left (the safety cap) and, under a step budget, steps left."""
+        return time.time() < self._t_end and (not self._max_steps or self.step < self._max_steps)
 
     # ------------------------------------------------------------------ exact incremental core (driver only)
     def _triples(self, m):
@@ -415,11 +431,13 @@ class State:
         self._best, self.best_size = list(self._S), len(self._S)
 
     def _result(self):
-        secs = max(1e-9, self.elapsed())
+        secs = max(1e-9, time.time() - self._t0)                     # wall time (moves_per_s is a real rate)
         stats = {"moves": self.step, "moves_per_s": round(self.step / secs, 1),
                  "accept_share": round(self.accepted / max(1, self.step), 4), "best_at_move": self.best_step,
                  "best_at_s": round(self.best_time, 2), "final_size": len(self._S), "final_violations": self._v,
                  "bad_moves": self.bad_moves, "resets": self.resets}
+        if self._max_steps:
+            stats.update(max_steps=self._max_steps, time_capped=int(self.step < self._max_steps))
         return {"construction": [list(self.xyz(c)) for c in self._best], "stats": stats}
 
 
@@ -483,9 +501,15 @@ def best_swap(state, rng, avoid=None):
     return None if k is None else ("swap", int(pts[k[0]]), int(k[1]))
 
 
+def _step_budget(best):
+    """The step budget carried by the start (best["max_steps"], a positive integer), or 0 (none)."""
+    k = best.get("max_steps") if isinstance(best, dict) else None
+    return k if isinstance(k, int) and not isinstance(k, bool) and k > 0 else 0
+
+
 def search(best, budget_s, seed):
     t0 = time.time()
-    st = State(_N, t0, t0 + 0.9 * budget_s - 0.05)
+    st = State(_N, t0, t0 + 0.9 * budget_s - 0.05, _step_budget(best))
     rng = np.random.default_rng(seed)
     st._load(best)
     policy = globals()
@@ -493,6 +517,6 @@ def search(best, budget_s, seed):
     if init is not None:
         init(st, rng)
     propose = policy["propose_move"]
-    while time.time() < st._t_end:
+    while st._running():
         st._apply(propose(st, rng), accept, rng)
     return st._result()

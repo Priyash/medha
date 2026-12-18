@@ -12,7 +12,7 @@ Problem hooks (optional; a problem without them cannot run in graded mode):
     benchmark() -> list[Case]          the fixed cases (a start construction or instance, a budget, a seed)
     grade(case_results) -> float       the aggregate grade, higher is better; each result is a dict
                                        {"case", "valid", "value", "reason", "stage", "seconds", "budget_s", "detail"}
-    grade_noise: float                 (optional) the noise floor: repeat gradings of one program differ by about this
+    grade_noise: float                 (optional) the noise floor: gradings of equally good programs differ by about this
     grade_about: str                   (optional) one line saying what the grade is, for prompts
     promote_start(best) -> start       (optional) where a promotion run on the target instance starts (default: best)
 
@@ -188,7 +188,7 @@ def objective(bench: Benchmark, parent, *, seed_grade: float, best_grade: float)
                      + (f"; per case: {summary(d['cases'])}" if d.get("cases") else "") + ".")
     if best_grade == best_grade:
         lines.append(f"The best grade so far is {best_grade:.8g}.")
-    noise = f" by more than the noise floor {bench.noise:.3g} (repeat runs of one program differ by about that much)" \
+    noise = f" by more than the noise floor {bench.noise:.3g} (equally good programs differ by about that much)" \
         if bench.noise else ""
     lines.append(f"Success means a grade higher than the program to improve{noise}: a better search METHOD across all the "
                  "cases, not a better result on one of them.")
@@ -239,24 +239,33 @@ class PolicyBenchmark660:
     """Graded-mode hooks for problem 6.60p (NoFiveSpherePolicy660), from outside its module: from scratch at n = 10, 11,
     12, REPEATS fixed seeds each, each case running the program's POLICY inside the fixed engine composed for that n (the
     class's own constructor and compose()). grade = sum of the sizes + a tie-break below one point of size in total: per
-    case, the share of the budget left when its best set was reached (stats best_at_s); if the engine ever reports
+    case, the share of the STEP budget left when its best set was reached (stats best_at_move / max_steps; the share of
+    the time budget, best_at_s, for a result without a step budget); if the engine ever reports
     "min_violations_above_best" (the fewest violations it saw at size best + 1), that is used instead, as 1 / (1 + v).
 
-    Calibration (18 Dec 2026, after the 1-hour pilot found every control child graded 102.64-102.66 on the old n = 8..11
-    at 15 s cases, so nothing could clear the 0.5 floor): the tabu seed stops improving within ~1-6 s, so longer budgets
-    add nothing. At n = 10, 11, 12 and 6 s the tabu seed finds 26-27 / 28-29 / 31-32 (records 28 / 31 / 33: headroom on
-    every case) and the plateau seed 25-27 / 27-29 / 30-31; three seeds per size average the +-1 luck of one run.
-    Through this grader (sandbox, smoke + full): tabu 259.78, 259.74, 260.74 on three seed sets (the official one and all
-    case seeds + 1000 / + 2000; sd 0.6), re-graded on the official seeds 259.775 (deterministic to 0.003); plateau 254.84,
-    256.81. In-process, 6 seeds: the sum of the three sizes has sd 0.7 for tabu (~1.2 over 9 cases). grade_noise = 1.0:
-    one point of size, between those two estimates. Cost: 9 x (6 s + 1.5 s smoke) ~ the old 4 x (15 s + 2 s)."""
+    Deterministic (18 Dec 2026): every case runs a fixed number of policy steps, MAX_STEPS (the start is
+    {"construction": [], "max_steps": MAX_STEPS}; the engine stops after that many policy calls and its clocks run on
+    steps), so a program's grade on given seeds no longer depends on the machine's load. Before, cases ran for 6 s: a 14B
+    child graded +1.95 over the seed inside a busy run and +0.04 on the same seeds on a quieter machine. BUDGET_S is now
+    only a safety cap (about 3x the slowest seed case on an idle core); a policy that hits it (stats time_capped) is cut
+    short by wall time and loses the guarantee.
+
+    Calibration (in-process, tabu seed, one core with three other CPU jobs running): 800 steps take 3.1 / 4.5 / 5.8 s at
+    n = 10 / 11 / 12 (the old 6 s cases ran ~5.4 s), and the tabu seed's best comes within ~200 steps (once at 713).
+    Grades over five seed sets (the official SEED_BASE = 6600 and 7600, 8600, 9600, 10600): tabu 260.70 (official),
+    260.64, 261.69, 263.43, 262.71 (mean 261.83, sd 1.23; per-case variances give 1.22; sizes 26-27 / 29 / 31-32 against
+    records 28 / 31 / 33); plateau 253.60 (official), 253.50, 250.57, 248.56, 252.54 (mean 251.75): ten points below.
+    Repeat gradings of one program on the same seeds are identical, so the noise floor is purely seed-driven:
+    grade_noise = 1.2, the seed-to-seed sd of the tabu seed's grade."""
 
     SIZES = (10, 11, 12)
     REPEATS = 3
-    BUDGET_S = 6.0
-    grade_noise = 1.0
+    MAX_STEPS = 800              # policy steps per case: the budget that counts
+    BUDGET_S = 20.0              # wall-clock safety cap per case
+    SEED_BASE = 6600             # case seeds SEED_BASE + 100 k + n
+    grade_noise = 1.2
     grade_about = ("the sum over the cases of the size of the valid set found, plus a tie-break worth less than one point "
-                   "in total that rewards reaching it sooner")
+                   "in total that rewards reaching it in fewer policy steps (each case runs a fixed number of steps)")
 
     def __init__(self, problem):
         self.problem = problem
@@ -270,8 +279,9 @@ class PolicyBenchmark660:
         return lambda code: inst.compose(view(code))
 
     def benchmark(self) -> list[Case]:
-        return [Case(f"n{n}s{k + 1}", [], self.BUDGET_S, 6600 + 100 * k + n, f"from scratch (empty set) in the {n}^3 "
-                     f"grid, seed {k + 1} (record "
+        return [Case(f"n{n}s{k + 1}", {"construction": [], "max_steps": self.MAX_STEPS}, self.BUDGET_S,
+                     self.SEED_BASE + 100 * k + n, f"from scratch (empty set) in the {n}^3 grid, seed {k + 1}, "
+                     f"{self.MAX_STEPS} policy steps (record "
                      f"{self.instances[n].best_known if self.instances[n] else self.problem.best_known:g})",
                      self.instances[n], self._adapt(n)) for n in self.SIZES for k in range(self.REPEATS)]
 
@@ -285,6 +295,9 @@ class PolicyBenchmark660:
             v = d.get("min_violations_above_best")
             if isinstance(v, (int, float)) and v >= 0:
                 ties += 1.0 / (1.0 + v)
+            elif isinstance(d.get("best_at_move"), (int, float)) and isinstance(d.get("max_steps"), (int, float)) \
+                    and d["max_steps"] > 0:                   # a step budget: the step clock (machine-independent)
+                ties += min(1.0, max(0.0, 1.0 - d["best_at_move"] / d["max_steps"]))
             elif isinstance(d.get("best_at_s"), (int, float)) and r.get("budget_s"):
                 ties += min(1.0, max(0.0, 1.0 - d["best_at_s"] / r["budget_s"]))
         return sizes + 0.999 * ties / (len(results) + 1)      # < 1 in total: never outweighs one point of size

@@ -237,6 +237,68 @@ def test_the_seed_policy_from_the_record_never_returns_less_than_it_started_with
     assert p.evaluate(out).valid and len(out["construction"]) >= 23
 
 
+# ---------------------------------------------------------------- the step budget (graded mode's deterministic cases)
+OLD_STAT_KEYS = {"moves", "moves_per_s", "accept_share", "best_at_move", "best_at_s", "final_size", "final_violations",
+                 "bad_moves", "resets"}
+
+
+def test_without_a_step_budget_the_driver_runs_on_wall_time_as_before():
+    p = NoFiveSpherePolicy660(6)
+    for start in (p.baseline(), {"construction": []}, {"construction": [], "max_steps": True},
+                  {"construction": [], "max_steps": -5}, {"construction": [], "max_steps": "50"},
+                  {"construction": [], "max_steps": 0}):
+        t = time.time()
+        out = engine_ns(p)["search"](start, 0.4, 0)
+        assert time.time() - t >= 0.25                              # ran to its time budget (0.9 * 0.4 - 0.05 s)
+        assert set(out["stats"]) == OLD_STAT_KEYS                   # no step-budget keys: the stats are as before
+        assert p.evaluate(out).valid
+    ns = engine_ns(p)
+    st = new_state(ns, 6)                                           # the old 3-argument State: wall clocks
+    assert 0 <= st.elapsed() < 1 and st.time_left() > 1e5 and st._max_steps == 0
+
+
+def test_a_step_budget_stops_the_driver_after_exactly_that_many_policy_calls():
+    p = NoFiveSpherePolicy660(7)
+    t = time.time()
+    out = engine_ns(p)["search"]({"construction": [], "max_steps": 60}, 600.0, 1)
+    st = out["stats"]
+    assert time.time() - t < 60 and st["moves"] == 60 and st["max_steps"] == 60 and st["time_capped"] == 0
+    s = p.evaluate(out)
+    assert s.valid and s.detail["max_steps"] == 60 and "step budget 60" in p.diagnostics(out)
+    capped = engine_ns(p)["search"]({"construction": [], "max_steps": 10 ** 9}, 0.3, 1)   # the time cap still holds
+    assert capped["stats"]["time_capped"] == 1 and capped["stats"]["moves"] < 10 ** 9
+
+
+def test_under_a_step_budget_a_run_is_the_same_whatever_the_speed():
+    p = NoFiveSpherePolicy660(7)
+    policy = p.seed_policy() + ("\n\ndef accept(move, delta, state, rng):\n"
+                                "    state.memory.setdefault('clock', []).append(round(state.elapsed(), 9))\n"
+                                "    state.memory.setdefault('left', []).append(round(state.time_left(), 9))\n"
+                                "    return True\n")
+    runs = []
+    for pause in (0.0, 0.004):                                      # the second run is several times slower
+        ns = {"__name__": "__speed__"}
+        exec(compile(p.compose(policy), "<speed>", "exec"), ns)
+        fast = ns["propose_move"]
+        seen = {}
+
+        def slow(state, rng, fast=fast, seen=seen):
+            seen["memory"] = state.memory
+            time.sleep(pause)
+            return fast(state, rng)
+
+        ns["propose_move"] = slow
+        out = ns["search"]({"construction": [], "max_steps": 150}, 60.0, 5)
+        runs.append((out, seen["memory"]))
+    (a, ma), (b, mb) = runs
+    assert a["construction"] == b["construction"] and a["stats"]["moves"] == b["stats"]["moves"] == 150
+    assert {k: v for k, v in a["stats"].items() if k != "moves_per_s"} == \
+        {k: v for k, v in b["stats"].items() if k != "moves_per_s"}
+    assert a["stats"]["moves_per_s"] > 2 * b["stats"]["moves_per_s"]
+    assert ma["clock"] == mb["clock"] and ma["left"] == mb["left"]  # the policy's clocks run on steps
+    assert ma["clock"][-1] <= 0.9 * 60.0                             # step clock: share of steps x the time budget
+
+
 def test_the_plateau_seed_is_kept_as_a_reference_variant():
     p = NoFiveSpherePolicy660(7)
     old = p.seed_program("plateau")

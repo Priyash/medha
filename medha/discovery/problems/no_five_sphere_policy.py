@@ -29,7 +29,10 @@ stuck; it reaches 31-32 at n = 12 within 20 s. "plateau": the first seed (feasib
 its first maximal set; kept for reference only.
 
 Budgets: a policy needs depth (a 10 s run is mostly construction), so 6.60p runs use full budgets of at least
-DEFAULT_BUDGET_S = 60 s per program (run_discovery.py takes it as the --budget-s default for these problems).
+DEFAULT_BUDGET_S = 60 s per program (run_discovery.py takes it as the --budget-s default for these problems). A start
+given as {"construction": [...], "max_steps": K} also caps the run at K policy steps (the time budget becomes a safety
+cap, and the state's clocks run on steps): the graded benchmark (grading.PolicyBenchmark660) uses this, so a grade does
+not depend on the machine's load.
 
 Small-model options (loop flags, off by default; the default prompt is unchanged): the engine defines safe read-only
 helpers a policy may call (bounded, cell_mask, random_point, random_free_cell, pick_min, best_swap; listed by HELPER_API
@@ -67,7 +70,7 @@ SEED_VARIANTS = {"tabu": "no_five_sphere_policy.py", "plateau": "no_five_sphere_
 FORBIDDEN_NAMES = {"globals", "locals", "vars", "getattr", "setattr", "delattr", "exec", "eval", "compile",
                    "__import__", "open", "State", "search"}
 STAT_KEYS = ("moves", "moves_per_s", "accept_share", "best_at_move", "best_at_s", "final_size", "final_violations",
-             "bad_moves", "resets")
+             "bad_moves", "resets", "max_steps", "time_capped")     # the last two only under a step budget
 
 DIFF_INSTRUCTION = """Reply with one or more edits of the policy, each in exactly this form:
 <<<<<<< SEARCH
@@ -469,7 +472,9 @@ with the delta helpers before proposing them.{advice}"""
                 f"{100 * float(st.get('accept_share', 0)):.1f}% applied, {st.get('bad_moves')} impossible, "
                 f"{st.get('resets')} resets; its best set was reached at proposal {st.get('best_at_move')} "
                 f"({st.get('best_at_s')} s); at the end S had {st.get('final_size')} points and "
-                f"{st.get('final_violations')} violations")
+                f"{st.get('final_violations')} violations"
+                + (f"; step budget {st['max_steps']}" + (" (stopped early by the time cap)" if st.get("time_capped")
+                                                          else "") if st.get("max_steps") else ""))
 
     # ------------------------------------------------------------------ records
     def save_if_record(self, construction, meta: dict | None = None, root: Path | str | None = None) -> Path | None:

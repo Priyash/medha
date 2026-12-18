@@ -5,6 +5,7 @@ The programs run in-process here (InlineRunner) so the tests are fast and determ
 same interface."""
 
 import math
+import time
 
 import numpy as np
 import pytest
@@ -14,6 +15,7 @@ from medha.discovery import grading, prompt
 from medha.discovery.evaluate import Evaluator
 from medha.discovery.loop import IDENTITY, Loop, LoopConfig
 from medha.discovery.problems import get
+from medha.discovery.problems.no_five_sphere_policy import NoFiveSpherePolicy660
 from medha.discovery.propose import ControlProposer, MutationProposer, ScriptedProposer
 
 
@@ -163,8 +165,9 @@ def test_cases_are_fixed_and_every_program_sees_the_same_starts_and_seeds():
         p = get(key)
         a, b = grading.Benchmark(p).cases, grading.Benchmark(p).cases
         assert [(c.name, c.seed, c.budget_s) for c in a] == [(c.name, c.seed, c.budget_s) for c in b]
-        assert all(np.array_equal(np.asarray(x.start if isinstance(x.start, list) else x.start["heights"]),
-                                  np.asarray(y.start if isinstance(y.start, list) else y.start["heights"]))
+        def body(s):                                        # 6.6: heights; 6.60p: {"construction", "max_steps"}
+            return s if isinstance(s, list) else s.get("heights", [s.get("construction"), s.get("max_steps")])
+        assert all(np.array_equal(np.asarray(body(x.start), dtype=object), np.asarray(body(y.start), dtype=object))
                    for x, y in zip(a, b))
         assert len({c.seed for c in a}) == len(a)
     p = get("6.6")
@@ -233,7 +236,7 @@ def test_policy_660_benchmark_composes_the_policy_for_each_n_and_keeps_the_tie_b
     hooks = grading.hooks_for(p)
     cases = hooks.benchmark()
     assert [c.name for c in cases] == [f"n{n}s{k}" for n in (10, 11, 12) for k in (1, 2, 3)]
-    assert all(c.start == [] for c in cases) and len({c.seed for c in cases}) == len(cases)
+    assert all(c.start == {"construction": [], "max_steps": 800} for c in cases) and len({c.seed for c in cases}) == len(cases)
     seed = p.seed_program()
     for c in cases:
         n = int(c.name[1:3])
@@ -243,12 +246,18 @@ def test_policy_660_benchmark_composes_the_policy_for_each_n_and_keeps_the_tie_b
         src = c.adapt(seed)
         assert c.instance.n == n and c.instance.check_program(src) is None
         assert p.program_view(src) == p.program_view(seed)
-    rows = [{"case": c.name, "valid": True, "value": 20.0, "budget_s": 6.0, "detail": {"best_at_s": 0.0}}
-            for c in cases]
+    rows = [{"case": c.name, "valid": True, "value": 20.0, "budget_s": 20.0,
+             "detail": {"best_at_move": 0, "max_steps": 800, "best_at_s": 19.0}} for c in cases]
     top = hooks.grade(rows)
     assert 180 < top < 181                                  # nine perfect tie-breaks are still under one point
-    rows[0]["detail"]["best_at_s"] = 5.5
+    rows[0]["detail"]["best_at_s"] = 0.0                    # under a step budget the tie-break ignores wall time
+    assert hooks.grade(rows) == top
+    rows[0]["detail"]["best_at_move"] = 700                 # ... and reads the step clock
     assert 180 < hooks.grade(rows) < top
+    old = [{"case": c.name, "valid": True, "value": 20.0, "budget_s": 6.0, "detail": {"best_at_s": 0.0}} for c in cases]
+    assert hooks.grade(old) == pytest.approx(top)           # a result without a step budget: the time tie-break
+    old[0]["detail"]["best_at_s"] = 5.5
+    assert 180 < hooks.grade(old) < top
     rows[0]["valid"] = False
     assert hooks.grade(rows) < 161
     assert hooks.promote_start([[1, 2, 3]]) == []           # promotion on the target instance runs from scratch
@@ -256,15 +265,66 @@ def test_policy_660_benchmark_composes_the_policy_for_each_n_and_keeps_the_tie_b
     assert [c.instance is None for c in p11] == [n == 11 for n in (10, 11, 12) for _ in range(3)]
 
 
-def test_policy_660_cases_leave_headroom_and_the_noise_floor_is_one_point_of_size():
-    """The 18 Dec pilot: on n = 8..11 at 15 s every control child graded within 0.02 of the seed, under the 0.5 floor.
-    The recalibrated cases (n = 10..12, 6 s, 3 seeds each) sit below every record (the tabu seed finds 26-27 / 28-29 /
-    31-32 against 28 / 31 / 33) and the floor is the measured seed-to-seed spread (one point of size)."""
+def test_policy_660_cases_run_a_fixed_step_budget_leave_headroom_and_the_noise_floor_is_the_seed_spread():
+    """The 18 Dec pilot: on n = 8..11 at 15 s every control child graded within 0.02 of the seed, under the 0.5 floor;
+    then a 14B child graded +1.95 inside a busy run and +0.04 re-graded on the same seeds (6 s wall-clock cases). The
+    cases now run 800 policy steps each (wall time only a safety cap), sit below every record (the tabu seed finds 26-27
+    / 29 / 31-32 against 28 / 31 / 33) and the floor is the tabu seed's seed-to-seed sd over five seed sets (1.23)."""
     p = get("6.60p12")
     bench = grading.Benchmark(p)
-    assert bench.noise == 1.0 and {c.budget_s for c in bench.cases} == {6.0} and len(bench.cases) == 9
+    assert bench.noise == 1.2 and len(bench.cases) == 9
+    assert {c.budget_s for c in bench.cases} == {20.0}       # the safety cap: ~3x the slowest seed case (5.8 s)
+    assert {c.start["max_steps"] for c in bench.cases} == {800}
     seed_sizes = {10: 27, 11: 29, 12: 32}                   # the tabu seed's best per size in the calibration
     for c in bench.cases:
         inst = c.instance or p
         assert inst.best_known > seed_sizes[inst.n]          # every case can still be improved on
-    assert sum(c.budget_s for c in bench.cases) <= 4 * 15.0  # no dearer than the old benchmark
+    over = grading.Benchmark(p, budget_s=30)                 # --grade-budget-s moves the cap, never the step budget
+    assert {c.budget_s for c in over.cases} == {30.0} and {c.start["max_steps"] for c in over.cases} == {800}
+
+
+class SlowInlineRunner(InlineRunner):
+    """InlineRunner whose program sleeps before every policy call: the same program on a machine several times slower."""
+
+    def __init__(self, pause):
+        super().__init__()
+        self.pause = pause
+
+    def call(self, src, entry, args, budget_s):
+        ns = {"__name__": "__slow__"}
+        exec(compile(src, "<program>", "exec"), ns)
+        fast, pause = ns["propose_move"], self.pause
+
+        def slow(state, rng):
+            time.sleep(pause)
+            return fast(state, rng)
+
+        ns["propose_move"] = slow
+        try:
+            return RunResult(True, ns[entry](*args), "", 0.01)
+        except Exception as e:                       # noqa: BLE001
+            return RunResult(False, None, f"{type(e).__name__}: {e}", 0.01)
+
+
+class SmallPolicyBenchmark(grading.PolicyBenchmark660):
+    SIZES = (6, 7)
+    REPEATS = 2
+    MAX_STEPS = 70
+
+
+def test_policy_660_grades_are_identical_whatever_the_speed_and_on_repeat(monkeypatch):
+    """The step budget makes a grade a function of (program, seeds) only: graded twice, and once several times slower,
+    the same program gets the identical grade (the real benchmark's check, on a small grid for speed)."""
+    monkeypatch.setattr(grading, "ADAPTERS", [(grading._is_policy660, SmallPolicyBenchmark)])
+    p = NoFiveSpherePolicy660(7)
+    bench = grading.Benchmark(p)
+    assert [c.instance is None for c in bench.cases] == [False, False, True, True]   # both paths: adapted and target
+    grades = []
+    for runner in (InlineRunner(), InlineRunner(), SlowInlineRunner(0.003)):
+        g = grading.Grader(p, bench, runner=runner, smoke_s=0.5)(p.seed_program(), workers=2)
+        assert g.score.valid and all(r["detail"]["max_steps"] == 70 and r["detail"]["moves"] == 70
+                                     and r["detail"]["time_capped"] == 0 for r in g.cases)
+        grades.append((g.score.value, [(r["value"], r["detail"]["best_at_move"]) for r in g.cases],
+                       [r["detail"]["moves_per_s"] for r in g.cases]))
+    assert grades[0][:2] == grades[1][:2] == grades[2][:2]
+    assert min(grades[0][2]) > 2 * max(grades[2][2])         # the slow run really was several times slower
