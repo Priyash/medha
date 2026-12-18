@@ -21,6 +21,11 @@ answers that do not apply exactly), --novelty 0.995 (reject near-duplicates befo
 notes in prompts), --max-prompt-tokens 3800 (a prompt budget, about 3300 Qwen3 tokens; inspirations are cut first).
 report.json's "proposal_quality" has the A/B metrics for every run, flags on or off.
 
+Problems 6.60p12 / 6.60p11 (problem 6.60 as a policy search, problems/no_five_sphere_policy.py): the model edits only a
+short policy inside a fixed exact engine; with --seed-program problem the seed policy starts the run, and --control /
+--mutation-control are the seed-policy-only and constant-jitter arms on the same engine. A certified set that beats the
+record is written to data/constructions/6.60_medha_n<N>.json.
+
 Each --model gets its own vLLM server on this machine (127.0.0.1, OpenAI API). Every LLM call goes through the model
 gateway (medha/gateway): the router (--router fixed | rules | bandit) picks the model and temperature before the call,
 with failover between servers. The clients are LangChain's ChatOpenAI, and the loop is the LangGraph graph
@@ -215,7 +220,8 @@ def proposal_quality(problem, st: RunState) -> dict:
             "with_program": sum(bool(p.code) for p in kids), "valid": sum(p.valid for p in kids),
             "valid_share": sum(p.valid for p in kids) / calls, "beat_parent": beat, "beat_parent_share": beat / calls,
             "diff_did_not_apply": sum(p.reason.startswith("diff did not apply") for p in kids),
-            "diff_match": paths, "near_duplicates": near_duplicate_share(st.programs),
+            "diff_match": paths,
+            "near_duplicates": near_duplicate_share(st.programs, view=getattr(problem, "program_view", None)),
             "best_gain_over_start": gain, "gain_per_proposal": gain / calls,
             "prompt_tokens": {"max": max(toks), "mean": round(sum(toks) / len(toks))} if toks else None}
 
@@ -382,6 +388,11 @@ def main():
             extra.update(client=proposer.kind, gateway=proposer.ledger(), router=a.router,
                          arms=policy.table() if hasattr(policy, "table") else None)
         rep = report(problem, st, a, extra, time.time() - t0)
+        saver = getattr(problem, "save_if_record", None)     # a certified record goes to data/constructions/
+        if saver is not None and st.best_construction is not None:
+            path = saver(st.best_construction, {"run": str(out), "seed": a.seed, "proposer": used,
+                                                "best_program": st.best_program, "models": a.model})
+            rep["record_file"] = str(path) if path else None
         (out / "report.json").write_text(json.dumps(rep, indent=1, allow_nan=True))
         print(f"[discovery] best {st.best_value:.6g} (prior {problem.prior_best}, record {problem.best_known}); "
               f"beats prior: {rep['beats_prior']}, beats record: {rep['beats_record']}", flush=True)

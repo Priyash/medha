@@ -2,6 +2,7 @@
 
     python scripts/eval/baseline_seed.py --key 6.60 --minutes 20 --procs 2 --start baseline
     python scripts/eval/baseline_seed.py --key 6.60 --minutes 20 --procs 2 --start record
+    python scripts/eval/baseline_seed.py --key 6.60p12 --minutes 20 --procs 4 --round-s 10   # engine + seed policy
 
 Each of --procs worker processes (independent seeds) calls the seed program's search(best, round_s, seed) again and again
 for --minutes, feeding each round the best construction so far, and scores every result with the problem's exact scorer
@@ -34,7 +35,9 @@ sys.path.insert(0, str(ROOT))
 from medha.discovery.problems import get  # noqa: E402
 
 RECORD_FILES = {"6.42": "6.42_alphaevolve_published.json", "6.61": "6.61_alphaevolve_published.json",
-                "6.60": "6.60_alphaevolve_n{n}.json"}
+                "6.60": "6.60_alphaevolve_n{n}.json",
+                # 6.60 as a policy search (fixed engine + seed policy): the seed-policy-only arm
+                "6.60p12": "6.60_alphaevolve_n{n}.json", "6.60p11": "6.60_alphaevolve_n{n}.json"}
 
 
 def record_construction(key: str):
@@ -84,6 +87,11 @@ def main(default_key: str | None = None):
                "gap_to_record": gap, "beats_record": p.beats(top["value"]), "workers": res}
     out = Path(a.out) if a.out else ROOT / "results" / "baselines" / f"{a.key.replace('.', '_')}_{a.start}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
+    saver = getattr(p, "save_if_record", None)           # 6.60p: a certified record goes to data/constructions/
+    if saver is not None:
+        path = saver(top["construction"], {"run": "scripts/eval/baseline_seed.py", "start": a.start,
+                                           "minutes": a.minutes, "seed": top["seed"], "proposer": "seed policy"})
+        summary["record_file"] = str(path) if path else None
     out.write_text(json.dumps(summary, indent=1))
     for r in res:
         print(f"seed {r['seed']}: {r['value']} after {r['rounds']} rounds")

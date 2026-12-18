@@ -71,23 +71,28 @@ def similarity(a: list[str] | str, b: list[str] | str) -> float:
 class NoveltyFilter:
     """Remembers the normalised tokens of every program it has seen (by id), so each comparison tokenises only the child."""
 
-    def __init__(self, threshold: float):
+    def __init__(self, threshold: float, view=None):
+        """view: for a framed problem, the editable part of a program (Problem.program_view); only it is compared."""
         if not 0 < threshold <= 1:
             raise ValueError("the novelty threshold is a similarity in (0, 1]")
         self.threshold = threshold
+        self.view = view
         self._cache: dict[int, list[str]] = {}
         self.checked = self.rejected = 0
 
+    def _tokens(self, code: str) -> list[str]:
+        return tokens(self.view(code) if self.view is not None else code)
+
     def _toks(self, pid: int, code: str) -> list[str]:
         if pid not in self._cache:
-            self._cache[pid] = tokens(code)
+            self._cache[pid] = self._tokens(code)
         return self._cache[pid]
 
     def closest(self, code: str, pool: list[tuple[object, list[str]]], first: bool = False) -> tuple[object, float]:
         """(key, similarity) of the pool entry most similar to `code` at or above the threshold (first: the first one
         found at or above it, which is all a rejection needs); (None, best seen) if none."""
         sm = difflib.SequenceMatcher(None, autojunk=False)
-        sm.set_seq2(tokens(code))                 # seq2 is the indexed side: index the child once, scan the pool
+        sm.set_seq2(self._tokens(code))           # seq2 is the indexed side: index the child once, scan the pool
         best_key, best = None, 0.0
         for key, toks in pool:
             sm.set_seq1(toks)
@@ -121,14 +126,14 @@ class NoveltyFilter:
                 what = f"program {key}" if isinstance(key, int) else str(key)
                 out[i] = f"{NEAR_DUPLICATE}: of {what} (similarity {sim:.4f})"
             else:
-                accepted.append(("a sibling in this generation", tokens(k.code)))
+                accepted.append(("a sibling in this generation", self._tokens(k.code)))
         return out
 
 
-def near_duplicate_share(programs, threshold: float = 0.995) -> dict:
+def near_duplicate_share(programs, threshold: float = 0.995, view=None) -> dict:
     """Post-hoc, for any finished run (an A/B arm with the filter off as well as on): of the LLM children (patch full or
     diff) that produced code, how many were near-duplicates of an earlier valid program (or already rejected as one)."""
-    f = NoveltyFilter(threshold)
+    f = NoveltyFilter(threshold, view=view)
     kids = [p for p in programs if p.patch in ("full", "diff") and p.code]
     dup = 0
     for p in kids:

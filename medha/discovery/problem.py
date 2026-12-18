@@ -15,6 +15,16 @@ A search program (AlphaEvolve's "search mode") defines
 
 and runs in medha.core.runner within budget_s. Its construction is scored here, by the problem, in the caller's process:
 a program can never report its own score.
+
+Optional hooks, for a problem whose programs are a FIXED frame around an editable block (problems/no_five_sphere_policy.py:
+a fixed search engine plus a model-written policy). The loop and the prompt use each only when the problem defines it;
+no other problem changes:
+
+    program_view(code) -> str                  the editable block: what prompts show and the novelty filter compares
+    program_from_view(view, parent_code) -> str   an edited block spliced back into the frame (a whole program)
+    editable_entry: str                        the function an edited block must define (instead of search)
+    answer_instruction(budget_s, diff) -> str  the prompt's closing instruction
+    check_program(code) -> str | None          a reason to refuse the program before evaluation (e.g. the frame changed)
 """
 
 from __future__ import annotations

@@ -36,6 +36,12 @@ proposal is precious:
 With any of them on, each generation's history row also counts near-duplicates, diff-match paths and prompt sizes.
 
 The run starts from problem.baseline(), or from a construction file (start_from: e.g. the current record).
+
+Framed problems (optional Problem hooks, problems/no_five_sphere_policy.py): when the problem defines program_view, a
+proposal edits only that view of its parent (prompts show it; answers are extracted against it with the problem's
+editable_entry and spliced back by program_from_view) and the novelty filter compares views; when it defines
+check_program(code), node_check refuses a child for the reason it returns, before any evaluation. Problems without these
+hooks run exactly as before.
 """
 
 from __future__ import annotations
@@ -162,7 +168,8 @@ class Loop:
         self.evaluator = evaluator or Evaluator(problem, budget_s=cfg.budget_s, smoke_s=cfg.smoke_s)
         self.rng = random.Random(cfg.seed)
         self.promoter: Evaluator | None = None                # node_promote's long-budget evaluator (made on first use)
-        self.novelty = NoveltyFilter(cfg.novelty) if cfg.novelty else None
+        self.view = getattr(problem, "program_view", None)          # a framed problem's editable block (or None)
+        self.novelty = NoveltyFilter(cfg.novelty, view=self.view) if cfg.novelty else None
 
     # ------------------------------------------------------------------ start
     def init(self) -> RunState:
@@ -222,7 +229,7 @@ class Loop:
         if not kids:
             return kids
         for k, ans in zip(kids, self.proposer.propose([k.prompt for k in kids])):
-            k.code, k.patch, why = prompts.extract(ans.text, st.by_id(k.parent).code)
+            k.code, k.patch, why = self._extract(ans.text, st.by_id(k.parent).code)
             k.answer = ans.text
             k.model, k.tokens, k.gen_seconds = ans.model, ans.tokens, ans.seconds
             k.reason = why
@@ -231,10 +238,22 @@ class Loop:
             st.ledger.gen_seconds += ans.seconds
         return kids
 
+    def _extract(self, text: str, parent_code: str):
+        """prompts.extract, against the parent's editable view for a framed problem (then spliced back whole)."""
+        if self.view is None:
+            return prompts.extract(text, parent_code)
+        code, patch, why = prompts.extract(text, self.view(parent_code), entry=self.problem.editable_entry)
+        return (None if code is None else self.problem.program_from_view(code, parent_code)), patch, why
+
     def node_check(self, st: RunState, kids: list[Child]) -> list[Child]:
         if self.cfg.tolerant_diff:
             for k in kids:
                 self._repair(st, k)
+        check = getattr(self.problem, "check_program", None)        # a framed problem's immutability check
+        if check is not None:
+            for k in kids:
+                if k.code is not None and not k.reason:
+                    k.reason = check(k.code) or ""
         seen = {_code_key(p.code) for p in st.programs}
         for k in kids:
             if k.code is None:
@@ -256,7 +275,13 @@ class Loop:
             return
         if k.parent < 0 or not k.answer or k.reason not in ("diff did not apply", "no program in the answer"):
             return
-        code, patch, why, paths = prompts.repair(k.answer, st.by_id(k.parent).code, self.cfg.fuzzy_threshold)
+        parent_code = st.by_id(k.parent).code
+        if self.view is None:
+            code, patch, why, paths = prompts.repair(k.answer, parent_code, self.cfg.fuzzy_threshold)
+        else:
+            code, patch, why, paths = prompts.repair(k.answer, self.view(parent_code), self.cfg.fuzzy_threshold,
+                                                     entry=self.problem.editable_entry)
+            code = None if code is None else self.problem.program_from_view(code, parent_code)
         if paths:
             k.info.update(edit_paths=paths)
         if code is not None:

@@ -20,11 +20,17 @@ Proposal-quality options (each off by default; with all of them off, build() and
 - repair(): tolerant application of SEARCH/REPLACE edits for small models whose blocks drift in whitespace,
   indentation or a few characters of context (exact, then whitespace-normalised, then a unique fuzzy match), never
   applying an ambiguous match; which path each edit took is returned so the loop can count it.
+
+A problem with a fixed frame around an editable block (problems/no_five_sphere_policy.py) may define
+program_view(code) (the part prompts show: parent and inspirations) and answer_instruction(budget_s, diff) (the closing
+instruction); extract() and repair() then take the view as the parent and `entry`, the function an edited block must
+define. Problems without these hooks get exactly the prompts and extraction they had.
 """
 
 from __future__ import annotations
 
 import ast
+import dataclasses
 import difflib
 import math
 import re
@@ -107,6 +113,10 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
           feedback: str = "", meta: Sequence[str] = (), max_prompt_tokens: int = 0) -> str:
     """The prompt. feedback / meta / max_prompt_tokens are the proposal-quality options (module docstring); left at their
     defaults, the prompt is exactly the original one."""
+    view = getattr(problem, "program_view", None)
+    if view is not None:                              # a framed problem: show only the editable block
+        parent = dataclasses.replace(parent, code=view(parent.code))
+        inspirations = [dataclasses.replace(p, code=view(p.code)) for p in inspirations]
     if not max_prompt_tokens:
         shown = [f"```python\n{_shown(p)}\n```" for p in inspirations]
         return _assemble(problem, parent, shown, parent.code, best_value=best_value, scratchpad=list(scratchpad),
@@ -162,6 +172,10 @@ def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: 
     if meta:
         parts.append("What has worked in this run so far (from the lineage of every program):\n"
                      + "\n".join(f"- {n}" for n in meta))
+    instruction = getattr(problem, "answer_instruction", None)
+    if instruction is not None:
+        parts.append(instruction(budget_s, diff))
+        return "\n\n".join(parts)
     parts.append(f"Write an improved version. `{SEARCH_ENTRY}(best, budget_s, seed)` receives the best construction "
                  f"so far and about {budget_s:g} seconds; it must return a construction no worse than it can manage. "
                  "Change the method itself (the search strategy, the moves, the schedule), not only its constants: an "
@@ -286,7 +300,7 @@ def parse_edits(text: str, loose: bool = False) -> list[tuple[str, str]]:
     return [(a[:-1] if a.endswith("\n") else a, b[:-1] if b.endswith("\n") else b) for a, b in LOOSE_EDIT.findall(text)]
 
 
-def repair(text: str, parent_code: str, threshold: float = FUZZY_THRESHOLD
+def repair(text: str, parent_code: str, threshold: float = FUZZY_THRESHOLD, entry: str = SEARCH_ENTRY
            ) -> tuple[str | None, str, str, list[str]]:
     """extract() for an answer it could not use, made tolerant: (program, patch, reason, path of each edit).
     Loosely formatted edits are applied with apply_edits_tolerant; when they still do not apply, a complete program in
@@ -297,17 +311,17 @@ def repair(text: str, parent_code: str, threshold: float = FUZZY_THRESHOLD
     if edits:
         code, paths, why = apply_edits_tolerant(parent_code, edits, threshold)
         if code is not None:
-            if f"def {SEARCH_ENTRY}(" not in code:
-                return None, "diff", f"the edited program has no {SEARCH_ENTRY}()", paths
+            if f"def {entry}(" not in code:
+                return None, "diff", f"the edited program has no {entry}()", paths
             return code, "diff", "", paths
-    blocks = [b for b in FENCE.findall(text) if f"def {SEARCH_ENTRY}(" in b and "<<<<<<<" not in b
+    blocks = [b for b in FENCE.findall(text) if f"def {entry}(" in b and "<<<<<<<" not in b
               and ">>>>>>>" not in b]
     if blocks:
         return blocks[-1].strip() + "\n", "full", "", paths
     return None, "diff" if edits else "full", why, paths
 
 
-def extract(text: str, parent_code: str = "") -> tuple[str | None, str, str]:
+def extract(text: str, parent_code: str = "", entry: str = SEARCH_ENTRY) -> tuple[str | None, str, str]:
     """(program, patch, reason). patch is "diff" or "full"; reason is "" when a program was obtained.
     SEARCH/REPLACE edits of the parent are used first; otherwise the last fenced block that defines the entry function."""
     edits = EDIT.findall(text)
@@ -315,10 +329,10 @@ def extract(text: str, parent_code: str = "") -> tuple[str | None, str, str]:
         code = apply_edits(parent_code, edits)
         if code is None:
             return None, "diff", "diff did not apply"
-        if f"def {SEARCH_ENTRY}(" not in code:
-            return None, "diff", f"the edited program has no {SEARCH_ENTRY}()"
+        if f"def {entry}(" not in code:
+            return None, "diff", f"the edited program has no {entry}()"
         return code, "diff", ""
-    blocks = [b for b in FENCE.findall(text) if f"def {SEARCH_ENTRY}(" in b]
+    blocks = [b for b in FENCE.findall(text) if f"def {entry}(" in b]
     if blocks:
         return blocks[-1].strip() + "\n", "full", ""
     return None, "full", "no program in the answer"
