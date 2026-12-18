@@ -120,6 +120,17 @@ RUNGS: dict[str, Rung] = {
              extra=("--max-tokens", "3072")),),
         f"session 3, seed {seed}, {arm} arm: test-time RL vs the same loop frozen, 200 minutes of 6.2 from the seed program")
        for arm in ("train", "frozen") for seed in (1, 2, 3)},
+    # SESSION 4 (18 Dec; research/DISCOVERY_PLAN.md "Session 4" and its amendments): 6.60 at n = 12 by an LLM-written
+    # local-search policy in the fixed exact engine, graded fitness (n = 8-11 from scratch), the strong tabu seed, record
+    # attempts through promotion. The large model is the recommended paid arm (gpt-oss-120b on one H200, ~$16 for 3 h);
+    # the seed-only control runs on a CPU with the same flags and --control.
+    **{f"discovery4-6.60p12-{m}-s{seed}": Rung(f"discovery4-6.60p12-{m}-s{seed}", (
+        Step("discovery", m, (seed,), cycles=100000, problem="6.60p12", islands=4, children=4, budget_s=60.0,
+             minutes=180, seed_program=True, selection="puct", diff_prob=0.7,
+             extra=("--fitness", "graded", "--proposal-quality", "--max-tokens", "2048", "--promote-k", "1",
+                    "--promote-s", "300")),),
+        f"session 4, seed {seed}: {m} writes 6.60 search policies, graded on n = 8-11, record attempts at n = 12")
+       for m in ("gpt-oss-120b", "qwen3-8b") for seed in (1, 2, 3)},
 }
 
 

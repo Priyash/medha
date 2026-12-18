@@ -25,7 +25,7 @@ on:
       rung:
         description: "the active study, in order (docs/RUNS.md); other: any rung in medha/compute/plan.py, named in rung_other"
         type: choice
-        options: [discovery2-canary, discovery2-6.2-qwen3-8b-s1, discovery2-6.2-qwen3-8b-s2, discovery2-6.2-qwen3-8b-s3, discovery2-6.2-qwen3-14b-s1, ttrl-canary, ttrl-6.2-qwen3-8b-train-s1, ttrl-6.2-qwen3-8b-frozen-s1, ttrl-6.2-qwen3-8b-train-s2, ttrl-6.2-qwen3-8b-frozen-s2, ttrl-6.2-qwen3-8b-train-s3, ttrl-6.2-qwen3-8b-frozen-s3, other]
+        options: [discovery2-canary, discovery2-6.2-qwen3-8b-s1, discovery2-6.2-qwen3-8b-s2, discovery2-6.2-qwen3-8b-s3, discovery2-6.2-qwen3-14b-s1, discovery4-6.60p12-gpt-oss-120b-s1, discovery4-6.60p12-gpt-oss-120b-s2, discovery4-6.60p12-gpt-oss-120b-s3, ttrl-canary, ttrl-6.2-qwen3-8b-train-s1, ttrl-6.2-qwen3-8b-frozen-s1, ttrl-6.2-qwen3-8b-train-s2, ttrl-6.2-qwen3-8b-frozen-s2, ttrl-6.2-qwen3-8b-train-s3, ttrl-6.2-qwen3-8b-frozen-s3, other]
         default: discovery2-6.2-qwen3-8b-s1
       rung_other:
         description: "only when rung is other: the rung name, e.g. selfteach or open-8b"

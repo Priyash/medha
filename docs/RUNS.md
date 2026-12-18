@@ -11,10 +11,13 @@ In gpu-run, choose a rung below. To launch any older rung by name, choose `other
 | 3 | `discovery2-6.2-qwen3-8b-s2` | 4.6 | Session 2, seed 2 | seeds 2-3 only if seed 1 passes |
 | 4 | `discovery2-6.2-qwen3-8b-s3` | 4.6 | Session 2, seed 3 | as above |
 | 5 | `discovery2-6.2-qwen3-14b-s1` | 4.7 | Session 2, seed 1 with Qwen3-14B (NF4 on T4s, 16-bit on an A100) | the better model gets seeds 2-3 |
-| 6 | `ttrl-canary` | 0.0 | Session-3 canary: two generations with two LoRA updates served by vLLM (Qwen3-8B) | every path: the LoRA server, the trainer beside it, two adapter loads, report.json with ttrl_steps |
-| 7 | `ttrl-6.2-qwen3-8b-train-s1` | 0.0 | Session 3, seed 1, RL arm: test-time RL (entropic GRPO between generations), 200 min | pass (with 6.6 later): best certified below the frozen arm's in 2 of 3 seeds |
-| 8 | `ttrl-6.2-qwen3-8b-frozen-s1` | 0.0 | Session 3, seed 1, frozen arm: the same path with no update, 200 min, same GPU | the comparison for the RL arm |
-| 9 | `ttrl-6.2-qwen3-8b-train-s2` | 0.0 | Session 3, seed 2, RL arm | seeds 2-3 after seed 1's pair |
-| 10 | `ttrl-6.2-qwen3-8b-frozen-s2` | 0.0 | Session 3, seed 2, frozen arm | as above |
-| 11 | `ttrl-6.2-qwen3-8b-train-s3` | 0.0 | Session 3, seed 3, RL arm | as above |
-| 12 | `ttrl-6.2-qwen3-8b-frozen-s3` | 0.0 | Session 3, seed 3, frozen arm | as above |
+| 6 | `discovery4-6.60p12-gpt-oss-120b-s1` | 0.0 | Session 4, seed 1: gpt-oss-120b (one H200) writes 6.60 policies, graded, 3 h | pass: a certified set above 33 at n = 12 that no seed-only control run reaches (registration) |
+| 7 | `discovery4-6.60p12-gpt-oss-120b-s2` | 0.0 | Session 4, seed 2 | seeds 2-3 after seed 1 |
+| 8 | `discovery4-6.60p12-gpt-oss-120b-s3` | 0.0 | Session 4, seed 3 | as above |
+| 9 | `ttrl-canary` | 0.0 | Session-3 canary: two generations with two LoRA updates served by vLLM (Qwen3-8B) | every path: the LoRA server, the trainer beside it, two adapter loads, report.json with ttrl_steps |
+| 10 | `ttrl-6.2-qwen3-8b-train-s1` | 0.0 | Session 3, seed 1, RL arm: test-time RL (entropic GRPO between generations), 200 min | pass (with 6.6 later): best certified below the frozen arm's in 2 of 3 seeds |
+| 11 | `ttrl-6.2-qwen3-8b-frozen-s1` | 0.0 | Session 3, seed 1, frozen arm: the same path with no update, 200 min, same GPU | the comparison for the RL arm |
+| 12 | `ttrl-6.2-qwen3-8b-train-s2` | 0.0 | Session 3, seed 2, RL arm | seeds 2-3 after seed 1's pair |
+| 13 | `ttrl-6.2-qwen3-8b-frozen-s2` | 0.0 | Session 3, seed 2, frozen arm | as above |
+| 14 | `ttrl-6.2-qwen3-8b-train-s3` | 0.0 | Session 3, seed 3, RL arm | as above |
+| 15 | `ttrl-6.2-qwen3-8b-frozen-s3` | 0.0 | Session 3, seed 3, frozen arm | as above |

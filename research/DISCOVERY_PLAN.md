@@ -366,3 +366,18 @@ before evaluation).
   - the winning policy, re-run 10 times from scratch for 8 minutes, reaches the record size at least 3 times, and the seed
     policy at most 0 times out of 10.
 - **Reported in any case:** valid share, near-duplicate share, gain per proposal, the best size per arm and seed.
+
+### Session 4 amendment 2 (18 Dec 2026, before any LLM run on 6.60)
+
+Three investigations (results/investigate/{mechanics,structure,methods}/) changed the design; recorded before any LLM run:
+- **Start from scratch, not from the record.** The n = 11 and n = 12 records are rigid: +1 at n = 12 needs at least 6
+  removals and 7 additions (exhaustive), so a warm start cannot be improved by local moves.
+- **Seed and control = the strong tabu seed** (commit f6d1df4; 32 at n = 12 and 30 at n = 11 from scratch in ~40 s). The
+  first seed froze at its first maximal set, which would have made any LLM gain a rediscovery of textbook tabu search.
+- **Fitness = the program's grade** (`--fitness graded`, commit ba1209e): the sum of sizes reached from scratch at
+  n = 8, 9, 10, 11 (15 s each, fixed seeds), with a sub-point tie-break. In the value mode, 95% of children tied
+  their start, and selection could not rank programs. Record attempts at n = 12 go through promotion (the top graded
+  child each generation, 300 s from scratch).
+- **Arms:** L = an LLM with these flags (`discovery4-6.60p12-<model>-s<seed>`: gpt-oss-120b on one H200 as the paid
+  arm, Qwen3-8B 4-bit on the Mac as the free one); S = the same command with `--control` (graded identically), at
+  equal wall-clock. The pass rule is unchanged.
