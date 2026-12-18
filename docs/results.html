@@ -209,6 +209,19 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
 </table>
 <div class="note"><strong>Reading:</strong> rerunning the seed alone gains only 0.00017 in 200 minutes, and is flat after about 20 generations. To show the model helps, the LLM arm (Qwen3-8B, same 200 minutes) must clearly beat 1.51476. The registered pass also needs it below AlphaEvolve V2's 1.50317. The LLM arm is waiting for a GPU: Colab refused the L4 with an HTTP 502.</div>
 
+<h2>Problem 6.60: no five points on a sphere or a plane (session 4, 18 Dec)</h2>
+<p>The largest set of points in the n×n×n grid with no five on a common sphere or plane. AlphaEvolve's records are <strong>33 at n = 12</strong> and <strong>31 at n = 11</strong>. Here the language model writes only a short local-search policy, and a fixed exact engine, the same in every arm, runs it.</p>
+<table>
+  <thead><tr><th>Result</th><th class="num">n = 12</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>AlphaEvolve (published record)</td><td class="num">33</td><td>from from-scratch runs</td></tr>
+    <tr class="ours"><td>Medha, seed only (no LLM), 1 hour on a Mac</td><td class="num">33 (certified)</td><td><strong>Equals the record</strong>, from scratch: the strong tabu seed with a 120 s promotion run (<code>data/constructions/6.60_medha_n12_size33_scratch.json</code>; an exact check of every 5-subset)</td></tr>
+    <tr><td>Medha, Qwen3-8B 4-bit writing policies, the same hour</td><td class="num">32</td><td>Only 29% of its programs were valid: 21 of 48 repeated an earlier program, 5 had no program, 1 used an attribute the engine does not have. None beat the seed's grade</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Reading:</strong> AlphaEvolve's 33 can be reproduced in an hour with our engine and seed, so 34 (a record) is a realistic target for the engine with more compute. Seed-only runs of 60 minutes at n = 12 and n = 11 are under way. The small model did not help: it mostly copied or broke the strong seed. The grading benchmark also saturated, with every control child within 0.02 of the seed, because the small cases reach their ceilings. Fixes are in progress: harder grading cases, a list of ideas already tried shown in the prompt, and static checks of the engine API. A fair test of whether an LLM helps needs a much stronger model (gpt-oss-120b on one H200, about $17).</div>
+<p><strong>Problem 6.2, resolution push (18 Dec):</strong> doubling the record to n = 84,416 and restarting from a blunt smoothing with a 2% refill reached 1.502997, <em>above</em> the record 1.5027841282. The refill loosened the construction too much. A gentler attempt (0.2% refill) is running.</p>
+
 <h2>18 Dec: why the LLM loop had not improved anything, and the fixes</h2>
 <p>An outside review gave two blunt verdicts. Every record so far came from our hand-written optimisers, not from the open-model loop. And the chance of a record credited to the LLM was about 2–20%. Three investigations then measured why the loop never improved anything; each step below is committed in the repository.</p>
 <table>
