@@ -423,6 +423,66 @@ class State:
         return {"construction": [list(self.xyz(c)) for c in self._best], "stats": stats}
 
 
+# ---------------------------------------------------------------------- safe helpers for policies (read-only, optional)
+# Plain functions a policy may call; they never change S. They exist to make the crashes small models write avoidable
+# (an index out of bounds, a per-point mask applied to per-cell arrays, a flat argmin used as a 2-D index).
+def bounded(i, size):
+    """int(i) clipped into 0 .. size - 1: an index that cannot go out of bounds (size >= 1)."""
+    return min(max(int(i), 0), max(int(size), 1) - 1)
+
+
+def cell_mask(state, cells=()):
+    """A new writable bool array over all cells (length state.ncell), True at the given cells (out-of-range cells are
+    ignored). Per-cell arrays have length state.ncell; per-point arrays (points(), conflicts()) have length state.size."""
+    if isinstance(cells, np.ndarray) and cells.dtype == bool and cells.shape == (state.ncell,):
+        return cells.copy()
+    m = np.zeros(state.ncell, dtype=bool)
+    idx = np.asarray(list(cells) if isinstance(cells, (set, frozenset)) else cells, dtype=np.int64).ravel()
+    m[idx[(idx >= 0) & (idx < state.ncell)]] = True
+    return m
+
+
+def random_point(state, rng):
+    """A random point of S (an int), or None when S is empty."""
+    pts = state.points()
+    return int(pts[rng.integers(len(pts))]) if len(pts) else None
+
+
+def random_free_cell(state, rng, avoid=None):
+    """A random cell outside S whose addition creates no violation and that is not in `avoid` (a cell mask or a sequence
+    of cells), or None when there is none."""
+    cells = state.free_cells()
+    if avoid is not None and len(cells):
+        cells = cells[~cell_mask(state, avoid)[cells]]
+    return int(cells[rng.integers(len(cells))]) if len(cells) else None
+
+
+def pick_min(values, rng):
+    """The position of a random smallest finite entry: an int for a 1-D array, a tuple (i, j) for a 2-D array (for
+    swap_matrix()'s D: i is a row of points(), j a cell); None when no entry is finite."""
+    a = np.asarray(values, dtype=np.float64)
+    ok = np.isfinite(a)
+    if a.size == 0 or not ok.any():
+        return None
+    hits = np.argwhere(ok & (a == a[ok].min()))
+    k = hits[int(rng.integers(len(hits)))]
+    return int(k[0]) if a.ndim == 1 else tuple(int(v) for v in k)
+
+
+def best_swap(state, rng, avoid=None):
+    """("swap", p, c) with the least delta over the conflicting points p of S and the cells c outside S, neither in
+    `avoid` (a cell mask or a sequence of cells), ties broken at random; None when there is no such swap."""
+    pts, D = state.swap_matrix()
+    if not len(pts):
+        return None
+    bad = cell_mask(state, () if avoid is None else avoid)
+    D = D.astype(np.float64)
+    D[:, bad | state.in_set] = np.inf
+    D[(state.conflicts() == 0) | bad[pts]] = np.inf
+    k = pick_min(D, rng)
+    return None if k is None else ("swap", int(pts[k[0]]), int(k[1]))
+
+
 def search(best, budget_s, seed):
     t0 = time.time()
     st = State(_N, t0, t0 + 0.9 * budget_s - 0.05)

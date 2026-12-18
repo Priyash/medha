@@ -23,6 +23,18 @@ Proposal-quality options (each off by default; with all of them off, build() and
   indentation or a few characters of context (exact, then whitespace-normalised, then a unique fuzzy match), never
   applying an ambiguous match; which path each edit took is returned so the loop can count it.
 
+Small-model options (each off by default; off, build() is byte-identical to the prompt without them), from the 18 Dec
+proposal study (results/proposal_study: an 8B model copies the inspiration programs it is shown, answers the same prompt
+the same way, makes timid edits, and breaks whole policies when it rewrites them):
+- inspiration_summaries: earlier programs shown as one-line idea summaries with their scores (describe_change: what
+  changed against their own parent, plus their IDEA: line), never as code;
+- direction / nonce: the search direction this child must change (the loop cycles a fixed list, the problem's
+  search_directions or DIRECTIONS), and a per-child request id so otherwise-equal prompts differ;
+- hook / hook_signature: the answer rewrites only that one function of the parent (HOOK_INSTRUCTION); hook_code()
+  finds it in the answer and splice_function() puts it back into the parent by name (ast-based);
+- helpers: the problem's helper_api (safe helpers of the engine) appended to the problem block;
+- guidance: short prose descriptions of substantive edits that could help (no code).
+
 A problem with a fixed frame around an editable block (problems/no_five_sphere_policy.py) may define
 program_view(code) (the part prompts show: parent and inspirations) and answer_instruction(budget_s, diff) (the closing
 instruction); extract() and repair() then take the view as the parent and `entry`, the function an edited block must
@@ -81,6 +93,194 @@ DIFF_FORMAT = """Reply with one or more edits of the program to improve, each in
 For a larger change you may instead reply with the complete program in one ```python block."""
 
 
+# small-model directions for problems without their own search_directions: (name, hook, what to change)
+DIRECTIONS = (
+    ("acceptance rule", "", "which worse candidates are accepted, and how that changes over the run"),
+    ("move choice", "", "which change is tried next and how candidates are scored"),
+    ("restart strategy", "", "when and how the search restarts or perturbs a stalled solution"),
+    ("schedule", "", "how step sizes, temperatures or sample sizes change with the time left"),
+    ("construction heuristic", "", "how a solution is built from scratch or repaired"),
+)
+SUMMARY_HEADER = ("Other programs of this run, as ideas with their scores (their code is not shown; find a change of your "
+                  "own rather than repeating one of these):")
+GUIDANCE_HEADER = ("Examples of substantive changes that could plausibly help (descriptions, not code; use one only if it "
+                   "fits your direction, or do something better):")
+HOOK_INSTRUCTION = ("Rewrite only the function `{signature}` of the {what} above{missing}; every other line stays exactly "
+                    "as it is (the other functions, the constants, the data they keep). Make a real change to how "
+                    "`{name}` works, not only to its numbers. Keep its parameters. Reply with just the new definition of "
+                    "`{name}` in one ```python block{idea}; you may put new helper functions or new constants (names "
+                    "the {what} does not use yet) above it, and anything else is ignored. A value it computes but never "
+                    "uses is refused (it would change nothing).")
+MAX_SUMMARY_CHARS = 220
+
+
+def describe_change(old: str, new: str) -> str:
+    """One line on what `new` changed against `old`, from their top-level definitions (functions rewritten, added or
+    removed; constants changed, with old -> new values; new constants)."""
+    from .novelty import _strip_docstrings
+
+    def top(code):
+        try:
+            tree = _strip_docstrings(ast.parse(code))
+        except (SyntaxError, ValueError, RecursionError):
+            return None
+        fns, consts = {}, {}
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                fns[node.name] = ast.dump(node)
+            elif isinstance(node, ast.Assign):
+                for t in node.targets:
+                    if isinstance(t, ast.Name):
+                        consts[t.id] = ast.unparse(node.value)
+        return fns, consts
+
+    a, b = top(old), top(new)
+    if a is None or b is None:
+        return "a rewrite (its code does not parse)"
+    (fa, ca), (fb, cb) = a, b
+    parts = []
+    if rewrote := [n for n in fb if n in fa and fa[n] != fb[n]]:
+        parts.append("rewrote " + ", ".join(rewrote))
+    if added := [n for n in fb if n not in fa]:
+        parts.append("added " + ", ".join(added))
+    if removed := [n for n in fa if n not in fb]:
+        parts.append("removed " + ", ".join(removed))
+    changed = [f"{n} {_short(ca[n])} -> {_short(cb[n])}" for n in cb if n in ca and ca[n] != cb[n]]
+    if changed:
+        parts.append(", ".join(changed))
+    if fresh := [n for n in cb if n not in ca]:
+        parts.append("new constants " + ", ".join(fresh))
+    text = "; ".join(parts) or "the same code as its parent (only comments or layout differ)"
+    return text if len(text) <= MAX_SUMMARY_CHARS else text[:MAX_SUMMARY_CHARS - 3] + "..."
+
+
+def _short(expr: str) -> str:
+    return expr if len(expr) <= 24 else expr[:21] + "..."
+
+
+def hook_code(text: str, name: str) -> str | None:
+    """The code of a hook answer: the last ```python block that defines `name` at top level; else, unfenced, the lines
+    from `def name(` to the end of its body. None when the answer has no definition of `name`."""
+    head = re.compile(rf"^def {re.escape(name)}\s*\(", re.M)
+    blocks = [b for b in FENCE.findall(text or "") if head.search(b)]
+    if blocks:
+        return blocks[-1]
+    m = head.search(text or "")
+    if not m:
+        return None
+    lines = text[m.start():].split("\n")
+    body = [lines[0]]
+    for line in lines[1:]:
+        if line.strip() and not line[:1].isspace():
+            break
+        body.append(line)
+    return "\n".join(body).rstrip() + "\n"
+
+
+def _bound_names(stmt) -> list[str]:
+    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        return [stmt.name]
+    if isinstance(stmt, ast.Assign):
+        return [n.id for t in stmt.targets for n in ast.walk(t) if isinstance(n, ast.Name)]
+    if isinstance(stmt, (ast.AnnAssign, ast.AugAssign)) and isinstance(stmt.target, ast.Name):
+        return [stmt.target.id]
+    if isinstance(stmt, (ast.Import, ast.ImportFrom)):
+        return [(al.asname or al.name).split(".")[0] for al in stmt.names]
+    return []
+
+
+def _arity(args: ast.arguments) -> tuple[int, int, bool]:
+    """(required positional parameters, all positional parameters, has *args)."""
+    pos = len(args.posonlyargs) + len(args.args)
+    return pos - len(args.defaults), pos, args.vararg is not None
+
+
+def unused_locals(fn: ast.FunctionDef) -> list[str]:
+    """Names a function assigns with a plain `name = ...` (or `name += ...`) and never reads, nested functions included
+    (tuple unpacking and names starting with an underscore are not counted): a small model's typical dead edit computes
+    a new score and then ignores it."""
+    stored, loaded = [], set()
+    nonlocal_ = {x for node in ast.walk(fn) if isinstance(node, (ast.Global, ast.Nonlocal)) for x in node.names}
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Assign):
+            stored += [t.id for t in node.targets if isinstance(t, ast.Name)]
+        elif isinstance(node, (ast.AugAssign, ast.AnnAssign)) and isinstance(node.target, ast.Name):
+            stored.append(node.target.id)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            loaded.add(node.id)
+    return sorted({x for x in stored if x not in loaded and x not in nonlocal_ and not x.startswith("_")})
+
+
+def splice_function(view: str, code: str, name: str, signature: str = "") -> tuple[str | None, str, dict]:
+    """Hook mode: `view` (the parent's editable code) with its top-level function `name` replaced by the one `code`
+    defines (added at the end when the parent has none), every other line of the parent verbatim. Top-level functions,
+    constants and imports of `code` with names the parent does not bind yet are kept (put before the function);
+    redefinitions of the parent's other names are ignored (listed in the info). Returns (new view, reason, info); the
+    view is None, with the reason, when `code` does not parse, defines no top-level `name`, or changes its parameters
+    (it must still take the positional arguments of the parent's `name`, or of `signature` when the parent has none)."""
+    try:
+        parent = ast.parse(view)
+    except (SyntaxError, ValueError) as e:
+        return None, f"the program to edit does not parse ({e})", {}
+    try:
+        answer = ast.parse(code)
+    except SyntaxError as e:
+        return None, f"SyntaxError in the answer: {e.msg} (line {e.lineno})", {}
+    except (ValueError, RecursionError) as e:
+        return None, f"the answer does not parse ({e})", {}
+    new = [n for n in answer.body if isinstance(n, ast.FunctionDef) and n.name == name]
+    if not new:
+        return None, f"the answer defines no top-level {name}()", {}
+    new = new[-1]
+    old = next((n for n in parent.body if isinstance(n, ast.FunctionDef) and n.name == name), None)
+    want = old.args if old is not None else None
+    if want is None and signature:
+        try:
+            want = ast.parse(f"def {signature.split('->')[0].strip()}: pass").body[0].args
+        except SyntaxError:
+            want = None
+    if want is not None:
+        need, (lo, hi, star) = _arity(want)[0], _arity(new.args)
+        if lo > need or (hi < need and not star):
+            return None, (f"the new {name}() must keep its parameters "
+                          f"({ast.unparse(want)}), not ({ast.unparse(new.args)})"), {}
+    if dead := unused_locals(new):
+        return None, (f"the new {name}() computes {', '.join(dead)} but never uses it (the change would do nothing): "
+                      "use what you compute, or leave it out"), {}
+    taken = {x for stmt in parent.body for x in _bound_names(stmt)}
+    src = code.split("\n")
+
+    def segment(node) -> list[str]:
+        first = min([node.lineno] + [d.lineno for d in getattr(node, "decorator_list", [])])
+        return src[first - 1:node.end_lineno]
+
+    extras, added, ignored = [], [], []
+    for stmt in answer.body:
+        if stmt is new:
+            continue
+        names = _bound_names(stmt)
+        if names and not set(names) & taken and name not in names:
+            extras += segment(stmt) + ([""] if isinstance(stmt, ast.FunctionDef) else [])
+            added += names
+            taken |= set(names)
+        elif names and name not in names:
+            ignored += [x for x in names if x in taken]
+    block = ([*extras, ""] if extras else []) + segment(new)
+    lines = view.rstrip("\n").split("\n")
+    if old is not None:
+        first = min([old.lineno] + [d.lineno for d in old.decorator_list])
+        out = lines[:first - 1] + block + lines[old.end_lineno:]
+    else:
+        out = lines + ["", ""] + block
+    text = "\n".join(out).rstrip("\n") + "\n"
+    try:
+        ast.parse(text)
+    except SyntaxError as e:
+        return None, f"the spliced program does not parse: {e.msg} (line {e.lineno})", {}
+    return text, "", {"hook": name, **({"hook_added": added} if added else {}),
+                      **({"hook_ignored": sorted(set(ignored))} if ignored else {})}
+
+
 def _shown(p: Program) -> str:
     code = p.code if len(p.code) <= MAX_SHOWN_CHARS else p.code[:MAX_SHOWN_CHARS] + "\n# ... (cut)"
     return f"# score {p.value:.6g}\n{code.strip()}"
@@ -133,20 +333,27 @@ def _shown_compact(p: Program, parent_code: str, cap: int) -> str:
 def build(problem: Problem, parent: Program, inspirations: list[Program], *, best_value: float,
           scratchpad: list[str] = (), hints: bool = False, budget_s: float = 10.0, diff: bool = False,
           feedback: str = "", meta: Sequence[str] = (), max_prompt_tokens: int = 0, substantive: bool = False,
-          objective: str = "", tried: Sequence[str] = ()) -> str:
+          objective: str = "", tried: Sequence[str] = (), inspiration_summaries: Sequence[str] | None = None,
+          direction: str = "", nonce: str = "", hook: str = "", hook_signature: str = "", helpers: bool = False,
+          guidance: Sequence[str] = ()) -> str:
     """The prompt. feedback / meta / max_prompt_tokens are the proposal-quality options (module docstring); objective is
     graded mode's statement of how programs are judged (grading.objective); tried lists what recent children of this
-    parent (and of the run) already tried and how each fared (the loop's tried_lines). Left at their defaults, the prompt
-    is exactly the original one."""
+    parent (and of the run) already tried and how each fared (the loop's tried_lines). inspiration_summaries (shown
+    instead of the inspirations' code), direction, nonce, hook (+ hook_signature), helpers and guidance are the
+    small-model options. Left at their defaults, the prompt is exactly the original one."""
     view = getattr(problem, "program_view", None)
     if view is not None:                              # a framed problem: show only the editable block
         parent = dataclasses.replace(parent, code=view(parent.code))
         inspirations = [dataclasses.replace(p, code=view(p.code)) for p in inspirations]
+    small = dict(summaries=list(inspiration_summaries or ()), direction=direction, nonce=nonce, hook=hook,
+                 hook_signature=hook_signature, helpers=helpers, guidance=list(guidance))
+    if inspiration_summaries is not None:             # summary mode: never any inspiration code
+        inspirations = []
     if not max_prompt_tokens:
         shown = [f"```python\n{_shown(p)}\n```" for p in inspirations]
         return _assemble(problem, parent, shown, parent.code, best_value=best_value, scratchpad=list(scratchpad),
                          hints=hints, budget_s=budget_s, diff=diff, feedback=feedback, meta=list(meta),
-                         substantive=substantive, objective=objective, tried=list(tried))
+                         substantive=substantive, objective=objective, tried=list(tried), **small)
     # the budgeted prompt: give things up in a fixed order until it fits
     insp, notes, code, fb = list(inspirations), list(scratchpad), parent.code, feedback
     caps = [MAX_SHOWN_CHARS, 1500, 800, 400]
@@ -156,7 +363,7 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
         shown = [_shown_compact(p, parent.code, cap) for p in insp]
         return _assemble(problem, parent, shown, code, best_value=best_value, scratchpad=notes, hints=hints,
                          budget_s=budget_s, diff=diff, feedback=fb, meta=meta_l, substantive=substantive,
-                         objective=objective, tried=tried_l)
+                         objective=objective, tried=tried_l, **small)
 
     def fits(text):
         return estimate_tokens(text) <= max_prompt_tokens
@@ -188,10 +395,16 @@ def build(problem: Problem, parent: Program, inspirations: list[Program], *, bes
 
 def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: str, *, best_value: float,
               scratchpad: list[str], hints: bool, budget_s: float, diff: bool, feedback: str, meta: list[str],
-              substantive: bool = False, objective: str = "", tried: Sequence[str] = ()) -> str:
+              substantive: bool = False, objective: str = "", tried: Sequence[str] = (), summaries: Sequence[str] = (),
+              direction: str = "", nonce: str = "", hook: str = "", hook_signature: str = "", helpers: bool = False,
+              guidance: Sequence[str] = ()) -> str:
     parts = [problem.prompt_block(hints=hints)]
+    if helpers and getattr(problem, "helper_api", ""):
+        parts[0] += "\n" + problem.helper_api.strip()
     if shown:
         parts.append("Earlier programs and their scores:\n\n" + "\n\n".join(shown))
+    elif summaries:                                   # small models copy shown code (18 Dec proposal study)
+        parts.append(SUMMARY_HEADER + "\n" + "\n".join(f"- {x}" for x in summaries))
     said = f"; its last evaluation said: {parent.reason}" if parent.reason and not feedback else ""
     parts.append(f"The program to improve (score {parent.value:.6g}{said}). The best score so far is "
                  f"{best_value:.6g}.\n\n```python\n{parent_code.strip()}\n```")
@@ -208,16 +421,38 @@ def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: 
         parts.append(TRIED_HEADER + "\n" + "\n".join(f"- {t}" for t in tried))
     if substantive:                                   # proposal quality: small models make timid edits (18 Dec MLX trial)
         parts.append(SUBSTANTIVE)
+    if guidance:
+        parts.append(GUIDANCE_HEADER + "\n" + "\n".join(f"- {g}" for g in guidance))
+    if direction:
+        parts.append(direction.strip())
+    if hook:                                          # hook mode: one function, spliced back by name
+        what = "policy" if getattr(problem, "program_view", None) is not None else "program"
+        has = re.search(rf"^def {re.escape(hook)}\s*\(", parent_code, re.M) is not None
+        parts.append(HOOK_INSTRUCTION.format(signature=hook_signature or f"{hook}(...)", name=hook, what=what,
+                                             missing="" if has else " (it has none yet: write one)",
+                                             idea=", after your IDEA: line" if substantive else ""))
+        return _tail(parts, nonce)
     instruction = getattr(problem, "answer_instruction", None)
     if instruction is not None:
         parts.append(instruction(budget_s, diff))
-        return "\n\n".join(parts)
+        return _tail(parts, nonce)
     parts.append(f"Write an improved version. `{SEARCH_ENTRY}(best, budget_s, seed)` receives the best construction "
                  f"so far and about {budget_s:g} seconds; it must return a construction no worse than it can manage. "
                  "Change the method itself (the search strategy, the moves, the schedule), not only its constants: an "
                  "unchanged copy of a program is rejected. Keep every helper the program needs defined. "
                  + (DIFF_FORMAT if diff else "Reply with the complete program in one ```python block."))
-    return "\n\n".join(parts)
+    return _tail(parts, nonce)
+
+
+def _tail(parts: list[str], nonce: str) -> str:
+    """The prompt's parts joined, with the per-child request id last (none: exactly the parts)."""
+    return "\n\n".join(parts + ([f"(Request {nonce}: answer this request on its own.)"] if nonce else []))
+
+
+def direction_text(name: str, what: str) -> str:
+    """The direction block of a small-model prompt."""
+    return f"Direction for this answer: change the {name}, that is {what}." if what else \
+        f"Direction for this answer: change the {name}."
 
 
 def apply_edits(code: str, edits: list[tuple[str, str]]) -> str | None:
@@ -374,5 +609,6 @@ def extract(text: str, parent_code: str = "", entry: str = SEARCH_ENTRY) -> tupl
     return None, "full", "no program in the answer"
 
 
-__all__ = ["build", "extract", "apply_edits", "apply_edits_tolerant", "parse_edits", "repair", "estimate_tokens",
+__all__ = ["build", "extract", "describe_change", "hook_code", "splice_function", "direction_text", "DIRECTIONS",
+           "HOOK_INSTRUCTION", "SUMMARY_HEADER", "GUIDANCE_HEADER", "apply_edits", "apply_edits_tolerant", "parse_edits", "repair", "estimate_tokens",
            "compact", "strip_module_docstring", "idea_line", "MATCH_PATHS", "FUZZY_THRESHOLD", "TRIED_HEADER"]

@@ -31,6 +31,13 @@ its first maximal set; kept for reference only.
 Budgets: a policy needs depth (a 10 s run is mostly construction), so 6.60p runs use full budgets of at least
 DEFAULT_BUDGET_S = 60 s per program (run_discovery.py takes it as the --budget-s default for these problems).
 
+Small-model options (loop flags, off by default; the default prompt is unchanged): the engine defines safe read-only
+helpers a policy may call (bounded, cell_mask, random_point, random_free_cell, pick_min, best_swap; listed by HELPER_API
+under --helpers, and allowed by check_program); editable_hooks(code) names the functions a hook-mode proposal may
+rewrite (propose_move, accept, init and the policy's own helpers), hook_for() maps a direction's hook onto them;
+SEARCH_DIRECTIONS and WORKED_GUIDANCE feed --directions and --guidance. The driver (search) calls init once, if defined,
+before the first propose_move.
+
 Registered as 6.60p12 (record 33) and 6.60p11 (record 31).
 """
 
@@ -169,13 +176,13 @@ def state_api(engine: str) -> frozenset[str]:
     return frozenset(names)
 
 
-def _api_problems(tree: ast.Module, api: frozenset[str]) -> str | None:
+def _api_problems(tree: ast.Module, api: frozenset[str], helpers: frozenset[str] = frozenset()) -> str | None:
     """Why a policy misuses the objects the engine hands it (None: it does not): it reads state.<name> that the State
     does not have, assigns any attribute of the state (read-only; own data goes in state.memory), calls rng.<name> that
     numpy's Generator does not have, uses state.memory.<name> that a dict does not have, or calls a function that is
-    defined nowhere (a builtin, the policy, or numpy as np)."""
+    defined nowhere (a builtin, the policy, numpy as np, or one of the engine's safe helpers)."""
     valid = ", ".join(sorted(api))
-    bound = set(dir(builtins)) | {"np", "time", "itertools"}
+    bound = set(dir(builtins)) | {"np", "time", "itertools"} | set(helpers)
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             bound.add(node.name)
@@ -225,12 +232,80 @@ def _api_problems(tree: ast.Module, api: frozenset[str]) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------- small-model options (loop flags; all off by default)
+# Hook mode: a proposal rewrites ONE function of the policy. The three entry points (accept and init may be added even
+# when the policy lacks them) and every other top-level function of the policy (its helpers) are hooks.
+HOOKS = {"propose_move": "propose_move(state, rng) -> move or None",
+         "accept": "accept(move, delta, state, rng) -> bool",
+         "init": "init(state, rng)"}
+
+# Directions: (name, the hook it lives in, what to change). The loop gives each child the next one in turn; a hook a
+# parent policy lacks (a renamed helper) falls back to propose_move (hook_for).
+SEARCH_DIRECTIONS = (
+    ("acceptance rule", "accept",
+     "when a move that raises the violations is accepted: e.g. annealing with a temperature that falls as "
+     "state.time_left() runs out, a threshold tied to state.since_best, or late acceptance against an older count"),
+    ("move choice and scoring", "propose_move",
+     "how the repair move at size best+1 is chosen: how (point, cell) swaps are scored and tie-broken (e.g. by the "
+     "point's conflicts, the cell's block_gain, state.last_changed), or adding remove/add moves next to swaps"),
+    ("restart and kick strategy", "propose_move",
+     "how the search escapes a stall: when a kick happens, how many and which points it removes (the most conflicting, "
+     "a spatial cluster, the most recently added) instead of random ones, or a ('reset',) back to the best set"),
+    ("constructor heuristic", "grow",
+     "how a valid set grows: which free cell is added (the fewest free cells blocked, a larger or adaptive sample, "
+     "a geometric preference) and what to add when no cell is free"),
+    ("tabu tenure schedule", "propose_move",
+     "how long removed and added cells stay tabu: tenures that grow with the time since the last best, depend on how "
+     "often a cell has moved, or differ for points with many conflicts"),
+    ("initial memory", "init",
+     "what init prepares once in state.memory for the other functions: precomputed per-cell scores (distance to the "
+     "centre, how many cells share a coordinate), counters or schedules; keep every key the other functions read"),
+    ("target-size schedule", "propose_move",
+     "the size the search works at: grow to best+1 and repair (today), or push to best+2, or drop back a point when "
+     "repair has stalled for a while"),
+    ("use of swap_matrix and blocks_if_added", "propose_move",
+     "use the engine's exact look-ahead better: e.g. score swaps by delta plus the cell's block_gain, or propose a "
+     "compound move [('swap', p, c), ('add', c2)] when it can make S valid one point larger"),
+)
+
+WORKED_GUIDANCE = (
+    "Annealed acceptance: accept every move with delta <= 0, and an uphill move with probability exp(-delta / T), where "
+    "T starts near 2 and falls towards 0.1 in proportion to the share of the time used (state.elapsed() and "
+    "state.time_left()); the schedule state lives in state.memory.",
+    "Targeted kicks: when no new best has appeared for a while, remove the points with the most conflicts "
+    "(state.conflicts()) plus one or two random ones, instead of a random handful, and make the removed cells tabu so "
+    "the search does not rebuild the same set at once.",
+    "Better tie-breaking: when several swaps share the least delta, prefer the cell whose addition blocks the fewest "
+    "free cells (state.block_gain) or the point that has stayed in S longest (state.last_changed), instead of choosing "
+    "uniformly at random.",
+)
+
+HELPER_API = """Safe helpers (defined by the engine; call them, never define them):
+  random_free_cell(state, rng, avoid=None) -> a random free cell not in avoid (a cell mask or a list of cells), or None
+  random_point(state, rng) -> a random point of S, or None
+  bounded(i, size) -> int(i) clipped into 0 .. size-1: use it for any computed index
+  cell_mask(state, cells=()) -> a new bool array of length state.ncell, True at cells. Per-cell arrays (state.block, \
+state.in_set, masks) have length state.ncell; per-point arrays (state.points(), state.conflicts(), the rows of \
+swap_matrix) have length state.size: never index one with a mask of the other
+  pick_min(values, rng) -> the position of a random smallest finite entry: an int for a 1-D array, (i, j) for a 2-D \
+one (for swap_matrix's D: i indexes state.points(), j is the cell); never use a flat argmin of a 2-D array as an index
+  best_swap(state, rng, avoid=None) -> ("swap", p, c) with the least delta, p a conflicting point, neither in avoid; or None
+The engine calls init(state, rng), if the policy defines it, exactly once before the first propose_move: do not call \
+init yourself. Draw random numbers from rng, never np.random (runs must be reproducible). Write (a == 0) | b, with \
+parentheses: a == 0 | b means a == (0 | b)."""
+
+
+
+
 class NoFiveSpherePolicy660(NoFiveOnSphere660):
     """6.60 with a fixed engine: proposals change only the policy block."""
 
     direction = "max"
     editable_entry = POLICY_ENTRY
     default_budget_s = DEFAULT_BUDGET_S
+    search_directions = SEARCH_DIRECTIONS
+    worked_guidance = WORKED_GUIDANCE
+    helper_api = HELPER_API
     hints = (
         "AlphaEvolve's gain came from trying many different local-search methods (L3490-3492), and its runs started "
         "from scratch.",
@@ -265,6 +340,9 @@ class NoFiveSpherePolicy660(NoFiveOnSphere660):
                 names |= {(a.asname or a.name).split(".")[0] for a in node.names}
         self.engine_names = names
         self.state_api = state_api(self.engine)
+        # the engine's safe helpers (HELPER_API): its public module-level functions other than search
+        self.engine_helpers = frozenset(n.name for n in tree.body if isinstance(n, ast.FunctionDef)
+                                        and not n.name.startswith("_") and n.name != SEARCH_ENTRY)
 
     # ------------------------------------------------------------------ the frame (Problem hooks)
     def seed_policy(self, variant: str = "tabu") -> str:
@@ -307,7 +385,24 @@ class NoFiveSpherePolicy660(NoFiveOnSphere660):
             tree = ast.parse(policy)
         except SyntaxError as e:
             return f"SyntaxError in the policy: {e.msg} (line {e.lineno})"
-        return _policy_problems(tree, self.engine_names) or _api_problems(tree, self.state_api)
+        return _policy_problems(tree, self.engine_names) or _api_problems(tree, self.state_api, self.engine_helpers)
+
+    def editable_hooks(self, code: str) -> dict[str, str]:
+        """Hook mode: the functions a proposal may rewrite, name -> signature. The three entry points (HOOKS; accept and
+        init even when the policy lacks them) and every other top-level function of the program's policy."""
+        hooks = dict(HOOKS)
+        try:
+            tree = ast.parse(self.program_view(code))
+        except SyntaxError:
+            return hooks
+        for fn in tree.body:
+            if isinstance(fn, ast.FunctionDef) and fn.name not in hooks:
+                hooks[fn.name] = f"{fn.name}({ast.unparse(fn.args)})"
+        return hooks
+
+    def hook_for(self, wanted: str, code: str) -> str:
+        """The hook a direction names, if the program's policy has it (or it is an entry point), else propose_move."""
+        return wanted if wanted in self.editable_hooks(code) else POLICY_ENTRY
 
     def answer_instruction(self, budget_s: float, diff: bool) -> str:
         return ("Write an improved policy. Change how moves are chosen or accepted (the neighbourhood, move scoring, "

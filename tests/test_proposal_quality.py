@@ -8,7 +8,7 @@ import math
 import pytest
 
 from medha.discovery import evaluate as fb
-from medha.discovery import novelty, prompt as prompts
+from medha.discovery import novelty, prompt as prompts, select
 from medha.discovery.evaluate import Evaluator
 from medha.discovery.loop import Child, Loop, LoopConfig
 from medha.discovery.problems import get
@@ -409,3 +409,190 @@ def test_the_next_prompt_lists_what_was_tried_and_says_copies_are_rejected():
                          for p in later)
     par = Program(0, PERTURB, 0, None, 0, fitness=-1.6, value=1.6)
     assert prompts.build(P62, par, [], best_value=1.6) == prompts.build(P62, par, [], best_value=1.6, tried=())
+
+
+# ------------------------------------------------------------------------------------- small-model options
+P660 = get("6.60p12")
+SEED660 = P660.seed_program()
+SEED_VIEW = P660.program_view(SEED660)
+NEW_ACCEPT = ("IDEA: anneal\n```python\nT0 = 2.0\n\nSTUCK = 5\n\ndef temperature(state):\n"
+              "    return T0 * max(0.05, state.time_left() / (state.time_left() + state.elapsed() + 1e-9))\n\n"
+              "def accept(move, delta, state, rng):\n"
+              "    return delta <= 0 or rng.random() < np.exp(-delta / temperature(state))\n```\nDone.")
+
+
+def _small_loop(proposer=None, **kw):
+    base = dict(islands=2, children_per_island=2, seed_programs=(SEED660,), selection="puct", seed=1)
+    base.update(kw)
+    return Loop(P660, proposer, LoopConfig(**base), evaluator=object())
+
+
+def _state660(extra=()):
+    st = RunState(P660.key, 1, 2, best_construction=[])
+    st.best_value = 31.0
+    st.programs = [Program(i, SEED660, i, None, 0, fitness=31.0, value=31.0, patch="seed") for i in range(2)]
+    for code, detail in extra:
+        st.programs.append(Program(len(st.programs), code, 0, 0, 0, fitness=31.5, value=31.5, patch="diff",
+                                   detail=detail))
+    return st
+
+
+def test_small_model_options_left_off_keep_every_prompt_byte_identical():
+    assert not LoopConfig().small
+    for p, code in ((P62, PERTURB), (P660, SEED660)):
+        par = Program(0, code, 0, None, 0, fitness=1.0, value=1.0)
+        ins = [Program(1, code.replace("0.05", "0.07").replace("STUCK = 800", "STUCK = 700"), 0, 0, 0, value=1.1)]
+        for kw in ({}, {"max_prompt_tokens": 3800, "substantive": True}):
+            a = prompts.build(p, par, ins, best_value=1.0, **kw)
+            b = prompts.build(p, par, ins, best_value=1.0, inspiration_summaries=None, direction="", nonce="", hook="",
+                              hook_signature="", helpers=False, guidance=(), **kw)
+            assert a == b and "Request " not in a and "Safe helpers" not in a and "Direction for" not in a
+    # the loop with every small-model option off builds exactly the prompt prompts.build gives without them
+    lp = _small_loop()
+    st = _state660()
+    st = _state660([(SEED660.replace("STUCK = 800", "STUCK = 700"), {})])
+    insp = select.inspirations(st, 0, 0, 2)
+    assert insp                                                                      # the comparison shows code
+    kid = lp.node_prompt(st, [Child(0, 0)])[0]
+    assert kid.prompt == prompts.build(P660, st.programs[0], insp, best_value=31.0, budget_s=10.0)
+    assert kid.info == {}
+
+
+def test_summary_mode_shows_inspirations_as_ideas_with_grades_and_never_their_code():
+    wander = SEED_VIEW.replace("def init(", "def wander(state, rng):\n    return random_point(state, rng)\n\n\n"
+                                           "def init(").replace("STUCK = 800", "STUCK = 333")
+    st = _state660([(P660.compose(wander), {"idea": "a wandering helper"})])
+    on = _small_loop(inspiration_mode="summary", inspirations=2)
+    off = _small_loop(inspirations=2)
+    insp = [st.programs[2], st.programs[1]]
+    text = prompts.build(P660, st.programs[0], insp, best_value=31.5,
+                         inspiration_summaries=[on.inspiration_summary(st, q) for q in insp])
+    plain = prompts.build(P660, st.programs[0], insp, best_value=31.5)
+    assert "def wander" in plain and "STUCK = 333" in plain                         # code mode: the code is shown
+    assert "def wander" not in text and "STUCK = 333" not in text and "random_point" not in text
+    assert prompts.SUMMARY_HEADER in text and "Earlier programs and their scores" not in text
+    line = on.inspiration_summary(st, st.programs[2])
+    assert line.startswith("score 31.5 (its parent 31): added wander; STUCK 800 -> 333") and "a wandering helper" in line
+    assert on.inspiration_summary(st, st.programs[1]).endswith("a seed program of this run")
+    kid = on.node_prompt(st, [Child(0, 0)])[0]                                      # through the loop as well
+    assert "def wander" not in kid.prompt and prompts.SUMMARY_HEADER in kid.prompt
+    assert st.programs[2] in select.inspirations(st, 0, 0, 2)
+    assert "def wander" in off.node_prompt(st, [Child(0, 0)])[0].prompt
+    graded = _small_loop(inspiration_mode="summary", fitness="graded")
+    assert graded.inspiration_summary(st, st.programs[2]).startswith("grade 31.5")
+    assert prompts.describe_change(SEED_VIEW, SEED_VIEW + "# a comment\n").startswith("the same code")
+    assert prompts.describe_change("x = (", SEED_VIEW).startswith("a rewrite")
+    with pytest.raises(ValueError):
+        LoopConfig(inspiration_mode="pictures")
+
+
+def test_directions_differ_per_child_cycle_across_generations_and_make_equal_prompts_differ():
+    st = _state660()
+    lp = _small_loop(directions=True)
+    kids = lp.node_prompt(st, [Child(0, 0, group=g) for g in range(4)])
+    names = [k.info["direction"] for k in kids]
+    assert len(set(names)) == 4 and len({k.info["nonce"] for k in kids}) == 4
+    assert all(f"change the {n}" in k.prompt and k.info["nonce"] in k.prompt for n, k in zip(names, kids))
+    assert len({k.prompt for k in kids}) == 4                                        # one parent, four prompts
+    dirs = [d[0] for d in P660.search_directions]
+    assert names == dirs[:4]
+    st.generation = 1                                                                # the cycle continues
+    assert [k.info["direction"] for k in lp.node_prompt(st, [Child(0, 0, group=g) for g in range(4)])] == dirs[4:8]
+    again = _small_loop(directions=True).node_prompt(st, [Child(0, 0, group=g) for g in range(4)])
+    assert [k.prompt for k in again] == [k.prompt for k in lp.node_prompt(st, [Child(0, 0, group=g) for g in range(4)])]
+    # a problem without its own list cycles the generic one
+    gen = Loop(P62, None, _cfg(children_per_island=3, directions=True), evaluator=object())
+    st62 = RunState("6.2", 0, 1, programs=[Program(0, PERTURB, 0, None, 0, fitness=-1.6, value=1.6, patch="seed")])
+    st62.best_value = 1.6
+    got = [k.info["direction"] for k in gen.node_prompt(st62, [Child(0, 0, group=g) for g in range(3)])]
+    assert got == [d[0] for d in prompts.DIRECTIONS[:3]]
+
+
+def test_hook_splice_replaces_only_the_named_function_and_keeps_every_other_line():
+    body = prompts.hook_code(NEW_ACCEPT, "accept")
+    new, why, info = prompts.splice_function(SEED_VIEW, body, "accept", P660.editable_hooks(SEED660)["accept"])
+    assert why == "" and new is not None
+    assert info["hook_added"] == ["T0", "temperature"] and info["hook_ignored"] == ["STUCK"]
+    assert "STUCK = 800" in new and "STUCK = 5" not in new                          # other names are never rebound
+    old_lines = SEED_VIEW.split("\n")
+    cut = old_lines.index("def accept(move, delta, state, rng):")
+    assert new.split("\n")[:cut] == old_lines[:cut]                                 # everything before: verbatim
+    assert "np.exp(-delta / temperature(state))" in new and "return True" not in new
+    program = P660.program_from_view(new)
+    assert P660.check_program(program) is None
+    # a function the parent lacks is added; a helper of the policy (grow) is a hook too
+    no_init = P660.compose(SEED_VIEW.replace("def init(state, rng):\n    state.memory.update(tabu=np.zeros("
+                                             "state.ncell, dtype=np.int64), kick=state.step)\n", ""))
+    assert "init" in P660.editable_hooks(no_init) and "grow" in P660.editable_hooks(SEED660)
+    assert P660.hook_for("grow", SEED660) == "grow"
+    assert P660.hook_for("grow", P660.compose(SEED_VIEW.replace("grow(", "expand("))) == "propose_move"
+    # unfenced answers are found too
+    assert prompts.hook_code("def accept(move, delta, state, rng):\n    return delta < 1\nThat is all.", "accept") == \
+        "def accept(move, delta, state, rng):\n    return delta < 1\n"
+
+
+@pytest.mark.parametrize("answer, why", [
+    ("```python\ndef propose_move(state, rng):\n    return None\n```", "no definition of accept()"),
+    ("```python\ndef accept(move, delta, state, rng):\n    return (delta <\n```", "SyntaxError in the answer"),
+    ("```python\ndef accept(move, delta):\n    return delta <= 0\n```", "must keep its parameters"),
+    ("```python\ndef accept(move, delta, state, rng):\n    return delta <= 0 or state.temp > 1\n```",
+     "reads state.temp"),                                                              # check_program after the splice
+    ("```python\ndef accept(move, delta, state, rng):\n    score = delta + state.block_gain(move[1])\n"
+     "    return delta <= 0\n```", "computes score but never uses it"),             # the sanity check's dead edit
+])
+def test_a_bad_hook_answer_is_rejected_before_evaluation(answer, why):
+    lp = _small_loop(Answers([answer]), hook_mode=True)
+    st = _state660()
+    kid = Child(0, 0)
+    kid.info = {"hook": "accept"}
+    lp.node_propose(st, [kid])
+    lp.node_check(st, [kid])
+    assert kid.reason and why in kid.reason, kid.reason
+
+
+def test_hook_mode_through_the_loop_asks_for_one_function_and_splices_the_answer():
+    prop = Answers([NEW_ACCEPT])
+    lp = _small_loop(prop, hook_mode=True, directions=True)
+    st = _state660()
+    kids = lp.node_propose(st, lp.node_prompt(st, [Child(0, 0, group=0)]))           # direction 0: the acceptance rule
+    lp.node_check(st, kids)
+    k = kids[0]
+    assert k.info["hook"] == "accept" and "Rewrite only the function `accept(move, delta, state, rng)" in prop.prompts[0]
+    assert "Reply with the complete policy" not in prop.prompts[0] and not k.diff
+    assert k.reason == "" and k.patch == "diff" and P660.check_program(k.code) is None
+    assert P660.program_view(k.code).count("def ") == SEED_VIEW.count("def ") + 1  # + the new helper only
+    with pytest.raises(ValueError):
+        Loop(P62, None, _cfg(hook_mode=True), evaluator=object())                    # needs editable hooks
+
+
+def test_helpers_and_guidance_are_in_the_prompt_only_when_asked():
+    par = Program(0, SEED660, 0, None, 0, fitness=31.0, value=31.0)
+    plain = prompts.build(P660, par, [], best_value=31.0)
+    both = prompts.build(P660, par, [], best_value=31.0, helpers=True, guidance=P660.worked_guidance)
+    assert "Safe helpers" in both and "random_free_cell(state, rng" in both and prompts.GUIDANCE_HEADER in both
+    assert "```" not in "\n".join(P660.worked_guidance) and len(P660.worked_guidance) in (2, 3)
+    assert all(g.split(":")[0] in both for g in P660.worked_guidance)
+    assert "Safe helpers" not in plain and prompts.GUIDANCE_HEADER not in plain
+
+
+def test_the_small_model_preset_turns_every_option_on(tmp_path):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    cmd = [sys.executable, str(root / "scripts/run/run_discovery.py"), "--problem", "6.60p12", "--seed-program",
+           "problem", "--scripted", "--generations", "1", "--islands", "1", "--children", "2", "--budget-s", "0.4",
+           "--smoke-s", "0.2", "--workers", "1", "--driver", "plain", "--small-model", "--out", str(tmp_path)]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, check=False)
+    assert r.returncode == 0, r.stdout[-800:] + r.stderr[-800:]
+    rep = json.loads((tmp_path / "report.json").read_text())
+    cfg = rep["config"]
+    assert cfg["inspiration_mode"] == "summary" and cfg["directions"] and cfg["hook_mode"] and cfg["helpers"]
+    assert cfg["guidance"]
+    st = RunState.load(tmp_path / "state.json")
+    kids = [p for p in st.programs if p.patch in ("full", "diff")]
+    assert len(kids) == 2 and all("hook" in p.detail and "direction" in p.detail for p in kids)
+    bad = subprocess.run(cmd[:-2] + ["--control", "--out", str(tmp_path / "c")], capture_output=True, text=True,
+                         timeout=60, check=False)
+    assert bad.returncode != 0 and "--hook-mode" in bad.stderr

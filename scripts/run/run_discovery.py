@@ -27,6 +27,16 @@ answers that do not apply exactly), --novelty 0.995 (reject near-duplicates befo
 notes in prompts), --max-prompt-tokens 3800 (a prompt budget, about 3300 Qwen3 tokens; inspirations are cut first).
 report.json's "proposal_quality" has the A/B metrics for every run, flags on or off.
 
+Small-model options (each off by default; --small-model turns on all five; medha/discovery/loop.py's docstring):
+--inspiration-mode summary (earlier programs as one-line idea summaries with scores, never code), --directions (each child
+a different search direction, cycled, plus a request id), --hook-mode (the answer rewrites one named function of the
+parent, spliced back by name; 6.60p only), --helpers (the engine's safe helpers in the API listing), --guidance (prose
+descriptions of substantive edits). They change only prompts and answers: not for --control / --mutation-control. E.g.
+
+    python scripts/run/run_discovery.py --problem 6.60p12 --seed-program problem --model mlx-community/Qwen3-14B-4bit \
+        --server-url http://127.0.0.1:8080/v1 --small-model --proposal-quality --fitness graded --selection puct \
+        --islands 2 --children 2 --workers 3 --max-tokens 1600 --generations 100000 --minutes 90 --out results/x
+
 Problems 6.60p12 / 6.60p11 (problem 6.60 as a policy search, problems/no_five_sphere_policy.py): the model edits only a
 short policy inside a fixed exact engine; with --seed-program problem the seed policy starts the run, and --control /
 --mutation-control are the seed-policy-only and constant-jitter arms on the same engine. A certified set that beats the
@@ -220,6 +230,8 @@ def run_loop(loop: Loop, state, save_to: Path, driver: str):
     return loop.run(state, save_to=save_to), "plain"
 
 
+SMALL_MODEL_PRESET = {"inspiration_mode": "summary", "directions": True, "hook_mode": True, "helpers": True,
+                      "guidance": True}
 QUALITY_PRESET = {"feedback": True, "tolerant_diff": True, "novelty": 0.995, "meta_every": 2, "max_prompt_tokens": 3800,
                   "substantive": True}
 
@@ -347,6 +359,17 @@ def main():
     ap.add_argument("--max-prompt-tokens", type=int, default=0, help="estimated prompt-token budget (0: none)")
     ap.add_argument("--proposal-quality", action="store_true",
                     help="all five proposal-quality options: " + ", ".join(f"{k}={v}" for k, v in QUALITY_PRESET.items()))
+    ap.add_argument("--inspiration-mode", default="code", choices=["code", "summary"],
+                    help="earlier programs in prompts as code, or as one-line idea summaries with scores (no code)")
+    ap.add_argument("--directions", action="store_true",
+                    help="each child a different search direction from a fixed list (cycled), plus a request-id line")
+    ap.add_argument("--hook-mode", action="store_true",
+                    help="the model rewrites one named function of the parent (its direction's), spliced back by name")
+    ap.add_argument("--helpers", action="store_true", help="list the engine's safe helper functions in the prompt")
+    ap.add_argument("--guidance", action="store_true",
+                    help="short prose descriptions of substantive edits that could help (no code) in the prompt")
+    ap.add_argument("--small-model", action="store_true",
+                    help="all five small-model options: " + ", ".join(f"{k}={v}" for k, v in SMALL_MODEL_PRESET.items()))
     ap.add_argument("--fitness", default="value", choices=["value", "graded"],
                     help="value: one run from the best construction; graded: the grade on the problem's fixed benchmark")
     ap.add_argument("--grade-budget-s", type=float, default=0.0,
@@ -369,6 +392,12 @@ def main():
         a.novelty = a.novelty or QUALITY_PRESET["novelty"]
         a.meta_every = a.meta_every or QUALITY_PRESET["meta_every"]
         a.max_prompt_tokens = a.max_prompt_tokens or QUALITY_PRESET["max_prompt_tokens"]
+    if a.small_model:
+        a.inspiration_mode, a.directions, a.hook_mode, a.helpers, a.guidance = "summary", True, True, True, True
+    if (a.control or a.mutation_control) and a.hook_mode:
+        sys.exit("--hook-mode / --small-model splice one function of a model's answer: leave them off for the controls")
+    if a.hook_mode and not hasattr(problem, "editable_hooks"):
+        sys.exit(f"--hook-mode / --small-model need a problem with editable hooks (6.60p*), not {problem.key}")
     cfg = LoopConfig(islands=a.islands, children_per_island=a.children, inspirations=a.inspirations,
                      generations=a.generations, budget_s=a.budget_s, smoke_s=a.smoke_s,
                      workers=a.workers or os.cpu_count() or 2, hints=a.hints, reset_every=a.reset_every,
@@ -378,7 +407,8 @@ def main():
                      promote_k=a.promote_k, promote_s=a.promote_s, feedback=a.feedback, tolerant_diff=a.tolerant_diff,
                      fuzzy_threshold=a.fuzzy_threshold, novelty=a.novelty, meta_every=a.meta_every,
                      max_prompt_tokens=a.max_prompt_tokens, substantive=a.substantive, fitness=a.fitness,
-                     grade_budget_s=a.grade_budget_s,
+                     grade_budget_s=a.grade_budget_s, inspiration_mode=a.inspiration_mode, directions=a.directions,
+                     hook_mode=a.hook_mode, helpers=a.helpers, guidance=a.guidance,
                      seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
     if a.seed_program == "problem" and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")

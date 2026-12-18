@@ -39,6 +39,22 @@ in its detail ("idea"), and the prompt lists what recent children of the parent 
 (tried_lines), saying that copies are rejected (the 18 Dec pilot: 20 of 48 children were unchanged copies of the parent).
 With any of them on, each generation's history row also counts near-duplicates, diff-match paths and prompt sizes.
 
+Small-model options (all off by default; off, prompts and runs are exactly the ones without them), from the 18 Dec
+proposal study (results/proposal_study, scripts/eval/proposal_study.py: Qwen3-8B copied the inspiration programs it was
+shown, gave nearly the same answer to the same prompt, made timid edits, and broke whole policies it rewrote):
+    inspiration_mode   "summary": inspirations are shown as one-line idea summaries with their scores (what changed
+                       against their own parent, prompt.describe_change, and their IDEA: line), never as code
+    directions         each child gets a search direction from a fixed list (the problem's search_directions, else
+                       prompt.DIRECTIONS), cycling deterministically over the children of a generation and across
+                       generations, and a per-child request id (nonce), so otherwise-equal prompts differ
+    hook_mode          the answer rewrites only ONE named function of the parent (the problem's editable_hooks; the one
+                       tied to the child's direction, problem.hook_for), spliced back by name (prompt.splice_function),
+                       then checked by check_program as any child; needs a problem with editable_hooks
+    helpers            the problem's helper_api (the engine's safe helpers) listed in the prompt
+    guidance           the problem's worked_guidance: short prose descriptions of substantive edits (no code)
+The direction, hook and request id of each child are kept in its detail ("direction", "hook", "nonce"), and so is its
+IDEA: line.
+
 The run starts from problem.baseline(), or from a construction file (start_from: e.g. the current record).
 
 Program grading (fitness="graded", grading.py; default "value" is the behaviour above, unchanged): every program (seeds,
@@ -80,6 +96,7 @@ from .state import Program, RunState
 
 
 SELECTIONS = ("weighted", "puct")
+INSPIRATION_MODES = ("code", "summary")
 
 
 @dataclass(frozen=True)
@@ -119,6 +136,18 @@ class LoopConfig:
     # program grading (grading.py)
     fitness: str = "value"               # "value": one run from the best construction | "graded": the benchmark grade
     grade_budget_s: float = 0.0          # graded: every case's budget (0: the benchmark's own)
+    # small-model options (module docstring); every one off by default
+    inspiration_mode: str = "code"       # "code" | "summary": inspirations as idea summaries with scores, never code
+    directions: bool = False             # each child a different search direction (cycled), plus a request-id line
+    hook_mode: bool = False              # the answer rewrites one named function of the parent, spliced back by name
+    helpers: bool = False                # the problem's safe-helper API in the prompt
+    guidance: bool = False               # prose descriptions of substantive edits in the prompt
+
+    @property
+    def small(self) -> bool:
+        """Any small-model option on."""
+        return bool(self.inspiration_mode != "code" or self.directions or self.hook_mode or self.helpers
+                    or self.guidance)
 
     @property
     def quality(self) -> bool:
@@ -139,6 +168,8 @@ class LoopConfig:
             raise ValueError("meta_every and max_prompt_tokens must be >= 0")
         if self.fitness not in FITNESSES or self.grade_budget_s < 0:
             raise ValueError(f"fitness must be one of {FITNESSES}, and grade_budget_s >= 0")
+        if self.inspiration_mode not in INSPIRATION_MODES:
+            raise ValueError(f"inspiration_mode must be one of {INSPIRATION_MODES}, not {self.inspiration_mode!r}")
 
     @property
     def graded(self) -> bool:
@@ -219,7 +250,8 @@ def tried_lines(st: RunState, par: Program, noise: float = 0.0) -> list[str]:
     others = [p for p in kids if p.parent != par.id and p.detail.get("idea")][-TRIED_FROM_RUN:]
     out = []
     for p, whose in [(p, "this program") for p in mine] + [(p, "another program") for p in others]:
-        idea = p.detail.get("idea") or ("(no IDEA line; a set of edits)" if p.patch == "diff" else
+        idea = p.detail.get("idea") or (f"(no IDEA line; a new {p.detail['hook']}())" if p.detail.get("hook") else
+                                        "(no IDEA line; a set of edits)" if p.patch == "diff" else
                                         "(no IDEA line; a full rewrite)")
         out.append(f"from {whose}: {idea} -> {_outcome(st, p, noise)}")
     return out
@@ -240,6 +272,8 @@ class Loop:
         self._failed_streak = 0
         self.promoter: Evaluator | None = None                # node_promote's long-budget evaluator (made on first use)
         self.view = getattr(problem, "program_view", None)          # a framed problem's editable block (or None)
+        if cfg.hook_mode and not hasattr(problem, "editable_hooks"):
+            raise ValueError(f"hook_mode needs a problem with editable_hooks (problem {problem.key} has none)")
         self.novelty = NoveltyFilter(cfg.novelty, view=self.view) if cfg.novelty else None
         self.bench: Benchmark | None = None                          # graded mode: the benchmark and its runner
         self.grader: Grader | None = None
@@ -291,8 +325,10 @@ class Loop:
                 continue
             par = st.by_id(k.parent)
             insp = select.inspirations(st, k.island, par.id, self.cfg.inspirations)
-            k.diff = self.cfg.diff_prob > 0 and self.rng.random() < self.cfg.diff_prob   # no draw when off: same runs
-            extra = self._prompt_extras(st, par) if self.cfg.quality else {}
+            k.diff = not self.cfg.hook_mode and self.cfg.diff_prob > 0 and self.rng.random() < self.cfg.diff_prob
+            extra = self._prompt_extras(st, par) if self.cfg.quality else {}    # (no draw when off: same runs)
+            if self.cfg.small:
+                extra.update(self._small_extras(st, k, par, insp))
             if self.cfg.graded:                              # graded: say what improvement means; scores are grades
                 best = max((p.fitness for p in st.programs if p.valid), default=float("nan"))
                 extra["objective"] = grading.objective(self.bench, par, seed_grade=st.seed_grade, best_grade=best)
@@ -303,6 +339,43 @@ class Loop:
                 k.info.update(prompt_tokens=prompts.estimate_tokens(k.prompt), asked_diff=k.diff)
             built[k.group] = k
         return kids
+
+    def _small_extras(self, st: RunState, k: Child, par: Program, insp: list[Program]) -> dict:
+        """The small-model prompt options for child k (module docstring); its direction, hook and nonce go to k.info."""
+        cfg, extra = self.cfg, {}
+        if cfg.inspiration_mode == "summary":
+            extra["inspiration_summaries"] = [self.inspiration_summary(st, p) for p in insp]
+        if cfg.helpers:
+            extra["helpers"] = True
+        if cfg.guidance:
+            extra["guidance"] = tuple(getattr(self.problem, "worked_guidance", ()))
+        if cfg.directions or cfg.hook_mode:
+            dirs = getattr(self.problem, "search_directions", None) or prompts.DIRECTIONS
+            groups = max(1, cfg.islands * cfg.children_per_island // cfg.group_size)
+            name, hook, what = dirs[(st.generation * groups + k.group) % len(dirs)]
+            if cfg.directions:
+                nonce = hashlib.sha256(f"{cfg.seed}:{st.generation}:{k.group}".encode()).hexdigest()[:8]
+                extra.update(direction=prompts.direction_text(name, what), nonce=f"g{st.generation}.c{k.group}.{nonce}")
+                k.info.update(direction=name, nonce=extra["nonce"])
+            if cfg.hook_mode:
+                hook = self.problem.hook_for(hook or self.problem.editable_entry, par.code)
+                extra.update(hook=hook, hook_signature=self.problem.editable_hooks(par.code)[hook])
+                k.info.update(hook=hook)
+        return extra
+
+    def inspiration_summary(self, st: RunState, p: Program) -> str:
+        """Summary mode: an inspiration as one line, its score (grade) and its parent's, what it changed against its
+        parent (prompt.describe_change) and its IDEA: line; never its code."""
+        label = "grade" if self.cfg.graded else "score"
+        par = st.by_id(p.parent) if p.parent is not None else None
+        view = self.view or (lambda c: c)
+        if par is None:
+            what = "a seed program of this run" if p.patch == "seed" else "a program with no recorded parent"
+        else:
+            what = prompts.describe_change(view(par.code), view(p.code))
+        head = f"{label} {p.value:.6g}" + (f" (its parent {par.value:.6g})" if par is not None and par.valid else "")
+        idea = p.detail.get("idea")
+        return f"{head}: {what}" + (f'; its stated idea: "{idea}"' if idea else "")
 
     def _prompt_extras(self, st: RunState, par: Program) -> dict:
         cfg = self.cfg
@@ -325,9 +398,12 @@ class Loop:
             self._failed_streak = self._failed_streak + 1 if ans.text.startswith(FAILED) else 0
             if self.cfg.max_failed_streak and self._failed_streak >= self.cfg.max_failed_streak:
                 raise ModelUnavailable(f"{self._failed_streak} model calls in a row failed; the last said: {ans.text[:200]}")
-            k.code, k.patch, why = self._extract(ans.text, st.by_id(k.parent).code)
+            if k.info.get("hook"):
+                k.code, k.patch, why = self._extract_hook(ans.text, st.by_id(k.parent).code, k)
+            else:
+                k.code, k.patch, why = self._extract(ans.text, st.by_id(k.parent).code)
             k.answer = ans.text
-            if self.cfg.quality and (idea := prompts.idea_line(ans.text)):
+            if (self.cfg.quality or self.cfg.small) and (idea := prompts.idea_line(ans.text)):
                 k.info["idea"] = idea
             k.model, k.tokens, k.gen_seconds = ans.model, ans.tokens, ans.seconds
             k.reason = why
@@ -343,10 +419,25 @@ class Loop:
         code, patch, why = prompts.extract(text, self.view(parent_code), entry=self.problem.editable_entry)
         return (None if code is None else self.problem.program_from_view(code, parent_code)), patch, why
 
+    def _extract_hook(self, text: str, parent_code: str, k: Child):
+        """Hook mode: the answer's definition of k's hook spliced into the parent (its view, for a framed problem)."""
+        hook = k.info["hook"]
+        body = prompts.hook_code(text, hook)
+        if body is None:
+            return None, "diff", f"no definition of {hook}() in the answer (hook mode)"
+        view = self.view(parent_code) if self.view is not None else parent_code
+        sig = self.problem.editable_hooks(parent_code).get(hook, "")
+        new, why, info = prompts.splice_function(view, body, hook, sig)
+        k.info.update({key: v for key, v in info.items() if key != "hook"})
+        if new is None:
+            return None, "diff", why
+        return (self.problem.program_from_view(new, parent_code) if self.view is not None else new), "diff", ""
+
     def node_check(self, st: RunState, kids: list[Child]) -> list[Child]:
         if self.cfg.tolerant_diff:
             for k in kids:
-                self._repair(st, k)
+                if not k.info.get("hook"):                   # a hook answer is spliced, never a SEARCH/REPLACE diff
+                    self._repair(st, k)
         check = getattr(self.problem, "check_program", None)        # a framed problem's immutability check
         if check is not None:
             for k in kids:
@@ -602,5 +693,5 @@ class Loop:
             st.best_value, st.best_construction, st.best_program = tvalue, target, p.id
 
 
-__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "load_construction", "ModelUnavailable", "UNCHANGED",
+__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "INSPIRATION_MODES", "load_construction", "ModelUnavailable", "UNCHANGED",
            "tried_lines"]

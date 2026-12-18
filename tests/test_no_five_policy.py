@@ -166,6 +166,59 @@ def test_engine_loads_the_published_n12_set_without_violations_and_blocks_every_
         assert st.block[c] == violations(xyz, S + [int(c)])
 
 
+# ---------------------------------------------------------------- the engine's safe helpers (small-model robustness)
+def test_the_engine_helpers_are_safe_read_only_and_allowed_but_not_redefinable():
+    p = NoFiveSpherePolicy660(6)
+    ns = engine_ns(p)
+    st = new_state(ns, 6)
+    rng = np.random.default_rng(0)
+    assert p.engine_helpers == {"bounded", "cell_mask", "random_point", "random_free_cell", "pick_min", "best_swap"}
+    assert ns["random_point"](st, rng) is None and ns["best_swap"](st, rng) is None
+    cells = [int(c) for c in rng.choice(216, 9, replace=False)]
+    for c in cells[:4]:
+        st._add(c)
+    free = sorted(st.free_cells().tolist())
+    assert len(free) > 2
+    assert ns["random_free_cell"](st, rng, avoid=free[:-1]) == free[-1]
+    assert ns["random_free_cell"](st, rng, avoid=ns["cell_mask"](st, free)) is None
+    for c in cells[4:]:
+        st._add(c)
+    snap = (st.block.copy(), sorted(st.points()), st.violations)
+    assert ns["bounded"](999, 216) == 215 and ns["bounded"](-3, 30) == 0 and ns["bounded"](4.7, 30) == 4
+    m = ns["cell_mask"](st, [3, 5, 10 ** 6, -1])
+    assert m.shape == (216,) and m.sum() == 2 and m[3] and m[5]
+    assert st.in_set[ns["random_point"](st, rng)]
+    D = np.array([[3.0, 1.0, np.inf], [1.0, 2.0, 5.0]])
+    assert ns["pick_min"](D, rng) in [(0, 1), (1, 0)] and ns["pick_min"](np.array([np.inf]), rng) is None
+    assert ns["pick_min"]([4, 2, 9], rng) == 1
+    assert st.violations > 0
+    mv = ns["best_swap"](st, rng)
+    pts, Dm = st.swap_matrix()
+    assert mv[0] == "swap" and st.in_set[mv[1]] and not st.in_set[mv[2]]
+    assert st.swap_delta(mv[1], mv[2]) == Dm[st.conflicts() > 0][:, ~st.in_set].min()
+    assert (st.block == snap[0]).all() and sorted(st.points()) == snap[1] and st.violations == snap[2]   # read-only
+    seed = p.seed_program()
+    uses = seed.replace(SEED_LINE, SEED_LINE + "    c = random_free_cell(state, rng, avoid=cell_mask(state))\n"
+                        "    k = bounded(pick_min(state.block, rng) or 0, state.ncell)\n")
+    assert p.check_program(uses) is None                         # calling the engine's helpers is allowed
+    redefine = seed.replace(END, "def bounded(i, n):\n    return i\n" + END)
+    assert "redefines the engine's bounded" in p.check_program(redefine)
+
+
+def test_the_driver_calls_init_once_before_the_first_proposal_without_the_policy_calling_it():
+    p = NoFiveSpherePolicy660(6)
+    policy = ("import numpy as np\n\n\ndef init(state, rng):\n    state.memory['calls'] = state.memory.get('calls', 0) + 1\n"
+              "    state.memory['first_step'] = state.step\n\n\n"
+              "def propose_move(state, rng):\n    assert state.memory['calls'] == 1 and state.memory['first_step'] == 0\n"
+              "    c = random_free_cell(state, rng)\n    return None if c is None else ('add', c)\n")
+    code = p.compose(policy)
+    assert p.check_program(code) is None
+    ns = {"__name__": "__init_test__"}
+    exec(compile(code, "<init>", "exec"), ns)
+    out = ns["search"](p.baseline(), 0.5, 0)                     # the assert in propose_move would raise otherwise
+    assert p.evaluate(out).valid and out["stats"]["moves"] > 0
+
+
 # ---------------------------------------------------------------- the combined program
 def test_the_combined_program_passes_the_sandbox_and_the_seed_policy_reaches_a_valid_set():
     p = get("6.60p11")
