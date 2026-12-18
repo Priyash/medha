@@ -11,6 +11,7 @@ dev = ["pytest>=8", "pyyaml"]
 models = ["transformers>=4.50"]
 discovery = ["numpy>=1.26", "langgraph>=0.2", "langchain-core>=0.3", "langchain-openai>=0.2", "langchain-mcp-adapters>=0.1"]
 gpu = ["transformers>=4.51", "vllm>=0.8", "peft", "accelerate", "bitsandbytes>=0.45"]
+mlx = ["mlx>=0.32", "mlx-lm>=0.32"]                                  # Apple-silicon Macs: MLX sampling and GRPO (medha/core/mlx_backend.py)
 
 [tool.setuptools.packages.find]
 include = ["medha*"]
