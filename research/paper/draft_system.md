@@ -469,3 +469,10 @@ the 14B fresh-seed re-grading file, and tag a release with a DOI.
 decomposition, structured families); `research/DISCOVERY_PLAN.md` (registrations, amendments 2-3, the 14B result, the
 post-decomposition changes); `results/struct2/*.log` and the construction file's metadata (Table 5 settings);
 docstrings of `medha/discovery/structured.py` and of the study scripts.*
+
+**Seed 3 (19 Dec 2026, to fold into Section 6.2):** the LLM arm reached 1.482536, with 17/108 children beating the seed
+(the control 0); the hybrid certifies C' <= 1.4576436844 (control hybrid 1.460327). Across three seeds the LLM hybrids
+reach 1.4579983, 1.4569358 and 1.4576437, against 1.4603270 from the control in every case. Pooled at the child
+level, the LLM produced 45/296 improving children against 0/1280 for the control and 0/260 for random families. At
+the run level, 3/3 against 0/3.
+
