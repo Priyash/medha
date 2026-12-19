@@ -11,13 +11,18 @@ In gpu-run, choose a rung below. To launch any older rung by name, choose `other
 | 3 | `discovery2-6.2-qwen3-8b-s2` | 4.6 | Session 2, seed 2 | seeds 2-3 only if seed 1 passes |
 | 4 | `discovery2-6.2-qwen3-8b-s3` | 4.6 | Session 2, seed 3 | as above |
 | 5 | `discovery2-6.2-qwen3-14b-s1` | 4.7 | Session 2, seed 1 with Qwen3-14B (NF4 on T4s, 16-bit on an A100) | the better model gets seeds 2-3 |
-| 6 | `discovery4-6.60p12-gpt-oss-120b-s1` | 0.0 | Session 4, seed 1: gpt-oss-120b (one H200) writes 6.60 policies, graded, 3 h | pass: a certified set above 33 at n = 12 that no seed-only control run reaches (registration) |
-| 7 | `discovery4-6.60p12-gpt-oss-120b-s2` | 0.0 | Session 4, seed 2 | seeds 2-3 after seed 1 |
-| 8 | `discovery4-6.60p12-gpt-oss-120b-s3` | 0.0 | Session 4, seed 3 | as above |
-| 9 | `ttrl-canary` | 0.0 | Session-3 canary: two generations with two LoRA updates served by vLLM (Qwen3-8B) | every path: the LoRA server, the trainer beside it, two adapter loads, report.json with ttrl_steps |
-| 10 | `ttrl-6.2-qwen3-8b-train-s1` | 0.0 | Session 3, seed 1, RL arm: test-time RL (entropic GRPO between generations), 200 min | pass (with 6.6 later): best certified below the frozen arm's in 2 of 3 seeds |
-| 11 | `ttrl-6.2-qwen3-8b-frozen-s1` | 0.0 | Session 3, seed 1, frozen arm: the same path with no update, 200 min, same GPU | the comparison for the RL arm |
-| 12 | `ttrl-6.2-qwen3-8b-train-s2` | 0.0 | Session 3, seed 2, RL arm | seeds 2-3 after seed 1's pair |
-| 13 | `ttrl-6.2-qwen3-8b-frozen-s2` | 0.0 | Session 3, seed 2, frozen arm | as above |
-| 14 | `ttrl-6.2-qwen3-8b-train-s3` | 0.0 | Session 3, seed 3, RL arm | as above |
-| 15 | `ttrl-6.2-qwen3-8b-frozen-s3` | 0.0 | Session 3, seed 3, frozen arm | as above |
+| 6 | `struct-6.4bs-qwen3-14b-s1` | 4.2 | Structured families on 6.4bs: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 7 | `struct-6.5s-qwen3-14b-s1` | 4.2 | Structured families on 6.5s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 8 | `struct-6.2s-qwen3-14b-s1` | 4.2 | Structured families on 6.2s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 9 | `struct-6.3s-qwen3-14b-s1` | 4.2 | Structured families on 6.3s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 10 | `struct-6.6s-qwen3-14b-s1` | 4.2 | Structured families on 6.6s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 11 | `discovery4-6.60p12-gpt-oss-120b-s1` | 0.0 | Session 4, seed 1: gpt-oss-120b (one H200) writes 6.60 policies, graded, 3 h | pass: a certified set above 33 at n = 12 that no seed-only control run reaches (registration) |
+| 12 | `discovery4-6.60p12-gpt-oss-120b-s2` | 0.0 | Session 4, seed 2 | seeds 2-3 after seed 1 |
+| 13 | `discovery4-6.60p12-gpt-oss-120b-s3` | 0.0 | Session 4, seed 3 | as above |
+| 14 | `ttrl-canary` | 0.0 | Session-3 canary: two generations with two LoRA updates served by vLLM (Qwen3-8B) | every path: the LoRA server, the trainer beside it, two adapter loads, report.json with ttrl_steps |
+| 15 | `ttrl-6.2-qwen3-8b-train-s1` | 0.0 | Session 3, seed 1, RL arm: test-time RL (entropic GRPO between generations), 200 min | pass (with 6.6 later): best certified below the frozen arm's in 2 of 3 seeds |
+| 16 | `ttrl-6.2-qwen3-8b-frozen-s1` | 0.0 | Session 3, seed 1, frozen arm: the same path with no update, 200 min, same GPU | the comparison for the RL arm |
+| 17 | `ttrl-6.2-qwen3-8b-train-s2` | 0.0 | Session 3, seed 2, RL arm | seeds 2-3 after seed 1's pair |
+| 18 | `ttrl-6.2-qwen3-8b-frozen-s2` | 0.0 | Session 3, seed 2, frozen arm | as above |
+| 19 | `ttrl-6.2-qwen3-8b-train-s3` | 0.0 | Session 3, seed 3, RL arm | as above |
+| 20 | `ttrl-6.2-qwen3-8b-frozen-s3` | 0.0 | Session 3, seed 3, frozen arm | as above |

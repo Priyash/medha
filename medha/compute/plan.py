@@ -131,6 +131,16 @@ RUNGS: dict[str, Rung] = {
                     "--promote-s", "300")),),
         f"session 4, seed {seed}: {m} writes 6.60 search policies, graded on n = 8-11, record attempts at n = 12")
        for m in ("gpt-oss-120b", "qwen3-8b") for seed in (1, 2, 3)},
+    # STRUCTURED FAMILIES (19 Dec; docs/results.html "first measured LLM contribution"): the LLM writes a parametrised
+    # family, a fixed optimiser fits it, graded over fixed seeds. The generality sweep: the same 14B arm on each problem,
+    # compared with a seed-only control run on the Mac (--control, same flags). One Kaggle session per problem (3 h).
+    **{f"struct-{prob}-qwen3-14b-s1": Rung(f"struct-{prob}-qwen3-14b-s1", (
+        Step("discovery", "qwen3-14b", (1,), cycles=100000, problem=prob, islands=2, children=2, budget_s=60.0,
+             minutes=180, selection="puct",
+             extra=("--seed-program", "problem:rich", "--fitness", "graded", "--small-model", "--proposal-quality",
+                    "--max-tokens", "1600")),),
+        f"structured families on {prob}: Qwen3-14B proposes parametrised families (3 h; control on the Mac)")
+       for prob in ("6.4bs", "6.5s", "6.2s", "6.3s", "6.6s")},
 }
 
 
