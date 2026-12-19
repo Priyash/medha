@@ -82,11 +82,16 @@ Both certificates have been confirmed by an independent referee (see below).</di
   <li><strong>6.6:</strong> C ≥ 0.410346381562 (m = 10,000; previously 0.410326885099 at m = 5000): 0.031 above the previous published construction (AlphaEvolve had no valid value).</li>
   <li><strong>6.60 (n = 12):</strong> 33 points from scratch in an hour, equal to AlphaEvolve's record.</li>
 </ul>
-<p><strong>What cannot be claimed yet:</strong> that an open language model contributed. In a controlled study, Qwen3-8B (4-bit) copied the example programs it was shown and tweaked constants; no proposal beat the seed. The improvements above came from optimisers, partly designed by AI coding agents (a closed frontier model, outside the open-model system).</p>
+<p><strong>What the open-model discovery system now shows (updated 20 Dec):</strong> with <strong>"sketch and fit"</strong> (the LLM proposes a parametrised structure, a classical optimiser fits its numbers, an exact checker certifies), a 4-bit Qwen3-14B on a laptop makes a <strong>controlled, replicated contribution</strong>:</p>
+<ul>
+  <li><strong>6.4(b):</strong> 3 of 3 seeds; LLM structures improved on the seed 45/296 times, against 0/1,280 for the control and 0/260 for random families. LLM structure plus the optimiser certifies <strong>C′ ≤ 1.4565956537</strong>, against 1.4603 from the control's structure and 1.4599 classical. <strong>0.0009 from the best published 1.4557</strong> (79% of the gap closed).</li>
+  <li><strong>Bin packing (beyond mathematics):</strong> held-out waste 2.76%, against 2.95% for random heuristics and 4.24% for best fit.</li>
+</ul>
+<p><strong>Still not claimed:</strong> a record beaten with the LLM's credit. The 8B and 14B models did not help on local-search tuning: that benchmark was saturated, as measured. Some optimisers behind the classical records were designed with AI coding agents (a closed frontier model, outside the open-model system).</p>
 <p><strong>In progress:</strong></p>
 <ul>
   <li>resolution pushes (6.6 at m = 10,000; 6.2 at n = 168,832);</li>
-  <li>the 8B model with fixes from the study (idea summaries instead of copyable code, a different search direction per child, rewriting one function at a time, safer helpers), against a seed-only control under the same graded fitness;</li>
+  <li>more fresh LLM seeds on 6.4(b), and stronger models on Kaggle (Qwen3-14B and 32B), to reach a better structure;</li>
   <li>the Qwen3-14B pair: done, no gain over the seed (see Problem 6.60);</li>
   <li>pending: one run with a much stronger open model (gpt-oss-120b on one H200, about $17).</li>
 </ul>

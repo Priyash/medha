@@ -116,6 +116,20 @@ numpy and math, and reflection.
 
 ## Results at a glance
 
+**Headline (updated 20 Dec 2026; supersedes older numbers below where they differ):**
+- **Signed autocorrelation 6.4(b), 3 of 3 seeds:**
+  - the LLM's structures improved on the seed 45/296 times, against 0/1,280 for the seed-only control and 0/260 for
+    random structured families (Fisher one-sided p < 1e-11, child-level, descriptive);
+  - structure from the LLM plus the classical optimiser certifies C' <= 1.4579983, 1.4569358 and 1.4576437, against
+    1.4603270 from the control's structure each time;
+  - continued to n = 2400: **C' <= 1.4565956537**, 0.0009 from the best published 1.4557 (79% of the gap from our
+    classical baseline closed).
+- **Online bin packing (beyond mathematics), held-out test instances:** LLM sketch-and-fit 2.76% excess, random
+  heuristics 2.95%, best fit 4.24%.
+- **Where small LLMs did not help:** local-search tuning on a saturated benchmark (6.60; the best possible gain is
+  about one noise floor).
+
+
 Every number below is recomputed from the saved run outputs by `scripts/paper/make_figures.py`. It writes Figures 1-4
 to `research/paper/figures/` (each with a CSV of the plotted data and all statistics in `stats.json`), and Tables
 R1-R5 with the full statistics to `research/paper/tables.md`. Noise floors: 1.2 for the deterministic G benchmark
