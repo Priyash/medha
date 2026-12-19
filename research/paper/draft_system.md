@@ -373,3 +373,42 @@ the 14B fresh-seed re-grading file, and tag a release with a DOI.
 decomposition, structured families); `research/DISCOVERY_PLAN.md` (registrations, amendments 2-3, the 14B result, the
 post-decomposition changes); `results/struct2/*.log` and the construction file's metadata (Table 5 settings);
 docstrings of `medha/discovery/structured.py` and of the study scripts.*
+
+---
+
+## Update (19 Dec 2026): replication on a second seed, and the combined pipeline
+
+*(To integrate into the results section and the abstract.)*
+
+| Signed autocorrelation 6.4(b), Qwen3-14B 4-bit, strong 64-knot start | Seed 1 | Seed 2 |
+|---|---|---|
+| LLM arm, best family result (children beating the seed) | 1.481875 (19/96) | 1.479373 (9/92) |
+| Control arm, best family result (children beating the seed) | 1.495733 (0/512) | 1.495733 (0/508) |
+| Classical optimiser started from the LLM arm's construction (certified) | C' <= 1.4579982523 | **C' <= 1.4569358258** |
+| Classical optimiser started from the control arm's construction | 1.460327 | 1.460327 |
+| Classical optimiser from scratch | 1.459868 | — |
+| Best published value | 1.4557 | 1.4557 |
+
+**Finding.** The effect replicates. In both seeds the LLM proposed family structures that the optimiser never found on
+its own. Starting from them, the identical optimiser ends clearly better (1.4570 and 1.4580) than from the control's
+structures (1.4603 both times). Across two rounds the combined pipeline closed 72% of the gap between our classical
+baseline and the best published value: 0.0042 down to 0.0012. TODOs: a third seed; the random-family ablation
+(`--family-control random`, running); a second problem (Erdős overlap, `6.5s`); iteration from the 1.45694 construction;
+an independent re-check of the 6.4(b) certificates.
+
+## Broader impact and applications
+
+The method decouples structure from numbers: a language model proposes a parametrised design, a classical optimiser
+fits it, and an exact or trusted scorer verifies the result. It applies wherever a designable object has a reliable
+score:
+- **low-autocorrelation waveform and sequence design** for radar, sonar and spread-spectrum communications, which is
+  directly related to the autocorrelation problems studied here;
+- **engineering design** with simulators as scorers (antenna arrays, filters, optical components);
+- **packing and placement** (sensor layout, spacing);
+- **heuristics inside fixed solvers** (scheduling, routing, compilation);
+- **mathematical research** (certified bounds and counterexamples).
+
+Two further points matter beyond the records. The experimental protocol (registered controls, saturation and headroom
+analysis, failure decomposition) is a reusable way to test whether an AI system actually contributed to a discovery.
+And the results were obtained with a 4-bit 14B model on a laptop, so such discovery work is within reach of groups
+without frontier-model budgets.
