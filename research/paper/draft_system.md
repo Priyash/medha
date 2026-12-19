@@ -412,3 +412,19 @@ Two further points matter beyond the records. The experimental protocol (registe
 analysis, failure decomposition) is a reusable way to test whether an AI system actually contributed to a discovery.
 And the results were obtained with a 4-bit 14B model on a laptop, so such discovery work is within reach of groups
 without frontier-model budgets.
+
+### Ablation: random structured families (19 Dec 2026)
+
+`--family-control random`: families drawn at random from a fixed grammar of building blocks (piecewise-linear knots,
+Gaussian and rectangular bumps, exponential and power-law ends, products with the parent's family, symmetric
+variants), with no LLM. Same start (the 64-knot family, 1.4992), same grading and budget, 65 generations.
+
+| Arm (6.4(b), the same strong start) | Best | Children beating the seed |
+|---|---|---|
+| Qwen3-14B, seed 1 / seed 2 | 1.4819 / 1.4794 | 19/96, 9/92 |
+| Random families (no LLM) | 1.4957 | 0/260 |
+| Seed-only control | 1.4957 | 0/512 |
+
+The improvement comes from the model's proposed structure, not from the structured-family framework or from random
+structural variation.
+
