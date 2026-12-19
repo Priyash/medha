@@ -173,18 +173,29 @@ def start_servers(models: list[tuple[str, str]], out: Path, max_model_len: int):
         # shorter context; each attempt is logged
         attempts = [(quant, max_model_len)] + ([("bitsandbytes", max_model_len)] if quant is None and not native else [])
         attempts.append((step_q, max(4096, max_model_len * 3 // 4)))
-        for k, (q, length) in enumerate(attempts):
+        awq = "awq" in model.lower()             # an AWQ checkpoint is already 4-bit: never retry it as bitsandbytes (19 Dec
+        if awq:                                    # Kaggle: the 32B-AWQ run failed through that ladder); shorter context and
+            attempts = [("awq", max_model_len, False), ("awq", max(4096, max_model_len * 3 // 4), True),   # eager mode instead
+                        ("awq", 4096, True)]
+        else:
+            attempts = [(q, length, False) for q, length in attempts]
+        for k, (q, length, eager) in enumerate(attempts):
             srv = RolloutServer(model, port=8011 + i, gpu=devices if len(models) > 1 else None, memory=0.88,
-                                max_model_len=length, enable_lora=False, tensor_parallel=tp, quantization=q,
+                                max_model_len=length, enable_lora=False, tensor_parallel=tp, quantization=q, enforce_eager=eager,
                                 dtype="auto" if cuda_native_bf16() else "half", log=str(out / f"vllm-server-{i}.log"),
                                 start_timeout=1500)
-            print(f"[discovery] starting vLLM for {model} ({'nf4' if q else (p.weights if p else '16bit')}, tp={tp}, "
+            print(f"[discovery] starting vLLM for {model} ({({'bitsandbytes': 'nf4'}.get(q, q)) if q else (p.weights if p else '16bit')}, tp={tp}, eager={eager}, "
                   f"context {length}, port {srv.port})", flush=True)
             try:
                 servers.append(srv.start())
                 break
             except (RuntimeError, TimeoutError) as e:
                 srv.close()
+                try:                               # put vLLM's own reason into the job log (it was invisible on Kaggle)
+                    tail = Path(srv.log).read_text(errors="replace").splitlines()[-40:]
+                    print("[discovery] vLLM log tail:\n  " + "\n  ".join(tail), flush=True)
+                except OSError:
+                    pass
                 if k == len(attempts) - 1:
                     raise
                 print(f"[discovery] vLLM did not start ({e}); stepping down", flush=True)

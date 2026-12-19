@@ -141,7 +141,22 @@ RUNGS: dict[str, Rung] = {
                     "--max-tokens", "1600")),),
         f"structured families on {prob}: Qwen3-14B proposes parametrised families (3 h; control on the Mac)")
        for prob in ("6.4bs", "6.5s", "6.2s", "6.3s", "6.6s")},
+    # BUILD ON AN EXISTING SOLUTION (20 Dec; problems/erdos_overlap_family.py, 6.5h): the 6.5 hybrid seed, a FIXED base
+    # (our certified 0.3808728433 refinement of TTT-Discover's function) plus a correction the 14B redesigns; graded
+    # (noise floor 1e-9); the random-family control (--family-control random, same flags) runs on the Mac.
+    "struct-6.5s-hybrid-qwen3-14b-s1": Rung("struct-6.5s-hybrid-qwen3-14b-s1", (
+        Step("discovery", "qwen3-14b", (1,), cycles=100000, problem="6.5s", islands=2, children=2, budget_s=60.0,
+             minutes=180, selection="puct",
+             extra=("--seed-program", "problem:hybrid", "--fitness", "graded", "--small-model", "--proposal-quality",
+                    "--max-tokens", "1600")),),
+        "build on an existing solution, 6.5: Qwen3-14B designs corrections of a fixed certified base (3 h; control on "
+        "the Mac)"),
     # The same sweep with Qwen3-32B-AWQ (the largest model 2xT4 serves well; AWQ kernels run on Turing). The canary first.
+    "struct-canary-qwen3-32b": Rung("struct-canary-qwen3-32b", (     # the NF4 fallback if AWQ will not start on T4s
+        Step("discovery", "qwen3-32b", (0,), cycles=2, problem="6.4bs", islands=1, children=2, budget_s=60.0,
+             selection="puct", extra=("--seed-program", "problem:rich", "--fitness", "graded", "--small-model",
+                                      "--proposal-quality", "--max-tokens", "1600", "--max-model-len", "6144")),),
+        "canary: Qwen3-32B in NF4 (bitsandbytes) on Kaggle 2xT4, structured families (two generations)"),
     "struct-canary-qwen3-32b-awq": Rung("struct-canary-qwen3-32b-awq", (
         Step("discovery", "qwen3-32b-awq", (0,), cycles=2, problem="6.4bs", islands=1, children=2, budget_s=60.0,
              selection="puct", extra=("--seed-program", "problem:rich", "--fitness", "graded", "--small-model",

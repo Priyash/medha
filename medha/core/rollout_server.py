@@ -36,7 +36,7 @@ class RolloutServer:
     def __init__(self, model: str, port: int = 8011, gpu: str | None = None, memory: float = 0.85,
                  max_model_len: int = 4096, max_lora_rank: int = 64, quantization: str | None = None,
                  dtype: str = "auto", start_timeout: float = 1200, python: str = sys.executable, log=None,
-                 enable_lora: bool = True, tensor_parallel: int = 1):
+                 enable_lora: bool = True, tensor_parallel: int = 1, enforce_eager: bool = False):
         """enable_lora: False for plain serving (discovery: no adapters, a little more KV cache). tensor_parallel: GPUs
         the model is split over (a 14B model in NF4 over Kaggle's two T4s)."""
         self.model, self.port, self.base = model, port, f"http://127.0.0.1:{port}"
@@ -44,6 +44,7 @@ class RolloutServer:
         self.max_lora_rank, self.quantization, self.dtype = max_lora_rank, quantization, dtype
         self.start_timeout, self.python, self.log = start_timeout, python, log
         self.enable_lora, self.tensor_parallel = enable_lora, tensor_parallel
+        self.enforce_eager = enforce_eager       # no CUDA graphs: less memory (T4s), a little slower
         self.proc: subprocess.Popen | None = None
         self.adapter: str | None = None          # the name requests go to (None: the base)
         self.loads = 0
@@ -68,6 +69,8 @@ class RolloutServer:
         # (no request-logging flag: its name changed across vLLM releases, and an unknown flag stops the server)
         if self.quantization:
             cmd += ["--quantization", self.quantization]
+        if self.enforce_eager:
+            cmd += ["--enforce-eager"]
         return cmd
 
     def start(self) -> "RolloutServer":
