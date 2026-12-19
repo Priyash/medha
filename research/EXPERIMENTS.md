@@ -42,7 +42,7 @@ Negative and null results are included on purpose.
 | Random-family ablation (no LLM) | 0/260 improving children | 3ccf7f4 |
 | Hybrid: classical optimiser from each arm's best | LLM 1.4579983, 1.4569358 and 1.4576437; control 1.4603270 (all certified) | 5ffa256, 36b8343, e9cebfd |
 | Iteration: corrections on top of the 1.45694 construction | LLM 0/116, control 0/360: a plateau | (this log) |
-| Resolution push on the best hybrid (n = 2400) | running; float 1.456615 at 7 min | — |
+| Resolution push on the best hybrid (n = 2400, 60 min) | **C′ ≤ 1.4565956537** (certified); converging at this resolution; 0.0009 from 1.4557 | (this commit) |
 | Statistics | Fisher LLM vs random p = 7.9e-12, vs control p = 3.9e-24 (child level, descriptive); run level 3/3 vs 0/3 | 78b0171 |
 | Structured 6.2s, 6.3s, 6.6s | headroom calibrated; LLM runs pending (Kaggle) | 0deed59 |
 | Bin packing (non-maths) | LLM vs random heuristics running; best fit 4.13% excess on held-out data | 9e9fac7 |

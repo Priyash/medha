@@ -479,3 +479,5 @@ the run level, 3/3 against 0/3.
 ## Appendix: full experiment log
 
 Every experiment, test and negative result, with outputs and commits, is listed in `research/EXPERIMENTS.md` (to be included as supplementary material).
+
+**Resolution push (20 Dec 2026, to fold into Section 6.2):** the seed-2 LLM hybrid continued to n = 2400 certifies C' <= 1.4565956537, 0.0009 from the best published 1.4557 (the 0.0042 gap from the classical baseline is now 79% closed).
