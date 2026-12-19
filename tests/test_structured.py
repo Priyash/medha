@@ -360,3 +360,110 @@ def test_family_control_refuses_a_problem_that_is_not_a_structured_family():
         FamilyControlProposer(get("6.2"), "random")
     with pytest.raises(ValueError, match="mode"):
         FamilyControlProposer(get("6.4bs"), "llm")
+
+
+# --------------------------------------------- more structured families (6.2s, 6.3s, 6.6s): does the method generalise?
+from medha.discovery.problems import autocorrelation_family as a62                    # noqa: E402
+from medha.discovery.problems import min_autocorrelation_family as m66                # noqa: E402
+from medha.discovery.problems import second_autocorrelation_family as q63             # noqa: E402
+
+MORE = {"6.2s": (a62, a62.AutocorrelationFamily62, "min", 1.5027571268),
+        "6.3s": (q63, q63.SecondAutocorrelationFamily63, "max", 0.9613352427),
+        "6.6s": (m66, m66.MinAutocorrelationFamily66, "max", 0.410346381562)}
+
+
+@pytest.mark.parametrize("key", sorted(MORE))
+def test_more_families_are_registered_and_their_seeds_parse_and_pass_the_frame_check(key):
+    mod, cls, direction, _ = MORE[key]
+    p = get(key)
+    assert isinstance(p, cls) and p.direction == direction == p.base.direction and supports_grading(p)
+    assert set(p.seed_families) == {"simple", "rich"} and p.grade_noise > 0
+    for variant in p.seed_families:
+        code = p.seed_program(variant)
+        compile(code, "<seed>", "exec")
+        assert p.check_program(code) is None, (key, variant)
+        assert p.program_from_view(p.program_view(code)) == code
+        ns = {"__name__": "candidate"}
+        exec(compile(code, "<c>", "exec"), ns)
+        assert 1 <= len(ns["init_params"](np.random.default_rng(0))) <= 64
+    assert block_lines(p.seed_program()) <= 20
+    tampered = p.seed_program().replace("EVALS_DEFAULT = 200000\n", "EVALS_DEFAULT = 900000\n")
+    assert "fixed part differs" in p.check_program(tampered)
+    assert "fixed part's objective" in p.check_program(
+        p.seed_program().replace("    u = unit(n)\n", "    u = unit(n)\n    q = objective(u)\n", 1))
+    if key == "6.6s":
+        assert "fixed part's lags" in p.check_program(
+            p.seed_program().replace("    u = unit(n)\n", "    u = unit(n)\n    q = lags(u, 3)\n", 1))
+
+
+@pytest.mark.parametrize("mod", [a62, q63, m66])
+def test_more_smoothed_objectives_have_the_exact_gradient_and_tend_to_the_score(mod):
+    ns: dict = {}
+    exec("import math\nimport numpy as np\n" + mod.OBJECTIVE, ns)
+    rng = np.random.default_rng(3)
+    v = rng.random(45) + 0.3
+    v[3] = -0.4                                                           # project() handles a sign change
+    h = ns["project"](v)
+    for beta in (5.0, 300.0):
+        f, g = ns["smooth"](h, beta)
+        num = np.array([(ns["smooth"](h + 1e-6 * e, beta)[0] - ns["smooth"](h - 1e-6 * e, beta)[0]) / 2e-6
+                        for e in np.eye(45)])
+        assert np.abs(num - g).max() <= 1e-5 * np.abs(g).max()
+    v = ns["objective"](h)
+    f_sharp, _ = ns["smooth"](h, 1e7)
+    assert v - 1e-12 <= f_sharp <= v + 1e-6
+
+
+@pytest.mark.parametrize("key", sorted(MORE))
+def test_more_families_fit_and_certify_exactly_through_the_base_problem(key):
+    mod, cls, direction, _ = MORE[key]
+    p = cls(n=80, evals=3000)
+    sign = -1.0 if direction == "max" else 1.0                            # the engine minimises minus a maximised score
+    a = run_inline(p, p.seed_family(), seed=5)
+    b = run_inline(p, p.seed_family(), seed=5)
+    assert a["construction"] == b["construction"] and a["params"] == b["params"]     # deterministic
+    st = a["stats"]
+    assert st["n"] == 80 and st["evals"] <= 3000 + 200 and not st["time_capped"]
+    s = p.evaluate(a)
+    assert s.valid and s.value == p.base.evaluate(a["construction"]).value
+    assert abs(s.value - sign * st["value"]) < 1e-9
+    assert p.better(s.value, p.worst_value) and abs(float(p.certify(a)) - s.value) < 1e-9
+    shown = p.diagnostics(a)
+    assert "fitted params" in shown and f"{sign * st['start_values'][0]:.7g}" in shown
+    if key == "6.6s":
+        assert a["construction"]["steps_per_unit"] == 64 and len(a["construction"]["heights"]) == 80
+    grade = p.grade([{"valid": True, "value": s.value}, {"valid": False, "value": math.nan}])
+    assert grade == pytest.approx(-sign * (s.value + p.worst_value) / 2)  # higher is better either way
+
+
+@pytest.mark.parametrize("key", sorted(MORE))
+def test_more_rich_families_grade_clearly_better_than_the_simple_seed(key):
+    # calibration in small: the full one (n 500-600, 200000 calls, 4 seed sets) is in each module's docstring
+    _, cls, _, record = MORE[key]
+    p = cls(n=100, evals=40000)
+    grades = {}
+    for variant in ("simple", "rich"):
+        ns = {"__name__": "candidate"}
+        exec(compile(p.seed_program(variant), "<c>", "exec"), ns)
+        rows = [{"valid": True, "value": p.evaluate(ns["search"](c.start, 30.0, c.seed)).value} for c in p.benchmark()]
+        grades[variant] = p.grade(rows)
+    assert grades["rich"] > grades["simple"] + 5 * p.grade_noise, grades
+    assert not p.beats(abs(grades["rich"]))                                # the family level stays below the record
+    assert p.best_known == pytest.approx(record, abs=1e-6) or key == "6.2s"
+
+
+def test_more_families_run_in_the_sandbox_and_prompt_the_objective_and_the_api(tmp_path):
+    p = m66.MinAutocorrelationFamily66(n=80, evals=1500)
+    ev = Evaluator(p, budget_s=20.0, smoke_s=5.0)(p.seed_program(), {"n": 80, "evals": 1500}, 2)
+    assert ev.score.valid and ev.stage == "full" and ev.construction["construction"]["steps_per_unit"] == 64
+    assert p.save_if_record(ev.construction, root=tmp_path) is None and not list(tmp_path.iterdir())
+    for key, words in (("6.2s", ("autoconvolution", "1.50286", "absolute value")),
+                       ("6.3s", ("as LARGE as", "0.9613352", "minimises -Q")),
+                       ("6.6s", ("as LARGE as", "0.4103464", "1.25", "minimises -R"))):
+        q = get(key)
+        block = q.prompt_block()
+        assert "family(params, n) -> heights" in block and "init_params(rng) -> list" in block and "pw_linear" in block
+        assert "200000 family calls" in block and all(w in block for w in words), key
+        parent = Program(0, q.seed_program(), 0, None, 0, fitness=0.5, value=0.5)
+        text = prompts.build(q, parent, [], best_value=0.5, substantive=True, tried=["x"], max_prompt_tokens=3800)
+        assert "def family(params, n)" in text and "EVOLVE-BLOCK" not in text and "def search(" not in text

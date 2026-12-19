@@ -29,6 +29,10 @@ score is the FAMILY's, not the archive's best construction polished again.
 Graded mode (grading.py's hooks, on the class): CASES fixed seeds at the target n with the default budget; grade = minus
 the mean of the case scores (scores are minimised; an invalid case counts as the base problem's constant function).
 
+Maximised problems (6.3s, 6.6s): the engine always MINIMISES objective(h), so their objective parts return minus the score
+(smooth() likewise); the problem's evaluate() is still the base problem's exact score (higher is better), the grade is
+plus the mean of the case scores, and the diagnostics show the engine's per-start values with the sign flipped back.
+
 check_program refuses, before evaluation: a changed fixed part, a block without family and init_params, a block longer
 than MAX_BLOCK_LINES lines or MAX_BLOCK_CHARS characters (no hard-coded constructions), a rebinding of a fixed-part name,
 a use of a fixed-part name other than the documented helpers (the family must not call the scorer or the optimiser),
@@ -195,9 +199,10 @@ def block_problems(tree: ast.Module, fixed: set[str], helpers: frozenset = HELPE
 
 
 def unwrap(construction):
-    """The heights of a construction: the list itself, or the "construction" entry of the engine's result."""
-    if isinstance(construction, dict):
-        return construction.get("construction")
+    """The base problem's construction: the engine result's "construction" entry, else the construction itself (a list of
+    heights, or a dict such as 6.6's {"steps_per_unit", "heights"})."""
+    if isinstance(construction, dict) and "construction" in construction:
+        return construction["construction"]
     return construction
 
 
@@ -367,7 +372,8 @@ bump(u, center, width) (Gaussian), edge(u, alpha) = (4u(1-u))^alpha, sigmoid(z),
         st = construction.get("stats") if isinstance(construction, dict) else None
         if not isinstance(st, dict):
             return ""
-        vals = ", ".join("failed" if v is None else f"{v:.7g}" for v in st.get("start_values") or [])
+        flip = -1.0 if self.direction == "max" else 1.0          # the engine minimises minus a maximised score
+        vals = ", ".join("failed" if v is None else f"{flip * v:.7g}" for v in st.get("start_values") or [])
         params = construction.get("params") or []
         shown = ", ".join(f"{p:.4g}" for p in params[:12]) + (", ..." if len(params) > 12 else "")
         desc = construction.get("describe") or ""
@@ -391,7 +397,7 @@ bump(u, center, width) (Gaussian), edge(u, alpha) = (4u(1-u))^alpha, sigmoid(z),
 
     def grade(self, results: list[dict]) -> float:
         vals = [r["value"] if r["valid"] and math.isfinite(r["value"]) else self.worst_value for r in results]
-        return -statistics.fmean(vals)
+        return statistics.fmean(vals) if self.direction == "max" else -statistics.fmean(vals)
 
     def promote_start(self, best):
         return {"n": self.n, "evals": 4 * self.evals}
@@ -419,7 +425,7 @@ bump(u, center, width) (Gaussian), edge(u, alpha) = (4u(1-u))^alpha, sigmoid(z),
         rec = {"problem": self.base.key, "certified_exact": str(exact), "value": float(exact),
                "record_before": self.best_known, "method": f"medha structured family (problem {self.key})",
                "params": construction.get("params") if isinstance(construction, dict) else None,
-               "heights": list(h), **(meta or {})}
+               **(dict(h) if isinstance(h, dict) else {"heights": list(h)}), **(meta or {})}
         path.write_text(json.dumps(rec, indent=1, default=str))
         return path
 

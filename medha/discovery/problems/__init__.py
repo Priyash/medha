@@ -4,15 +4,18 @@ from __future__ import annotations
 
 from ..problem import Problem
 from .autocorrelation import Autocorrelation62
+from .autocorrelation_family import AutocorrelationFamily62
 from .erdos_overlap import ErdosMinimumOverlap65
 from .erdos_overlap_family import ErdosOverlapFamily65
 from .max_min_ratio import MaxMinRatio650
 from .isosceles_grid import IsoscelesGrid659
 from .min_autocorrelation import MinAutocorrelation66
+from .min_autocorrelation_family import MinAutocorrelationFamily66
 from .no_five_sphere import NoFiveOnSphere660
 from .no_five_sphere_policy import NoFiveSpherePolicy660
 from .ring_loading import RingLoading661
 from .second_autocorrelation import SecondAutocorrelation63
+from .second_autocorrelation_family import SecondAutocorrelationFamily63
 from .signed_autocorrelation import SignedAutocorrelation64
 from .signed_autocorrelation_family import SignedAutocorrelationFamily64b, SignedAutocorrelationHybrid64b
 from .sum_difference import SumDifference642
@@ -30,6 +33,10 @@ PROBLEMS.update({p.key: p for p in (SignedAutocorrelationFamily64b(), ErdosOverl
 # hybrid mode (19 Dec 2026): a fixed base construction (data/constructions/6.4b_medha_llm_hybrid_n1200.json) plus a
 # model-designed correction
 PROBLEMS.update({p.key: p for p in (SignedAutocorrelationHybrid64b(),)})
+# more structured families (19 Dec 2026): does "the model proposes structure, the optimiser fits, the exact scorer
+# certifies" generalise? 6.2 (upper bound), 6.3 and 6.6 (lower bounds: the engine minimises minus the score)
+PROBLEMS.update({p.key: p for p in (AutocorrelationFamily62(), SecondAutocorrelationFamily63(),
+                                    MinAutocorrelationFamily66())})
 
 
 def get(key: str) -> Problem:
