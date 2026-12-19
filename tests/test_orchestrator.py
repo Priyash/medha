@@ -255,7 +255,8 @@ def test_a_two_round_scripted_job_runs_end_to_end(tmp_path):
                   skills_dir=str(tmp_path / "skills"), run_id="t1")
     res = run(req, _scripted(), save_to=tmp_path / "state.json", **QUIET)
     assert len(res.rounds) == 2 and len(res.team) == 2 and res.stop_reason.startswith("loop")
-    assert res.ledger["driver"] == "langgraph"
+    import importlib.util
+    assert res.ledger["driver"] == ("langgraph" if importlib.util.find_spec("langgraph") else "plain")   # CI may lack langgraph
     assert all(r["agents"] == 2 and r["calls"] == 4 for r in res.rounds)        # 2 coders x 1 island x 2 children
     assert res.team[0]["inputs"]["measured"] is False and res.team[1]["inputs"]["measured"] is True
     assert res.ledger["total"]["calls"] == 8 and res.best_value < 2.0           # the constant start scores 2
