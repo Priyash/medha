@@ -16,7 +16,7 @@ mode "random": each child is drawn from the grammar (the drawing is the whole pr
             (asymmetric variants), or the whole family on |2u - 1| (the symmetric variant, 20%)
     parent  with probability PARENT_SHARE (when the loop supplies the parent, set_context), the parent's own family
             (renamed, unchanged) times (1 + a random correction) and/or plus one, the corrections starting near 0
-    hybrid  for a problem with base_heights (6.4bh), base_heights(n) * (1 + M) + A with random corrections M, A
+    hybrid  for a problem with base_heights (6.4bh, 6.5h), base_heights(n) * (1 + M) + A with random corrections M, A
 mode "parent-mix": each child recombines the families of two archive programs (renamed, unchanged): a weighted sum, a
     product A (1 + w B), or a crossover in u (A on the left, B on the right, through a sigmoid with a fitted split);
     with fewer than two usable archive programs it draws a "random" child.
@@ -301,7 +301,7 @@ class FamilyControlProposer:
         if mode not in MODES:
             raise ValueError(f"family-control mode must be one of {MODES}, not {mode!r}")
         if not hasattr(problem, "compose") or not hasattr(problem, "check_program"):
-            raise ValueError("--family-control needs a structured-family problem (6.4bs, 6.4bh, 6.5s)")
+            raise ValueError("--family-control needs a structured-family problem (6.4bs, 6.4bh, 6.5s, 6.5h)")
         self.problem, self.mode, self.seed = problem, mode, seed
         self.rng, self.calls = random.Random(seed), 0
         self.name = name or f"family-control-{mode}"
@@ -334,7 +334,7 @@ class FamilyControlProposer:
             expr = f"{fam}(params[{ko}:], n)" + (" * (1.0 + cm)" if mul[0] else "") + (" + ca" if add[0] else "")
             body = (([f"cm = {mul[0]}"] if mul[0] else []) + ([f"ca = {add[0]}"] if add[0] else []))
             init = " + ".join(d.init + [f"list({init}(rng))"])
-            what = (f"the parent's family" + (" x (1 + correction)" if mul[0] else "") + (" + correction" if add[0]
+            what = ("the parent's family" + (" x (1 + correction)" if mul[0] else "") + (" + correction" if add[0]
                     else "") + f"; correction: {', '.join(d.desc)}")
             return self.assemble(d, body, expr, init, what, src), what
         if self.hybrid:

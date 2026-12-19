@@ -32,7 +32,7 @@ def run_inline(p: StructuredFamily, block: str, seed: int = 1, opts: dict | None
 
 def test_registered_with_seeds_that_pass_the_frame_check():
     for key, cls in (("6.4bs", s64.SignedAutocorrelationFamily64b), ("6.5s", e65.ErdosOverlapFamily65),
-                     ("6.4bh", s64.SignedAutocorrelationHybrid64b)):
+                     ("6.4bh", s64.SignedAutocorrelationHybrid64b), ("6.5h", e65.ErdosOverlapHybrid65)):
         p = get(key)
         assert isinstance(p, cls) and p.direction == "min" and supports_grading(p)
         for variant in p.seed_families:
@@ -270,6 +270,90 @@ def test_the_hybrid_prompt_explains_base_and_correction_and_its_noise_floor_fits
     assert Benchmark(p).noise == p.grade_noise and get("6.4bs").grade_noise == 0.004
 
 
+
+# ------------------------------------------------------------------- 6.5 hybrid mode (6.5h): build on an existing solution
+def test_the_65_hybrid_seed_reproduces_the_base_score_and_a_correction_changes_it():
+    import json
+
+    p = get("6.5h")
+    rec = json.loads((s64.ROOT / e65.HYBRID_BASE).read_text())
+    full = e65.normalised_heights(rec)
+    assert len(full) == 2400 and full[0::2] == full[1::2]                 # a 1200-step function on 2400 steps
+    assert p.n == len(p.base_construction) == 1200 and p.base_construction == full[0::2]
+    assert min(full) >= 0 and max(full) <= 1 and sum(full) == 1200 and p.certify(full) == p.certify(p.base_construction)
+    ns = hybrid_ns(p)
+    zero = np.zeros(len(ns["init_params"](np.random.default_rng(0))))
+    assert not zero.any()
+    h = ns["family"](zero, p.n)
+    assert np.array_equal(h, np.array(p.base_construction))               # all parameters 0: exactly the base
+    v = ns["objective"](ns["project"](h))
+    assert abs(v - rec["bound_float"]) < 1e-12 and abs(v - p.base.evaluate(full).value) < 1e-12
+    assert abs(v - p.base_value) < 1e-12 and p.best_known == pytest.approx(rec["bound_float"], abs=1e-15)
+    assert abs(ns["objective"](ns["project"](ns["family"](zero, 2 * p.n))) - v) < 1e-12    # resampled to 2n: the same f
+    for k in (0, 5, 8, 11):
+        moved = zero.copy()
+        moved[k] = 0.05
+        hk = ns["project"](ns["family"](moved, p.n))
+        assert abs(ns["objective"](hk) - v) > 1e-7                       # a correction changes the score ...
+        assert hk.min() >= 0 and hk.max() <= 1 and abs(hk.mean() - 0.5) < 1e-12    # ... and stays admissible
+        assert admissible(ns["finalize"](hk))
+    h[:] = 0.0                                                            # the family's copy, not the fixed base
+    assert np.array_equal(ns["base_heights"](p.n), np.array(p.base_construction))
+
+
+def test_the_65_hybrid_is_a_seed_variant_of_65s_with_an_immutable_base():
+    import importlib.util
+
+    p, plain = get("6.5h"), get("6.5s")
+    assert plain.for_seed_variant("hybrid").key == "6.5h" and plain.for_seed_variant("rich") is plain
+    assert "hybrid" in e65.SEED_VARIANTS and "hybrid" not in plain.seed_families and "hybrid_ttt" not in e65.SEED_VARIANTS
+    spec = importlib.util.spec_from_file_location("run_discovery", s64.ROOT / "scripts/run/run_discovery.py")
+    rd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rd)
+    q = rd.variant_problem(plain, "problem:hybrid")
+    assert q.key == "6.5h" and rd.seed_programs(q, "problem:hybrid") == (p.seed_program(),)
+    code = p.seed_program()
+    assert p.check_program(code) is None
+    first = repr(p.base_construction[7])
+    assert code.count(first) >= 1
+    assert "fixed part differs" in p.check_program(code.replace(first, repr(p.base_construction[7] + 1e-12), 1))
+    view = p.program_view(code)
+    assert "BASE_HEIGHTS" not in view and "base_heights(n)" in view
+    assert "never defines" in plain.check_program(plain.compose(view))
+    reason = p.check_program(p.compose("BASE_HEIGHTS = (0.5,) * 1200\n" + view))
+    assert reason and "assigns the fixed part's name BASE_HEIGHTS" in reason
+    assert p.check_program(p.compose(view.replace("base_heights(n) * scale", "base_heights(n) * scale ** 2"))) is None
+
+
+def test_the_65_hybrid_program_passes_the_sandbox_and_starts_from_the_base():
+    p = get("6.5h")
+    ev = Evaluator(p, budget_s=20.0, smoke_s=5.0)(p.seed_program(), {"n": p.n, "evals": 1500}, 4400)
+    assert ev.score.valid and ev.stage == "full" and len(ev.construction["construction"]) == p.n
+    assert ev.score.value <= p.base_value + 1e-10 and abs(ev.score.value - p.base_value) < 1e-8
+    assert ev.construction["stats"]["start_values"][0] == pytest.approx(p.base_value, abs=1e-12)
+
+
+def test_the_65_hybrid_prompt_and_noise_floor():
+    p = get("6.5h")
+    parent = Program(0, p.seed_program(), 0, None, 0, fitness=-p.base_value, value=p.base_value)
+    text = prompts.build(p, parent, [], best_value=p.base_value, substantive=True, tried=["x"], max_prompt_tokens=3800)
+    assert "HYBRID MODE" in text and "base_heights(n)" in text and "CORRECTION" in text and "0.3808728433" in text
+    assert "BASE_HEIGHTS" not in text and "EVOLVE-BLOCK" not in text and f"{p.evals} family calls" in text
+    assert "Keep base_heights(n)" in p.answer_instruction(40.0, False)
+    assert 0 < p.grade_noise < 1e-7 and Benchmark(p).noise == p.grade_noise and get("6.5s").grade_noise == 1e-4
+
+
+def test_the_65_hybrid_random_control_corrects_the_base_and_its_children_run():
+    p = get("6.5h")
+    texts = control_blocks(p, "random", seed=7, rounds=3)
+    assert all("base_heights(n)" in t for t in texts)
+    for t in texts:
+        block = t.split("```python\n", 1)[1].rsplit("```", 1)[0]
+        assert p.check_program(p.compose(block)) is None
+        out = run_inline(p, block, opts={"n": p.n, "evals": 150})
+        sc = p.evaluate(out)
+        assert sc.valid and admissible(out["construction"]) and out["describe"].startswith(("base", "the parent's family"))
+
 # ------------------------------------------------------------------------- the structured-search control (family_control.py)
 def family_archive(p: StructuredFamily) -> list[Program]:
     """The problem's seed families as valid archive programs, with their parameter counts recorded as graded mode does."""
@@ -299,7 +383,7 @@ def control_blocks(p, mode, seed, rounds=12, archive=None):
 
 
 @pytest.mark.parametrize("key, mode", [("6.4bs", "random"), ("6.5s", "random"), ("6.4bh", "random"),
-                                       ("6.4bs", "parent-mix"), ("6.5s", "parent-mix")])
+                                       ("6.5h", "random"), ("6.4bs", "parent-mix"), ("6.5s", "parent-mix")])
 def test_family_control_proposals_parse_pass_the_frame_check_differ_and_are_deterministic(key, mode):
     p = get(key)
     texts = control_blocks(p, mode, seed=3)
@@ -317,7 +401,7 @@ def test_family_control_proposals_parse_pass_the_frame_check_differ_and_are_dete
     assert control_blocks(p, mode, seed=4) != texts
     if mode == "parent-mix":
         assert any("parent-mix of programs" in t and "def A_family(" in t and "def B_family(" in t for t in texts)
-    elif key != "6.4bh":
+    elif key not in ("6.4bh", "6.5h"):
         assert any("def P_family(" in t for t in texts)                   # some children build on the parent
         assert any("symmetric" in t for t in texts) and any("np.interp(" in t or "pw_linear(" in t for t in texts)
     else:

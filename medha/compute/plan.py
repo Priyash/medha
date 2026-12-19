@@ -143,7 +143,7 @@ RUNGS: dict[str, Rung] = {
        for prob in ("6.4bs", "6.5s", "6.2s", "6.3s", "6.6s")},
     # BUILD ON AN EXISTING SOLUTION (20 Dec; problems/erdos_overlap_family.py, 6.5h): the 6.5 hybrid seed, a FIXED base
     # (our certified 0.3808728433 refinement of TTT-Discover's function) plus a correction the 14B redesigns; graded
-    # (noise floor 1e-9); the random-family control (--family-control random, same flags) runs on the Mac.
+    # (noise floor 6e-8); the random-family control (--family-control random, same flags) runs on the Mac.
     "struct-6.5s-hybrid-qwen3-14b-s1": Rung("struct-6.5s-hybrid-qwen3-14b-s1", (
         Step("discovery", "qwen3-14b", (1,), cycles=100000, problem="6.5s", islands=2, children=2, budget_s=60.0,
              minutes=180, selection="puct",

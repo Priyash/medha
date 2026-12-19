@@ -7,7 +7,7 @@ from .autocorrelation import Autocorrelation62
 from .autocorrelation_family import AutocorrelationFamily62
 from .bin_packing import BinPacking
 from .erdos_overlap import ErdosMinimumOverlap65
-from .erdos_overlap_family import ErdosOverlapFamily65
+from .erdos_overlap_family import ErdosOverlapFamily65, ErdosOverlapHybrid65
 from .max_min_ratio import MaxMinRatio650
 from .isosceles_grid import IsoscelesGrid659
 from .min_autocorrelation import MinAutocorrelation66
@@ -34,6 +34,9 @@ PROBLEMS.update({p.key: p for p in (SignedAutocorrelationFamily64b(), ErdosOverl
 # hybrid mode (19 Dec 2026): a fixed base construction (data/constructions/6.4b_medha_llm_hybrid_n1200.json) plus a
 # model-designed correction
 PROBLEMS.update({p.key: p for p in (SignedAutocorrelationHybrid64b(),)})
+# 6.5 hybrid (20 Dec 2026): base = our certified 0.3808728433 refinement of TTT-Discover's function
+# (data/constructions/6.5_medha_n2400_from_ttt.json); "build on an existing solution"
+PROBLEMS.update({p.key: p for p in (ErdosOverlapHybrid65(),)})
 # more structured families (19 Dec 2026): does "the model proposes structure, the optimiser fits, the exact scorer
 # certifies" generalise? 6.2 (upper bound), 6.3 and 6.6 (lower bounds: the engine minimises minus the score)
 PROBLEMS.update({p.key: p for p in (AutocorrelationFamily62(), SecondAutocorrelationFamily63(),
