@@ -102,7 +102,17 @@ Both certificates have been confirmed by an independent referee (see below).</di
     <tr class="ours"><td>90 min, starting from a strong 64-knot family (1.4992)</td><td class="num"><strong>1.481875</strong></td><td class="num">1.495733</td><td><strong>LLM 19 of 96</strong> (best +0.0114 in grade, about 2.8 noise floors); control 0 of 512</td></tr>
   </tbody>
 </table>
-<div class="note"><strong>Reading:</strong> under identical conditions, the LLM proposed family structures that the optimiser alone never found, and the control never improved. This is the first <strong>controlled, LLM-credited improvement</strong> in this project. It is not yet below our classical bar (1.45987) or the record (1.4557). Next steps: the LLM's construction as a start for the classical optimiser (structure from the LLM, numbers from the optimiser); more seeds; and a stronger model.</div>
+<div class="note"><strong>Reading:</strong> under identical conditions, the LLM proposed family structures that the optimiser alone never found, and the control never improved. This is the first <strong>controlled, LLM-credited improvement</strong> in this project.</div>
+<table>
+  <thead><tr><th>Then: the classical optimiser (lbfgs_6_4.py, 20 min, double resolution) started from each arm's best construction</th><th class="num">Result</th></tr></thead>
+  <tbody>
+    <tr class="ours"><td>from the <strong>LLM arm's</strong> construction</td><td class="num"><strong>C′ ≤ 1.4579982523</strong> (certified exactly, verify_6_4.py)</td></tr>
+    <tr><td>from the <strong>control arm's</strong> construction (identical settings)</td><td class="num">1.460327 (float)</td></tr>
+    <tr><td>classical optimiser from scratch (20 min)</td><td class="num">1.459868</td></tr>
+    <tr><td>previous record before AlphaEvolve / AlphaEvolve</td><td class="num">1.45810 / <strong>1.4557</strong></td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Credit:</strong> with the same optimiser, settings and time, only the starting structure differed. The LLM-found structure led to 1.4579983, below the control's 1.4603 and below our classical baseline from scratch, 1.4599. It also beats the previous record before AlphaEvolve (1.45810), but is still 0.0023 above AlphaEvolve's 1.4557. Caveats: one seed per arm, and no independent second checker yet. Construction: <code>data/constructions/6.4b_medha_llm_hybrid_n1200.json</code>. It is not yet below our classical bar (1.45987) or the record (1.4557). Next steps: the LLM's construction as a start for the classical optimiser (structure from the LLM, numbers from the optimiser); more seeds; and a stronger model.</div>
 
 <h2>Strong classical baselines across AlphaEvolve's problems (18–19 Dec)</h2>
 <p>The same recipe on more problems from the AlphaEvolve paper (Georgiev, Gómez-Serrano, Tao, Wagner 2025): smoothed-objective L-BFGS or local optimisation, continuation in resolution, gentle restarts, then <strong>exact integer or rational certification</strong> rounded in the safe direction. Each run used one Mac CPU core for a few minutes. "From AE/TTT" means we refined their published construction, which is a weaker claim than from scratch.</p>
