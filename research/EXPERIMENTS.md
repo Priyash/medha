@@ -45,7 +45,7 @@ Negative and null results are included on purpose.
 | Resolution push on the best hybrid (n = 2400, 60 min) | **C′ ≤ 1.4565956537** (certified); converging at this resolution; 0.0009 from 1.4557 | (this commit) |
 | Statistics | Fisher LLM vs random p = 7.9e-12, vs control p = 3.9e-24 (child level, descriptive); run level 3/3 vs 0/3 | 78b0171 |
 | Structured 6.2s, 6.3s, 6.6s | headroom calibrated; LLM runs pending (Kaggle) | 0deed59 |
-| Bin packing (non-maths) | LLM vs random heuristics running; best fit 4.13% excess on held-out data | 9e9fac7 |
+| Bin packing (non-maths), one seed | held-out test: **LLM 2.76%** vs random heuristics 2.95% vs best fit 4.24% excess | (this commit) |
 | 6.5 building on the best existing solution | queued on the Mac and on Kaggle | — |
 
 ## D. Infrastructure checks

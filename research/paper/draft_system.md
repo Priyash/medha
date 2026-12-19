@@ -481,3 +481,11 @@ the run level, 3/3 against 0/3.
 Every experiment, test and negative result, with outputs and commits, is listed in `research/EXPERIMENTS.md` (to be included as supplementary material).
 
 **Resolution push (20 Dec 2026, to fold into Section 6.2):** the seed-2 LLM hybrid continued to n = 2400 certifies C' <= 1.4565956537, 0.0009 from the best published 1.4557 (the 0.0042 gap from the classical baseline is now 79% closed).
+
+### Beyond mathematics: online bin packing (20 Dec 2026, to fold into Section 6)
+
+Held-out test instances (never used in the run): best fit 4.24% excess over the L1 bound; random heuristics from a
+fixed grammar (no LLM, 289 generations) 2.95%; Qwen3-14B sketch-and-fit (about 25 generations) **2.76%**, which is 35%
+less waste than best fit and better than the no-LLM control (noise floor 0.02). One seed so far. FunSearch's numbers
+use different instances and are not compared.
+
