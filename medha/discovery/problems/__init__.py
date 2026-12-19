@@ -5,6 +5,7 @@ from __future__ import annotations
 from ..problem import Problem
 from .autocorrelation import Autocorrelation62
 from .autocorrelation_family import AutocorrelationFamily62
+from .bin_packing import BinPacking
 from .erdos_overlap import ErdosMinimumOverlap65
 from .erdos_overlap_family import ErdosOverlapFamily65
 from .max_min_ratio import MaxMinRatio650
@@ -37,6 +38,9 @@ PROBLEMS.update({p.key: p for p in (SignedAutocorrelationHybrid64b(),)})
 # certifies" generalise? 6.2 (upper bound), 6.3 and 6.6 (lower bounds: the engine minimises minus the score)
 PROBLEMS.update({p.key: p for p in (AutocorrelationFamily62(), SecondAutocorrelationFamily63(),
                                     MinAutocorrelationFamily66())})
+# a benchmark outside mathematics (19 Dec 2026): online bin packing heuristics (FunSearch's showcase), a priority function
+# the model writes and a fixed engine fits (problems/bin_packing.py)
+PROBLEMS.update({p.key: p for p in (BinPacking(),)})
 
 
 def get(key: str) -> Problem:

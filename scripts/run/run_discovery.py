@@ -16,7 +16,8 @@ the largest gain over their parent for --promote-s seconds (AlphaEvolve's evalua
 from a construction file (e.g. the current record) instead of the problem's baseline. For a structured-family problem
 (6.4bs, 6.4bh, 6.5s), --family-control random proposes families assembled at random from a fixed grammar of building
 blocks (medha/discovery/family_control.py), and --family-control parent-mix recombines the families of archive
-programs: "does the LLM matter, or would any structured search do?". E.g.
+programs: "does the LLM matter, or would any structured search do?" (binpack, online bin packing heuristics, has its own
+grammar of random priority heuristics: problems/bin_packing.py, HeuristicControlProposer). E.g.
 
     python scripts/run/run_discovery.py --problem 6.4bs --seed-program problem:rich --family-control random \
         --fitness graded --selection puct --islands 2 --children 2 --workers 2 --driver plain --seed 1 \
@@ -431,8 +432,8 @@ def main():
         a.max_prompt_tokens = a.max_prompt_tokens or QUALITY_PRESET["max_prompt_tokens"]
     if a.small_model:
         a.inspiration_mode, a.directions, a.hook_mode, a.helpers, a.guidance = "summary", True, True, True, True
-    if a.family_control and not hasattr(problem, "seed_families"):
-        sys.exit(f"--family-control needs a structured-family problem (6.4bs, 6.4bh, 6.5s), not {problem.key}")
+    if a.family_control and not (getattr(problem, "seed_families", None) or hasattr(problem, "control_proposer")):
+        sys.exit(f"--family-control needs a structured-family problem (6.4bs, 6.4bh, 6.5s) or binpack, not {problem.key}")
     if sum(map(bool, (a.control, a.mutation_control, a.family_control))) > 1:
         sys.exit("two different controls given: --control, --mutation-control and --family-control exclude each other")
     if (a.control or a.mutation_control or a.family_control) and a.hook_mode:
@@ -478,7 +479,9 @@ def main():
         elif a.family_control:
             from medha.discovery.family_control import FamilyControlProposer
 
-            proposer = FamilyControlProposer(problem, a.family_control, seed=a.seed)
+            make = getattr(problem, "control_proposer", None)      # a problem's own random-structure control (binpack)
+            proposer = make(a.family_control, seed=a.seed) if callable(make) else \
+                FamilyControlProposer(problem, a.family_control, seed=a.seed)
             used = f"family-control-{a.family_control}"
         elif a.ttrl:
             srv, proposer = start_ttrl(a, out)

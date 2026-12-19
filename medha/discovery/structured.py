@@ -139,13 +139,15 @@ def fixed_names(src: str) -> set[str]:
     return names
 
 
-def block_problems(tree: ast.Module, fixed: set[str], helpers: frozenset = HELPERS) -> str | None:
+def block_problems(tree: ast.Module, fixed: set[str], helpers: frozenset = HELPERS,
+                   required: tuple = REQUIRED, needs: str = "family(params, n) and init_params(rng)") -> str | None:
     """Why a parsed family block may not run inside the fixed part (None: it may); `helpers`: the fixed-part names a
-    family may use (a hybrid problem adds base_heights)."""
+    family may use (a hybrid problem adds base_heights); `required` / `needs`: the functions the block must define, and
+    how the refusal names them (another framed problem, e.g. bin packing's priority(item, bins_remaining, params))."""
     defined = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
-    for name in REQUIRED:
+    for name in required:
         if name not in defined:
-            return f"the family block defines no top-level {name}() (it needs family(params, n) and init_params(rng))"
+            return f"the family block defines no top-level {name}() (it needs {needs})"
     own = set()
     for stmt in tree.body:
         if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
