@@ -135,8 +135,9 @@ def fixed_names(src: str) -> set[str]:
     return names
 
 
-def block_problems(tree: ast.Module, fixed: set[str]) -> str | None:
-    """Why a parsed family block may not run inside the fixed part (None: it may)."""
+def block_problems(tree: ast.Module, fixed: set[str], helpers: frozenset = HELPERS) -> str | None:
+    """Why a parsed family block may not run inside the fixed part (None: it may); `helpers`: the fixed-part names a
+    family may use (a hybrid problem adds base_heights)."""
     defined = {n.name for n in tree.body if isinstance(n, ast.FunctionDef)}
     for name in REQUIRED:
         if name not in defined:
@@ -160,7 +161,7 @@ def block_problems(tree: ast.Module, fixed: set[str]) -> str | None:
                 if node.id in fixed:
                     return f"the family block assigns the fixed part's name {node.id}"
                 own.add(node.id)
-    bound = set(dir(builtins)) | set(MODULES) | HELPERS | own
+    bound = set(dir(builtins)) | set(MODULES) | helpers | own
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             bound.add(node.name)
@@ -184,9 +185,9 @@ def block_problems(tree: ast.Module, fixed: set[str]) -> str | None:
         if isinstance(node, ast.Name):
             if node.id in FORBIDDEN_NAMES or node.id.startswith("__"):
                 return f"the family block uses {node.id}"
-            if node.id in fixed and node.id not in HELPERS and node.id not in MODULES and node.id not in locals_:
+            if node.id in fixed and node.id not in helpers and node.id not in MODULES and node.id not in locals_:
                 return (f"the family block uses the fixed part's {node.id}; a family may call only the helpers "
-                        f"{', '.join(sorted(HELPERS - {'DOMAIN', 'MAX_PARAMS'}))} (and numpy, math)")
+                        f"{', '.join(sorted(helpers - {'DOMAIN', 'MAX_PARAMS'}))} (and numpy, math)")
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id not in bound:
             return f"the family block calls {node.func.id}(), which it never defines (it would crash with NameError)"
@@ -206,7 +207,7 @@ class StructuredFamily(Problem):
     Subclasses (problems/*_family.py) set: base (the scored problem), key, title, objective_src (the objective part),
     seed_families {variant: block}, statement (the problem as the prompt states it), projection (what project() does to
     the family's heights, for the prompt), worst_value (a case's result when it fails), and optionally
-    extra_directions, hints."""
+    extra_directions, hints; a subclass may add fixed data and helpers after the engine (extra_fixed_src(), helpers)."""
 
     base: Problem
     objective_src: str
@@ -222,6 +223,7 @@ class StructuredFamily(Problem):
     tried_header = TRIED_HEADER
     block_name = "family"             # what prompts call the editable block (prompt.py's hook instruction)
     helper_api = ""                    # the helpers are part of prompt_block (a family needs them to be written at all)
+    helpers = HELPERS                  # the fixed-part names a family may use
     CASES = 3
     SEED_BASE = 4400
     grade_noise = 0.0
@@ -233,7 +235,9 @@ class StructuredFamily(Problem):
         self.prior_best, self.best_known = self.base.prior_best, self.base.best_known
         self.source = self.base.source
         self.engine = ENGINE_PATH.read_text()
-        self.prefix = (self.objective_src.strip("\n") + "\n\n\n" + self.engine.strip("\n") + "\n\n\n" + START + "\n")
+        extra = self.extra_fixed_src().strip("\n")
+        self.prefix = (self.objective_src.strip("\n") + "\n\n\n" + self.engine.strip("\n") + "\n\n\n"
+                       + (extra + "\n\n\n" if extra else "") + START + "\n")
         ns: dict = {}
         exec(compile(self.objective_src, "<objective>", "exec"), ns)       # our own text: read its defaults
         self.n = int(n or ns["N_DEFAULT"])
@@ -244,6 +248,10 @@ class StructuredFamily(Problem):
         self.fixed = fixed_names(self.prefix)
         self.search_directions = tuple(self.extra_directions) + SEARCH_DIRECTIONS
         self.starts = 4
+
+    def extra_fixed_src(self) -> str:
+        """Fixed code placed after the engine, before the family block (e.g. a hybrid problem's base construction)."""
+        return ""
 
     # ------------------------------------------------------------------ the base problem
     def describe(self) -> str:
@@ -290,7 +298,7 @@ class StructuredFamily(Problem):
             tree = ast.parse(block)
         except SyntaxError as e:
             return f"SyntaxError in the family block: {e.msg} (line {e.lineno})"
-        return block_problems(tree, self.fixed)
+        return block_problems(tree, self.fixed, self.helpers)
 
     def editable_hooks(self, code: str) -> dict[str, str]:
         hooks = dict(HOOKS)

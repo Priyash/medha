@@ -116,6 +116,14 @@ def seed_programs(problem, spec: str) -> tuple[str, ...]:
     return (problem.seed_program(variant),)
 
 
+def variant_problem(problem, spec: str):
+    """The problem a --seed-program "problem:VARIANT" run uses: a variant with its own fixed part (6.4bs's "hybrid",
+    whose fixed part embeds a base construction) comes with its own problem (for_seed_variant); otherwise the same."""
+    variant = spec.partition(":")[2] if spec.startswith("problem:") else ""
+    hook = getattr(problem, "for_seed_variant", None)
+    return hook(variant) if variant and callable(hook) else problem
+
+
 def parse_models(specs: list[str]) -> list[tuple[str, str]]:
     """--model "Qwen/Qwen3-4B" or "Qwen/Qwen3-14B@heavy": (hf id, tier). The first model's default tier is fast."""
     out = []
@@ -321,7 +329,8 @@ def main():
                     help="parent selection: ShinkaEvolve weighted per island, or TTT-Discover PUCT over the archive")
     ap.add_argument("--seed-program", default="", help='"problem": start from the problem\'s seed program (else the identity);'
                     ' "problem:VARIANT": a named seed variant (6.60p*: tabu, tabu_stuck800 (the tabu seed before 19 Dec '
-                    '2026), plateau)')
+                    '2026), plateau; 6.4bs: simple, rich, spikes, hybrid (a fixed base construction plus a '
+                    'model-designed correction: problem 6.4bh))')
     ap.add_argument("--diff-prob", type=float, default=0.0, help="share of children asked for SEARCH/REPLACE edits")
     ap.add_argument("--control", action="store_true",
                     help="the seed-only control: no model; every child reruns the seed program (needs --seed-program)")
@@ -398,7 +407,7 @@ def main():
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    problem = get(a.problem)
+    problem = variant_problem(get(a.problem), a.seed_program)
     if a.budget_s is None:
         a.budget_s = float(getattr(problem, "default_budget_s", 30.0))
     deadline = float(os.environ.get("MEDHA_DEADLINE") or 0)

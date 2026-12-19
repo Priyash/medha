@@ -31,7 +31,8 @@ def run_inline(p: StructuredFamily, block: str, seed: int = 1, opts: dict | None
 
 
 def test_registered_with_seeds_that_pass_the_frame_check():
-    for key, cls in (("6.4bs", s64.SignedAutocorrelationFamily64b), ("6.5s", e65.ErdosOverlapFamily65)):
+    for key, cls in (("6.4bs", s64.SignedAutocorrelationFamily64b), ("6.5s", e65.ErdosOverlapFamily65),
+                     ("6.4bh", s64.SignedAutocorrelationHybrid64b)):
         p = get(key)
         assert isinstance(p, cls) and p.direction == "min" and supports_grading(p)
         for variant in p.seed_families:
@@ -199,3 +200,71 @@ def test_the_loop_grades_a_family_child_and_refuses_a_tampered_one_before_evalua
     assert not bad.valid and "fixed part differs" in bad.reason
     seed_p = st.programs[0]
     assert seed_p.valid and seed_p.fitness == pytest.approx(-seed_p.detail["target_value"], abs=0.05)
+
+
+# ---------------------------------------------------------------------------------------------------- hybrid mode (6.4bh)
+def hybrid_ns(p):
+    ns = {"__name__": "candidate"}
+    exec(compile(p.seed_program(), "<hybrid>", "exec"), ns)
+    return ns
+
+
+def test_the_hybrid_seed_reproduces_the_base_score_and_a_correction_changes_it():
+    import json
+
+    p = get("6.4bh")
+    rec = json.loads((s64.ROOT / s64.HYBRID_BASE).read_text())
+    assert p.n == len(rec["heights"]) == 1200 and p.base_construction == rec["heights"]
+    ns = hybrid_ns(p)
+    zero = np.zeros(len(ns["init_params"](np.random.default_rng(0))))
+    assert not zero.any()
+    h = ns["family"](zero, p.n)
+    assert np.array_equal(h, np.array(rec["heights"]))                    # all parameters 0: exactly the base
+    v = ns["objective"](ns["project"](h))
+    assert abs(v - rec["R_b_float"]) < 1e-9 and abs(v - p.base.evaluate(rec["heights"]).value) < 1e-9
+    assert abs(v - p.base_value) < 1e-9 and abs(float(p.certify(rec["heights"])) - v) < 1e-9
+    assert abs(ns["objective"](ns["project"](ns["family"](zero, 2 * p.n))) - v) < 1e-9    # resampled to 2n: the same f
+    for k in (0, 5, 10):
+        moved = zero.copy()
+        moved[k] = 0.05
+        assert abs(ns["objective"](ns["project"](ns["family"](moved, p.n))) - v) > 1e-6
+    h[:] = 0.0                                                            # the family's copy, not the fixed base
+    assert np.array_equal(ns["base_heights"](p.n), np.array(rec["heights"]))
+
+
+def test_the_hybrid_fixed_part_is_immutable_and_only_base_heights_is_added_to_the_helpers():
+    p = get("6.4bh")
+    code = p.seed_program()
+    first = repr(p.base_construction[1])
+    assert code.count(first) == 1
+    assert "fixed part differs" in p.check_program(code.replace(first, repr(p.base_construction[1] + 1e-12)))
+    view = p.program_view(code)
+    assert "BASE_HEIGHTS" not in view and "base_heights(n)" in view
+    for line, why in (("BASE_HEIGHTS = (1.0,) * 1200\n", "assigns the fixed part's name BASE_HEIGHTS"),
+                      ("def base_heights(n):\n    return np.ones(n)\n", "redefines the fixed part's base_heights"),
+                      ("Q = BASE_CACHE\n", "uses the fixed part's BASE_CACHE")):
+        reason = p.check_program(p.compose(line + view))
+        assert reason and why in reason, reason
+    plain = get("6.4bs")                                                  # no base in the plain problem's fixed part
+    assert "never defines" in plain.check_program(plain.compose(view))
+    assert plain.for_seed_variant("hybrid").key == "6.4bh" and plain.for_seed_variant("rich") is plain
+    assert "hybrid" in s64.SEED_VARIANTS and "hybrid" not in plain.seed_families
+
+
+def test_the_hybrid_program_passes_the_sandbox_and_starts_from_the_base():
+    p = get("6.4bh")
+    ev = Evaluator(p, budget_s=20.0, smoke_s=5.0)(p.seed_program(), {"n": p.n, "evals": 1500}, 4400)
+    assert ev.score.valid and ev.stage == "full" and len(ev.construction["construction"]) == p.n
+    assert ev.score.value <= p.base_value + 1e-12 and abs(ev.score.value - p.base_value) < 1e-6
+    assert ev.construction["stats"]["start_values"][0] == pytest.approx(p.base_value, abs=1e-9)
+
+
+def test_the_hybrid_prompt_explains_base_and_correction_and_its_noise_floor_fits_the_gap():
+    p = get("6.4bh")
+    parent = Program(0, p.seed_program(), 0, None, 0, fitness=-p.base_value, value=p.base_value)
+    text = prompts.build(p, parent, [], best_value=p.base_value, substantive=True, tried=["x"], max_prompt_tokens=3800)
+    assert "HYBRID MODE" in text and "base_heights(n)" in text and "CORRECTION" in text and "1.4579982523" in text
+    assert "BASE_HEIGHTS" not in text and "EVOLVE-BLOCK" not in text and "60000 family calls" in text
+    assert "Keep base_heights(n)" in p.answer_instruction(40.0, False)
+    assert 0 < p.grade_noise < 1e-4 < p.base_value - 1.4557               # a gain towards the record can clear it
+    assert Benchmark(p).noise == p.grade_noise and get("6.4bs").grade_noise == 0.004

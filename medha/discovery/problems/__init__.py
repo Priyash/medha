@@ -14,7 +14,7 @@ from .no_five_sphere_policy import NoFiveSpherePolicy660
 from .ring_loading import RingLoading661
 from .second_autocorrelation import SecondAutocorrelation63
 from .signed_autocorrelation import SignedAutocorrelation64
-from .signed_autocorrelation_family import SignedAutocorrelationFamily64b
+from .signed_autocorrelation_family import SignedAutocorrelationFamily64b, SignedAutocorrelationHybrid64b
 from .sum_difference import SumDifference642
 
 PROBLEMS: dict[str, Problem] = {p.key: p for p in (Autocorrelation62(), MinAutocorrelation66(), IsoscelesGrid659(100),
@@ -27,6 +27,9 @@ PROBLEMS.update({p.key: p for p in (ErdosMinimumOverlap65(), MaxMinRatio650(2, 1
 # structured-family mode (19 Dec 2026, medha/discovery/structured.py): the model writes a parametrised family, a fixed
 # optimiser fits it
 PROBLEMS.update({p.key: p for p in (SignedAutocorrelationFamily64b(), ErdosOverlapFamily65())})
+# hybrid mode (19 Dec 2026): a fixed base construction (data/constructions/6.4b_medha_llm_hybrid_n1200.json) plus a
+# model-designed correction
+PROBLEMS.update({p.key: p for p in (SignedAutocorrelationHybrid64b(),)})
 
 
 def get(key: str) -> Problem:
