@@ -10,7 +10,6 @@ max(2 max(P) - S, S - 2 min(P)). Moves: Gaussian kicks to 1-3 coordinates (optio
 to the acceptance rate; on long stagnation a pair is inserted (alpha never drops when m grows) up to M_MAX.
 """
 
-import math
 import time
 
 import numpy as np

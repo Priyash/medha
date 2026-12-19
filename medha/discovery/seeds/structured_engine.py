@@ -1,3 +1,4 @@
+# ruff: noqa: F821  -- the fixed part of a composed program: family/priority/init_params/... are supplied by the editable block at compose time
 """The FIXED engine of a structured-family problem (medha/discovery/structured.py): fits a model-written parametrised
 family of step functions with a strong classical optimiser and returns the best heights it reached.
 

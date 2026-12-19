@@ -1,3 +1,4 @@
+# ruff: noqa: F821  -- the fixed part of a composed program: family/priority/init_params/... are supplied by the editable block at compose time
 """Online bin packing, the FIXED part of every program of problem "binpack" (problems/bin_packing.py).
 
 Identical in every run; a proposal changes only the heuristic block that follows it (priority and init_params):

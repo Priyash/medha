@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT))
 from medha.discovery import grading, select  # noqa: E402
 from medha.discovery import problems  # noqa: E402
 from medha.discovery.loop import Child, Loop, LoopConfig  # noqa: E402
-from medha.discovery.state import Program, RunState  # noqa: E402
+from medha.discovery.state import RunState  # noqa: E402
 from medha.gateway.client import client_for  # noqa: E402
 from medha.gateway.registry import Endpoint  # noqa: E402
 

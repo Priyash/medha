@@ -41,7 +41,7 @@ sys.path.insert(0, str(ROOT))
 
 from medha.core.runner import ProgramRunner  # noqa: E402
 from medha.discovery import prompt as prompts  # noqa: E402
-from medha.discovery.loop import Child, Loop, LoopConfig, _code_key  # noqa: E402
+from medha.discovery.loop import Child, Loop, LoopConfig  # noqa: E402
 from medha.discovery.problems.no_five_sphere_policy import NoFiveSpherePolicy660  # noqa: E402
 from medha.discovery.state import RunState  # noqa: E402
 from medha.gateway.client import FAILED, client_for  # noqa: E402

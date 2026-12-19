@@ -563,7 +563,7 @@ def main() -> None:
     gap_lines = "\n".join(f"| {k} | {v['value']:.10f} | {v['kind']} | {v['gap_to_published']:+.6f} | "
                           f"{v['pct_gap_closed_vs_scratch']:.1f}% |" for k, v in gap.items())
     meth = "\n".join(f"| {k} | {'—' if v is None else f'{v:+.2f}'} | "
-                     f"{'—' if head['methods_official'][k] is None else f'{head['methods_official'][k]:+.2f}'} |"
+                     f"{'—' if head['methods_official'][k] is None else format(head['methods_official'][k], '+.2f')} |"
                      for k, v in head["methods_fresh_means"].items())
     md = f"""# Paper B: tables and statistics
 

@@ -20,7 +20,6 @@ exactly 1/2; Haugland's 51-step function gives 0.3809268534...
 
 from __future__ import annotations
 
-import math
 from fractions import Fraction
 
 import numpy as np

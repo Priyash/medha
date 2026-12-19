@@ -11,7 +11,6 @@ free cells greedily, keep the result if it is no smaller (plateau moves), and re
 """
 
 import itertools
-import math
 import time
 
 import numpy as np
