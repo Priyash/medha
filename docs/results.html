@@ -351,6 +351,38 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
   <li><strong>Next:</strong> the LLM discovery loop, from scratch, must beat a seed-only control at equal compute, and get below AlphaEvolve V2's 1.50317. The session-2 canary is running.</li>
 </ul>
 
+<h2>Before publishing: the literature check and an independent re-check</h2>
+<h3>1. Literature check (is any of these values already beaten?)</h3>
+<p>Goal: for each problem, find every published value newer than the one we compare against. Our comparisons rest on sources up to about January 2026 (Problem 6.2) and November 2025 (Problem 6.6); everything after that must be checked.</p>
+<table>
+  <thead><tr><th>Where</th><th>How</th></tr></thead>
+  <tbody>
+    <tr><td><strong>arXiv</strong> (arxiv.org, Advanced search)</td><td>Search titles and abstracts from 2025-01-01 to today for: "autocorrelation inequality", "autoconvolution", "supremum of autoconvolutions", "Sidon", "second autocorrelation", "Erdős minimum overlap", "minimum overlap problem", "max-min distance ratio", "no five points on a sphere", "isosceles triangle grid", plus "AlphaEvolve", "FunSearch", "evolutionary program search", "LLM mathematical discovery". Categories: math.CA, math.CO, math.MG, cs.LG, cs.AI, cs.NE.</td></tr>
+    <tr><td><strong>Google Scholar "Cited by"</strong></td><td>Open each source paper and list everything citing it since 2025: Matolcsi and Vinuesa (supremum of autoconvolutions); Barnard and Steinerberger (Problem 6.6 inequality); Haugland (minimum overlap); Jaech and Joseph, and Boyer and Li (second autocorrelation); the 2025 "Mathematical exploration and discovery at scale" paper; the TTT-Discover and ThetaEvolve papers.</td></tr>
+    <tr><td><strong>zbMATH Open and MathSciNet</strong></td><td>The same keywords; these index journal papers that are not on arXiv.</td></tr>
+    <tr><td><strong>The source papers' public repositories</strong></td><td>The problem repository attached to the 2025 discovery paper keeps a table of current records: check its latest version and its issues and pull requests. Also check the GitHub repositories of the TTT-Discover, ThetaEvolve, OpenEvolve and ShinkaEvolve projects for newer constructions.</td></tr>
+    <tr><td><strong>Problem-specific pages</strong></td><td>Packing and distance-ratio tables (for example Erich Friedman's packing pages) for Problem 6.50; OEIS for integer sequences such as 6.60's maximal set sizes.</td></tr>
+    <tr><td><strong>Record what you find</strong></td><td>A table per problem: the source, date, value, and whether a construction is published. Re-score any published construction with our exact verifier before comparing.</td></tr>
+  </tbody>
+</table>
+<h3>2. Independent re-check of the certificates</h3>
+<p>Each certificate is a data file plus a short verifier that uses only the Python standard library (exact fractions, safe rounding). A re-check means running it independently, ideally with a second implementation:</p>
+<pre>python scripts/eval/verify_6_2.py data/constructions/6.2_record_n168832_int.json      # C ≤ 1.5027571268
+python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m10000.json      # C ≥ 0.410346381562
+python scripts/eval/verify_6_3.py data/constructions/6.3_medha_lbfgs_n126980_int.json # C ≥ 0.9613352427
+python scripts/eval/verify_6_4.py data/constructions/6.4a_medha_lbfgs_n1600_int.json  # (a) ≤ 1.4666225787
+python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm_hybrid_n1200.json # (b) ≤ 1.4579982523
+python scripts/eval/verify_6_5.py data/constructions/6.5_medha_n2400_from_ttt.json    # ≤ 0.3808728433
+python scripts/eval/verify_6_50.py data/constructions/6.50_medha_scratch.json         # 12.8892299077
+python research/verification/p62.py data/constructions/6.2_record_n168832_int.json x  # second checker (6.2)
+python research/verification/p66.py data/constructions/6.6_medha_lbfgs_m10000.json    # second checker (6.6)</pre>
+<ul>
+  <li><strong>Who:</strong> ideally a mathematician or colleague who did not write the code. The second checkers for 6.2 and 6.6 were written by a separate AI agent, so a <strong>human</strong> re-check is still needed. Problems 6.3, 6.4, 6.5 and 6.50 have only our own verifiers so far.</li>
+  <li><strong>How:</strong> re-derive each ratio from its definition in the source paper, compute it exactly with a different tool (SageMath, PARI/GP, Mathematica, or a short script in another language), and compare the exact fraction digit for digit.</li>
+  <li><strong>Check the definition, not only the arithmetic:</strong> for example, which of 6.4's two variants is meant, and whether 6.50's values are squared.</li>
+  <li><strong>Publish:</strong> the constructions, the verifiers and the exact fractions in a tagged release with a DOI (for example via Zenodo), so reviewers can re-run everything.</li>
+</ul>
+
 <h2>How to note and publish this</h2>
 <ol>
   <li><strong>Check novelty first:</strong>
