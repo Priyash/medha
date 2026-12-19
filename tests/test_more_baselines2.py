@@ -112,6 +112,7 @@ def test_haugland_reproduces_the_prior_record():
     assert abs(float(v) - 0.3809268534330870) < 1e-15 and abs(v - Fraction(P65.prior_best)) < Fraction(1, 10**15)
 
 
+@pytest.mark.skipif(not TTT.exists(), reason="third-party TTT-Discover data is git-ignored (absent in CI)")
 def test_the_ttt_discover_function_certifies_to_the_stated_record():
     seq = json.loads(TTT.read_text())["sequence"]
     v = certify65(seq)
