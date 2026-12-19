@@ -107,6 +107,7 @@ def test_6_3_rejects_invalid():
         assert not P63.evaluate(bad).valid
 
 
+@pytest.mark.skipif(not (DATA / "ThetaEvolve").is_dir(), reason="third-party ThetaEvolve data is git-ignored (absent in CI)")
 def test_6_3_published_constructions_rescore():
     ae2 = json.loads((DATA / "ThetaEvolve/Results/SecondAutoCorrIneq/alphaevolve_v2_50k.json").read_text())[0]["list"]
     r = certify63(ae2)
@@ -175,6 +176,7 @@ def test_6_4_rejects_invalid():
         assert not P64A.evaluate(bad).valid and not P64B.evaluate(bad).valid
 
 
+@pytest.mark.skipif(not (DATA / "ThetaEvolve").is_dir(), reason="third-party ThetaEvolve data is git-ignored (absent in CI)")
 def test_6_4_published_constructions_rescore():
     """No AlphaEvolve 6.4 construction is in the repository's data; ThetaEvolve's best (variant (a)) re-scores 1.4930."""
     runs = {e["name"]: e["list"] for e in json.loads((DATA / "ThetaEvolve/Results/ThirdAutoCorrIneq/data.json").read_text())}
