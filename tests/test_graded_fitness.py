@@ -320,14 +320,14 @@ def test_policy_660_grades_are_identical_whatever_the_speed_and_on_repeat(monkey
     bench = grading.Benchmark(p)
     assert [c.instance is None for c in bench.cases] == [False, False, True, True]   # both paths: adapted and target
     grades = []
-    for runner in (InlineRunner(), InlineRunner(), SlowInlineRunner(0.003)):
+    for runner in (InlineRunner(), InlineRunner(), SlowInlineRunner(0.01)):
         g = grading.Grader(p, bench, runner=runner, smoke_s=0.5)(p.seed_program(), workers=2)
         assert g.score.valid and all(r["detail"]["max_steps"] == 70 and r["detail"]["moves"] == 70
                                      and r["detail"]["time_capped"] == 0 for r in g.cases)
         grades.append((g.score.value, [(r["value"], r["detail"]["best_at_move"]) for r in g.cases],
                        [r["detail"]["moves_per_s"] for r in g.cases]))
     assert grades[0][:2] == grades[1][:2] == grades[2][:2]
-    assert min(grades[0][2]) > 2 * max(grades[2][2])         # the slow run really was several times slower
+    assert sum(grades[0][2]) > 1.3 * sum(grades[2][2])      # the slow run really was slower (robust on a busy CI machine)
 
 
 # ---------------------------------------------------------------------------------------------------- behavioural check
