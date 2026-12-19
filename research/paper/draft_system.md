@@ -476,3 +476,6 @@ reach 1.4579983, 1.4569358 and 1.4576437, against 1.4603270 from the control in 
 level, the LLM produced 45/296 improving children against 0/1280 for the control and 0/260 for random families. At
 the run level, 3/3 against 0/3.
 
+## Appendix: full experiment log
+
+Every experiment, test and negative result, with outputs and commits, is listed in `research/EXPERIMENTS.md` (to be included as supplementary material).

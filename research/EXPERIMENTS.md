@@ -1,0 +1,64 @@
+# Experiment log: every experiment and test, with outcomes (16-20 Dec 2026)
+
+Each row lists what was tried, where its outputs are (`results/`, archived with the release), its outcome, and a commit.
+Negative and null results are included on purpose.
+
+## A. Certified records (classical optimisation inside the discovery loop; no LLM unless stated)
+
+| Problem | Experiment | Outcome (certified, exact) | Commit |
+|---|---|---|---|
+| 6.2 first autocorrelation | L-BFGS with continuation: 42,208, then 84,416 (gentle 0.2% refill; a 2% refill failed at 1.502997), then 168,832 | C ≤ 1.5027841282, then 1.5027682281, then **1.5027571268** (two independent checkers) | 7cfc0bc, 83d6df3 |
+| 6.6 lower bound | continuation to m = 1600, 5000 and 10,000; resolution cap raised to 20,000 | C ≥ 0.410238, then 0.410327, then **0.410346381562** (two checkers); ceiling about 0.41037 | aefe548, 75fea5d |
+| 6.6 | the discovery loop with the seed program and promotion only | 0.410303911342 (beat the then-record) | aefe548 |
+| 6.3 second autocorrelation | refined from AlphaEvolve's construction | **0.9613352427** | 3862009 |
+| 6.4(a) signed | from scratch, 8 minutes | **1.4666225787** | 3862009 |
+| 6.4(b) signed | from scratch | 1.4628787, then 1.459868 (does not beat 1.4557) | 3862009 |
+| 6.5 Erdős overlap | from TTT-Discover's construction / from scratch | **0.3808728433** / 0.381025 (does not beat the record) | 3862009 |
+| 6.50 distance ratios (2D n=16, 3D n=14) | from scratch | **12.8892299077**, **4.1657834746** | 3862009 |
+| 6.59 isosceles-free grid | tabu search over symmetric orbits | 164 (equals the record) | — |
+| 6.60 no five on a sphere (n=12) | strong tabu seed, from scratch | **33** (equals the record); n = 11: 30 vs 31 | 1ed9a25 |
+| 6.61, 6.42 | implemented with exact scorers | not pushed | 51cde87 |
+
+## B. The LLM discovery loop on local search (negative results and diagnosis)
+
+| Experiment | Outcome | Commit |
+|---|---|---|
+| Session 1 (Qwen3-4B on 6.2, 11 h) | 1.5636; a 40-line baseline reaches 1.515 | earlier |
+| 6.2 seed-only control (200 min) | 95% of children tied their start; PUCT expanded the newest generation 98.7% of the time | earlier |
+| MLX pilot and thinking pilot (Qwen3-8B) | full rewrites truncated (the seed is about 3,200 tokens); the server crashed under 4 long requests | 79801ae |
+| 6.60 pilot, 8B, graded fitness | 29% valid; 21 of 48 children repeated an earlier program; the seed-only control reached 33 | 1ed9a25 |
+| Controlled proposal study (8B, 5 arms, 56 samples) | copies of the example programs; thinking costs time without adding substance; none beat the seed | 3614780 |
+| 14B pilot with the small-model fixes | 69% valid, 0% copies; the in-run +1.95 was a timing artefact (+0.37 on fresh seeds) | 5c740c3 |
+| Registered 14B pair on 6.60 (deterministic grading) | +0.05 against a noise floor of 1.2; no gain | 4d03897 |
+| Headroom on 6.60 | the best retuning +1.0 ± 0.35; no structural method beats the seed | 601be57 |
+| Failure decomposition | ideation 0/10; implementation 5/5 (all discarded by the text-duplicate filter); selection fine | 601be57 |
+
+## C. Structured families ("Sketch and Fit"): the positive result
+
+| Experiment | Outcome | Commit |
+|---|---|---|
+| 6.4(b) pilot (simple family) | the LLM beat its seed by +0.0087 (noise floor 0.004); the control 0 | 3dbc55f |
+| 6.4(b) seeds 1-3 (rich family, 90 min each) | LLM 19/96, 9/92 and 17/108 improving children; control 0/1,280 | becc0fa, 36b8343, e9cebfd |
+| Random-family ablation (no LLM) | 0/260 improving children | 3ccf7f4 |
+| Hybrid: classical optimiser from each arm's best | LLM 1.4579983, 1.4569358 and 1.4576437; control 1.4603270 (all certified) | 5ffa256, 36b8343, e9cebfd |
+| Iteration: corrections on top of the 1.45694 construction | LLM 0/116, control 0/360: a plateau | (this log) |
+| Resolution push on the best hybrid (n = 2400) | running; float 1.456615 at 7 min | — |
+| Statistics | Fisher LLM vs random p = 7.9e-12, vs control p = 3.9e-24 (child level, descriptive); run level 3/3 vs 0/3 | 78b0171 |
+| Structured 6.2s, 6.3s, 6.6s | headroom calibrated; LLM runs pending (Kaggle) | 0deed59 |
+| Bin packing (non-maths) | LLM vs random heuristics running; best fit 4.13% excess on held-out data | 9e9fac7 |
+| 6.5 building on the best existing solution | queued on the Mac and on Kaggle | — |
+
+## D. Infrastructure checks
+
+- Test suite: about 660 tests. They pass in an exact replica of CI (clean checkout, CI's packages only): 653 passed and
+  10 skipped (optional packages or git-ignored data).
+- Fixed along the way:
+  - tests that read git-ignored third-party data;
+  - a timing-sensitive test;
+  - a LangGraph assumption;
+  - queue loops that matched their own command line;
+  - the AWQ launch ladder on T4s.
+- Certification:
+  - every record is exact (rational or integer) and rounded in the safe direction;
+  - 6.2 and 6.6 were re-derived by a separate AI agent's checker;
+  - the others are checked by in-house verifiers so far.

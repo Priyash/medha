@@ -384,6 +384,15 @@ python research/verification/p66.py data/constructions/6.6_medha_lbfgs_m10000.js
   <li><strong>Publish:</strong> the constructions, the verifiers and the exact fractions in a tagged release with a DOI (for example via Zenodo), so reviewers can re-run everything.</li>
 </ul>
 
+<h2>Every experiment and test</h2>
+<p>The complete log, including every negative and null result with outputs and commits, is <code>research/EXPERIMENTS.md</code>. It has four parts:</p>
+<ul>
+  <li>A: the certified records (6.2, 6.3, 6.4a, 6.5, 6.6, 6.50; matches on 6.59 and 6.60);</li>
+  <li>B: the LLM loop on local search (pilots, the 8B and 14B studies, the registered pair, headroom, the failure decomposition);</li>
+  <li>C: structured families (seeds 1–3, the random-family ablation, hybrids, iteration, statistics, bin packing, 6.5);</li>
+  <li>D: infrastructure (about 660 tests, which pass in an exact CI replica; the fixes made along the way).</li>
+</ul>
+
 <h2>Publishing plan (19 Dec)</h2>
 <ul>
   <li><strong>Two papers:</strong> (A) "Certified new bounds for extremal autocorrelation and related problems", for <em>Experimental Mathematics</em> (<code>research/paper/draft_bounds.md</code>); (B) "When do open LLMs help program-search discovery? Saturation, failure modes and a structured-family remedy", for TMLR or a NeurIPS/ICLR Math-AI workshop (<code>research/paper/draft_system.md</code>).</li>

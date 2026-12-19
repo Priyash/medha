@@ -456,3 +456,7 @@ further, and resolution sweeps show where improvement needs new structure.
 `research/verification/upper_bound_6_6/`; B, C, D, F, the docstrings of `scripts/eval/lbfgs_6_3.py`, `lbfgs_6_4.py`,
 `opt_6_5.py`, `opt_6_50.py` and the construction files' metadata; C(b) hybrid, `docs/results.html` and
 `results/struct2/`; G and H, `docs/results.html` and `research/DISCOVERY_PLAN.md`.*
+
+## Appendix: full experiment log
+
+Every experiment, test and negative result, with outputs and commits, is listed in `research/EXPERIMENTS.md` (to be included as supplementary material).
