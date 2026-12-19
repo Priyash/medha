@@ -153,9 +153,10 @@ def describe():
 '''
 
 FAMILY_SEEDS = {"simple": SIMPLE, "rich": RICH, "spikes": SPIKES}
-SEED_VARIANTS = {**FAMILY_SEEDS, "hybrid": HYBRID}       # "hybrid": the 6.4bh problem (for_seed_variant)
+SEED_VARIANTS = {**FAMILY_SEEDS, "hybrid": HYBRID, "hybrid2": HYBRID}   # hybrid2: iterate from the seed-2 hybrid (1.4569358)       # "hybrid": the 6.4bh problem (for_seed_variant)
 
 HYBRID_BASE = "data/constructions/6.4b_medha_llm_hybrid_n1200.json"
+HYBRID_BASE_2 = "data/constructions/6.4b_medha_llm_hybrid_s2_n1200.json"
 HYBRID_EVALS = 60000
 
 
@@ -237,6 +238,8 @@ AlphaEvolve, AlphaEvolve 1.4557; fitting all 800 heights freely with L-BFGS from
     def for_seed_variant(self, variant: str) -> StructuredFamily:
         """The problem a run with seed variant `variant` uses (scripts/run/run_discovery.py): "hybrid" has its own fixed
         part (the embedded base), prompt and noise floor, so it is the 6.4bh problem."""
+        if variant == "hybrid2":                    # the next iteration: the certified seed-2 hybrid (C' <= 1.4569358258)
+            return SignedAutocorrelationHybrid64b(base_path=ROOT / HYBRID_BASE_2)
         return SignedAutocorrelationHybrid64b() if variant == "hybrid" else self
 
 
