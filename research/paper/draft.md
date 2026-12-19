@@ -1,3 +1,6 @@
+> **Superseded (19 Dec 2026)** by two papers: `research/paper/draft_bounds.md` (certified bounds) and
+> `research/paper/draft_system.md` (when open LLMs help). Kept unchanged below for its source tags.
+
 # Strong classical baselines on AlphaEvolve's autocorrelation and grid problems: certified new bounds from a laptop
 
 *Draft, 18 Dec 2026. Not for circulation. Every number carries a source tag (key below). Items marked **TODO** must be
