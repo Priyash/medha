@@ -1,0 +1,17 @@
+[discovery] starting vLLM for Qwen/Qwen3-32B-AWQ (16bit, tp=1, context 8192, port 8011)
+[discovery] vLLM did not start (the vLLM server exited during start-up (code 1); see results/discovery/6.4bs-qwen3-32b-awq-s0-puct/vllm-server-0.log); stepping down
+[discovery] starting vLLM for Qwen/Qwen3-32B-AWQ (nf4, tp=1, context 8192, port 8011)
+[discovery] vLLM did not start (the vLLM server exited during start-up (code 1); see results/discovery/6.4bs-qwen3-32b-awq-s0-puct/vllm-server-0.log); stepping down
+[discovery] starting vLLM for Qwen/Qwen3-32B-AWQ (nf4, tp=1, context 6144, port 8011)
+Traceback (most recent call last):
+  File "/tmp/medha-src/scripts/run/run_discovery.py", line 525, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/medha-src/scripts/run/run_discovery.py", line 494, in main
+    servers = start_servers(models, out, a.max_model_len)
+  File "/tmp/medha-src/scripts/run/run_discovery.py", line 183, in start_servers
+    servers.append(srv.start())
+                   ~~~~~~~~~^^
+  File "/tmp/medha-src/medha/core/rollout_server.py", line 82, in start
+    raise RuntimeError(f"the vLLM server exited during start-up (code {self.proc.returncode}); see {self.log}")
+RuntimeError: the vLLM server exited during start-up (code 1); see results/discovery/6.4bs-qwen3-32b-awq-s0-puct/vllm-server-0.log

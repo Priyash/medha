@@ -1,7 +1,63 @@
 {
- "state": "queued",
+ "state": "error",
  "backend": "kaggle",
  "ref": "priyash11/medha-struct-canary-qwen3-32b-awq",
- "attempts": [],
- "note": "not started yet; left queued rather than doing the same work twice on Colab"
+ "status": {
+  "run_name": "struct-canary-qwen3-32b-awq-20261219-164945",
+  "rung": "struct-canary-qwen3-32b-awq",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/run/run_discovery.py",
+     "--problem",
+     "6.4bs",
+     "--model",
+     "Qwen/Qwen3-32B-AWQ",
+     "--seed",
+     "0",
+     "--generations",
+     "2",
+     "--islands",
+     "1",
+     "--children",
+     "2",
+     "--budget-s",
+     "60",
+     "--selection",
+     "puct",
+     "--out",
+     "results/discovery/6.4bs-qwen3-32b-awq-s0-puct",
+     "--seed-program",
+     "problem:rich",
+     "--fitness",
+     "graded",
+     "--small-model",
+     "--proposal-quality",
+     "--max-tokens",
+     "1600"
+    ],
+    "exit": 1,
+    "seconds": 117
+   }
+  ],
+  "started": 1797701178.5391552,
+  "finished": true,
+  "stage": "step 1/1",
+  "updated": 1797701597.419172,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": false,
+  "error": "a step failed; see logs/"
+ },
+ "note": "a step failed; see logs/"
 }
