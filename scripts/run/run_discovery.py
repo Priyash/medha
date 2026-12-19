@@ -13,7 +13,14 @@ Ollama, a remote vLLM) instead of starting vLLM here; the calls still go through
 Controls (no model): --control reruns the seed program unchanged; --mutation-control runs the seed program with its
 tunable constants randomly perturbed (parametric mutation). --promote-k K re-runs the K children of each generation with
 the largest gain over their parent for --promote-s seconds (AlphaEvolve's evaluation cascade); --start-from PATH starts
-from a construction file (e.g. the current record) instead of the problem's baseline.
+from a construction file (e.g. the current record) instead of the problem's baseline. For a structured-family problem
+(6.4bs, 6.4bh, 6.5s), --family-control random proposes families assembled at random from a fixed grammar of building
+blocks (medha/discovery/family_control.py), and --family-control parent-mix recombines the families of archive
+programs: "does the LLM matter, or would any structured search do?". E.g.
+
+    python scripts/run/run_discovery.py --problem 6.4bs --seed-program problem:rich --family-control random \
+        --fitness graded --selection puct --islands 2 --children 2 --workers 2 --driver plain --seed 1 \
+        --generations 100000 --minutes 90 --out results/ablate64/R
 
 Program grading: --fitness graded scores every program (seeds, children, control children alike) as a search method on
 the problem's fixed benchmark (medha/discovery/grading.py: 6.6, 6.2, 6.60p) instead of by one run from the best
@@ -336,6 +343,9 @@ def main():
                     help="the seed-only control: no model; every child reruns the seed program (needs --seed-program)")
     ap.add_argument("--mutation-control", action="store_true",
                     help="the mutation control: no model; every child is the seed program with perturbed constants")
+    ap.add_argument("--family-control", default="", choices=["", "random", "parent-mix"],
+                    help="the structured-search control (structured-family problems): no model; every child is a random "
+                         "family from a fixed grammar (random) or a recombination of archive families (parent-mix)")
     ap.add_argument("--mutation-sigma", type=float, default=0.5, help="log-normal scale of a constant's perturbation")
     ap.add_argument("--mutation-rate", type=float, default=0.3, help="chance that each tunable constant is perturbed")
     ap.add_argument("--server-concurrency", type=int, default=1,
@@ -421,7 +431,11 @@ def main():
         a.max_prompt_tokens = a.max_prompt_tokens or QUALITY_PRESET["max_prompt_tokens"]
     if a.small_model:
         a.inspiration_mode, a.directions, a.hook_mode, a.helpers, a.guidance = "summary", True, True, True, True
-    if (a.control or a.mutation_control) and a.hook_mode:
+    if a.family_control and not hasattr(problem, "seed_families"):
+        sys.exit(f"--family-control needs a structured-family problem (6.4bs, 6.4bh, 6.5s), not {problem.key}")
+    if sum(map(bool, (a.control, a.mutation_control, a.family_control))) > 1:
+        sys.exit("two different controls given: --control, --mutation-control and --family-control exclude each other")
+    if (a.control or a.mutation_control or a.family_control) and a.hook_mode:
         sys.exit("--hook-mode / --small-model splice one function of a model's answer: leave them off for the controls")
     if a.hook_mode and not hasattr(problem, "editable_hooks"):
         sys.exit(f"--hook-mode / --small-model need a problem with editable hooks (6.60p*), not {problem.key}")
@@ -448,8 +462,6 @@ def main():
 
         if not supports_grading(problem):
             sys.exit(f"problem {problem.key} has no benchmark()/grade() hooks: --fitness graded is not available")
-    if a.control and a.mutation_control:
-        sys.exit("--control and --mutation-control are two different controls: give one")
     a.model = a.model or ["Qwen/Qwen3-4B"]
     models = parse_models(a.model)
     servers, policy, t0 = [], None, time.time()
@@ -463,6 +475,11 @@ def main():
 
             proposer = MutationProposer(cfg.seed_programs[0], sigma=a.mutation_sigma, rate=a.mutation_rate, seed=a.seed)
             used = "mutation-control"
+        elif a.family_control:
+            from medha.discovery.family_control import FamilyControlProposer
+
+            proposer = FamilyControlProposer(problem, a.family_control, seed=a.seed)
+            used = f"family-control-{a.family_control}"
         elif a.ttrl:
             srv, proposer = start_ttrl(a, out)
             servers, used = [srv], "ttrl" if a.train else "ttrl-frozen"

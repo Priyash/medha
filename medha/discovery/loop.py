@@ -402,6 +402,10 @@ class Loop:
             kids = kids[: max(0, self.cfg.max_llm_calls - st.ledger.llm_calls)]
         if not kids:
             return kids
+        context = getattr(self.proposer, "set_context", None)   # a no-LLM proposer that builds on programs (optional)
+        if callable(context):
+            context([st.by_id(k.parent) if k.parent is not None and k.parent >= 0 else None for k in kids],
+                    sorted((p for p in st.programs if p.valid), key=lambda p: p.fitness, reverse=True))
         for k, ans in zip(kids, self.proposer.propose([k.prompt for k in kids])):
             self._failed_streak = self._failed_streak + 1 if ans.text.startswith(FAILED) else 0
             if self.cfg.max_failed_streak and self._failed_streak >= self.cfg.max_failed_streak:

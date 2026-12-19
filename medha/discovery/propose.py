@@ -6,6 +6,8 @@ Implementations:
     ScriptedProposer    deterministic answers for tests and CPU runs of the loop (NOT evidence)
     ControlProposer     the seed-only control: the seed program, rerun unchanged
     MutationProposer    the mutation control: the seed program with its tunable constants perturbed
+    FamilyControlProposer   (family_control.py) the structured-search control for structured-family problems: random
+                        families from a fixed grammar of building blocks, or recombinations of archive families
     medha.gateway.Gateway   every real model: routed per call, with failover, budgets and the ledger
 """
 

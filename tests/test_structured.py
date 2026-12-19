@@ -268,3 +268,95 @@ def test_the_hybrid_prompt_explains_base_and_correction_and_its_noise_floor_fits
     assert "Keep base_heights(n)" in p.answer_instruction(40.0, False)
     assert 0 < p.grade_noise < 1e-4 < p.base_value - 1.4557               # a gain towards the record can clear it
     assert Benchmark(p).noise == p.grade_noise and get("6.4bs").grade_noise == 0.004
+
+
+# ------------------------------------------------------------------------- the structured-search control (family_control.py)
+def family_archive(p: StructuredFamily) -> list[Program]:
+    """The problem's seed families as valid archive programs, with their parameter counts recorded as graded mode does."""
+    out = []
+    for i, variant in enumerate(p.seed_families):
+        code = p.seed_program(variant)
+        ns = {"__name__": "candidate"}
+        exec(compile(code, "<c>", "exec"), ns)
+        k = len(ns["init_params"](np.random.default_rng(0)))
+        out.append(Program(i, code, 0, None, 0, fitness=-1.5 - i, value=1.5 + i,
+                           detail={"cases": [{"detail": {"n_params": k}}]}))
+    return out
+
+
+def control_blocks(p, mode, seed, rounds=12, archive=None):
+    from medha.discovery.family_control import FamilyControlProposer
+
+    fc = FamilyControlProposer(p, mode, seed=seed)
+    archive = archive if archive is not None else family_archive(p)
+    texts = []
+    for j in range(rounds):
+        fc.set_context([archive[j % len(archive)]] * 2, archive)
+        answers = fc.propose(["prompt a", "prompt b"])
+        assert all(a.model == f"family-control-{mode}" and a.tokens == 0 for a in answers)
+        texts += [a.text for a in answers]
+    return texts
+
+
+@pytest.mark.parametrize("key, mode", [("6.4bs", "random"), ("6.5s", "random"), ("6.4bh", "random"),
+                                       ("6.4bs", "parent-mix"), ("6.5s", "parent-mix")])
+def test_family_control_proposals_parse_pass_the_frame_check_differ_and_are_deterministic(key, mode):
+    p = get(key)
+    texts = control_blocks(p, mode, seed=3)
+    parent_view = p.program_view(p.seed_program())
+    codes = []
+    for t in texts:
+        code, patch, why = prompts.extract(t, parent_view, entry=p.editable_entry)
+        assert code is not None and patch == "full" and why == "", t
+        prog = p.program_from_view(code)
+        assert p.check_program(prog) is None, (p.check_program(prog), code)
+        assert block_lines(prog) <= 80 and "def search(" not in code
+        codes.append(" ".join(code.split("\n", 1)[1].split()))          # without the numbered header comment
+    assert len(set(codes)) == len(codes)                                  # every child a different family
+    assert control_blocks(p, mode, seed=3) == texts                       # deterministic per seed
+    assert control_blocks(p, mode, seed=4) != texts
+    if mode == "parent-mix":
+        assert any("parent-mix of programs" in t and "def A_family(" in t and "def B_family(" in t for t in texts)
+    elif key != "6.4bh":
+        assert any("def P_family(" in t for t in texts)                   # some children build on the parent
+        assert any("symmetric" in t for t in texts) and any("np.interp(" in t or "pw_linear(" in t for t in texts)
+    else:
+        assert all("base_heights(n)" in t for t in texts if "def P_family(" not in t)
+
+
+@pytest.mark.parametrize("key, mode", [("6.4bs", "random"), ("6.4bs", "parent-mix"), ("6.5s", "random")])
+def test_family_control_children_run_in_the_engine(key, mode):
+    p = SMALL[key]()
+    p.evals = 200                                                        # only that they run, not how well they fit
+    for t in control_blocks(p, mode, seed=5, rounds=6, archive=family_archive(get(key))):
+        block = t.split("```python\n", 1)[1].rsplit("```", 1)[0]
+        out = run_inline(p, block, opts={"n": 40, "evals": 200})
+        assert p.evaluate(out).valid and len(out["params"]) <= 64 and out["describe"]
+
+
+def test_the_loop_gives_the_family_control_its_parents_and_its_children_pass_the_checks():
+    from medha.discovery.family_control import FamilyControlProposer
+    from medha.discovery.loop import Child
+    from medha.discovery.state import RunState
+
+    p = get("6.4bs")
+    archive = family_archive(p)
+    fc = FamilyControlProposer(p, "random", seed=1)
+    seen = []
+    fc.set_context = lambda parents, arch: (seen.append(([q.id for q in parents], [q.id for q in arch])),
+                                            FamilyControlProposer.set_context(fc, parents, arch))
+    loop = Loop(p, fc, LoopConfig(islands=1, children_per_island=2, generations=1, reset_every=0, reflect_every=0))
+    st = RunState(p.key, 1, 1, programs=list(archive))
+    kids = loop.node_check(st, loop.node_propose(st, [Child(0, 2, prompt="a"), Child(0, 0, prompt="b")]))
+    assert seen == [([2, 0], [0, 1, 2])]                                 # each child's parent; the archive, best first
+    assert all(k.code and not k.reason and p.check_program(k.code) is None for k in kids)
+    assert kids[0].model == "family-control-random" and kids[0].code != kids[1].code
+
+
+def test_family_control_refuses_a_problem_that_is_not_a_structured_family():
+    from medha.discovery.family_control import FamilyControlProposer
+
+    with pytest.raises(ValueError, match="structured-family"):
+        FamilyControlProposer(get("6.2"), "random")
+    with pytest.raises(ValueError, match="mode"):
+        FamilyControlProposer(get("6.4bs"), "llm")
