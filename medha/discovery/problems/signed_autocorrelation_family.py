@@ -261,7 +261,7 @@ class SignedAutocorrelationHybrid64b(SignedAutocorrelationFamily64b):
     key = "6.4bh"
     title = ("signed autocorrelation inequality (b), upper bound on C'_6.4, by a correction of a fixed base construction "
              "fitted by a fixed optimiser")
-    seed_families = {"hybrid": HYBRID}
+    seed_families = {"hybrid": HYBRID, "hybrid2": HYBRID}
     helpers = HELPERS | {"base_heights"}
     grade_noise = 1e-6                             # see the calibration above (not the 6.4bs floor)
     record_name = "6.4b_medha_structured_hybrid"
