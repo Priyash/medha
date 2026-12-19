@@ -1,0 +1,1078 @@
+entry,value,kind,pct_gap_closed_vs_scratch,source
+classical L-BFGS from scratch (n = 800),1.4598680412,float,0.0,results/gaps/64b_scratch.json
+polish from control's structure (both seeds),1.4603270061,float,-11.0,results/struct2/hybrid_control_64b.json
+"polish from 14B structure, seed 1",1.4579982523,certified,44.9,data/constructions/6.4b_medha_llm_hybrid_n1200.json
+"polish from 14B structure, seed 2",1.4569358258,certified,70.3,data/constructions/6.4b_medha_llm_hybrid_s2_n1200.json
+best published [1],1.4557000000,literature,100.0,[1]
+trajectory: from scratch (n = 800),1.4599018000,float,,results/gaps/64b.log cycle 0
+trajectory: from scratch (n = 800),1.4599001100,float,,results/gaps/64b.log cycle 1
+trajectory: from scratch (n = 800),1.4598979700,float,,results/gaps/64b.log cycle 2
+trajectory: from scratch (n = 800),1.4598964800,float,,results/gaps/64b.log cycle 3
+trajectory: from scratch (n = 800),1.4598949000,float,,results/gaps/64b.log cycle 4
+trajectory: from scratch (n = 800),1.4598936800,float,,results/gaps/64b.log cycle 5
+trajectory: from scratch (n = 800),1.4598925600,float,,results/gaps/64b.log cycle 6
+trajectory: from scratch (n = 800),1.4598910600,float,,results/gaps/64b.log cycle 7
+trajectory: from scratch (n = 800),1.4598899000,float,,results/gaps/64b.log cycle 8
+trajectory: from scratch (n = 800),1.4598887900,float,,results/gaps/64b.log cycle 9
+trajectory: from scratch (n = 800),1.4598873500,float,,results/gaps/64b.log cycle 10
+trajectory: from scratch (n = 800),1.4598861700,float,,results/gaps/64b.log cycle 11
+trajectory: from scratch (n = 800),1.4598845500,float,,results/gaps/64b.log cycle 12
+trajectory: from scratch (n = 800),1.4598831500,float,,results/gaps/64b.log cycle 13
+trajectory: from scratch (n = 800),1.4598818700,float,,results/gaps/64b.log cycle 14
+trajectory: from scratch (n = 800),1.4598804200,float,,results/gaps/64b.log cycle 15
+trajectory: from scratch (n = 800),1.4598794800,float,,results/gaps/64b.log cycle 16
+trajectory: from scratch (n = 800),1.4598780200,float,,results/gaps/64b.log cycle 17
+trajectory: from scratch (n = 800),1.4598772300,float,,results/gaps/64b.log cycle 18
+trajectory: from scratch (n = 800),1.4598765200,float,,results/gaps/64b.log cycle 19
+trajectory: from scratch (n = 800),1.4598755400,float,,results/gaps/64b.log cycle 20
+trajectory: from scratch (n = 800),1.4598752200,float,,results/gaps/64b.log cycle 21
+trajectory: from scratch (n = 800),1.4598748900,float,,results/gaps/64b.log cycle 22
+trajectory: from scratch (n = 800),1.4598746400,float,,results/gaps/64b.log cycle 23
+trajectory: from scratch (n = 800),1.4598742700,float,,results/gaps/64b.log cycle 24
+trajectory: from scratch (n = 800),1.4598738500,float,,results/gaps/64b.log cycle 25
+trajectory: from scratch (n = 800),1.4598735300,float,,results/gaps/64b.log cycle 26
+trajectory: from scratch (n = 800),1.4598728500,float,,results/gaps/64b.log cycle 27
+trajectory: from scratch (n = 800),1.4598719800,float,,results/gaps/64b.log cycle 28
+trajectory: from scratch (n = 800),1.4598717600,float,,results/gaps/64b.log cycle 29
+trajectory: from scratch (n = 800),1.4598711600,float,,results/gaps/64b.log cycle 30
+trajectory: from scratch (n = 800),1.4598707500,float,,results/gaps/64b.log cycle 31
+trajectory: from scratch (n = 800),1.4598703000,float,,results/gaps/64b.log cycle 32
+trajectory: from scratch (n = 800),1.4598697800,float,,results/gaps/64b.log cycle 33
+trajectory: from scratch (n = 800),1.4598696600,float,,results/gaps/64b.log cycle 34
+trajectory: from scratch (n = 800),1.4598693500,float,,results/gaps/64b.log cycle 35
+trajectory: from scratch (n = 800),1.4598690700,float,,results/gaps/64b.log cycle 36
+trajectory: from scratch (n = 800),1.4598689000,float,,results/gaps/64b.log cycle 38
+trajectory: from scratch (n = 800),1.4598687700,float,,results/gaps/64b.log cycle 39
+trajectory: from scratch (n = 800),1.4598687500,float,,results/gaps/64b.log cycle 40
+trajectory: from scratch (n = 800),1.4598686300,float,,results/gaps/64b.log cycle 42
+trajectory: from scratch (n = 800),1.4598684700,float,,results/gaps/64b.log cycle 43
+trajectory: from scratch (n = 800),1.4598684400,float,,results/gaps/64b.log cycle 44
+trajectory: from scratch (n = 800),1.4598683600,float,,results/gaps/64b.log cycle 46
+trajectory: from scratch (n = 800),1.4598683100,float,,results/gaps/64b.log cycle 48
+trajectory: from scratch (n = 800),1.4598683000,float,,results/gaps/64b.log cycle 51
+trajectory: from scratch (n = 800),1.4598682800,float,,results/gaps/64b.log cycle 55
+trajectory: from scratch (n = 800),1.4598682300,float,,results/gaps/64b.log cycle 57
+trajectory: from scratch (n = 800),1.4598682000,float,,results/gaps/64b.log cycle 62
+trajectory: from scratch (n = 800),1.4598681600,float,,results/gaps/64b.log cycle 86
+trajectory: from scratch (n = 800),1.4598681600,float,,results/gaps/64b.log cycle 98
+trajectory: from scratch (n = 800),1.4598681400,float,,results/gaps/64b.log cycle 288
+trajectory: from scratch (n = 800),1.4598681400,float,,results/gaps/64b.log cycle 311
+trajectory: from scratch (n = 800),1.4598681200,float,,results/gaps/64b.log cycle 321
+trajectory: from scratch (n = 800),1.4598680800,float,,results/gaps/64b.log cycle 323
+trajectory: from scratch (n = 800),1.4598680500,float,,results/gaps/64b.log cycle 394
+trajectory: from scratch (n = 800),1.4598680400,float,,results/gaps/64b.log cycle 399
+trajectory: from control structure,1.4604790100,float,,results/struct2/hybrid_control.log cycle 0
+trajectory: from control structure,1.4604765800,float,,results/struct2/hybrid_control.log cycle 1
+trajectory: from control structure,1.4604751200,float,,results/struct2/hybrid_control.log cycle 2
+trajectory: from control structure,1.4604744100,float,,results/struct2/hybrid_control.log cycle 3
+trajectory: from control structure,1.4604736800,float,,results/struct2/hybrid_control.log cycle 4
+trajectory: from control structure,1.4604729000,float,,results/struct2/hybrid_control.log cycle 5
+trajectory: from control structure,1.4604720500,float,,results/struct2/hybrid_control.log cycle 6
+trajectory: from control structure,1.4604713500,float,,results/struct2/hybrid_control.log cycle 7
+trajectory: from control structure,1.4604707500,float,,results/struct2/hybrid_control.log cycle 8
+trajectory: from control structure,1.4604699900,float,,results/struct2/hybrid_control.log cycle 9
+trajectory: from control structure,1.4604692800,float,,results/struct2/hybrid_control.log cycle 10
+trajectory: from control structure,1.4604684100,float,,results/struct2/hybrid_control.log cycle 11
+trajectory: from control structure,1.4604675100,float,,results/struct2/hybrid_control.log cycle 12
+trajectory: from control structure,1.4604667000,float,,results/struct2/hybrid_control.log cycle 13
+trajectory: from control structure,1.4604658100,float,,results/struct2/hybrid_control.log cycle 14
+trajectory: from control structure,1.4604651100,float,,results/struct2/hybrid_control.log cycle 15
+trajectory: from control structure,1.4604643300,float,,results/struct2/hybrid_control.log cycle 16
+trajectory: from control structure,1.4604635600,float,,results/struct2/hybrid_control.log cycle 17
+trajectory: from control structure,1.4604628400,float,,results/struct2/hybrid_control.log cycle 18
+trajectory: from control structure,1.4604621800,float,,results/struct2/hybrid_control.log cycle 19
+trajectory: from control structure,1.4604614200,float,,results/struct2/hybrid_control.log cycle 20
+trajectory: from control structure,1.4604605400,float,,results/struct2/hybrid_control.log cycle 21
+trajectory: from control structure,1.4604599000,float,,results/struct2/hybrid_control.log cycle 22
+trajectory: from control structure,1.4604594600,float,,results/struct2/hybrid_control.log cycle 23
+trajectory: from control structure,1.4604590900,float,,results/struct2/hybrid_control.log cycle 24
+trajectory: from control structure,1.4604589300,float,,results/struct2/hybrid_control.log cycle 25
+trajectory: from control structure,1.4604585200,float,,results/struct2/hybrid_control.log cycle 26
+trajectory: from control structure,1.4604582400,float,,results/struct2/hybrid_control.log cycle 27
+trajectory: from control structure,1.4604580800,float,,results/struct2/hybrid_control.log cycle 29
+trajectory: from control structure,1.4604576300,float,,results/struct2/hybrid_control.log cycle 30
+trajectory: from control structure,1.4604574200,float,,results/struct2/hybrid_control.log cycle 31
+trajectory: from control structure,1.4604569500,float,,results/struct2/hybrid_control.log cycle 32
+trajectory: from control structure,1.4604565800,float,,results/struct2/hybrid_control.log cycle 33
+trajectory: from control structure,1.4604564300,float,,results/struct2/hybrid_control.log cycle 34
+trajectory: from control structure,1.4604559400,float,,results/struct2/hybrid_control.log cycle 35
+trajectory: from control structure,1.4604554900,float,,results/struct2/hybrid_control.log cycle 36
+trajectory: from control structure,1.4604548000,float,,results/struct2/hybrid_control.log cycle 37
+trajectory: from control structure,1.4604542100,float,,results/struct2/hybrid_control.log cycle 38
+trajectory: from control structure,1.4604534800,float,,results/struct2/hybrid_control.log cycle 39
+trajectory: from control structure,1.4604528200,float,,results/struct2/hybrid_control.log cycle 40
+trajectory: from control structure,1.4604520000,float,,results/struct2/hybrid_control.log cycle 41
+trajectory: from control structure,1.4604512300,float,,results/struct2/hybrid_control.log cycle 42
+trajectory: from control structure,1.4604507500,float,,results/struct2/hybrid_control.log cycle 43
+trajectory: from control structure,1.4604496700,float,,results/struct2/hybrid_control.log cycle 44
+trajectory: from control structure,1.4604487300,float,,results/struct2/hybrid_control.log cycle 45
+trajectory: from control structure,1.4604475600,float,,results/struct2/hybrid_control.log cycle 46
+trajectory: from control structure,1.4604465100,float,,results/struct2/hybrid_control.log cycle 47
+trajectory: from control structure,1.4604450300,float,,results/struct2/hybrid_control.log cycle 48
+trajectory: from control structure,1.4604436500,float,,results/struct2/hybrid_control.log cycle 49
+trajectory: from control structure,1.4604420900,float,,results/struct2/hybrid_control.log cycle 50
+trajectory: from control structure,1.4604408500,float,,results/struct2/hybrid_control.log cycle 51
+trajectory: from control structure,1.4604395300,float,,results/struct2/hybrid_control.log cycle 52
+trajectory: from control structure,1.4604380400,float,,results/struct2/hybrid_control.log cycle 53
+trajectory: from control structure,1.4604368500,float,,results/struct2/hybrid_control.log cycle 54
+trajectory: from control structure,1.4604360300,float,,results/struct2/hybrid_control.log cycle 55
+trajectory: from control structure,1.4604354300,float,,results/struct2/hybrid_control.log cycle 56
+trajectory: from control structure,1.4604345100,float,,results/struct2/hybrid_control.log cycle 57
+trajectory: from control structure,1.4604339100,float,,results/struct2/hybrid_control.log cycle 58
+trajectory: from control structure,1.4604330000,float,,results/struct2/hybrid_control.log cycle 59
+trajectory: from control structure,1.4604324600,float,,results/struct2/hybrid_control.log cycle 60
+trajectory: from control structure,1.4604314900,float,,results/struct2/hybrid_control.log cycle 61
+trajectory: from control structure,1.4604306800,float,,results/struct2/hybrid_control.log cycle 62
+trajectory: from control structure,1.4604300700,float,,results/struct2/hybrid_control.log cycle 63
+trajectory: from control structure,1.4604294100,float,,results/struct2/hybrid_control.log cycle 64
+trajectory: from control structure,1.4604288800,float,,results/struct2/hybrid_control.log cycle 65
+trajectory: from control structure,1.4604282600,float,,results/struct2/hybrid_control.log cycle 66
+trajectory: from control structure,1.4604277400,float,,results/struct2/hybrid_control.log cycle 67
+trajectory: from control structure,1.4604267000,float,,results/struct2/hybrid_control.log cycle 68
+trajectory: from control structure,1.4604260500,float,,results/struct2/hybrid_control.log cycle 69
+trajectory: from control structure,1.4604256100,float,,results/struct2/hybrid_control.log cycle 70
+trajectory: from control structure,1.4604250500,float,,results/struct2/hybrid_control.log cycle 71
+trajectory: from control structure,1.4604242800,float,,results/struct2/hybrid_control.log cycle 72
+trajectory: from control structure,1.4604238100,float,,results/struct2/hybrid_control.log cycle 73
+trajectory: from control structure,1.4604231900,float,,results/struct2/hybrid_control.log cycle 74
+trajectory: from control structure,1.4604225600,float,,results/struct2/hybrid_control.log cycle 75
+trajectory: from control structure,1.4604217800,float,,results/struct2/hybrid_control.log cycle 76
+trajectory: from control structure,1.4604209300,float,,results/struct2/hybrid_control.log cycle 77
+trajectory: from control structure,1.4604199700,float,,results/struct2/hybrid_control.log cycle 78
+trajectory: from control structure,1.4604190800,float,,results/struct2/hybrid_control.log cycle 79
+trajectory: from control structure,1.4604183500,float,,results/struct2/hybrid_control.log cycle 80
+trajectory: from control structure,1.4604173200,float,,results/struct2/hybrid_control.log cycle 81
+trajectory: from control structure,1.4604163500,float,,results/struct2/hybrid_control.log cycle 82
+trajectory: from control structure,1.4604154600,float,,results/struct2/hybrid_control.log cycle 83
+trajectory: from control structure,1.4604145100,float,,results/struct2/hybrid_control.log cycle 84
+trajectory: from control structure,1.4604134400,float,,results/struct2/hybrid_control.log cycle 85
+trajectory: from control structure,1.4604118600,float,,results/struct2/hybrid_control.log cycle 86
+trajectory: from control structure,1.4604106600,float,,results/struct2/hybrid_control.log cycle 87
+trajectory: from control structure,1.4604095200,float,,results/struct2/hybrid_control.log cycle 88
+trajectory: from control structure,1.4604077200,float,,results/struct2/hybrid_control.log cycle 89
+trajectory: from control structure,1.4604063700,float,,results/struct2/hybrid_control.log cycle 90
+trajectory: from control structure,1.4604036100,float,,results/struct2/hybrid_control.log cycle 91
+trajectory: from control structure,1.4604017800,float,,results/struct2/hybrid_control.log cycle 92
+trajectory: from control structure,1.4604004200,float,,results/struct2/hybrid_control.log cycle 93
+trajectory: from control structure,1.4603993000,float,,results/struct2/hybrid_control.log cycle 94
+trajectory: from control structure,1.4603980900,float,,results/struct2/hybrid_control.log cycle 95
+trajectory: from control structure,1.4603966900,float,,results/struct2/hybrid_control.log cycle 96
+trajectory: from control structure,1.4603954500,float,,results/struct2/hybrid_control.log cycle 97
+trajectory: from control structure,1.4603943200,float,,results/struct2/hybrid_control.log cycle 98
+trajectory: from control structure,1.4603929600,float,,results/struct2/hybrid_control.log cycle 99
+trajectory: from control structure,1.4603918300,float,,results/struct2/hybrid_control.log cycle 100
+trajectory: from control structure,1.4603903600,float,,results/struct2/hybrid_control.log cycle 101
+trajectory: from control structure,1.4603892400,float,,results/struct2/hybrid_control.log cycle 102
+trajectory: from control structure,1.4603882200,float,,results/struct2/hybrid_control.log cycle 103
+trajectory: from control structure,1.4603875300,float,,results/struct2/hybrid_control.log cycle 104
+trajectory: from control structure,1.4603866500,float,,results/struct2/hybrid_control.log cycle 105
+trajectory: from control structure,1.4603857700,float,,results/struct2/hybrid_control.log cycle 106
+trajectory: from control structure,1.4603852600,float,,results/struct2/hybrid_control.log cycle 107
+trajectory: from control structure,1.4603843900,float,,results/struct2/hybrid_control.log cycle 108
+trajectory: from control structure,1.4603839400,float,,results/struct2/hybrid_control.log cycle 109
+trajectory: from control structure,1.4603831500,float,,results/struct2/hybrid_control.log cycle 110
+trajectory: from control structure,1.4603823100,float,,results/struct2/hybrid_control.log cycle 111
+trajectory: from control structure,1.4603815300,float,,results/struct2/hybrid_control.log cycle 112
+trajectory: from control structure,1.4603807400,float,,results/struct2/hybrid_control.log cycle 113
+trajectory: from control structure,1.4603800400,float,,results/struct2/hybrid_control.log cycle 114
+trajectory: from control structure,1.4603791800,float,,results/struct2/hybrid_control.log cycle 115
+trajectory: from control structure,1.4603784100,float,,results/struct2/hybrid_control.log cycle 116
+trajectory: from control structure,1.4603776100,float,,results/struct2/hybrid_control.log cycle 117
+trajectory: from control structure,1.4603767000,float,,results/struct2/hybrid_control.log cycle 118
+trajectory: from control structure,1.4603752300,float,,results/struct2/hybrid_control.log cycle 119
+trajectory: from control structure,1.4603748700,float,,results/struct2/hybrid_control.log cycle 120
+trajectory: from control structure,1.4603740700,float,,results/struct2/hybrid_control.log cycle 121
+trajectory: from control structure,1.4603733600,float,,results/struct2/hybrid_control.log cycle 122
+trajectory: from control structure,1.4603727900,float,,results/struct2/hybrid_control.log cycle 123
+trajectory: from control structure,1.4603722900,float,,results/struct2/hybrid_control.log cycle 124
+trajectory: from control structure,1.4603716500,float,,results/struct2/hybrid_control.log cycle 125
+trajectory: from control structure,1.4603711600,float,,results/struct2/hybrid_control.log cycle 126
+trajectory: from control structure,1.4603705600,float,,results/struct2/hybrid_control.log cycle 127
+trajectory: from control structure,1.4603700900,float,,results/struct2/hybrid_control.log cycle 128
+trajectory: from control structure,1.4603696600,float,,results/struct2/hybrid_control.log cycle 129
+trajectory: from control structure,1.4603694400,float,,results/struct2/hybrid_control.log cycle 130
+trajectory: from control structure,1.4603691600,float,,results/struct2/hybrid_control.log cycle 131
+trajectory: from control structure,1.4603689800,float,,results/struct2/hybrid_control.log cycle 132
+trajectory: from control structure,1.4603686500,float,,results/struct2/hybrid_control.log cycle 133
+trajectory: from control structure,1.4603685600,float,,results/struct2/hybrid_control.log cycle 134
+trajectory: from control structure,1.4603682300,float,,results/struct2/hybrid_control.log cycle 135
+trajectory: from control structure,1.4603679400,float,,results/struct2/hybrid_control.log cycle 136
+trajectory: from control structure,1.4603674900,float,,results/struct2/hybrid_control.log cycle 137
+trajectory: from control structure,1.4603672900,float,,results/struct2/hybrid_control.log cycle 138
+trajectory: from control structure,1.4603670000,float,,results/struct2/hybrid_control.log cycle 139
+trajectory: from control structure,1.4603664400,float,,results/struct2/hybrid_control.log cycle 140
+trajectory: from control structure,1.4603661500,float,,results/struct2/hybrid_control.log cycle 141
+trajectory: from control structure,1.4603660200,float,,results/struct2/hybrid_control.log cycle 142
+trajectory: from control structure,1.4603658300,float,,results/struct2/hybrid_control.log cycle 143
+trajectory: from control structure,1.4603654400,float,,results/struct2/hybrid_control.log cycle 144
+trajectory: from control structure,1.4603652800,float,,results/struct2/hybrid_control.log cycle 145
+trajectory: from control structure,1.4603650300,float,,results/struct2/hybrid_control.log cycle 146
+trajectory: from control structure,1.4603648400,float,,results/struct2/hybrid_control.log cycle 147
+trajectory: from control structure,1.4603644800,float,,results/struct2/hybrid_control.log cycle 148
+trajectory: from control structure,1.4603642300,float,,results/struct2/hybrid_control.log cycle 149
+trajectory: from control structure,1.4603639400,float,,results/struct2/hybrid_control.log cycle 150
+trajectory: from control structure,1.4603638300,float,,results/struct2/hybrid_control.log cycle 151
+trajectory: from control structure,1.4603633900,float,,results/struct2/hybrid_control.log cycle 152
+trajectory: from control structure,1.4603631700,float,,results/struct2/hybrid_control.log cycle 153
+trajectory: from control structure,1.4603628900,float,,results/struct2/hybrid_control.log cycle 154
+trajectory: from control structure,1.4603625400,float,,results/struct2/hybrid_control.log cycle 155
+trajectory: from control structure,1.4603620800,float,,results/struct2/hybrid_control.log cycle 156
+trajectory: from control structure,1.4603618900,float,,results/struct2/hybrid_control.log cycle 157
+trajectory: from control structure,1.4603614500,float,,results/struct2/hybrid_control.log cycle 158
+trajectory: from control structure,1.4603612400,float,,results/struct2/hybrid_control.log cycle 159
+trajectory: from control structure,1.4603611000,float,,results/struct2/hybrid_control.log cycle 160
+trajectory: from control structure,1.4603606800,float,,results/struct2/hybrid_control.log cycle 161
+trajectory: from control structure,1.4603605100,float,,results/struct2/hybrid_control.log cycle 162
+trajectory: from control structure,1.4603600700,float,,results/struct2/hybrid_control.log cycle 163
+trajectory: from control structure,1.4603599200,float,,results/struct2/hybrid_control.log cycle 164
+trajectory: from control structure,1.4603595400,float,,results/struct2/hybrid_control.log cycle 165
+trajectory: from control structure,1.4603590900,float,,results/struct2/hybrid_control.log cycle 166
+trajectory: from control structure,1.4603588500,float,,results/struct2/hybrid_control.log cycle 167
+trajectory: from control structure,1.4603586900,float,,results/struct2/hybrid_control.log cycle 168
+trajectory: from control structure,1.4603586200,float,,results/struct2/hybrid_control.log cycle 169
+trajectory: from control structure,1.4603586200,float,,results/struct2/hybrid_control.log cycle 170
+trajectory: from control structure,1.4603584700,float,,results/struct2/hybrid_control.log cycle 171
+trajectory: from control structure,1.4603584000,float,,results/struct2/hybrid_control.log cycle 172
+trajectory: from control structure,1.4603582600,float,,results/struct2/hybrid_control.log cycle 174
+trajectory: from control structure,1.4603582300,float,,results/struct2/hybrid_control.log cycle 176
+trajectory: from control structure,1.4603581900,float,,results/struct2/hybrid_control.log cycle 177
+trajectory: from control structure,1.4603581400,float,,results/struct2/hybrid_control.log cycle 178
+trajectory: from control structure,1.4603581300,float,,results/struct2/hybrid_control.log cycle 179
+trajectory: from control structure,1.4603579600,float,,results/struct2/hybrid_control.log cycle 180
+trajectory: from control structure,1.4603579600,float,,results/struct2/hybrid_control.log cycle 186
+trajectory: from control structure,1.4603578700,float,,results/struct2/hybrid_control.log cycle 189
+trajectory: from control structure,1.4603578400,float,,results/struct2/hybrid_control.log cycle 194
+trajectory: from control structure,1.4603576100,float,,results/struct2/hybrid_control.log cycle 195
+trajectory: from control structure,1.4603575500,float,,results/struct2/hybrid_control.log cycle 196
+trajectory: from control structure,1.4603575300,float,,results/struct2/hybrid_control.log cycle 197
+trajectory: from control structure,1.4603573200,float,,results/struct2/hybrid_control.log cycle 198
+trajectory: from control structure,1.4603572400,float,,results/struct2/hybrid_control.log cycle 199
+trajectory: from control structure,1.4603569400,float,,results/struct2/hybrid_control.log cycle 200
+trajectory: from control structure,1.4603566800,float,,results/struct2/hybrid_control.log cycle 201
+trajectory: from control structure,1.4603565100,float,,results/struct2/hybrid_control.log cycle 202
+trajectory: from control structure,1.4603562100,float,,results/struct2/hybrid_control.log cycle 203
+trajectory: from control structure,1.4603561400,float,,results/struct2/hybrid_control.log cycle 204
+trajectory: from control structure,1.4603556300,float,,results/struct2/hybrid_control.log cycle 205
+trajectory: from control structure,1.4603554700,float,,results/struct2/hybrid_control.log cycle 206
+trajectory: from control structure,1.4603550800,float,,results/struct2/hybrid_control.log cycle 207
+trajectory: from control structure,1.4603549000,float,,results/struct2/hybrid_control.log cycle 208
+trajectory: from control structure,1.4603547800,float,,results/struct2/hybrid_control.log cycle 209
+trajectory: from control structure,1.4603543900,float,,results/struct2/hybrid_control.log cycle 210
+trajectory: from control structure,1.4603541100,float,,results/struct2/hybrid_control.log cycle 211
+trajectory: from control structure,1.4603537500,float,,results/struct2/hybrid_control.log cycle 212
+trajectory: from control structure,1.4603533900,float,,results/struct2/hybrid_control.log cycle 213
+trajectory: from control structure,1.4603528500,float,,results/struct2/hybrid_control.log cycle 214
+trajectory: from control structure,1.4603522900,float,,results/struct2/hybrid_control.log cycle 215
+trajectory: from control structure,1.4603518300,float,,results/struct2/hybrid_control.log cycle 216
+trajectory: from control structure,1.4603515500,float,,results/struct2/hybrid_control.log cycle 217
+trajectory: from control structure,1.4603510600,float,,results/struct2/hybrid_control.log cycle 218
+trajectory: from control structure,1.4603505000,float,,results/struct2/hybrid_control.log cycle 219
+trajectory: from control structure,1.4603499500,float,,results/struct2/hybrid_control.log cycle 220
+trajectory: from control structure,1.4603495800,float,,results/struct2/hybrid_control.log cycle 221
+trajectory: from control structure,1.4603491800,float,,results/struct2/hybrid_control.log cycle 222
+trajectory: from control structure,1.4603484700,float,,results/struct2/hybrid_control.log cycle 223
+trajectory: from control structure,1.4603481500,float,,results/struct2/hybrid_control.log cycle 224
+trajectory: from control structure,1.4603480600,float,,results/struct2/hybrid_control.log cycle 225
+trajectory: from control structure,1.4603478300,float,,results/struct2/hybrid_control.log cycle 226
+trajectory: from control structure,1.4603476600,float,,results/struct2/hybrid_control.log cycle 227
+trajectory: from control structure,1.4603473500,float,,results/struct2/hybrid_control.log cycle 228
+trajectory: from control structure,1.4603473000,float,,results/struct2/hybrid_control.log cycle 229
+trajectory: from control structure,1.4603471700,float,,results/struct2/hybrid_control.log cycle 230
+trajectory: from control structure,1.4603470500,float,,results/struct2/hybrid_control.log cycle 231
+trajectory: from control structure,1.4603470500,float,,results/struct2/hybrid_control.log cycle 232
+trajectory: from control structure,1.4603468800,float,,results/struct2/hybrid_control.log cycle 233
+trajectory: from control structure,1.4603467400,float,,results/struct2/hybrid_control.log cycle 234
+trajectory: from control structure,1.4603466300,float,,results/struct2/hybrid_control.log cycle 236
+trajectory: from control structure,1.4603466000,float,,results/struct2/hybrid_control.log cycle 245
+trajectory: from control structure,1.4603465600,float,,results/struct2/hybrid_control.log cycle 248
+trajectory: from control structure,1.4603465200,float,,results/struct2/hybrid_control.log cycle 249
+trajectory: from control structure,1.4603464600,float,,results/struct2/hybrid_control.log cycle 250
+trajectory: from control structure,1.4603464300,float,,results/struct2/hybrid_control.log cycle 254
+trajectory: from control structure,1.4603463800,float,,results/struct2/hybrid_control.log cycle 255
+trajectory: from control structure,1.4603463600,float,,results/struct2/hybrid_control.log cycle 257
+trajectory: from control structure,1.4603463400,float,,results/struct2/hybrid_control.log cycle 258
+trajectory: from control structure,1.4603462900,float,,results/struct2/hybrid_control.log cycle 262
+trajectory: from control structure,1.4603462500,float,,results/struct2/hybrid_control.log cycle 263
+trajectory: from control structure,1.4603462200,float,,results/struct2/hybrid_control.log cycle 265
+trajectory: from control structure,1.4603460700,float,,results/struct2/hybrid_control.log cycle 266
+trajectory: from control structure,1.4603459900,float,,results/struct2/hybrid_control.log cycle 267
+trajectory: from control structure,1.4603458200,float,,results/struct2/hybrid_control.log cycle 268
+trajectory: from control structure,1.4603456600,float,,results/struct2/hybrid_control.log cycle 269
+trajectory: from control structure,1.4603456300,float,,results/struct2/hybrid_control.log cycle 271
+trajectory: from control structure,1.4603455900,float,,results/struct2/hybrid_control.log cycle 272
+trajectory: from control structure,1.4603454200,float,,results/struct2/hybrid_control.log cycle 273
+trajectory: from control structure,1.4603452500,float,,results/struct2/hybrid_control.log cycle 274
+trajectory: from control structure,1.4603451300,float,,results/struct2/hybrid_control.log cycle 275
+trajectory: from control structure,1.4603450600,float,,results/struct2/hybrid_control.log cycle 276
+trajectory: from control structure,1.4603448100,float,,results/struct2/hybrid_control.log cycle 277
+trajectory: from control structure,1.4603447400,float,,results/struct2/hybrid_control.log cycle 278
+trajectory: from control structure,1.4603444600,float,,results/struct2/hybrid_control.log cycle 280
+trajectory: from control structure,1.4603442000,float,,results/struct2/hybrid_control.log cycle 281
+trajectory: from control structure,1.4603439000,float,,results/struct2/hybrid_control.log cycle 282
+trajectory: from control structure,1.4603434800,float,,results/struct2/hybrid_control.log cycle 283
+trajectory: from control structure,1.4603433200,float,,results/struct2/hybrid_control.log cycle 284
+trajectory: from control structure,1.4603431100,float,,results/struct2/hybrid_control.log cycle 285
+trajectory: from control structure,1.4603427700,float,,results/struct2/hybrid_control.log cycle 286
+trajectory: from control structure,1.4603426100,float,,results/struct2/hybrid_control.log cycle 287
+trajectory: from control structure,1.4603423200,float,,results/struct2/hybrid_control.log cycle 288
+trajectory: from control structure,1.4603418300,float,,results/struct2/hybrid_control.log cycle 289
+trajectory: from control structure,1.4603415700,float,,results/struct2/hybrid_control.log cycle 290
+trajectory: from control structure,1.4603410500,float,,results/struct2/hybrid_control.log cycle 291
+trajectory: from control structure,1.4603407300,float,,results/struct2/hybrid_control.log cycle 292
+trajectory: from control structure,1.4603406000,float,,results/struct2/hybrid_control.log cycle 293
+trajectory: from control structure,1.4603401200,float,,results/struct2/hybrid_control.log cycle 294
+trajectory: from control structure,1.4603397200,float,,results/struct2/hybrid_control.log cycle 295
+trajectory: from control structure,1.4603393200,float,,results/struct2/hybrid_control.log cycle 296
+trajectory: from control structure,1.4603389800,float,,results/struct2/hybrid_control.log cycle 297
+trajectory: from control structure,1.4603385800,float,,results/struct2/hybrid_control.log cycle 298
+trajectory: from control structure,1.4603380600,float,,results/struct2/hybrid_control.log cycle 299
+trajectory: from control structure,1.4603376500,float,,results/struct2/hybrid_control.log cycle 300
+trajectory: from control structure,1.4603374800,float,,results/struct2/hybrid_control.log cycle 301
+trajectory: from control structure,1.4603371400,float,,results/struct2/hybrid_control.log cycle 302
+trajectory: from control structure,1.4603369100,float,,results/struct2/hybrid_control.log cycle 303
+trajectory: from control structure,1.4603366200,float,,results/struct2/hybrid_control.log cycle 304
+trajectory: from control structure,1.4603363600,float,,results/struct2/hybrid_control.log cycle 305
+trajectory: from control structure,1.4603359900,float,,results/struct2/hybrid_control.log cycle 306
+trajectory: from control structure,1.4603357400,float,,results/struct2/hybrid_control.log cycle 307
+trajectory: from control structure,1.4603352000,float,,results/struct2/hybrid_control.log cycle 308
+trajectory: from control structure,1.4603349400,float,,results/struct2/hybrid_control.log cycle 309
+trajectory: from control structure,1.4603346200,float,,results/struct2/hybrid_control.log cycle 310
+trajectory: from control structure,1.4603342600,float,,results/struct2/hybrid_control.log cycle 311
+trajectory: from control structure,1.4603340000,float,,results/struct2/hybrid_control.log cycle 312
+trajectory: from control structure,1.4603336400,float,,results/struct2/hybrid_control.log cycle 313
+trajectory: from control structure,1.4603333800,float,,results/struct2/hybrid_control.log cycle 314
+trajectory: from control structure,1.4603332700,float,,results/struct2/hybrid_control.log cycle 315
+trajectory: from control structure,1.4603329400,float,,results/struct2/hybrid_control.log cycle 316
+trajectory: from control structure,1.4603326700,float,,results/struct2/hybrid_control.log cycle 317
+trajectory: from control structure,1.4603325500,float,,results/struct2/hybrid_control.log cycle 318
+trajectory: from control structure,1.4603323500,float,,results/struct2/hybrid_control.log cycle 319
+trajectory: from control structure,1.4603321500,float,,results/struct2/hybrid_control.log cycle 320
+trajectory: from control structure,1.4603320300,float,,results/struct2/hybrid_control.log cycle 321
+trajectory: from control structure,1.4603318900,float,,results/struct2/hybrid_control.log cycle 322
+trajectory: from control structure,1.4603317400,float,,results/struct2/hybrid_control.log cycle 323
+trajectory: from control structure,1.4603316800,float,,results/struct2/hybrid_control.log cycle 324
+trajectory: from control structure,1.4603315600,float,,results/struct2/hybrid_control.log cycle 325
+trajectory: from control structure,1.4603314800,float,,results/struct2/hybrid_control.log cycle 326
+trajectory: from control structure,1.4603312300,float,,results/struct2/hybrid_control.log cycle 327
+trajectory: from control structure,1.4603310000,float,,results/struct2/hybrid_control.log cycle 328
+trajectory: from control structure,1.4603309600,float,,results/struct2/hybrid_control.log cycle 329
+trajectory: from control structure,1.4603308500,float,,results/struct2/hybrid_control.log cycle 331
+trajectory: from control structure,1.4603308100,float,,results/struct2/hybrid_control.log cycle 332
+trajectory: from control structure,1.4603304600,float,,results/struct2/hybrid_control.log cycle 333
+trajectory: from control structure,1.4603301800,float,,results/struct2/hybrid_control.log cycle 334
+trajectory: from control structure,1.4603300700,float,,results/struct2/hybrid_control.log cycle 337
+trajectory: from control structure,1.4603298600,float,,results/struct2/hybrid_control.log cycle 338
+trajectory: from control structure,1.4603298100,float,,results/struct2/hybrid_control.log cycle 339
+trajectory: from control structure,1.4603296900,float,,results/struct2/hybrid_control.log cycle 340
+trajectory: from control structure,1.4603296300,float,,results/struct2/hybrid_control.log cycle 341
+trajectory: from control structure,1.4603293600,float,,results/struct2/hybrid_control.log cycle 342
+trajectory: from control structure,1.4603293300,float,,results/struct2/hybrid_control.log cycle 343
+trajectory: from control structure,1.4603293000,float,,results/struct2/hybrid_control.log cycle 344
+trajectory: from control structure,1.4603292200,float,,results/struct2/hybrid_control.log cycle 345
+trajectory: from control structure,1.4603291700,float,,results/struct2/hybrid_control.log cycle 346
+trajectory: from control structure,1.4603289000,float,,results/struct2/hybrid_control.log cycle 347
+trajectory: from control structure,1.4603288900,float,,results/struct2/hybrid_control.log cycle 351
+trajectory: from control structure,1.4603287900,float,,results/struct2/hybrid_control.log cycle 352
+trajectory: from control structure,1.4603286400,float,,results/struct2/hybrid_control.log cycle 353
+trajectory: from control structure,1.4603285200,float,,results/struct2/hybrid_control.log cycle 354
+trajectory: from control structure,1.4603284700,float,,results/struct2/hybrid_control.log cycle 359
+trajectory: from control structure,1.4603284400,float,,results/struct2/hybrid_control.log cycle 360
+trajectory: from control structure,1.4603283500,float,,results/struct2/hybrid_control.log cycle 361
+trajectory: from control structure,1.4603282300,float,,results/struct2/hybrid_control.log cycle 362
+trajectory: from control structure,1.4603282200,float,,results/struct2/hybrid_control.log cycle 363
+trajectory: from control structure,1.4603281200,float,,results/struct2/hybrid_control.log cycle 364
+trajectory: from control structure,1.4603279600,float,,results/struct2/hybrid_control.log cycle 365
+trajectory: from control structure,1.4603279600,float,,results/struct2/hybrid_control.log cycle 366
+trajectory: from control structure,1.4603277200,float,,results/struct2/hybrid_control.log cycle 367
+trajectory: from control structure,1.4603276700,float,,results/struct2/hybrid_control.log cycle 372
+trajectory: from control structure,1.4603276000,float,,results/struct2/hybrid_control.log cycle 374
+trajectory: from control structure,1.4603276000,float,,results/struct2/hybrid_control.log cycle 375
+trajectory: from control structure,1.4603275900,float,,results/struct2/hybrid_control.log cycle 377
+trajectory: from control structure,1.4603274300,float,,results/struct2/hybrid_control.log cycle 378
+trajectory: from control structure,1.4603273300,float,,results/struct2/hybrid_control.log cycle 379
+trajectory: from control structure,1.4603272900,float,,results/struct2/hybrid_control.log cycle 380
+trajectory: from control structure,1.4603272600,float,,results/struct2/hybrid_control.log cycle 381
+trajectory: from control structure,1.4603271300,float,,results/struct2/hybrid_control.log cycle 382
+trajectory: from control structure,1.4603270100,float,,results/struct2/hybrid_control.log cycle 384
+"trajectory: from 14B structure, seed 1",1.4582249900,float,,results/struct2/hybrid.log cycle 0
+"trajectory: from 14B structure, seed 1",1.4582151700,float,,results/struct2/hybrid.log cycle 1
+"trajectory: from 14B structure, seed 1",1.4582074600,float,,results/struct2/hybrid.log cycle 2
+"trajectory: from 14B structure, seed 1",1.4582007200,float,,results/struct2/hybrid.log cycle 3
+"trajectory: from 14B structure, seed 1",1.4581949300,float,,results/struct2/hybrid.log cycle 4
+"trajectory: from 14B structure, seed 1",1.4581886700,float,,results/struct2/hybrid.log cycle 5
+"trajectory: from 14B structure, seed 1",1.4581828000,float,,results/struct2/hybrid.log cycle 6
+"trajectory: from 14B structure, seed 1",1.4581770000,float,,results/struct2/hybrid.log cycle 7
+"trajectory: from 14B structure, seed 1",1.4581722200,float,,results/struct2/hybrid.log cycle 8
+"trajectory: from 14B structure, seed 1",1.4581690600,float,,results/struct2/hybrid.log cycle 9
+"trajectory: from 14B structure, seed 1",1.4581664300,float,,results/struct2/hybrid.log cycle 10
+"trajectory: from 14B structure, seed 1",1.4581640100,float,,results/struct2/hybrid.log cycle 11
+"trajectory: from 14B structure, seed 1",1.4581617900,float,,results/struct2/hybrid.log cycle 12
+"trajectory: from 14B structure, seed 1",1.4581600600,float,,results/struct2/hybrid.log cycle 13
+"trajectory: from 14B structure, seed 1",1.4581585400,float,,results/struct2/hybrid.log cycle 14
+"trajectory: from 14B structure, seed 1",1.4581572700,float,,results/struct2/hybrid.log cycle 15
+"trajectory: from 14B structure, seed 1",1.4581560600,float,,results/struct2/hybrid.log cycle 16
+"trajectory: from 14B structure, seed 1",1.4581546100,float,,results/struct2/hybrid.log cycle 17
+"trajectory: from 14B structure, seed 1",1.4581538500,float,,results/struct2/hybrid.log cycle 18
+"trajectory: from 14B structure, seed 1",1.4581528000,float,,results/struct2/hybrid.log cycle 19
+"trajectory: from 14B structure, seed 1",1.4581517100,float,,results/struct2/hybrid.log cycle 20
+"trajectory: from 14B structure, seed 1",1.4581505300,float,,results/struct2/hybrid.log cycle 21
+"trajectory: from 14B structure, seed 1",1.4581497300,float,,results/struct2/hybrid.log cycle 22
+"trajectory: from 14B structure, seed 1",1.4581492000,float,,results/struct2/hybrid.log cycle 23
+"trajectory: from 14B structure, seed 1",1.4581483600,float,,results/struct2/hybrid.log cycle 24
+"trajectory: from 14B structure, seed 1",1.4581473700,float,,results/struct2/hybrid.log cycle 25
+"trajectory: from 14B structure, seed 1",1.4581467700,float,,results/struct2/hybrid.log cycle 26
+"trajectory: from 14B structure, seed 1",1.4581460600,float,,results/struct2/hybrid.log cycle 27
+"trajectory: from 14B structure, seed 1",1.4581450700,float,,results/struct2/hybrid.log cycle 28
+"trajectory: from 14B structure, seed 1",1.4581442200,float,,results/struct2/hybrid.log cycle 29
+"trajectory: from 14B structure, seed 1",1.4581431500,float,,results/struct2/hybrid.log cycle 30
+"trajectory: from 14B structure, seed 1",1.4581422900,float,,results/struct2/hybrid.log cycle 31
+"trajectory: from 14B structure, seed 1",1.4581415900,float,,results/struct2/hybrid.log cycle 32
+"trajectory: from 14B structure, seed 1",1.4581409000,float,,results/struct2/hybrid.log cycle 33
+"trajectory: from 14B structure, seed 1",1.4581404400,float,,results/struct2/hybrid.log cycle 34
+"trajectory: from 14B structure, seed 1",1.4581396100,float,,results/struct2/hybrid.log cycle 35
+"trajectory: from 14B structure, seed 1",1.4581389000,float,,results/struct2/hybrid.log cycle 36
+"trajectory: from 14B structure, seed 1",1.4581381600,float,,results/struct2/hybrid.log cycle 37
+"trajectory: from 14B structure, seed 1",1.4581375900,float,,results/struct2/hybrid.log cycle 38
+"trajectory: from 14B structure, seed 1",1.4581370700,float,,results/struct2/hybrid.log cycle 39
+"trajectory: from 14B structure, seed 1",1.4581365200,float,,results/struct2/hybrid.log cycle 40
+"trajectory: from 14B structure, seed 1",1.4581358400,float,,results/struct2/hybrid.log cycle 41
+"trajectory: from 14B structure, seed 1",1.4581351700,float,,results/struct2/hybrid.log cycle 42
+"trajectory: from 14B structure, seed 1",1.4581347800,float,,results/struct2/hybrid.log cycle 43
+"trajectory: from 14B structure, seed 1",1.4581339100,float,,results/struct2/hybrid.log cycle 44
+"trajectory: from 14B structure, seed 1",1.4581333000,float,,results/struct2/hybrid.log cycle 45
+"trajectory: from 14B structure, seed 1",1.4581328800,float,,results/struct2/hybrid.log cycle 46
+"trajectory: from 14B structure, seed 1",1.4581326300,float,,results/struct2/hybrid.log cycle 47
+"trajectory: from 14B structure, seed 1",1.4581323000,float,,results/struct2/hybrid.log cycle 48
+"trajectory: from 14B structure, seed 1",1.4581320400,float,,results/struct2/hybrid.log cycle 49
+"trajectory: from 14B structure, seed 1",1.4581317300,float,,results/struct2/hybrid.log cycle 50
+"trajectory: from 14B structure, seed 1",1.4581315200,float,,results/struct2/hybrid.log cycle 51
+"trajectory: from 14B structure, seed 1",1.4581310700,float,,results/struct2/hybrid.log cycle 52
+"trajectory: from 14B structure, seed 1",1.4581306800,float,,results/struct2/hybrid.log cycle 53
+"trajectory: from 14B structure, seed 1",1.4581300700,float,,results/struct2/hybrid.log cycle 54
+"trajectory: from 14B structure, seed 1",1.4581300500,float,,results/struct2/hybrid.log cycle 55
+"trajectory: from 14B structure, seed 1",1.4581297500,float,,results/struct2/hybrid.log cycle 56
+"trajectory: from 14B structure, seed 1",1.4581293300,float,,results/struct2/hybrid.log cycle 57
+"trajectory: from 14B structure, seed 1",1.4581289600,float,,results/struct2/hybrid.log cycle 58
+"trajectory: from 14B structure, seed 1",1.4581286400,float,,results/struct2/hybrid.log cycle 59
+"trajectory: from 14B structure, seed 1",1.4581285400,float,,results/struct2/hybrid.log cycle 60
+"trajectory: from 14B structure, seed 1",1.4581281600,float,,results/struct2/hybrid.log cycle 61
+"trajectory: from 14B structure, seed 1",1.4581279700,float,,results/struct2/hybrid.log cycle 62
+"trajectory: from 14B structure, seed 1",1.4581277200,float,,results/struct2/hybrid.log cycle 63
+"trajectory: from 14B structure, seed 1",1.4581276500,float,,results/struct2/hybrid.log cycle 64
+"trajectory: from 14B structure, seed 1",1.4581271800,float,,results/struct2/hybrid.log cycle 65
+"trajectory: from 14B structure, seed 1",1.4581268800,float,,results/struct2/hybrid.log cycle 66
+"trajectory: from 14B structure, seed 1",1.4581265800,float,,results/struct2/hybrid.log cycle 67
+"trajectory: from 14B structure, seed 1",1.4581262800,float,,results/struct2/hybrid.log cycle 68
+"trajectory: from 14B structure, seed 1",1.4581261000,float,,results/struct2/hybrid.log cycle 69
+"trajectory: from 14B structure, seed 1",1.4581257800,float,,results/struct2/hybrid.log cycle 70
+"trajectory: from 14B structure, seed 1",1.4581254700,float,,results/struct2/hybrid.log cycle 71
+"trajectory: from 14B structure, seed 1",1.4581251200,float,,results/struct2/hybrid.log cycle 72
+"trajectory: from 14B structure, seed 1",1.4581246000,float,,results/struct2/hybrid.log cycle 73
+"trajectory: from 14B structure, seed 1",1.4581243800,float,,results/struct2/hybrid.log cycle 74
+"trajectory: from 14B structure, seed 1",1.4581241500,float,,results/struct2/hybrid.log cycle 75
+"trajectory: from 14B structure, seed 1",1.4581237900,float,,results/struct2/hybrid.log cycle 76
+"trajectory: from 14B structure, seed 1",1.4581232400,float,,results/struct2/hybrid.log cycle 77
+"trajectory: from 14B structure, seed 1",1.4581228200,float,,results/struct2/hybrid.log cycle 78
+"trajectory: from 14B structure, seed 1",1.4581223400,float,,results/struct2/hybrid.log cycle 79
+"trajectory: from 14B structure, seed 1",1.4581220500,float,,results/struct2/hybrid.log cycle 80
+"trajectory: from 14B structure, seed 1",1.4581215300,float,,results/struct2/hybrid.log cycle 81
+"trajectory: from 14B structure, seed 1",1.4581214000,float,,results/struct2/hybrid.log cycle 82
+"trajectory: from 14B structure, seed 1",1.4581208300,float,,results/struct2/hybrid.log cycle 83
+"trajectory: from 14B structure, seed 1",1.4581206300,float,,results/struct2/hybrid.log cycle 84
+"trajectory: from 14B structure, seed 1",1.4581202400,float,,results/struct2/hybrid.log cycle 85
+"trajectory: from 14B structure, seed 1",1.4581193300,float,,results/struct2/hybrid.log cycle 86
+"trajectory: from 14B structure, seed 1",1.4581191000,float,,results/struct2/hybrid.log cycle 87
+"trajectory: from 14B structure, seed 1",1.4581186400,float,,results/struct2/hybrid.log cycle 88
+"trajectory: from 14B structure, seed 1",1.4581179800,float,,results/struct2/hybrid.log cycle 89
+"trajectory: from 14B structure, seed 1",1.4581171800,float,,results/struct2/hybrid.log cycle 90
+"trajectory: from 14B structure, seed 1",1.4581168000,float,,results/struct2/hybrid.log cycle 91
+"trajectory: from 14B structure, seed 1",1.4581163900,float,,results/struct2/hybrid.log cycle 92
+"trajectory: from 14B structure, seed 1",1.4581159300,float,,results/struct2/hybrid.log cycle 93
+"trajectory: from 14B structure, seed 1",1.4581150700,float,,results/struct2/hybrid.log cycle 94
+"trajectory: from 14B structure, seed 1",1.4581146000,float,,results/struct2/hybrid.log cycle 95
+"trajectory: from 14B structure, seed 1",1.4581142400,float,,results/struct2/hybrid.log cycle 96
+"trajectory: from 14B structure, seed 1",1.4581138300,float,,results/struct2/hybrid.log cycle 97
+"trajectory: from 14B structure, seed 1",1.4581130900,float,,results/struct2/hybrid.log cycle 98
+"trajectory: from 14B structure, seed 1",1.4581126600,float,,results/struct2/hybrid.log cycle 99
+"trajectory: from 14B structure, seed 1",1.4581119400,float,,results/struct2/hybrid.log cycle 100
+"trajectory: from 14B structure, seed 1",1.4581111800,float,,results/struct2/hybrid.log cycle 101
+"trajectory: from 14B structure, seed 1",1.4581103300,float,,results/struct2/hybrid.log cycle 102
+"trajectory: from 14B structure, seed 1",1.4581097200,float,,results/struct2/hybrid.log cycle 103
+"trajectory: from 14B structure, seed 1",1.4581093100,float,,results/struct2/hybrid.log cycle 104
+"trajectory: from 14B structure, seed 1",1.4581081200,float,,results/struct2/hybrid.log cycle 105
+"trajectory: from 14B structure, seed 1",1.4581075200,float,,results/struct2/hybrid.log cycle 106
+"trajectory: from 14B structure, seed 1",1.4581069200,float,,results/struct2/hybrid.log cycle 107
+"trajectory: from 14B structure, seed 1",1.4581058700,float,,results/struct2/hybrid.log cycle 108
+"trajectory: from 14B structure, seed 1",1.4581054500,float,,results/struct2/hybrid.log cycle 109
+"trajectory: from 14B structure, seed 1",1.4581048000,float,,results/struct2/hybrid.log cycle 110
+"trajectory: from 14B structure, seed 1",1.4581036900,float,,results/struct2/hybrid.log cycle 111
+"trajectory: from 14B structure, seed 1",1.4581030000,float,,results/struct2/hybrid.log cycle 112
+"trajectory: from 14B structure, seed 1",1.4581024500,float,,results/struct2/hybrid.log cycle 113
+"trajectory: from 14B structure, seed 1",1.4581015400,float,,results/struct2/hybrid.log cycle 114
+"trajectory: from 14B structure, seed 1",1.4581008500,float,,results/struct2/hybrid.log cycle 115
+"trajectory: from 14B structure, seed 1",1.4580999400,float,,results/struct2/hybrid.log cycle 116
+"trajectory: from 14B structure, seed 1",1.4580993600,float,,results/struct2/hybrid.log cycle 117
+"trajectory: from 14B structure, seed 1",1.4580983100,float,,results/struct2/hybrid.log cycle 118
+"trajectory: from 14B structure, seed 1",1.4580973100,float,,results/struct2/hybrid.log cycle 119
+"trajectory: from 14B structure, seed 1",1.4580966100,float,,results/struct2/hybrid.log cycle 120
+"trajectory: from 14B structure, seed 1",1.4580957400,float,,results/struct2/hybrid.log cycle 121
+"trajectory: from 14B structure, seed 1",1.4580949300,float,,results/struct2/hybrid.log cycle 122
+"trajectory: from 14B structure, seed 1",1.4580945600,float,,results/struct2/hybrid.log cycle 123
+"trajectory: from 14B structure, seed 1",1.4580939900,float,,results/struct2/hybrid.log cycle 124
+"trajectory: from 14B structure, seed 1",1.4580929200,float,,results/struct2/hybrid.log cycle 125
+"trajectory: from 14B structure, seed 1",1.4580920700,float,,results/struct2/hybrid.log cycle 126
+"trajectory: from 14B structure, seed 1",1.4580915700,float,,results/struct2/hybrid.log cycle 127
+"trajectory: from 14B structure, seed 1",1.4580908000,float,,results/struct2/hybrid.log cycle 128
+"trajectory: from 14B structure, seed 1",1.4580902400,float,,results/struct2/hybrid.log cycle 129
+"trajectory: from 14B structure, seed 1",1.4580900400,float,,results/struct2/hybrid.log cycle 130
+"trajectory: from 14B structure, seed 1",1.4580897500,float,,results/struct2/hybrid.log cycle 131
+"trajectory: from 14B structure, seed 1",1.4580893900,float,,results/struct2/hybrid.log cycle 132
+"trajectory: from 14B structure, seed 1",1.4580890800,float,,results/struct2/hybrid.log cycle 133
+"trajectory: from 14B structure, seed 1",1.4580887300,float,,results/struct2/hybrid.log cycle 134
+"trajectory: from 14B structure, seed 1",1.4580883200,float,,results/struct2/hybrid.log cycle 135
+"trajectory: from 14B structure, seed 1",1.4580881600,float,,results/struct2/hybrid.log cycle 136
+"trajectory: from 14B structure, seed 1",1.4580879800,float,,results/struct2/hybrid.log cycle 137
+"trajectory: from 14B structure, seed 1",1.4580876500,float,,results/struct2/hybrid.log cycle 138
+"trajectory: from 14B structure, seed 1",1.4580873200,float,,results/struct2/hybrid.log cycle 140
+"trajectory: from 14B structure, seed 1",1.4580872400,float,,results/struct2/hybrid.log cycle 141
+"trajectory: from 14B structure, seed 1",1.4580868200,float,,results/struct2/hybrid.log cycle 142
+"trajectory: from 14B structure, seed 1",1.4580865000,float,,results/struct2/hybrid.log cycle 143
+"trajectory: from 14B structure, seed 1",1.4580860400,float,,results/struct2/hybrid.log cycle 144
+"trajectory: from 14B structure, seed 1",1.4580859800,float,,results/struct2/hybrid.log cycle 145
+"trajectory: from 14B structure, seed 1",1.4580856300,float,,results/struct2/hybrid.log cycle 146
+"trajectory: from 14B structure, seed 1",1.4580853600,float,,results/struct2/hybrid.log cycle 147
+"trajectory: from 14B structure, seed 1",1.4580850000,float,,results/struct2/hybrid.log cycle 148
+"trajectory: from 14B structure, seed 1",1.4580849000,float,,results/struct2/hybrid.log cycle 149
+"trajectory: from 14B structure, seed 1",1.4580846100,float,,results/struct2/hybrid.log cycle 150
+"trajectory: from 14B structure, seed 1",1.4580842300,float,,results/struct2/hybrid.log cycle 151
+"trajectory: from 14B structure, seed 1",1.4580840600,float,,results/struct2/hybrid.log cycle 152
+"trajectory: from 14B structure, seed 1",1.4580839900,float,,results/struct2/hybrid.log cycle 153
+"trajectory: from 14B structure, seed 1",1.4580834900,float,,results/struct2/hybrid.log cycle 154
+"trajectory: from 14B structure, seed 1",1.4580832100,float,,results/struct2/hybrid.log cycle 155
+"trajectory: from 14B structure, seed 1",1.4580830600,float,,results/struct2/hybrid.log cycle 156
+"trajectory: from 14B structure, seed 1",1.4580828500,float,,results/struct2/hybrid.log cycle 157
+"trajectory: from 14B structure, seed 1",1.4580828100,float,,results/struct2/hybrid.log cycle 158
+"trajectory: from 14B structure, seed 1",1.4580826200,float,,results/struct2/hybrid.log cycle 159
+"trajectory: from 14B structure, seed 1",1.4580823500,float,,results/struct2/hybrid.log cycle 160
+"trajectory: from 14B structure, seed 1",1.4580819900,float,,results/struct2/hybrid.log cycle 161
+"trajectory: from 14B structure, seed 1",1.4580812000,float,,results/struct2/hybrid.log cycle 162
+"trajectory: from 14B structure, seed 1",1.4580807400,float,,results/struct2/hybrid.log cycle 163
+"trajectory: from 14B structure, seed 1",1.4580802900,float,,results/struct2/hybrid.log cycle 164
+"trajectory: from 14B structure, seed 1",1.4580797600,float,,results/struct2/hybrid.log cycle 165
+"trajectory: from 14B structure, seed 1",1.4580791900,float,,results/struct2/hybrid.log cycle 166
+"trajectory: from 14B structure, seed 1",1.4580789900,float,,results/struct2/hybrid.log cycle 167
+"trajectory: from 14B structure, seed 1",1.4580786800,float,,results/struct2/hybrid.log cycle 168
+"trajectory: from 14B structure, seed 1",1.4580782100,float,,results/struct2/hybrid.log cycle 169
+"trajectory: from 14B structure, seed 1",1.4580777600,float,,results/struct2/hybrid.log cycle 170
+"trajectory: from 14B structure, seed 1",1.4580772700,float,,results/struct2/hybrid.log cycle 171
+"trajectory: from 14B structure, seed 1",1.4580765800,float,,results/struct2/hybrid.log cycle 172
+"trajectory: from 14B structure, seed 1",1.4580758200,float,,results/struct2/hybrid.log cycle 173
+"trajectory: from 14B structure, seed 1",1.4580749700,float,,results/struct2/hybrid.log cycle 174
+"trajectory: from 14B structure, seed 1",1.4580740200,float,,results/struct2/hybrid.log cycle 175
+"trajectory: from 14B structure, seed 1",1.4580732300,float,,results/struct2/hybrid.log cycle 176
+"trajectory: from 14B structure, seed 1",1.4580722900,float,,results/struct2/hybrid.log cycle 177
+"trajectory: from 14B structure, seed 1",1.4580711600,float,,results/struct2/hybrid.log cycle 178
+"trajectory: from 14B structure, seed 1",1.4580699300,float,,results/struct2/hybrid.log cycle 179
+"trajectory: from 14B structure, seed 1",1.4580684800,float,,results/struct2/hybrid.log cycle 180
+"trajectory: from 14B structure, seed 1",1.4580673000,float,,results/struct2/hybrid.log cycle 181
+"trajectory: from 14B structure, seed 1",1.4580661400,float,,results/struct2/hybrid.log cycle 182
+"trajectory: from 14B structure, seed 1",1.4580643400,float,,results/struct2/hybrid.log cycle 183
+"trajectory: from 14B structure, seed 1",1.4580622900,float,,results/struct2/hybrid.log cycle 184
+"trajectory: from 14B structure, seed 1",1.4580604600,float,,results/struct2/hybrid.log cycle 185
+"trajectory: from 14B structure, seed 1",1.4580585000,float,,results/struct2/hybrid.log cycle 186
+"trajectory: from 14B structure, seed 1",1.4580563900,float,,results/struct2/hybrid.log cycle 187
+"trajectory: from 14B structure, seed 1",1.4580543400,float,,results/struct2/hybrid.log cycle 188
+"trajectory: from 14B structure, seed 1",1.4580526500,float,,results/struct2/hybrid.log cycle 189
+"trajectory: from 14B structure, seed 1",1.4580510800,float,,results/struct2/hybrid.log cycle 190
+"trajectory: from 14B structure, seed 1",1.4580495200,float,,results/struct2/hybrid.log cycle 191
+"trajectory: from 14B structure, seed 1",1.4580481700,float,,results/struct2/hybrid.log cycle 192
+"trajectory: from 14B structure, seed 1",1.4580464300,float,,results/struct2/hybrid.log cycle 193
+"trajectory: from 14B structure, seed 1",1.4580444300,float,,results/struct2/hybrid.log cycle 194
+"trajectory: from 14B structure, seed 1",1.4580420200,float,,results/struct2/hybrid.log cycle 195
+"trajectory: from 14B structure, seed 1",1.4580397300,float,,results/struct2/hybrid.log cycle 196
+"trajectory: from 14B structure, seed 1",1.4580376900,float,,results/struct2/hybrid.log cycle 197
+"trajectory: from 14B structure, seed 1",1.4580359600,float,,results/struct2/hybrid.log cycle 198
+"trajectory: from 14B structure, seed 1",1.4580345100,float,,results/struct2/hybrid.log cycle 199
+"trajectory: from 14B structure, seed 1",1.4580326700,float,,results/struct2/hybrid.log cycle 200
+"trajectory: from 14B structure, seed 1",1.4580312400,float,,results/struct2/hybrid.log cycle 201
+"trajectory: from 14B structure, seed 1",1.4580300900,float,,results/struct2/hybrid.log cycle 202
+"trajectory: from 14B structure, seed 1",1.4580284400,float,,results/struct2/hybrid.log cycle 203
+"trajectory: from 14B structure, seed 1",1.4580267800,float,,results/struct2/hybrid.log cycle 204
+"trajectory: from 14B structure, seed 1",1.4580254500,float,,results/struct2/hybrid.log cycle 205
+"trajectory: from 14B structure, seed 1",1.4580244200,float,,results/struct2/hybrid.log cycle 206
+"trajectory: from 14B structure, seed 1",1.4580228700,float,,results/struct2/hybrid.log cycle 207
+"trajectory: from 14B structure, seed 1",1.4580215800,float,,results/struct2/hybrid.log cycle 208
+"trajectory: from 14B structure, seed 1",1.4580201500,float,,results/struct2/hybrid.log cycle 209
+"trajectory: from 14B structure, seed 1",1.4580190600,float,,results/struct2/hybrid.log cycle 210
+"trajectory: from 14B structure, seed 1",1.4580178900,float,,results/struct2/hybrid.log cycle 211
+"trajectory: from 14B structure, seed 1",1.4580168900,float,,results/struct2/hybrid.log cycle 212
+"trajectory: from 14B structure, seed 1",1.4580156100,float,,results/struct2/hybrid.log cycle 213
+"trajectory: from 14B structure, seed 1",1.4580147200,float,,results/struct2/hybrid.log cycle 214
+"trajectory: from 14B structure, seed 1",1.4580140900,float,,results/struct2/hybrid.log cycle 215
+"trajectory: from 14B structure, seed 1",1.4580131300,float,,results/struct2/hybrid.log cycle 216
+"trajectory: from 14B structure, seed 1",1.4580123500,float,,results/struct2/hybrid.log cycle 217
+"trajectory: from 14B structure, seed 1",1.4580115900,float,,results/struct2/hybrid.log cycle 218
+"trajectory: from 14B structure, seed 1",1.4580109600,float,,results/struct2/hybrid.log cycle 219
+"trajectory: from 14B structure, seed 1",1.4580104300,float,,results/struct2/hybrid.log cycle 220
+"trajectory: from 14B structure, seed 1",1.4580096200,float,,results/struct2/hybrid.log cycle 221
+"trajectory: from 14B structure, seed 1",1.4580087900,float,,results/struct2/hybrid.log cycle 222
+"trajectory: from 14B structure, seed 1",1.4580079600,float,,results/struct2/hybrid.log cycle 223
+"trajectory: from 14B structure, seed 1",1.4580074700,float,,results/struct2/hybrid.log cycle 224
+"trajectory: from 14B structure, seed 1",1.4580068300,float,,results/struct2/hybrid.log cycle 225
+"trajectory: from 14B structure, seed 1",1.4580062400,float,,results/struct2/hybrid.log cycle 226
+"trajectory: from 14B structure, seed 1",1.4580060900,float,,results/struct2/hybrid.log cycle 228
+"trajectory: from 14B structure, seed 1",1.4580057700,float,,results/struct2/hybrid.log cycle 229
+"trajectory: from 14B structure, seed 1",1.4580054300,float,,results/struct2/hybrid.log cycle 230
+"trajectory: from 14B structure, seed 1",1.4580051600,float,,results/struct2/hybrid.log cycle 231
+"trajectory: from 14B structure, seed 1",1.4580048800,float,,results/struct2/hybrid.log cycle 232
+"trajectory: from 14B structure, seed 1",1.4580046900,float,,results/struct2/hybrid.log cycle 233
+"trajectory: from 14B structure, seed 1",1.4580045800,float,,results/struct2/hybrid.log cycle 234
+"trajectory: from 14B structure, seed 1",1.4580045000,float,,results/struct2/hybrid.log cycle 235
+"trajectory: from 14B structure, seed 1",1.4580044500,float,,results/struct2/hybrid.log cycle 236
+"trajectory: from 14B structure, seed 1",1.4580042900,float,,results/struct2/hybrid.log cycle 237
+"trajectory: from 14B structure, seed 1",1.4580040400,float,,results/struct2/hybrid.log cycle 238
+"trajectory: from 14B structure, seed 1",1.4580039900,float,,results/struct2/hybrid.log cycle 239
+"trajectory: from 14B structure, seed 1",1.4580036400,float,,results/struct2/hybrid.log cycle 240
+"trajectory: from 14B structure, seed 1",1.4580034800,float,,results/struct2/hybrid.log cycle 241
+"trajectory: from 14B structure, seed 1",1.4580032100,float,,results/struct2/hybrid.log cycle 242
+"trajectory: from 14B structure, seed 1",1.4580031900,float,,results/struct2/hybrid.log cycle 243
+"trajectory: from 14B structure, seed 1",1.4580030600,float,,results/struct2/hybrid.log cycle 244
+"trajectory: from 14B structure, seed 1",1.4580029900,float,,results/struct2/hybrid.log cycle 245
+"trajectory: from 14B structure, seed 1",1.4580028500,float,,results/struct2/hybrid.log cycle 248
+"trajectory: from 14B structure, seed 1",1.4580027200,float,,results/struct2/hybrid.log cycle 249
+"trajectory: from 14B structure, seed 1",1.4580026000,float,,results/struct2/hybrid.log cycle 250
+"trajectory: from 14B structure, seed 1",1.4580024600,float,,results/struct2/hybrid.log cycle 251
+"trajectory: from 14B structure, seed 1",1.4580023000,float,,results/struct2/hybrid.log cycle 257
+"trajectory: from 14B structure, seed 1",1.4580022800,float,,results/struct2/hybrid.log cycle 261
+"trajectory: from 14B structure, seed 1",1.4580022100,float,,results/struct2/hybrid.log cycle 263
+"trajectory: from 14B structure, seed 1",1.4580022100,float,,results/struct2/hybrid.log cycle 264
+"trajectory: from 14B structure, seed 1",1.4580021700,float,,results/struct2/hybrid.log cycle 266
+"trajectory: from 14B structure, seed 1",1.4580019900,float,,results/struct2/hybrid.log cycle 267
+"trajectory: from 14B structure, seed 1",1.4580018600,float,,results/struct2/hybrid.log cycle 268
+"trajectory: from 14B structure, seed 1",1.4580017300,float,,results/struct2/hybrid.log cycle 269
+"trajectory: from 14B structure, seed 1",1.4580016700,float,,results/struct2/hybrid.log cycle 270
+"trajectory: from 14B structure, seed 1",1.4580016500,float,,results/struct2/hybrid.log cycle 271
+"trajectory: from 14B structure, seed 1",1.4580013500,float,,results/struct2/hybrid.log cycle 272
+"trajectory: from 14B structure, seed 1",1.4580013200,float,,results/struct2/hybrid.log cycle 274
+"trajectory: from 14B structure, seed 1",1.4580011900,float,,results/struct2/hybrid.log cycle 276
+"trajectory: from 14B structure, seed 1",1.4580011300,float,,results/struct2/hybrid.log cycle 277
+"trajectory: from 14B structure, seed 1",1.4580010800,float,,results/struct2/hybrid.log cycle 278
+"trajectory: from 14B structure, seed 1",1.4580009800,float,,results/struct2/hybrid.log cycle 280
+"trajectory: from 14B structure, seed 1",1.4580008900,float,,results/struct2/hybrid.log cycle 282
+"trajectory: from 14B structure, seed 1",1.4580007500,float,,results/struct2/hybrid.log cycle 284
+"trajectory: from 14B structure, seed 1",1.4580007100,float,,results/struct2/hybrid.log cycle 285
+"trajectory: from 14B structure, seed 1",1.4580005000,float,,results/struct2/hybrid.log cycle 286
+"trajectory: from 14B structure, seed 1",1.4580002400,float,,results/struct2/hybrid.log cycle 287
+"trajectory: from 14B structure, seed 1",1.4580002200,float,,results/struct2/hybrid.log cycle 299
+"trajectory: from 14B structure, seed 1",1.4580002100,float,,results/struct2/hybrid.log cycle 301
+"trajectory: from 14B structure, seed 1",1.4580001900,float,,results/struct2/hybrid.log cycle 312
+"trajectory: from 14B structure, seed 1",1.4580001600,float,,results/struct2/hybrid.log cycle 315
+"trajectory: from 14B structure, seed 1",1.4580000400,float,,results/struct2/hybrid.log cycle 316
+"trajectory: from 14B structure, seed 1",1.4579999900,float,,results/struct2/hybrid.log cycle 328
+"trajectory: from 14B structure, seed 1",1.4579999900,float,,results/struct2/hybrid.log cycle 329
+"trajectory: from 14B structure, seed 1",1.4579999500,float,,results/struct2/hybrid.log cycle 331
+"trajectory: from 14B structure, seed 1",1.4579999100,float,,results/struct2/hybrid.log cycle 332
+"trajectory: from 14B structure, seed 1",1.4579998600,float,,results/struct2/hybrid.log cycle 334
+"trajectory: from 14B structure, seed 1",1.4579998600,float,,results/struct2/hybrid.log cycle 336
+"trajectory: from 14B structure, seed 1",1.4579997300,float,,results/struct2/hybrid.log cycle 342
+"trajectory: from 14B structure, seed 1",1.4579996600,float,,results/struct2/hybrid.log cycle 343
+"trajectory: from 14B structure, seed 1",1.4579995800,float,,results/struct2/hybrid.log cycle 353
+"trajectory: from 14B structure, seed 1",1.4579995100,float,,results/struct2/hybrid.log cycle 359
+"trajectory: from 14B structure, seed 1",1.4579995100,float,,results/struct2/hybrid.log cycle 366
+"trajectory: from 14B structure, seed 1",1.4579994200,float,,results/struct2/hybrid.log cycle 372
+"trajectory: from 14B structure, seed 1",1.4579994100,float,,results/struct2/hybrid.log cycle 374
+"trajectory: from 14B structure, seed 1",1.4579993600,float,,results/struct2/hybrid.log cycle 375
+"trajectory: from 14B structure, seed 1",1.4579993000,float,,results/struct2/hybrid.log cycle 378
+"trajectory: from 14B structure, seed 1",1.4579992000,float,,results/struct2/hybrid.log cycle 380
+"trajectory: from 14B structure, seed 1",1.4579991400,float,,results/struct2/hybrid.log cycle 384
+"trajectory: from 14B structure, seed 1",1.4579990900,float,,results/struct2/hybrid.log cycle 386
+"trajectory: from 14B structure, seed 1",1.4579990300,float,,results/struct2/hybrid.log cycle 391
+"trajectory: from 14B structure, seed 1",1.4579990200,float,,results/struct2/hybrid.log cycle 392
+"trajectory: from 14B structure, seed 1",1.4579989100,float,,results/struct2/hybrid.log cycle 393
+"trajectory: from 14B structure, seed 1",1.4579988100,float,,results/struct2/hybrid.log cycle 394
+"trajectory: from 14B structure, seed 1",1.4579987600,float,,results/struct2/hybrid.log cycle 395
+"trajectory: from 14B structure, seed 1",1.4579986000,float,,results/struct2/hybrid.log cycle 396
+"trajectory: from 14B structure, seed 1",1.4579985000,float,,results/struct2/hybrid.log cycle 397
+"trajectory: from 14B structure, seed 1",1.4579983800,float,,results/struct2/hybrid.log cycle 398
+"trajectory: from 14B structure, seed 1",1.4579982500,float,,results/struct2/hybrid.log cycle 399
+"trajectory: from 14B structure, seed 2",1.4571978800,float,,results/struct3/hybrid_L.log cycle 0
+"trajectory: from 14B structure, seed 2",1.4571941400,float,,results/struct3/hybrid_L.log cycle 1
+"trajectory: from 14B structure, seed 2",1.4571911300,float,,results/struct3/hybrid_L.log cycle 2
+"trajectory: from 14B structure, seed 2",1.4571879600,float,,results/struct3/hybrid_L.log cycle 3
+"trajectory: from 14B structure, seed 2",1.4571846500,float,,results/struct3/hybrid_L.log cycle 4
+"trajectory: from 14B structure, seed 2",1.4571813200,float,,results/struct3/hybrid_L.log cycle 5
+"trajectory: from 14B structure, seed 2",1.4571787000,float,,results/struct3/hybrid_L.log cycle 6
+"trajectory: from 14B structure, seed 2",1.4571762400,float,,results/struct3/hybrid_L.log cycle 7
+"trajectory: from 14B structure, seed 2",1.4571732800,float,,results/struct3/hybrid_L.log cycle 8
+"trajectory: from 14B structure, seed 2",1.4571701700,float,,results/struct3/hybrid_L.log cycle 9
+"trajectory: from 14B structure, seed 2",1.4571669600,float,,results/struct3/hybrid_L.log cycle 10
+"trajectory: from 14B structure, seed 2",1.4571637800,float,,results/struct3/hybrid_L.log cycle 11
+"trajectory: from 14B structure, seed 2",1.4571609800,float,,results/struct3/hybrid_L.log cycle 12
+"trajectory: from 14B structure, seed 2",1.4571577100,float,,results/struct3/hybrid_L.log cycle 13
+"trajectory: from 14B structure, seed 2",1.4571546700,float,,results/struct3/hybrid_L.log cycle 14
+"trajectory: from 14B structure, seed 2",1.4571518500,float,,results/struct3/hybrid_L.log cycle 15
+"trajectory: from 14B structure, seed 2",1.4571490700,float,,results/struct3/hybrid_L.log cycle 16
+"trajectory: from 14B structure, seed 2",1.4571462800,float,,results/struct3/hybrid_L.log cycle 17
+"trajectory: from 14B structure, seed 2",1.4571437300,float,,results/struct3/hybrid_L.log cycle 18
+"trajectory: from 14B structure, seed 2",1.4571414800,float,,results/struct3/hybrid_L.log cycle 19
+"trajectory: from 14B structure, seed 2",1.4571390300,float,,results/struct3/hybrid_L.log cycle 20
+"trajectory: from 14B structure, seed 2",1.4571369600,float,,results/struct3/hybrid_L.log cycle 21
+"trajectory: from 14B structure, seed 2",1.4571346100,float,,results/struct3/hybrid_L.log cycle 22
+"trajectory: from 14B structure, seed 2",1.4571329200,float,,results/struct3/hybrid_L.log cycle 23
+"trajectory: from 14B structure, seed 2",1.4571309500,float,,results/struct3/hybrid_L.log cycle 24
+"trajectory: from 14B structure, seed 2",1.4571288500,float,,results/struct3/hybrid_L.log cycle 25
+"trajectory: from 14B structure, seed 2",1.4571270100,float,,results/struct3/hybrid_L.log cycle 26
+"trajectory: from 14B structure, seed 2",1.4571253200,float,,results/struct3/hybrid_L.log cycle 27
+"trajectory: from 14B structure, seed 2",1.4571240400,float,,results/struct3/hybrid_L.log cycle 28
+"trajectory: from 14B structure, seed 2",1.4571221200,float,,results/struct3/hybrid_L.log cycle 29
+"trajectory: from 14B structure, seed 2",1.4571204900,float,,results/struct3/hybrid_L.log cycle 30
+"trajectory: from 14B structure, seed 2",1.4571184500,float,,results/struct3/hybrid_L.log cycle 31
+"trajectory: from 14B structure, seed 2",1.4571164300,float,,results/struct3/hybrid_L.log cycle 32
+"trajectory: from 14B structure, seed 2",1.4571149600,float,,results/struct3/hybrid_L.log cycle 33
+"trajectory: from 14B structure, seed 2",1.4571139600,float,,results/struct3/hybrid_L.log cycle 34
+"trajectory: from 14B structure, seed 2",1.4571128900,float,,results/struct3/hybrid_L.log cycle 35
+"trajectory: from 14B structure, seed 2",1.4571116600,float,,results/struct3/hybrid_L.log cycle 36
+"trajectory: from 14B structure, seed 2",1.4571105200,float,,results/struct3/hybrid_L.log cycle 37
+"trajectory: from 14B structure, seed 2",1.4571091100,float,,results/struct3/hybrid_L.log cycle 38
+"trajectory: from 14B structure, seed 2",1.4571081800,float,,results/struct3/hybrid_L.log cycle 39
+"trajectory: from 14B structure, seed 2",1.4571073000,float,,results/struct3/hybrid_L.log cycle 40
+"trajectory: from 14B structure, seed 2",1.4571057500,float,,results/struct3/hybrid_L.log cycle 41
+"trajectory: from 14B structure, seed 2",1.4571043600,float,,results/struct3/hybrid_L.log cycle 42
+"trajectory: from 14B structure, seed 2",1.4571031000,float,,results/struct3/hybrid_L.log cycle 43
+"trajectory: from 14B structure, seed 2",1.4571021000,float,,results/struct3/hybrid_L.log cycle 44
+"trajectory: from 14B structure, seed 2",1.4571007500,float,,results/struct3/hybrid_L.log cycle 45
+"trajectory: from 14B structure, seed 2",1.4570996000,float,,results/struct3/hybrid_L.log cycle 46
+"trajectory: from 14B structure, seed 2",1.4570982300,float,,results/struct3/hybrid_L.log cycle 47
+"trajectory: from 14B structure, seed 2",1.4570973000,float,,results/struct3/hybrid_L.log cycle 48
+"trajectory: from 14B structure, seed 2",1.4570956800,float,,results/struct3/hybrid_L.log cycle 49
+"trajectory: from 14B structure, seed 2",1.4570945500,float,,results/struct3/hybrid_L.log cycle 50
+"trajectory: from 14B structure, seed 2",1.4570934000,float,,results/struct3/hybrid_L.log cycle 51
+"trajectory: from 14B structure, seed 2",1.4570918600,float,,results/struct3/hybrid_L.log cycle 52
+"trajectory: from 14B structure, seed 2",1.4570906800,float,,results/struct3/hybrid_L.log cycle 53
+"trajectory: from 14B structure, seed 2",1.4570894700,float,,results/struct3/hybrid_L.log cycle 54
+"trajectory: from 14B structure, seed 2",1.4570882000,float,,results/struct3/hybrid_L.log cycle 55
+"trajectory: from 14B structure, seed 2",1.4570865200,float,,results/struct3/hybrid_L.log cycle 56
+"trajectory: from 14B structure, seed 2",1.4570850700,float,,results/struct3/hybrid_L.log cycle 57
+"trajectory: from 14B structure, seed 2",1.4570834500,float,,results/struct3/hybrid_L.log cycle 58
+"trajectory: from 14B structure, seed 2",1.4570820600,float,,results/struct3/hybrid_L.log cycle 59
+"trajectory: from 14B structure, seed 2",1.4570802800,float,,results/struct3/hybrid_L.log cycle 60
+"trajectory: from 14B structure, seed 2",1.4570784500,float,,results/struct3/hybrid_L.log cycle 61
+"trajectory: from 14B structure, seed 2",1.4570769900,float,,results/struct3/hybrid_L.log cycle 62
+"trajectory: from 14B structure, seed 2",1.4570748900,float,,results/struct3/hybrid_L.log cycle 63
+"trajectory: from 14B structure, seed 2",1.4570735300,float,,results/struct3/hybrid_L.log cycle 64
+"trajectory: from 14B structure, seed 2",1.4570720200,float,,results/struct3/hybrid_L.log cycle 65
+"trajectory: from 14B structure, seed 2",1.4570706400,float,,results/struct3/hybrid_L.log cycle 66
+"trajectory: from 14B structure, seed 2",1.4570690800,float,,results/struct3/hybrid_L.log cycle 67
+"trajectory: from 14B structure, seed 2",1.4570676200,float,,results/struct3/hybrid_L.log cycle 68
+"trajectory: from 14B structure, seed 2",1.4570661500,float,,results/struct3/hybrid_L.log cycle 69
+"trajectory: from 14B structure, seed 2",1.4570647900,float,,results/struct3/hybrid_L.log cycle 70
+"trajectory: from 14B structure, seed 2",1.4570636400,float,,results/struct3/hybrid_L.log cycle 71
+"trajectory: from 14B structure, seed 2",1.4570623200,float,,results/struct3/hybrid_L.log cycle 72
+"trajectory: from 14B structure, seed 2",1.4570608000,float,,results/struct3/hybrid_L.log cycle 73
+"trajectory: from 14B structure, seed 2",1.4570593200,float,,results/struct3/hybrid_L.log cycle 74
+"trajectory: from 14B structure, seed 2",1.4570576400,float,,results/struct3/hybrid_L.log cycle 75
+"trajectory: from 14B structure, seed 2",1.4570562600,float,,results/struct3/hybrid_L.log cycle 76
+"trajectory: from 14B structure, seed 2",1.4570550800,float,,results/struct3/hybrid_L.log cycle 77
+"trajectory: from 14B structure, seed 2",1.4570533100,float,,results/struct3/hybrid_L.log cycle 78
+"trajectory: from 14B structure, seed 2",1.4570519300,float,,results/struct3/hybrid_L.log cycle 79
+"trajectory: from 14B structure, seed 2",1.4570500000,float,,results/struct3/hybrid_L.log cycle 80
+"trajectory: from 14B structure, seed 2",1.4570486700,float,,results/struct3/hybrid_L.log cycle 81
+"trajectory: from 14B structure, seed 2",1.4570472500,float,,results/struct3/hybrid_L.log cycle 82
+"trajectory: from 14B structure, seed 2",1.4570460200,float,,results/struct3/hybrid_L.log cycle 83
+"trajectory: from 14B structure, seed 2",1.4570447000,float,,results/struct3/hybrid_L.log cycle 84
+"trajectory: from 14B structure, seed 2",1.4570435600,float,,results/struct3/hybrid_L.log cycle 85
+"trajectory: from 14B structure, seed 2",1.4570426200,float,,results/struct3/hybrid_L.log cycle 86
+"trajectory: from 14B structure, seed 2",1.4570414600,float,,results/struct3/hybrid_L.log cycle 87
+"trajectory: from 14B structure, seed 2",1.4570406500,float,,results/struct3/hybrid_L.log cycle 88
+"trajectory: from 14B structure, seed 2",1.4570400100,float,,results/struct3/hybrid_L.log cycle 89
+"trajectory: from 14B structure, seed 2",1.4570389900,float,,results/struct3/hybrid_L.log cycle 90
+"trajectory: from 14B structure, seed 2",1.4570379800,float,,results/struct3/hybrid_L.log cycle 91
+"trajectory: from 14B structure, seed 2",1.4570371700,float,,results/struct3/hybrid_L.log cycle 92
+"trajectory: from 14B structure, seed 2",1.4570368400,float,,results/struct3/hybrid_L.log cycle 93
+"trajectory: from 14B structure, seed 2",1.4570360100,float,,results/struct3/hybrid_L.log cycle 94
+"trajectory: from 14B structure, seed 2",1.4570355800,float,,results/struct3/hybrid_L.log cycle 95
+"trajectory: from 14B structure, seed 2",1.4570349000,float,,results/struct3/hybrid_L.log cycle 96
+"trajectory: from 14B structure, seed 2",1.4570341400,float,,results/struct3/hybrid_L.log cycle 97
+"trajectory: from 14B structure, seed 2",1.4570336200,float,,results/struct3/hybrid_L.log cycle 98
+"trajectory: from 14B structure, seed 2",1.4570332200,float,,results/struct3/hybrid_L.log cycle 99
+"trajectory: from 14B structure, seed 2",1.4570324700,float,,results/struct3/hybrid_L.log cycle 100
+"trajectory: from 14B structure, seed 2",1.4570323200,float,,results/struct3/hybrid_L.log cycle 101
+"trajectory: from 14B structure, seed 2",1.4570318200,float,,results/struct3/hybrid_L.log cycle 102
+"trajectory: from 14B structure, seed 2",1.4570312100,float,,results/struct3/hybrid_L.log cycle 103
+"trajectory: from 14B structure, seed 2",1.4570302900,float,,results/struct3/hybrid_L.log cycle 104
+"trajectory: from 14B structure, seed 2",1.4570297100,float,,results/struct3/hybrid_L.log cycle 105
+"trajectory: from 14B structure, seed 2",1.4570289700,float,,results/struct3/hybrid_L.log cycle 106
+"trajectory: from 14B structure, seed 2",1.4570284400,float,,results/struct3/hybrid_L.log cycle 107
+"trajectory: from 14B structure, seed 2",1.4570274700,float,,results/struct3/hybrid_L.log cycle 108
+"trajectory: from 14B structure, seed 2",1.4570269300,float,,results/struct3/hybrid_L.log cycle 109
+"trajectory: from 14B structure, seed 2",1.4570267800,float,,results/struct3/hybrid_L.log cycle 110
+"trajectory: from 14B structure, seed 2",1.4570259200,float,,results/struct3/hybrid_L.log cycle 111
+"trajectory: from 14B structure, seed 2",1.4570250900,float,,results/struct3/hybrid_L.log cycle 112
+"trajectory: from 14B structure, seed 2",1.4570240000,float,,results/struct3/hybrid_L.log cycle 113
+"trajectory: from 14B structure, seed 2",1.4570234000,float,,results/struct3/hybrid_L.log cycle 114
+"trajectory: from 14B structure, seed 2",1.4570227500,float,,results/struct3/hybrid_L.log cycle 115
+"trajectory: from 14B structure, seed 2",1.4570226100,float,,results/struct3/hybrid_L.log cycle 116
+"trajectory: from 14B structure, seed 2",1.4570221700,float,,results/struct3/hybrid_L.log cycle 117
+"trajectory: from 14B structure, seed 2",1.4570216200,float,,results/struct3/hybrid_L.log cycle 118
+"trajectory: from 14B structure, seed 2",1.4570209000,float,,results/struct3/hybrid_L.log cycle 119
+"trajectory: from 14B structure, seed 2",1.4570201000,float,,results/struct3/hybrid_L.log cycle 120
+"trajectory: from 14B structure, seed 2",1.4570193900,float,,results/struct3/hybrid_L.log cycle 121
+"trajectory: from 14B structure, seed 2",1.4570190600,float,,results/struct3/hybrid_L.log cycle 122
+"trajectory: from 14B structure, seed 2",1.4570188700,float,,results/struct3/hybrid_L.log cycle 123
+"trajectory: from 14B structure, seed 2",1.4570184100,float,,results/struct3/hybrid_L.log cycle 124
+"trajectory: from 14B structure, seed 2",1.4570177600,float,,results/struct3/hybrid_L.log cycle 125
+"trajectory: from 14B structure, seed 2",1.4570175700,float,,results/struct3/hybrid_L.log cycle 126
+"trajectory: from 14B structure, seed 2",1.4570171300,float,,results/struct3/hybrid_L.log cycle 127
+"trajectory: from 14B structure, seed 2",1.4570165800,float,,results/struct3/hybrid_L.log cycle 128
+"trajectory: from 14B structure, seed 2",1.4570161000,float,,results/struct3/hybrid_L.log cycle 129
+"trajectory: from 14B structure, seed 2",1.4570151500,float,,results/struct3/hybrid_L.log cycle 130
+"trajectory: from 14B structure, seed 2",1.4570146600,float,,results/struct3/hybrid_L.log cycle 131
+"trajectory: from 14B structure, seed 2",1.4570142000,float,,results/struct3/hybrid_L.log cycle 132
+"trajectory: from 14B structure, seed 2",1.4570135500,float,,results/struct3/hybrid_L.log cycle 133
+"trajectory: from 14B structure, seed 2",1.4570131500,float,,results/struct3/hybrid_L.log cycle 134
+"trajectory: from 14B structure, seed 2",1.4570130600,float,,results/struct3/hybrid_L.log cycle 135
+"trajectory: from 14B structure, seed 2",1.4570122300,float,,results/struct3/hybrid_L.log cycle 136
+"trajectory: from 14B structure, seed 2",1.4570117200,float,,results/struct3/hybrid_L.log cycle 137
+"trajectory: from 14B structure, seed 2",1.4570112100,float,,results/struct3/hybrid_L.log cycle 138
+"trajectory: from 14B structure, seed 2",1.4570107600,float,,results/struct3/hybrid_L.log cycle 139
+"trajectory: from 14B structure, seed 2",1.4570105500,float,,results/struct3/hybrid_L.log cycle 140
+"trajectory: from 14B structure, seed 2",1.4570101300,float,,results/struct3/hybrid_L.log cycle 141
+"trajectory: from 14B structure, seed 2",1.4570098600,float,,results/struct3/hybrid_L.log cycle 142
+"trajectory: from 14B structure, seed 2",1.4570093000,float,,results/struct3/hybrid_L.log cycle 143
+"trajectory: from 14B structure, seed 2",1.4570089100,float,,results/struct3/hybrid_L.log cycle 144
+"trajectory: from 14B structure, seed 2",1.4570089000,float,,results/struct3/hybrid_L.log cycle 145
+"trajectory: from 14B structure, seed 2",1.4570087400,float,,results/struct3/hybrid_L.log cycle 146
+"trajectory: from 14B structure, seed 2",1.4570084900,float,,results/struct3/hybrid_L.log cycle 147
+"trajectory: from 14B structure, seed 2",1.4570080900,float,,results/struct3/hybrid_L.log cycle 148
+"trajectory: from 14B structure, seed 2",1.4570078300,float,,results/struct3/hybrid_L.log cycle 149
+"trajectory: from 14B structure, seed 2",1.4570075300,float,,results/struct3/hybrid_L.log cycle 150
+"trajectory: from 14B structure, seed 2",1.4570069400,float,,results/struct3/hybrid_L.log cycle 151
+"trajectory: from 14B structure, seed 2",1.4570069300,float,,results/struct3/hybrid_L.log cycle 152
+"trajectory: from 14B structure, seed 2",1.4570066300,float,,results/struct3/hybrid_L.log cycle 153
+"trajectory: from 14B structure, seed 2",1.4570062000,float,,results/struct3/hybrid_L.log cycle 154
+"trajectory: from 14B structure, seed 2",1.4570055700,float,,results/struct3/hybrid_L.log cycle 155
+"trajectory: from 14B structure, seed 2",1.4570052700,float,,results/struct3/hybrid_L.log cycle 156
+"trajectory: from 14B structure, seed 2",1.4570046400,float,,results/struct3/hybrid_L.log cycle 157
+"trajectory: from 14B structure, seed 2",1.4570041100,float,,results/struct3/hybrid_L.log cycle 158
+"trajectory: from 14B structure, seed 2",1.4570039600,float,,results/struct3/hybrid_L.log cycle 159
+"trajectory: from 14B structure, seed 2",1.4570037200,float,,results/struct3/hybrid_L.log cycle 160
+"trajectory: from 14B structure, seed 2",1.4570035300,float,,results/struct3/hybrid_L.log cycle 161
+"trajectory: from 14B structure, seed 2",1.4570030500,float,,results/struct3/hybrid_L.log cycle 162
+"trajectory: from 14B structure, seed 2",1.4570026200,float,,results/struct3/hybrid_L.log cycle 163
+"trajectory: from 14B structure, seed 2",1.4570022400,float,,results/struct3/hybrid_L.log cycle 164
+"trajectory: from 14B structure, seed 2",1.4570017700,float,,results/struct3/hybrid_L.log cycle 165
+"trajectory: from 14B structure, seed 2",1.4570013000,float,,results/struct3/hybrid_L.log cycle 166
+"trajectory: from 14B structure, seed 2",1.4570010100,float,,results/struct3/hybrid_L.log cycle 167
+"trajectory: from 14B structure, seed 2",1.4570007400,float,,results/struct3/hybrid_L.log cycle 168
+"trajectory: from 14B structure, seed 2",1.4570004500,float,,results/struct3/hybrid_L.log cycle 169
+"trajectory: from 14B structure, seed 2",1.4569997800,float,,results/struct3/hybrid_L.log cycle 170
+"trajectory: from 14B structure, seed 2",1.4569996700,float,,results/struct3/hybrid_L.log cycle 171
+"trajectory: from 14B structure, seed 2",1.4569991700,float,,results/struct3/hybrid_L.log cycle 172
+"trajectory: from 14B structure, seed 2",1.4569988700,float,,results/struct3/hybrid_L.log cycle 173
+"trajectory: from 14B structure, seed 2",1.4569984200,float,,results/struct3/hybrid_L.log cycle 174
+"trajectory: from 14B structure, seed 2",1.4569980300,float,,results/struct3/hybrid_L.log cycle 175
+"trajectory: from 14B structure, seed 2",1.4569974500,float,,results/struct3/hybrid_L.log cycle 176
+"trajectory: from 14B structure, seed 2",1.4569972400,float,,results/struct3/hybrid_L.log cycle 177
+"trajectory: from 14B structure, seed 2",1.4569967800,float,,results/struct3/hybrid_L.log cycle 178
+"trajectory: from 14B structure, seed 2",1.4569961500,float,,results/struct3/hybrid_L.log cycle 179
+"trajectory: from 14B structure, seed 2",1.4569958000,float,,results/struct3/hybrid_L.log cycle 180
+"trajectory: from 14B structure, seed 2",1.4569950000,float,,results/struct3/hybrid_L.log cycle 181
+"trajectory: from 14B structure, seed 2",1.4569948400,float,,results/struct3/hybrid_L.log cycle 182
+"trajectory: from 14B structure, seed 2",1.4569944500,float,,results/struct3/hybrid_L.log cycle 183
+"trajectory: from 14B structure, seed 2",1.4569941900,float,,results/struct3/hybrid_L.log cycle 184
+"trajectory: from 14B structure, seed 2",1.4569936500,float,,results/struct3/hybrid_L.log cycle 185
+"trajectory: from 14B structure, seed 2",1.4569934200,float,,results/struct3/hybrid_L.log cycle 186
+"trajectory: from 14B structure, seed 2",1.4569932000,float,,results/struct3/hybrid_L.log cycle 187
+"trajectory: from 14B structure, seed 2",1.4569928900,float,,results/struct3/hybrid_L.log cycle 188
+"trajectory: from 14B structure, seed 2",1.4569924700,float,,results/struct3/hybrid_L.log cycle 189
+"trajectory: from 14B structure, seed 2",1.4569919200,float,,results/struct3/hybrid_L.log cycle 190
+"trajectory: from 14B structure, seed 2",1.4569913000,float,,results/struct3/hybrid_L.log cycle 191
+"trajectory: from 14B structure, seed 2",1.4569907100,float,,results/struct3/hybrid_L.log cycle 192
+"trajectory: from 14B structure, seed 2",1.4569904200,float,,results/struct3/hybrid_L.log cycle 194
+"trajectory: from 14B structure, seed 2",1.4569899400,float,,results/struct3/hybrid_L.log cycle 195
+"trajectory: from 14B structure, seed 2",1.4569896500,float,,results/struct3/hybrid_L.log cycle 196
+"trajectory: from 14B structure, seed 2",1.4569894100,float,,results/struct3/hybrid_L.log cycle 197
+"trajectory: from 14B structure, seed 2",1.4569891300,float,,results/struct3/hybrid_L.log cycle 198
+"trajectory: from 14B structure, seed 2",1.4569889600,float,,results/struct3/hybrid_L.log cycle 199
+"trajectory: from 14B structure, seed 2",1.4569887100,float,,results/struct3/hybrid_L.log cycle 200
+"trajectory: from 14B structure, seed 2",1.4569883700,float,,results/struct3/hybrid_L.log cycle 201
+"trajectory: from 14B structure, seed 2",1.4569878600,float,,results/struct3/hybrid_L.log cycle 202
+"trajectory: from 14B structure, seed 2",1.4569874300,float,,results/struct3/hybrid_L.log cycle 203
+"trajectory: from 14B structure, seed 2",1.4569870400,float,,results/struct3/hybrid_L.log cycle 204
+"trajectory: from 14B structure, seed 2",1.4569866800,float,,results/struct3/hybrid_L.log cycle 205
+"trajectory: from 14B structure, seed 2",1.4569863100,float,,results/struct3/hybrid_L.log cycle 206
+"trajectory: from 14B structure, seed 2",1.4569859700,float,,results/struct3/hybrid_L.log cycle 207
+"trajectory: from 14B structure, seed 2",1.4569854500,float,,results/struct3/hybrid_L.log cycle 208
+"trajectory: from 14B structure, seed 2",1.4569852100,float,,results/struct3/hybrid_L.log cycle 209
+"trajectory: from 14B structure, seed 2",1.4569848000,float,,results/struct3/hybrid_L.log cycle 210
+"trajectory: from 14B structure, seed 2",1.4569843300,float,,results/struct3/hybrid_L.log cycle 211
+"trajectory: from 14B structure, seed 2",1.4569841600,float,,results/struct3/hybrid_L.log cycle 212
+"trajectory: from 14B structure, seed 2",1.4569838100,float,,results/struct3/hybrid_L.log cycle 213
+"trajectory: from 14B structure, seed 2",1.4569835000,float,,results/struct3/hybrid_L.log cycle 214
+"trajectory: from 14B structure, seed 2",1.4569833600,float,,results/struct3/hybrid_L.log cycle 215
+"trajectory: from 14B structure, seed 2",1.4569830800,float,,results/struct3/hybrid_L.log cycle 216
+"trajectory: from 14B structure, seed 2",1.4569826500,float,,results/struct3/hybrid_L.log cycle 217
+"trajectory: from 14B structure, seed 2",1.4569821600,float,,results/struct3/hybrid_L.log cycle 218
+"trajectory: from 14B structure, seed 2",1.4569821400,float,,results/struct3/hybrid_L.log cycle 219
+"trajectory: from 14B structure, seed 2",1.4569817000,float,,results/struct3/hybrid_L.log cycle 220
+"trajectory: from 14B structure, seed 2",1.4569811800,float,,results/struct3/hybrid_L.log cycle 221
+"trajectory: from 14B structure, seed 2",1.4569808600,float,,results/struct3/hybrid_L.log cycle 222
+"trajectory: from 14B structure, seed 2",1.4569805800,float,,results/struct3/hybrid_L.log cycle 224
+"trajectory: from 14B structure, seed 2",1.4569800400,float,,results/struct3/hybrid_L.log cycle 225
+"trajectory: from 14B structure, seed 2",1.4569797500,float,,results/struct3/hybrid_L.log cycle 226
+"trajectory: from 14B structure, seed 2",1.4569792600,float,,results/struct3/hybrid_L.log cycle 227
+"trajectory: from 14B structure, seed 2",1.4569789400,float,,results/struct3/hybrid_L.log cycle 228
+"trajectory: from 14B structure, seed 2",1.4569787800,float,,results/struct3/hybrid_L.log cycle 229
+"trajectory: from 14B structure, seed 2",1.4569782900,float,,results/struct3/hybrid_L.log cycle 230
+"trajectory: from 14B structure, seed 2",1.4569779000,float,,results/struct3/hybrid_L.log cycle 231
+"trajectory: from 14B structure, seed 2",1.4569777400,float,,results/struct3/hybrid_L.log cycle 232
+"trajectory: from 14B structure, seed 2",1.4569775400,float,,results/struct3/hybrid_L.log cycle 233
+"trajectory: from 14B structure, seed 2",1.4569772400,float,,results/struct3/hybrid_L.log cycle 234
+"trajectory: from 14B structure, seed 2",1.4569770400,float,,results/struct3/hybrid_L.log cycle 235
+"trajectory: from 14B structure, seed 2",1.4569768000,float,,results/struct3/hybrid_L.log cycle 236
+"trajectory: from 14B structure, seed 2",1.4569764000,float,,results/struct3/hybrid_L.log cycle 237
+"trajectory: from 14B structure, seed 2",1.4569761000,float,,results/struct3/hybrid_L.log cycle 238
+"trajectory: from 14B structure, seed 2",1.4569758900,float,,results/struct3/hybrid_L.log cycle 239
+"trajectory: from 14B structure, seed 2",1.4569758700,float,,results/struct3/hybrid_L.log cycle 240
+"trajectory: from 14B structure, seed 2",1.4569757200,float,,results/struct3/hybrid_L.log cycle 241
+"trajectory: from 14B structure, seed 2",1.4569754100,float,,results/struct3/hybrid_L.log cycle 242
+"trajectory: from 14B structure, seed 2",1.4569751600,float,,results/struct3/hybrid_L.log cycle 243
+"trajectory: from 14B structure, seed 2",1.4569749800,float,,results/struct3/hybrid_L.log cycle 244
+"trajectory: from 14B structure, seed 2",1.4569747700,float,,results/struct3/hybrid_L.log cycle 245
+"trajectory: from 14B structure, seed 2",1.4569744000,float,,results/struct3/hybrid_L.log cycle 246
+"trajectory: from 14B structure, seed 2",1.4569742300,float,,results/struct3/hybrid_L.log cycle 248
+"trajectory: from 14B structure, seed 2",1.4569738600,float,,results/struct3/hybrid_L.log cycle 249
+"trajectory: from 14B structure, seed 2",1.4569736000,float,,results/struct3/hybrid_L.log cycle 250
+"trajectory: from 14B structure, seed 2",1.4569732100,float,,results/struct3/hybrid_L.log cycle 251
+"trajectory: from 14B structure, seed 2",1.4569728100,float,,results/struct3/hybrid_L.log cycle 252
+"trajectory: from 14B structure, seed 2",1.4569726800,float,,results/struct3/hybrid_L.log cycle 253
+"trajectory: from 14B structure, seed 2",1.4569725200,float,,results/struct3/hybrid_L.log cycle 254
+"trajectory: from 14B structure, seed 2",1.4569719600,float,,results/struct3/hybrid_L.log cycle 255
+"trajectory: from 14B structure, seed 2",1.4569716800,float,,results/struct3/hybrid_L.log cycle 257
+"trajectory: from 14B structure, seed 2",1.4569714400,float,,results/struct3/hybrid_L.log cycle 258
+"trajectory: from 14B structure, seed 2",1.4569711200,float,,results/struct3/hybrid_L.log cycle 259
+"trajectory: from 14B structure, seed 2",1.4569710200,float,,results/struct3/hybrid_L.log cycle 260
+"trajectory: from 14B structure, seed 2",1.4569708300,float,,results/struct3/hybrid_L.log cycle 261
+"trajectory: from 14B structure, seed 2",1.4569707200,float,,results/struct3/hybrid_L.log cycle 262
+"trajectory: from 14B structure, seed 2",1.4569702600,float,,results/struct3/hybrid_L.log cycle 263
+"trajectory: from 14B structure, seed 2",1.4569702200,float,,results/struct3/hybrid_L.log cycle 264
+"trajectory: from 14B structure, seed 2",1.4569698900,float,,results/struct3/hybrid_L.log cycle 265
+"trajectory: from 14B structure, seed 2",1.4569694300,float,,results/struct3/hybrid_L.log cycle 266
+"trajectory: from 14B structure, seed 2",1.4569690300,float,,results/struct3/hybrid_L.log cycle 267
+"trajectory: from 14B structure, seed 2",1.4569684300,float,,results/struct3/hybrid_L.log cycle 268
+"trajectory: from 14B structure, seed 2",1.4569682100,float,,results/struct3/hybrid_L.log cycle 269
+"trajectory: from 14B structure, seed 2",1.4569679400,float,,results/struct3/hybrid_L.log cycle 270
+"trajectory: from 14B structure, seed 2",1.4569678200,float,,results/struct3/hybrid_L.log cycle 271
+"trajectory: from 14B structure, seed 2",1.4569675600,float,,results/struct3/hybrid_L.log cycle 272
+"trajectory: from 14B structure, seed 2",1.4569670700,float,,results/struct3/hybrid_L.log cycle 273
+"trajectory: from 14B structure, seed 2",1.4569668200,float,,results/struct3/hybrid_L.log cycle 274
+"trajectory: from 14B structure, seed 2",1.4569665700,float,,results/struct3/hybrid_L.log cycle 275
+"trajectory: from 14B structure, seed 2",1.4569662400,float,,results/struct3/hybrid_L.log cycle 276
+"trajectory: from 14B structure, seed 2",1.4569657800,float,,results/struct3/hybrid_L.log cycle 277
+"trajectory: from 14B structure, seed 2",1.4569654600,float,,results/struct3/hybrid_L.log cycle 278
+"trajectory: from 14B structure, seed 2",1.4569652200,float,,results/struct3/hybrid_L.log cycle 279
+"trajectory: from 14B structure, seed 2",1.4569648300,float,,results/struct3/hybrid_L.log cycle 280
+"trajectory: from 14B structure, seed 2",1.4569645800,float,,results/struct3/hybrid_L.log cycle 281
+"trajectory: from 14B structure, seed 2",1.4569639300,float,,results/struct3/hybrid_L.log cycle 282
+"trajectory: from 14B structure, seed 2",1.4569637500,float,,results/struct3/hybrid_L.log cycle 283
+"trajectory: from 14B structure, seed 2",1.4569632000,float,,results/struct3/hybrid_L.log cycle 284
+"trajectory: from 14B structure, seed 2",1.4569626500,float,,results/struct3/hybrid_L.log cycle 285
+"trajectory: from 14B structure, seed 2",1.4569623200,float,,results/struct3/hybrid_L.log cycle 286
+"trajectory: from 14B structure, seed 2",1.4569619500,float,,results/struct3/hybrid_L.log cycle 287
+"trajectory: from 14B structure, seed 2",1.4569617100,float,,results/struct3/hybrid_L.log cycle 288
+"trajectory: from 14B structure, seed 2",1.4569611400,float,,results/struct3/hybrid_L.log cycle 289
+"trajectory: from 14B structure, seed 2",1.4569607300,float,,results/struct3/hybrid_L.log cycle 290
+"trajectory: from 14B structure, seed 2",1.4569604200,float,,results/struct3/hybrid_L.log cycle 291
+"trajectory: from 14B structure, seed 2",1.4569596100,float,,results/struct3/hybrid_L.log cycle 292
+"trajectory: from 14B structure, seed 2",1.4569593900,float,,results/struct3/hybrid_L.log cycle 293
+"trajectory: from 14B structure, seed 2",1.4569589500,float,,results/struct3/hybrid_L.log cycle 294
+"trajectory: from 14B structure, seed 2",1.4569587000,float,,results/struct3/hybrid_L.log cycle 295
+"trajectory: from 14B structure, seed 2",1.4569582100,float,,results/struct3/hybrid_L.log cycle 296
+"trajectory: from 14B structure, seed 2",1.4569579800,float,,results/struct3/hybrid_L.log cycle 297
+"trajectory: from 14B structure, seed 2",1.4569574800,float,,results/struct3/hybrid_L.log cycle 298
+"trajectory: from 14B structure, seed 2",1.4569572500,float,,results/struct3/hybrid_L.log cycle 299
+"trajectory: from 14B structure, seed 2",1.4569568900,float,,results/struct3/hybrid_L.log cycle 300
+"trajectory: from 14B structure, seed 2",1.4569564500,float,,results/struct3/hybrid_L.log cycle 301
+"trajectory: from 14B structure, seed 2",1.4569561600,float,,results/struct3/hybrid_L.log cycle 302
+"trajectory: from 14B structure, seed 2",1.4569561500,float,,results/struct3/hybrid_L.log cycle 303
+"trajectory: from 14B structure, seed 2",1.4569559700,float,,results/struct3/hybrid_L.log cycle 304
+"trajectory: from 14B structure, seed 2",1.4569554900,float,,results/struct3/hybrid_L.log cycle 305
+"trajectory: from 14B structure, seed 2",1.4569552700,float,,results/struct3/hybrid_L.log cycle 306
+"trajectory: from 14B structure, seed 2",1.4569550400,float,,results/struct3/hybrid_L.log cycle 307
+"trajectory: from 14B structure, seed 2",1.4569545300,float,,results/struct3/hybrid_L.log cycle 308
+"trajectory: from 14B structure, seed 2",1.4569541000,float,,results/struct3/hybrid_L.log cycle 309
+"trajectory: from 14B structure, seed 2",1.4569536800,float,,results/struct3/hybrid_L.log cycle 310
+"trajectory: from 14B structure, seed 2",1.4569532700,float,,results/struct3/hybrid_L.log cycle 311
+"trajectory: from 14B structure, seed 2",1.4569532600,float,,results/struct3/hybrid_L.log cycle 312
+"trajectory: from 14B structure, seed 2",1.4569529600,float,,results/struct3/hybrid_L.log cycle 313
+"trajectory: from 14B structure, seed 2",1.4569528300,float,,results/struct3/hybrid_L.log cycle 314
+"trajectory: from 14B structure, seed 2",1.4569521600,float,,results/struct3/hybrid_L.log cycle 315
+"trajectory: from 14B structure, seed 2",1.4569518300,float,,results/struct3/hybrid_L.log cycle 316
+"trajectory: from 14B structure, seed 2",1.4569515100,float,,results/struct3/hybrid_L.log cycle 317
+"trajectory: from 14B structure, seed 2",1.4569510400,float,,results/struct3/hybrid_L.log cycle 318
+"trajectory: from 14B structure, seed 2",1.4569507400,float,,results/struct3/hybrid_L.log cycle 319
+"trajectory: from 14B structure, seed 2",1.4569503400,float,,results/struct3/hybrid_L.log cycle 320
+"trajectory: from 14B structure, seed 2",1.4569497000,float,,results/struct3/hybrid_L.log cycle 321
+"trajectory: from 14B structure, seed 2",1.4569490900,float,,results/struct3/hybrid_L.log cycle 322
+"trajectory: from 14B structure, seed 2",1.4569482400,float,,results/struct3/hybrid_L.log cycle 323
+"trajectory: from 14B structure, seed 2",1.4569473300,float,,results/struct3/hybrid_L.log cycle 324
+"trajectory: from 14B structure, seed 2",1.4569470200,float,,results/struct3/hybrid_L.log cycle 325
+"trajectory: from 14B structure, seed 2",1.4569466500,float,,results/struct3/hybrid_L.log cycle 326
+"trajectory: from 14B structure, seed 2",1.4569457000,float,,results/struct3/hybrid_L.log cycle 327
+"trajectory: from 14B structure, seed 2",1.4569451000,float,,results/struct3/hybrid_L.log cycle 328
+"trajectory: from 14B structure, seed 2",1.4569450400,float,,results/struct3/hybrid_L.log cycle 329
+"trajectory: from 14B structure, seed 2",1.4569447100,float,,results/struct3/hybrid_L.log cycle 330
+"trajectory: from 14B structure, seed 2",1.4569446600,float,,results/struct3/hybrid_L.log cycle 331
+"trajectory: from 14B structure, seed 2",1.4569444000,float,,results/struct3/hybrid_L.log cycle 332
+"trajectory: from 14B structure, seed 2",1.4569442300,float,,results/struct3/hybrid_L.log cycle 333
+"trajectory: from 14B structure, seed 2",1.4569440400,float,,results/struct3/hybrid_L.log cycle 334
+"trajectory: from 14B structure, seed 2",1.4569437900,float,,results/struct3/hybrid_L.log cycle 335
+"trajectory: from 14B structure, seed 2",1.4569435500,float,,results/struct3/hybrid_L.log cycle 336
+"trajectory: from 14B structure, seed 2",1.4569433600,float,,results/struct3/hybrid_L.log cycle 337
+"trajectory: from 14B structure, seed 2",1.4569432300,float,,results/struct3/hybrid_L.log cycle 338
+"trajectory: from 14B structure, seed 2",1.4569429100,float,,results/struct3/hybrid_L.log cycle 339
+"trajectory: from 14B structure, seed 2",1.4569427800,float,,results/struct3/hybrid_L.log cycle 340
+"trajectory: from 14B structure, seed 2",1.4569425900,float,,results/struct3/hybrid_L.log cycle 341
+"trajectory: from 14B structure, seed 2",1.4569422700,float,,results/struct3/hybrid_L.log cycle 342
+"trajectory: from 14B structure, seed 2",1.4569419200,float,,results/struct3/hybrid_L.log cycle 345
+"trajectory: from 14B structure, seed 2",1.4569417300,float,,results/struct3/hybrid_L.log cycle 346
+"trajectory: from 14B structure, seed 2",1.4569416200,float,,results/struct3/hybrid_L.log cycle 348
+"trajectory: from 14B structure, seed 2",1.4569414900,float,,results/struct3/hybrid_L.log cycle 349
+"trajectory: from 14B structure, seed 2",1.4569414400,float,,results/struct3/hybrid_L.log cycle 350
+"trajectory: from 14B structure, seed 2",1.4569410600,float,,results/struct3/hybrid_L.log cycle 351
+"trajectory: from 14B structure, seed 2",1.4569409000,float,,results/struct3/hybrid_L.log cycle 352
+"trajectory: from 14B structure, seed 2",1.4569407600,float,,results/struct3/hybrid_L.log cycle 353
+"trajectory: from 14B structure, seed 2",1.4569404300,float,,results/struct3/hybrid_L.log cycle 354
+"trajectory: from 14B structure, seed 2",1.4569402900,float,,results/struct3/hybrid_L.log cycle 355
+"trajectory: from 14B structure, seed 2",1.4569402600,float,,results/struct3/hybrid_L.log cycle 356
+"trajectory: from 14B structure, seed 2",1.4569400700,float,,results/struct3/hybrid_L.log cycle 357
+"trajectory: from 14B structure, seed 2",1.4569400000,float,,results/struct3/hybrid_L.log cycle 358
+"trajectory: from 14B structure, seed 2",1.4569396600,float,,results/struct3/hybrid_L.log cycle 359
+"trajectory: from 14B structure, seed 2",1.4569395600,float,,results/struct3/hybrid_L.log cycle 360
+"trajectory: from 14B structure, seed 2",1.4569395500,float,,results/struct3/hybrid_L.log cycle 361
+"trajectory: from 14B structure, seed 2",1.4569394700,float,,results/struct3/hybrid_L.log cycle 362
+"trajectory: from 14B structure, seed 2",1.4569394600,float,,results/struct3/hybrid_L.log cycle 363
+"trajectory: from 14B structure, seed 2",1.4569391100,float,,results/struct3/hybrid_L.log cycle 364
+"trajectory: from 14B structure, seed 2",1.4569389600,float,,results/struct3/hybrid_L.log cycle 365
+"trajectory: from 14B structure, seed 2",1.4569385900,float,,results/struct3/hybrid_L.log cycle 366
+"trajectory: from 14B structure, seed 2",1.4569385600,float,,results/struct3/hybrid_L.log cycle 367
+"trajectory: from 14B structure, seed 2",1.4569384600,float,,results/struct3/hybrid_L.log cycle 368
+"trajectory: from 14B structure, seed 2",1.4569382500,float,,results/struct3/hybrid_L.log cycle 369
+"trajectory: from 14B structure, seed 2",1.4569380400,float,,results/struct3/hybrid_L.log cycle 370
+"trajectory: from 14B structure, seed 2",1.4569378900,float,,results/struct3/hybrid_L.log cycle 371
+"trajectory: from 14B structure, seed 2",1.4569378000,float,,results/struct3/hybrid_L.log cycle 373
+"trajectory: from 14B structure, seed 2",1.4569377700,float,,results/struct3/hybrid_L.log cycle 374
+"trajectory: from 14B structure, seed 2",1.4569376000,float,,results/struct3/hybrid_L.log cycle 375
+"trajectory: from 14B structure, seed 2",1.4569374800,float,,results/struct3/hybrid_L.log cycle 377
+"trajectory: from 14B structure, seed 2",1.4569373900,float,,results/struct3/hybrid_L.log cycle 381
+"trajectory: from 14B structure, seed 2",1.4569371200,float,,results/struct3/hybrid_L.log cycle 382
+"trajectory: from 14B structure, seed 2",1.4569369900,float,,results/struct3/hybrid_L.log cycle 383
+"trajectory: from 14B structure, seed 2",1.4569368200,float,,results/struct3/hybrid_L.log cycle 387
+"trajectory: from 14B structure, seed 2",1.4569368000,float,,results/struct3/hybrid_L.log cycle 388
+"trajectory: from 14B structure, seed 2",1.4569366700,float,,results/struct3/hybrid_L.log cycle 389
+"trajectory: from 14B structure, seed 2",1.4569365200,float,,results/struct3/hybrid_L.log cycle 391
+"trajectory: from 14B structure, seed 2",1.4569364800,float,,results/struct3/hybrid_L.log cycle 392
+"trajectory: from 14B structure, seed 2",1.4569361700,float,,results/struct3/hybrid_L.log cycle 393
+"trajectory: from 14B structure, seed 2",1.4569360700,float,,results/struct3/hybrid_L.log cycle 396
+"trajectory: from 14B structure, seed 2",1.4569359300,float,,results/struct3/hybrid_L.log cycle 397
+"trajectory: from 14B structure, seed 2",1.4569358300,float,,results/struct3/hybrid_L.log cycle 399

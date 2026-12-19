@@ -21,11 +21,13 @@ failure decomposition into ideation, implementation and selection shows that the
 flaw (0/10). Given the fix, it implemented it correctly 5 times out of 5, but our text-based near-duplicate filter
 discarded all five. Selection was not the bottleneck (20/20). A five-arm ablation of the 8B model shows that it copies
 the example programs in its prompt. We then introduce a structured-family mode: the model writes a short parametrised
-construction family, and a fixed deterministic optimiser fits it. On a signed autocorrelation problem, 19 of 96 LLM
-children beat the seed family, against 0 of 512 in the control. Polished by the same optimiser, the LLM-found structure
-certifies C′ ≤ 1.4579982523, against 1.4603 from the control's structure and 1.4599 from scratch. This is a controlled
-LLM-credited gain, though it does not reach the best published 1.4557. We close with lessons for anyone building such
-systems.
+construction family, and a fixed deterministic optimiser fits it. On a signed autocorrelation problem, in two seeds, 19
+of 96 and 9 of 92 LLM children beat the seed family by more than the noise floor, against 0 of 1,020 in the seed-only
+control and 0 of 260 for randomly generated families (one-sided Fisher p ≈ 8 × 10⁻¹² against random families;
+descriptive, since children share lineages). Polished by the same optimiser, the LLM-found structures certify
+C′ ≤ 1.4579982523 and C′ ≤ 1.4569358258, against 1.4603 from the control's structure and 1.4599 from scratch, closing
+70% of the gap between our classical baseline and the best published 1.4557, which they do not reach. This is a
+controlled, replicated, LLM-credited gain. We close with lessons for anyone building such systems.
 
 ## 1. Introduction
 
@@ -112,6 +114,40 @@ not to an archived construction polished again. Before evaluation, static checks
 a length limit (which prevents hard-coded constructions), calls to the scorer or the optimiser, imports other than
 numpy and math, and reflection.
 
+## Results at a glance
+
+Every number below is recomputed from the saved run outputs by `scripts/paper/make_figures.py`. It writes Figures 1-4
+to `research/paper/figures/` (each with a CSV of the plotted data and all statistics in `stats.json`), and Tables
+R1-R5 with the full statistics to `research/paper/tables.md`. Noise floors: 1.2 for the deterministic G benchmark
+(1.0 for the earlier timed one), 0.004 for the structured C(b) benchmark. A child "beats" a program only when its grade
+exceeds that program's by more than the floor.
+
+- **Local search (Problem G): no model gain, and little room for one** (Sections 4-5). In the registered 2-hour pair
+  the 14B arm's best child was +0.05 over the seed, and 1 of 72 proposals beat its parent at all (Table R3). Headroom
+  (Figure 4, Table R5): the top 5 of 138 random retunings, re-graded on fresh seed sets, average +0.98 (bootstrap 95% CI
+  +0.38 to +1.60). The best single program averages +1.69, about 1.4 noise floors. None of eight alternative methods or
+  seven hand-written ideas has a fresh-seed mean above the floor. Failure decomposition (Table R4): ideation 0/10 found
+  the seed's flaw; given the fix, implementation was correct 5/5 but the text filter discarded 5/5; selection picked a
+  known-better program first 20/20.
+- **Structured families (Problem C(b)): the model's structure helps, on two seeds** (Section 6, Figure 1, Table R1). Both
+  14B runs beat the seed family's grade by +0.0114 and +0.0112 (about 2.8 noise floors). Both seed-only controls and the
+  random-family arm stayed at the seed's grade for 90 minutes. Children beating the seed: 19/96 (seed 1) and 9/92
+  (seed 2) for the LLM, against 0/1,020 for the control and 0/260 for random families. One-sided Fisher exact tests: LLM
+  pooled against control p = 3.9 × 10⁻²⁴, against random families p = 7.9 × 10⁻¹²; per seed against random families
+  p = 3.7 × 10⁻¹² and 4.2 × 10⁻⁶. Read these p-values as descriptive. The seed-beating children come from 4 of 4 and
+  3 of 8 first-generation lineages, so they are not independent. At the run level (2/2 LLM runs against 0/3 non-LLM runs
+  with any seed-beating child) p = 0.1, the smallest p available with five runs. A seed-only child in structured mode
+  refits the seed family on the same fixed grading seeds, so its grade equals the seed's by construction. The random-family
+  arm is therefore the informative comparator.
+- **What the model adds** (Figure 2). Random families beat their own parent more often than the LLM's children do (21%
+  against 14% of proposals beyond the floor), but only from weak random parents. None reaches the seed's grade. Mean gain
+  over the parent among valid children is −0.045 for the LLM and −0.086 for random families (difference, bootstrap 95%
+  CI +0.013 to +0.068).
+- **Gap closure** (Figure 3, Table R2). The same classical polish ends at 1.460327 from the control's structure (both
+  seeds) and at 1.459868 from scratch. From the LLM's structures it ends at certified 1.4579982523 and 1.4569358258.
+  Those close 45% and 70% of the gap from the scratch baseline to the best published 1.4557 (0.00417 down to 0.00124).
+  Neither reaches 1.4557.
+
 ## 4. Controlled studies of small open models
 
 ### 4.1 Calibration on Problem A (value mode)
@@ -188,8 +224,11 @@ against the seed, on fresh seeds. The seed's official grade, 260.70, is a low dr
 | seven hand-written improvement ideas | none beats the seed beyond the noise floor on two seed sets |
 
 The best gain any program achieves is about one noise floor. A single grading of nine cases cannot detect that reliably.
-The benchmark is saturated, so a larger model would not change the outcome on it. *Figure 1 (to be generated): the
-distribution of paired grade differences for the 120 retunings and the six methods, with the noise floor marked.*
+The benchmark is saturated, so a larger model would not change the outcome on it. Figure 4
+(`figures/fig4_headroom_660.png`) shows the paired grade differences. On the official seed set, which was also the
+selection set, the retunings spread up to +4.0. Re-graded on fresh seed sets, the top five average +0.98 (bootstrap 95%
+CI +0.38 to +1.60). On fresh seeds, every alternative method and every hand-written idea is within or below the ±1.2
+band.
 
 ### 5.2 Ideation, implementation, selection
 
@@ -226,49 +265,86 @@ should do the tuning (Section 3). Because the fitter is identical in every arm a
 gain belongs to the family. We tested this on Problem C(b), the one problem in [B] where our classical recipe stalls above
 the best published value.
 
-### 6.2 Results
+### 6.2 Results: two seeds against a seed-only control
 
 **Table 4. Structured-family mode on C(b), Qwen3-14B 4-bit on the laptop against a seed-only control, equal wall-clock,
-graded on 3 fixed seeds, noise floor 0.004.** Scores are certified upper bounds (lower is better).
+graded on 3 fixed seeds, noise floor 0.004.** Scores are certified upper bounds (lower is better). "Beating the seed"
+means a grade more than the noise floor above the seed family's.
 
 | run | LLM arm, best | control, best | children beating the seed family |
 |---|---|---|---|
 | pilot, 20 min, simple 5-parameter seed family | 1.562653 | 1.572871 | LLM 1 (+0.0087 in grade); control 0 |
-| 90 min, strong 64-knot seed family (1.4992) | **1.481875** | 1.495733 | **LLM 19 of 96** (best +0.0114 in grade, about 2.8 noise floors); control 0 of 512 |
+| 90 min, strong 64-knot seed family (1.4992), seed 1 | **1.481875** | 1.495733 | **LLM 19 of 96** (best +0.0114 in grade, about 2.8 noise floors); control 0 of 512 |
+| 90 min, same start, seed 2 | **1.479373** | 1.495733 | **LLM 9 of 92** (best +0.0112 in grade); control 0 of 508 |
 
-In the 90-minute run the control evaluated more than five times as many children, because it pays no generation cost,
-yet none beat the seed. As a descriptive statistic, Fisher's exact test on 19/96 against 0/512 gives p ≈ 10⁻¹⁶. Children
-within a lineage are not independent, so we do not read this as a calibrated significance level.
+The effect replicates. Figure 1 (`figures/fig1_trajectories_64b.png`) shows the best grade and the best construction
+against wall-clock. Both LLM runs clear the noise floor within the first five minutes and keep improving. Both controls
+stay at the seed family's grade for the full 90 minutes. In each 90-minute pair the control evaluated more than five
+times as many children, because it pays no generation cost. That comparison is weaker than it looks: a seed-only child
+in structured mode refits the seed family on the same fixed grading seeds, so its grade equals the seed's by
+construction. The random-family ablation (Section 6.3) is the informative comparator. Pooled over both seeds, Fisher's
+exact test (one-sided) on 28/188 against 0/1,020 gives p = 3.9 × 10⁻²⁴. Per seed, against the control, it gives
+p = 9.9 × 10⁻²² and 1.3 × 10⁻¹⁰. Children within a lineage are not independent, so we do not read these p-values as
+calibrated significance levels (`research/paper/tables.md`, Statistics).
 
 **Table 5. Polishing each arm's best construction with the same classical optimiser** (signed L-BFGS with continuation
 from [B]; resolution doubled to n = 1200, 400 restart cycles, identical settings and seed).
 
-| start | result |
-|---|---|
-| LLM arm's construction | **C′ ≤ 1.4579982523** (certified exactly) |
-| control arm's construction | 1.460327 (float) |
-| classical optimiser from scratch, same budget | 1.459868 (float) |
-| best bound before LLM-based search | 1.45810 [**TODO** ref] |
-| best published | 1.4557 [1] |
+| start | seed 1 | seed 2 |
+|---|---|---|
+| LLM arm's construction | **C′ ≤ 1.4579982523** (certified exactly) | **C′ ≤ 1.4569358258** (certified exactly) |
+| control arm's construction | 1.460327 (float) | 1.460327 (float) |
+| classical optimiser from scratch (n = 800), same 400 cycles | 1.459868 (float) | — |
+| best bound before LLM-based search | 1.45810 [**TODO** ref] | |
+| best published | 1.4557 [1] | |
 
-Only the starting structure differed, and the LLM-found structure ended 0.0023 below the control's and 0.0019 below the
-classical from-scratch result. It also beats the best bound from before LLM-based search. **It does not reach the best
-published value, 1.4557**, and it remains 0.0023 above it. We regard this as the first controlled, LLM-credited gain in
-this programme. It is not a record. *Figure 2 (to be generated): best grade against wall-clock for both arms in the
-90-minute run, with the seed family's grade and the noise band.*
+Only the starting structure differed. The LLM-found structures ended 0.0023 and 0.0034 below the control's, and 0.0019
+and 0.0029 below the classical from-scratch result. Both beat the best bound from before LLM-based search. In both seeds
+the model proposed family structures that the optimiser never found on its own. Across the two seeds, the combined
+pipeline (LLM structure, then classical polish) closed 70% of the gap between our classical baseline and the best
+published value: 0.00417 down to 0.00124 (Figure 3, `figures/fig3_gap_closure_64b.png`; Table R2). **It does not reach
+the best published value, 1.4557**: the better of the two certified bounds is still 0.0012 above it. We regard this as a
+controlled, replicated, LLM-credited gain. It is not a record.
 
-**Caveats.** One seed per arm. One polish seed per arm (the 0.0023 gap between the polished arms has not been compared
-with the optimiser's seed-to-seed spread). The certificate uses our in-house verifier only.
+### 6.3 Ablation: random structured families
 
-### 6.3 Pending (**TODO**)
+Is the gain due to the model's proposals, or would any structural variation inside the same family framework do?
+`--family-control random` draws families at random from a fixed grammar of building blocks: piecewise-linear knots,
+Gaussian and rectangular bumps, exponential and power-law ends, products with the parent's family, and symmetric
+variants. No LLM is called. The start (the 64-knot family, 1.4992), the grading and the 90-minute budget are the same;
+the run reached 65 generations.
 
-- **Second seed of the structured pair** (`results/struct3`, running): the same protocol with seed 2. Interim logs must
-  not be cited.
+| Arm (6.4(b), the same strong start) | Best | Children beating the seed |
+|---|---|---|
+| Qwen3-14B, seed 1 / seed 2 | 1.4819 / 1.4794 | 19/96, 9/92 |
+| Random families (no LLM) | 1.4957 | 0/260 |
+| Seed-only control, seed 1 / seed 2 | 1.4957 | 0/512, 0/508 |
+
+The improvement comes from the model's proposed structure, not from the structured-family framework or from random
+structural variation. One-sided Fisher exact tests against the random arm give p = 7.9 × 10⁻¹² for both LLM seeds
+pooled, and p = 3.7 × 10⁻¹² and 4.2 × 10⁻⁶ for seeds 1 and 2 separately (descriptive, as above). Figure 2
+(`figures/fig2_gain_over_parent_64b.png`) shows why the random arm is not simply inactive. All 260 random families were
+valid, and 21% of them beat their own parent by more than the floor (LLM: 14%), but these were improvements on weak
+random parents. The best random family stayed 0.015 below the seed. Mean gain over the parent among valid children is
+−0.045 for the LLM and −0.086 for random families (difference, bootstrap 95% CI +0.013 to +0.068). The LLM's
+seed-beating children come from 4 of 4 (seed 1) and 3 of 8 (seed 2) first-generation lineages. At the level of runs,
+2/2 LLM runs against 0/3 non-LLM runs had any seed-beating child (one-sided Fisher p = 0.1, the minimum available with
+five runs). Unit-level replication therefore rests on two seeds.
+
+**Caveats.** Two seeds for the LLM arm and one for the random-family arm. One polish seed per construction (the gaps
+between the polished arms have not been compared with the optimiser's seed-to-seed spread). The scratch baseline ran at
+n = 800 rather than 1200. The certificates use our in-house verifier only.
+
+### 6.4 Pending (**TODO**)
+
+- **Third seed** of the structured pair.
 - **Iteration with a hybrid seed** (`results/struct4`): the certified 1.45800 construction is embedded as a fixed base,
   with an LLM-redesignable correction on top (n = 1200, noise floor 10⁻⁶). This tests whether the model can keep adding
-  structure once the optimiser has converged.
+  structure once the optimiser has converged. Iteration from the 1.45694 construction is the natural next step.
 - **Polish spread:** rerun Table 5 with several optimiser seeds from each arm's construction.
-- **Second problem:** structured mode is implemented for the minimum overlap problem (Problem D of [B]) but not yet run.
+- **Second problem:** structured mode is implemented for the minimum overlap problem (Problem D of [B], Erdős overlap,
+  `6.5s`) but not yet run.
+- **Independent re-check** of both 6.4(b) certificates.
 - **Stronger open model:** a registered arm with gpt-oss-120b on one rented H200 (about $17 for three hours) has not
   run. A test-time-RL arm (session 3, registered) has not run either.
 
@@ -316,8 +392,9 @@ constructors and an optimiser tunes them. We isolate the model's contribution by
 - **Scale.** Models up to 14B at 4-bit on a 16 GB laptop, about 70-100 proposals an hour for the 8B. Conclusions about
   "open LLMs" are about this regime. A larger open model may behave differently, which is why the gpt-oss-120b arm is
   registered.
-- **Seeds and replication.** The structured-mode result is one seed per arm (second seed running). The G results include
-  several control seeds but one registered LLM pair.
+- **Seeds and replication.** The structured-mode result has two seeds for the LLM and control arms and one for the
+  random-family arm. Child-level Fisher p-values are descriptive because children share lineages; at the run level,
+  2/2 against 0/3 gives p = 0.1. The G results include several control seeds but one registered LLM pair.
 - **Benchmark dependence.** Saturation is a property of our G benchmark. A different benchmark could show model value
   (Lesson 2).
 - **Verifiers.** The C(b) certificate uses our in-house exact verifier. The independent second checker of [B] covers
@@ -325,6 +402,23 @@ constructors and an optimiser tunes them. We isolate the model's contribution by
 - **Literature.** Comparisons with published values are subject to the literature check of [B] (**TODO**).
 - **Single machine.** All local runs shared one laptop. Wall-clock grading was affected by load, which is why we moved to
   step budgets.
+
+## Broader impact and applications
+
+The method decouples structure from numbers: a language model proposes a parametrised design, a classical optimiser
+fits it, and an exact or trusted scorer verifies the result. It applies wherever a designable object has a reliable
+score:
+- **low-autocorrelation waveform and sequence design** for radar, sonar and spread-spectrum communications, which is
+  directly related to the autocorrelation problems studied here;
+- **engineering design** with simulators as scorers (antenna arrays, filters, optical components);
+- **packing and placement** (sensor layout, spacing);
+- **heuristics inside fixed solvers** (scheduling, routing, compilation);
+- **mathematical research** (certified bounds and counterexamples).
+
+Two further points matter beyond the records. The experimental protocol (registered controls, saturation and headroom
+analysis, failure decomposition) is a reusable way to test whether an AI system actually contributed to a discovery.
+And the results were obtained with a 4-bit 14B model on a laptop, so such discovery work is within reach of groups
+without frontier-model budgets.
 
 ## 10. AI-assistance disclosure
 
@@ -338,9 +432,11 @@ results, and is responsible for every claim. All mathematical claims are machine
 
 Code: `medha/discovery/` (loop, grading, `structured.py`), problem definitions in `medha/discovery/problems/`, and seeds
 in `medha/discovery/seeds/`. Studies: `scripts/eval/proposal_study.py`, `headroom_660.py`, `failure_decomp_660.py`.
-Registrations and amendments: `research/DISCOVERY_PLAN.md`. Certified constructions: `data/constructions/` (C(b):
-`6.4b_medha_llm_hybrid_n1200.json`; verify with `scripts/eval/verify_6_4.py`). **TODO:** archive the run outputs
-(`results/{proposal_study,small14,pair14,headroom,failure_decomp,struct2,struct3,struct4}`, currently untracked), commit
+Figures, tables and statistics: `scripts/paper/make_figures.py` regenerates `research/paper/figures/` and
+`research/paper/tables.md` from the run outputs. Registrations and amendments: `research/DISCOVERY_PLAN.md`. Certified constructions: `data/constructions/` (C(b):
+`6.4b_medha_llm_hybrid_n1200.json` and `6.4b_medha_llm_hybrid_s2_n1200.json`; verify with `scripts/eval/verify_6_4.py`). **TODO:** archive the run outputs
+(`results/{proposal_study,small14,pair14,pilot2,headroom,failure_decomp,gaps,struct2,struct3,struct4,ablate64}`,
+currently untracked), commit
 the 14B fresh-seed re-grading file, and tag a release with a DOI.
 
 ## References
@@ -360,71 +456,16 @@ the 14B fresh-seed re-grading file, and tag a release with a DOI.
 
 ## Appendix. Open TODOs
 
-1. Structured mode: second seed (`results/struct3`) and hybrid-seed iteration (`results/struct4`); polish spread
-   (several optimiser seeds per arm); a second problem (D).
+1. Structured mode: third seed; hybrid-seed iteration (`results/struct4`); polish spread (several optimiser seeds per
+   arm); a second problem (D); a second seed of the random-family ablation.
 2. gpt-oss-120b arm and the test-time-RL arm (registered, not run).
 3. Reference for 1.45810; complete the bibliography; renumber the references.
 4. Release the proposal-study samples and use one snapshot; commit the 14B fresh-seed re-grading file.
-5. Figures 1-2.
+5. Figures 1-4 are generated; check them against the final text before submission.
 6. Archive the untracked run outputs; DOI release.
-7. Independent checker for the C(b) certificate.
+7. Independent checker for both C(b) certificates.
 
 *Provenance (remove before submission): `docs/results.html` (sessions, proposal study, 14B, headroom, failure
 decomposition, structured families); `research/DISCOVERY_PLAN.md` (registrations, amendments 2-3, the 14B result, the
 post-decomposition changes); `results/struct2/*.log` and the construction file's metadata (Table 5 settings);
 docstrings of `medha/discovery/structured.py` and of the study scripts.*
-
----
-
-## Update (19 Dec 2026): replication on a second seed, and the combined pipeline
-
-*(To integrate into the results section and the abstract.)*
-
-| Signed autocorrelation 6.4(b), Qwen3-14B 4-bit, strong 64-knot start | Seed 1 | Seed 2 |
-|---|---|---|
-| LLM arm, best family result (children beating the seed) | 1.481875 (19/96) | 1.479373 (9/92) |
-| Control arm, best family result (children beating the seed) | 1.495733 (0/512) | 1.495733 (0/508) |
-| Classical optimiser started from the LLM arm's construction (certified) | C' <= 1.4579982523 | **C' <= 1.4569358258** |
-| Classical optimiser started from the control arm's construction | 1.460327 | 1.460327 |
-| Classical optimiser from scratch | 1.459868 | — |
-| Best published value | 1.4557 | 1.4557 |
-
-**Finding.** The effect replicates. In both seeds the LLM proposed family structures that the optimiser never found on
-its own. Starting from them, the identical optimiser ends clearly better (1.4570 and 1.4580) than from the control's
-structures (1.4603 both times). Across two rounds the combined pipeline closed 72% of the gap between our classical
-baseline and the best published value: 0.0042 down to 0.0012. TODOs: a third seed; the random-family ablation
-(`--family-control random`, running); a second problem (Erdős overlap, `6.5s`); iteration from the 1.45694 construction;
-an independent re-check of the 6.4(b) certificates.
-
-## Broader impact and applications
-
-The method decouples structure from numbers: a language model proposes a parametrised design, a classical optimiser
-fits it, and an exact or trusted scorer verifies the result. It applies wherever a designable object has a reliable
-score:
-- **low-autocorrelation waveform and sequence design** for radar, sonar and spread-spectrum communications, which is
-  directly related to the autocorrelation problems studied here;
-- **engineering design** with simulators as scorers (antenna arrays, filters, optical components);
-- **packing and placement** (sensor layout, spacing);
-- **heuristics inside fixed solvers** (scheduling, routing, compilation);
-- **mathematical research** (certified bounds and counterexamples).
-
-Two further points matter beyond the records. The experimental protocol (registered controls, saturation and headroom
-analysis, failure decomposition) is a reusable way to test whether an AI system actually contributed to a discovery.
-And the results were obtained with a 4-bit 14B model on a laptop, so such discovery work is within reach of groups
-without frontier-model budgets.
-
-### Ablation: random structured families (19 Dec 2026)
-
-`--family-control random`: families drawn at random from a fixed grammar of building blocks (piecewise-linear knots,
-Gaussian and rectangular bumps, exponential and power-law ends, products with the parent's family, symmetric
-variants), with no LLM. Same start (the 64-knot family, 1.4992), same grading and budget, 65 generations.
-
-| Arm (6.4(b), the same strong start) | Best | Children beating the seed |
-|---|---|---|
-| Qwen3-14B, seed 1 / seed 2 | 1.4819 / 1.4794 | 19/96, 9/92 |
-| Random families (no LLM) | 1.4957 | 0/260 |
-| Seed-only control | 1.4957 | 0/512 |
-
-The improvement comes from the model's proposed structure, not from the structured-family framework or from random
-structural variation.
-

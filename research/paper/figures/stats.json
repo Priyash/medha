@@ -1,0 +1,398 @@
+{
+ "trajectories": {
+  "Qwen3-14B, seed 1": {
+   "gain": 0.01140129847291238,
+   "value": 1.4818746859856682,
+   "generations": 24,
+   "minutes": 93.45
+  },
+  "Qwen3-14B, seed 2": {
+   "gain": 0.011205613524324143,
+   "value": 1.479373204449068,
+   "generations": 23,
+   "minutes": 91.28333333333333
+  },
+  "seed-only control, seed 1": {
+   "gain": 0.0,
+   "value": 1.4957333333175173,
+   "generations": 128,
+   "minutes": 90.38333333333334
+  },
+  "seed-only control, seed 2": {
+   "gain": 0.0,
+   "value": 1.4957333333175173,
+   "generations": 127,
+   "minutes": 90.3
+  },
+  "random families (no LLM)": {
+   "gain": 0.0,
+   "value": 1.4957333333175173,
+   "generations": 65,
+   "minutes": 90.0
+  }
+ },
+ "gain_over_parent": {
+  "Qwen3-14B (seeds 1+2)": {
+   "valid": 134,
+   "children": 188,
+   "beat_parent_noise": 26,
+   "beat_parent_strict": 36,
+   "mean_gain": -0.044603636018097595,
+   "median_gain": -0.012159268345349972
+  },
+  "random families": {
+   "valid": 260,
+   "children": 260,
+   "beat_parent_noise": 55,
+   "beat_parent_strict": 74,
+   "mean_gain": -0.08556776692680515,
+   "median_gain": -0.016991102103840805
+  },
+  "seed-only control (seeds 1+2)": {
+   "valid": 1020,
+   "children": 1020,
+   "beat_parent_noise": 0,
+   "beat_parent_strict": 0,
+   "mean_gain": 0.0,
+   "median_gain": 0.0
+  }
+ },
+ "gap": {
+  "classical L-BFGS from scratch (n = 800)": {
+   "value": 1.459868041180591,
+   "kind": "float",
+   "gap_to_published": 0.004168041180591109,
+   "pct_gap_closed_vs_scratch": 0.0
+  },
+  "polish from control's structure (both seeds)": {
+   "value": 1.4603270061347464,
+   "kind": "float",
+   "gap_to_published": 0.004627006134746425,
+   "pct_gap_closed_vs_scratch": -11.011526380606114
+  },
+  "polish from 14B structure, seed 1": {
+   "value": 1.4579982523,
+   "kind": "certified",
+   "gap_to_published": 0.0022982522999999144,
+   "pct_gap_closed_vs_scratch": 44.860134523095624
+  },
+  "polish from 14B structure, seed 2": {
+   "value": 1.4569358258,
+   "kind": "certified",
+   "gap_to_published": 0.0012358258000000344,
+   "pct_gap_closed_vs_scratch": 70.34996185366934
+  },
+  "best published [1]": {
+   "value": 1.4557,
+   "kind": "literature",
+   "gap_to_published": 0.0,
+   "pct_gap_closed_vs_scratch": 100.0
+  }
+ },
+ "headroom": {
+  "selection_set_n": 138,
+  "selection_set_above_noise": 32,
+  "selection_set_max": 3.9964811250000025,
+  "top5_fresh_mean": 0.9812687500000004,
+  "top5_fresh_mean_ci95": [
+   0.3839225685096126,
+   1.5976915088942312
+  ],
+  "top5_fresh_n": 13,
+  "best_fresh_mean": 1.6921411666666775,
+  "methods_fresh_means": {
+   "steepest tabu": -0.016982999999981985,
+   "penalty tabu": -4.4348152499999856,
+   "ruin-and-recreate": -6.114260625,
+   "multistart": -7.929195874999991,
+   "iterated local search": null,
+   "strategic oscillation": null,
+   "simulated annealing": null,
+   "plateau LS (old seed)": -10.534403062500004
+  },
+  "methods_official": {
+   "steepest tabu": 0.9046979999999962,
+   "penalty tabu": -3.0242481250000424,
+   "ruin-and-recreate": -6.2119352500000105,
+   "multistart": -6.1132840000000215,
+   "iterated local search": -16.07195037500003,
+   "strategic oscillation": -7.030491875000024,
+   "simulated annealing": -48.23328887500003,
+   "plateau LS (old seed)": null
+  },
+  "ideas": {
+   "idea: early_kick": [
+    1.8312938749999716,
+    [
+     0.9811438749999866
+    ]
+   ],
+   "idea: kick_wide": [
+    1.9640360000000214,
+    [
+     1.0581917499999918
+    ]
+   ],
+   "idea: lns_cluster": [
+    1.814810374999979,
+    [
+     -0.11525962500002152
+    ]
+   ],
+   "idea: tie_gain": [
+    -1.9616633750000005,
+    [
+     -1.0128621250000265
+    ]
+   ],
+   "idea: wide_mb": [
+    1.020604375000005,
+    [
+     0.13236749999998665
+    ]
+   ],
+   "idea: kick60_wide": [
+    -1.8808692499999893,
+    [
+     0.08079412500001126
+    ]
+   ],
+   "idea: lns60_wide": [
+    0.06755737499997849,
+    [
+     0.11663325000000668
+    ]
+   ]
+  },
+  "any_fresh_mean_above_noise": true
+ },
+ "failure": {
+  "ideas": {
+   "early_kick": {
+    "official": 1.8312938749999716,
+    "fresh": 0.9811438749999866
+   },
+   "kick_wide": {
+    "official": 1.9640360000000214,
+    "fresh": 1.0581917499999918
+   },
+   "lns_cluster": {
+    "official": 1.814810374999979,
+    "fresh": -0.11525962500002152
+   },
+   "tie_gain": {
+    "official": -1.9616633750000005,
+    "fresh": -1.0128621250000265
+   },
+   "wide_mb": {
+    "official": 1.020604375000005,
+    "fresh": 0.13236749999998665
+   },
+   "kick60_wide": {
+    "official": -1.8808692499999893,
+    "fresh": 0.08079412500001126
+   },
+   "lns60_wide": {
+    "official": 0.06755737499997849,
+    "fresh": 0.11663325000000668
+   }
+  },
+  "ek_refused": 5,
+  "lns_eq_seed": 2,
+  "first": 20,
+  "picked_g1": 20
+ },
+ "stats_64b": {
+  "noise_floor": 0.004,
+  "criterion": "grade - seed_grade > 0.004 (loop's beat_seed)",
+  "counts": {
+   "llm_first_gen_lineages_total": {
+    "1": 4,
+    "2": 8
+   },
+   "llm_seed1": [
+    19,
+    96
+   ],
+   "llm_seed2": [
+    9,
+    92
+   ],
+   "llm_pooled": [
+    28,
+    188
+   ],
+   "control_pooled": [
+    0,
+    1020
+   ],
+   "random": [
+    0,
+    260
+   ],
+   "llm_distinct_first_gen_lineages": {
+    "seed1": 4,
+    "seed2": 3
+   },
+   "strict_gain_gt_0": {
+    "struct2/L": 27,
+    "struct3/L": 9,
+    "struct2/S": 0,
+    "struct3/S": 0,
+    "ablate64/R": 0
+   }
+  },
+  "tests": {
+   "llm_pooled_vs_control": {
+    "table": [
+     [
+      28,
+      160
+     ],
+     [
+      0,
+      1020
+     ]
+    ],
+    "p_one_sided": 3.947152752339184e-24
+   },
+   "llm_pooled_vs_random": {
+    "table": [
+     [
+      28,
+      160
+     ],
+     [
+      0,
+      260
+     ]
+    ],
+    "p_one_sided": 7.8633281730241e-12
+   },
+   "llm_seed1_vs_control": {
+    "table": [
+     [
+      19,
+      77
+     ],
+     [
+      0,
+      1020
+     ]
+    ],
+    "p_one_sided": 9.902636033734808e-22
+   },
+   "llm_seed2_vs_control": {
+    "table": [
+     [
+      9,
+      83
+     ],
+     [
+      0,
+      1020
+     ]
+    ],
+    "p_one_sided": 1.2526019768367927e-10
+   },
+   "llm_seed1_vs_random": {
+    "table": [
+     [
+      19,
+      77
+     ],
+     [
+      0,
+      260
+     ]
+    ],
+    "p_one_sided": 3.708709042257517e-12
+   },
+   "llm_seed2_vs_random": {
+    "table": [
+     [
+      9,
+      83
+     ],
+     [
+      0,
+      260
+     ]
+    ],
+    "p_one_sided": 4.212643588459876e-06
+   },
+   "llm_pooled_vs_control_plus_random": {
+    "table": [
+     [
+      28,
+      160
+     ],
+     [
+      0,
+      1280
+     ]
+    ],
+    "p_one_sided": 1.5900888955971635e-26
+   },
+   "run_level_llm_vs_nonllm": {
+    "table": [
+     [
+      2,
+      0
+     ],
+     [
+      0,
+      3
+     ]
+    ],
+    "p_one_sided": 0.10000000000000002
+   }
+  },
+  "share_beating_seed_ci95_clopper_pearson": {
+   "llm_pooled": [
+    0.10130505839571324,
+    0.20801119964809606
+   ],
+   "control_pooled": [
+    0.0,
+    0.003610016649560377
+   ],
+   "random": [
+    0.0,
+    0.01408782258025218
+   ]
+  },
+  "mean_gain_over_parent": {
+   "llm": -0.044603636018097595,
+   "llm_ci95": [
+    -0.06585212388104297,
+    -0.026962019536006084
+   ],
+   "random": -0.08556776692680515,
+   "random_ci95": [
+    -0.10563561129543353,
+    -0.06651160501421552
+   ],
+   "difference_llm_minus_random_ci95": [
+    0.012928306911092518,
+    0.06810031387052513
+   ]
+  },
+  "best_gain_over_seed": {
+   "Qwen3-14B, seed 1": 0.01140129847291238,
+   "Qwen3-14B, seed 2": 0.011205613524324143,
+   "seed-only control, seed 1": 0.0,
+   "seed-only control, seed 2": 0.0,
+   "random families (no LLM)": -0.015228040989683223
+  },
+  "note_best_gain": "no bootstrap CI for the best gain: the max of a resample cannot exceed the observed max, so the interval is degenerate; the two independent seeds are reported instead",
+  "note_control": "a seed-only child in structured mode is the seed family refitted on the same 3 fixed grading seeds, so its grade equals the seed's by construction (0/1020 is structural); the random-family arm is the informative comparator"
+ },
+ "wall_seconds": {
+  "Qwen3-14B, seed 1": 5607,
+  "Qwen3-14B, seed 2": 5477,
+  "seed-only control, seed 1": 5423,
+  "seed-only control, seed 2": 5418,
+  "random families (no LLM)": 5400
+ }
+}
