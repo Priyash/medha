@@ -1,4 +1,4 @@
-# Certified new bounds for extremal autocorrelation and related problems
+# New Certified Bounds for Autocorrelation Problems
 
 *Author: **TODO** (name, affiliation, contact). Draft of 19 Dec 2026, target: Experimental Mathematics. Not for
 circulation. Items marked **TODO** must be resolved before submission. Companion paper: "When do open LLMs help

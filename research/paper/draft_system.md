@@ -1,4 +1,4 @@
-# When do open LLMs help program-search discovery? Saturation, failure modes and a structured-family remedy
+# Sketch and Fit: How Small Language Models Help Mathematical Discovery
 
 *Author: **TODO** (name, affiliation, contact). Draft of 19 Dec 2026, target: TMLR (or a NeurIPS Math-AI workshop
 version). Not for circulation. Items marked **TODO** must be resolved before submission. Companion paper: "Certified new
