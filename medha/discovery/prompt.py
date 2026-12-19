@@ -418,15 +418,17 @@ def _assemble(problem: Problem, parent: Program, shown: list[str], parent_code: 
         parts.append("What has worked in this run so far (from the lineage of every program):\n"
                      + "\n".join(f"- {n}" for n in meta))
     if tried:                                         # proposal quality: 21 of 48 pilot children were copies (18 Dec)
-        parts.append(TRIED_HEADER + "\n" + "\n".join(f"- {t}" for t in tried))
+        parts.append(getattr(problem, "tried_header", "") or TRIED_HEADER)   # a problem may word it for its own mode
+        parts[-1] += "\n" + "\n".join(f"- {t}" for t in tried)
     if substantive:                                   # proposal quality: small models make timid edits (18 Dec MLX trial)
-        parts.append(SUBSTANTIVE)
+        parts.append(getattr(problem, "substantive_instruction", "") or SUBSTANTIVE)
     if guidance:
         parts.append(GUIDANCE_HEADER + "\n" + "\n".join(f"- {g}" for g in guidance))
     if direction:
         parts.append(direction.strip())
     if hook:                                          # hook mode: one function, spliced back by name
-        what = "policy" if getattr(problem, "program_view", None) is not None else "program"
+        what = (getattr(problem, "block_name", "") or "policy") if getattr(problem, "program_view", None) is not None \
+            else "program"
         has = re.search(rf"^def {re.escape(hook)}\s*\(", parent_code, re.M) is not None
         parts.append(HOOK_INSTRUCTION.format(signature=hook_signature or f"{hook}(...)", name=hook, what=what,
                                              missing="" if has else " (it has none yet: write one)",

@@ -1,0 +1,201 @@
+"""Structured-family mode (medha/discovery/structured.py, problems/*_family.py): the frame, the refusals, the objective
+parts' exact gradients and projections, the fixed engine, scoring, graded hooks, and the loop on a tiny instance."""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+from medha.discovery import prompt as prompts
+from medha.discovery.evaluate import Evaluator
+from medha.discovery.grading import Benchmark, supports_grading
+from medha.discovery.loop import Loop, LoopConfig
+from medha.discovery.problems import get
+from medha.discovery.problems import erdos_overlap_family as e65
+from medha.discovery.problems import signed_autocorrelation_family as s64
+from medha.discovery.problems.erdos_overlap import admissible
+from medha.discovery.propose import ScriptedProposer
+from medha.discovery.state import Program
+from medha.discovery.structured import END, START, StructuredFamily, block_lines
+
+SMALL = {"6.4bs": lambda: s64.SignedAutocorrelationFamily64b(n=80, evals=3000),
+         "6.5s": lambda: e65.ErdosOverlapFamily65(n=80, evals=3000)}
+
+
+def run_inline(p: StructuredFamily, block: str, seed: int = 1, opts: dict | None = None):
+    ns = {"__name__": "candidate"}
+    exec(compile(p.compose(block), "<c>", "exec"), ns)
+    return ns["search"](opts or {}, 30.0, seed)
+
+
+def test_registered_with_seeds_that_pass_the_frame_check():
+    for key, cls in (("6.4bs", s64.SignedAutocorrelationFamily64b), ("6.5s", e65.ErdosOverlapFamily65)):
+        p = get(key)
+        assert isinstance(p, cls) and p.direction == "min" and supports_grading(p)
+        for variant in p.seed_families:
+            code = p.seed_program(variant)
+            assert p.check_program(code) is None, (key, variant)
+            assert p.program_from_view(p.program_view(code)) == code
+            assert START not in p.program_view(code) and "def search(" not in p.program_view(code)
+        assert block_lines(p.seed_program()) <= 20                       # the seed is deliberately simple
+
+
+@pytest.mark.parametrize("edit, why", [
+    (lambda c: c.replace("BETAS = (1e2,", "BETAS = (1e3,"), "fixed part differs"),
+    (lambda c: c.replace("def init_params(rng):", "def init_param(rng):"), "no top-level init_params"),
+    (lambda c: c.replace("    u = unit(n)\n", "    u = unit(n)\n    q = objective(u)\n", 1), "fixed part's objective"),
+    (lambda c: c.replace("    u = unit(n)\n", "    u = unit(n)\n    q = u.__class__\n", 1), "private attribute"),
+    (lambda c: c.replace("def family(", "import os\n\n\ndef family(", 1), "import only numpy"),
+    (lambda c: c.replace("    u = unit(n)\n", "    u = magic(n)\n", 1), "never defines"),
+    (lambda c: c.replace(END, "def edge(u, a):\n    return u\n" + END), "redefines the fixed part's edge"),
+    (lambda c: c.replace(END, "\n".join(f"x{i} = {i}" for i in range(90)) + "\n" + END), "longer than 80 lines"),
+    (lambda c: c.replace(END, "T = [" + ", ".join(["0.123456789"] * 600) + "]\n" + END), "characters"),
+    (lambda c: c + "print(1)\n", "after the family block"),
+])
+def test_tampering_and_inadmissible_blocks_are_refused(edit, why):
+    p = get("6.4bs")
+    reason = p.check_program(edit(p.seed_program()))
+    assert reason and why in reason, reason
+
+
+def test_helpers_may_be_shadowed_by_locals_and_numpy_math_imports_are_allowed():
+    p = get("6.5s")
+    block = ("import math\nimport numpy as np\n\n\ndef family(params, n):\n    grid = unit(n)\n    "
+             "return cos_series(grid, params) + math.pi * 0\n\n\ndef init_params(rng):\n    return [1.0, 0.5]\n")
+    assert p.check_program(p.compose(block)) is None
+
+
+@pytest.mark.parametrize("mod", [s64, e65])
+def test_the_smoothed_objective_has_the_exact_gradient_and_tends_to_the_score(mod):
+    ns: dict = {}
+    exec("import math\nimport numpy as np\n" + mod.OBJECTIVE, ns)
+    rng = np.random.default_rng(3)
+    h = ns["project"](rng.random(40) + 0.3)
+    for beta in (5.0, 300.0):
+        f, g = ns["smooth"](h, beta)
+        num = np.array([(ns["smooth"](h + 1e-6 * e, beta)[0] - ns["smooth"](h - 1e-6 * e, beta)[0]) / 2e-6
+                        for e in np.eye(40)])
+        assert np.abs(num - g).max() <= 1e-5 * np.abs(g).max()
+    v = ns["objective"](h)
+    f_sharp, _ = ns["smooth"](h, 1e7)
+    assert v - 1e-12 <= f_sharp <= v + 1e-6
+
+
+def test_the_erdos_projection_has_mean_one_half_in_bounds_and_finalize_is_exactly_admissible():
+    ns: dict = {}
+    exec("import math\nimport numpy as np\n" + e65.OBJECTIVE, ns)
+    rng = np.random.default_rng(0)
+    for v in (rng.standard_normal(101) * 3, np.full(50, 7.0), np.linspace(-5, 5, 64)):
+        h = ns["project"](v)
+        assert abs(h.mean() - 0.5) < 1e-12 and h.min() >= 0 and h.max() <= 1
+        p = ns["finalize"](h)
+        assert admissible(p) and abs(get("6.5").evaluate(p).value - ns["objective"](h)) < 1e-9
+
+
+@pytest.mark.parametrize("key", ["6.4bs", "6.5s"])
+def test_the_engine_fits_the_seed_deterministically_and_the_score_is_the_base_scorer(key):
+    p = SMALL[key]()
+    a = run_inline(p, p.seed_family(), seed=5)
+    b = run_inline(p, p.seed_family(), seed=5)
+    assert a["construction"] == b["construction"] and a["stats"]["evals"] == b["stats"]["evals"]
+    st = a["stats"]
+    assert st["n"] == 80 and st["evals"] <= 3000 + 200 and st["starts"] >= 1 and not st["time_capped"]
+    s = p.evaluate(a)
+    assert s.valid and s.value == p.base.evaluate(a["construction"]).value
+    assert abs(s.value - st["value"]) < 1e-9                              # the engine's own value is the base score
+    assert s.value < p.worst_value and s.detail["n_params"] == len(a["params"])
+    assert abs(float(p.certify(a)) - s.value) < 1e-9
+    assert "parameters" in p.diagnostics(a) and "fitted params" in p.diagnostics(a)
+
+
+def test_a_family_reading_more_parameters_than_init_params_gives_gets_them_added_at_zero():
+    p = SMALL["6.4bs"]()
+    block = ("def family(params, n):\n    u = unit(n)\n    return params[0] * u ** -0.4 + params[1] + params[4] * u\n\n\n"
+             "def init_params(rng):\n    return [1.0, 0.3]\n")
+    out = run_inline(p, block)
+    assert out["stats"]["params_added"] == 3 and out["stats"]["n_params"] == 5 and p.evaluate(out).valid
+
+
+@pytest.mark.parametrize("names, init, added", [("a, alpha, b, c, d, e, f", "[1.0, 0.4, 0.3, 0.0, 0.0]", 2),
+                                                 ("a, alpha, b", "[1.0, 0.4, 0.3, 0.1, 0.1]", -2)])
+def test_a_family_unpacking_a_different_number_of_parameters_gets_exactly_that_many(names, init, added):
+    # the 19 Dec pilot lost 2 of 4 hook-mode children to "not enough values to unpack (expected 6, got 5)"
+    p = SMALL["6.4bs"]()
+    block = (f"def family(params, n):\n    u = unit(n)\n    {names} = params\n    return a * u ** (-alpha) + b\n\n\n"
+             f"def init_params(rng):\n    return {init}\n")
+    out = run_inline(p, block)
+    assert out["stats"]["params_added"] == added and out["stats"]["n_params"] == len(names.split(","))
+    assert p.evaluate(out).valid and "against init_params" in p.diagnostics(out)
+
+
+def test_a_family_that_fails_at_its_start_reports_why():
+    p = SMALL["6.5s"]()
+    with pytest.raises(Exception, match="family\\(params, n\\) must return n = 80 heights"):
+        run_inline(p, "def family(params, n):\n    return np.ones(n + 1)\n\n\ndef init_params(rng):\n    return [1.0]\n")
+    with pytest.raises(Exception, match="family\\(params, n\\) raised ZeroDivisionError"):
+        run_inline(p, "def family(params, n):\n    return 1 / 0\n\n\ndef init_params(rng):\n    return [1.0]\n")
+
+
+def test_the_options_start_sets_n_and_the_budget_and_the_sandbox_runs_the_program():
+    p = SMALL["6.4bs"]()
+    ev = Evaluator(p, budget_s=20.0, smoke_s=5.0)(p.seed_program(), {"n": 60, "evals": 1500}, 2)
+    assert ev.score.valid and ev.stage == "full" and len(ev.construction["construction"]) == 60
+    assert ev.construction["stats"]["eval_budget"] == 1500
+
+
+def test_graded_hooks_cases_grade_and_worst_value():
+    p = SMALL["6.5s"]()
+    bench = Benchmark(p)
+    assert len(bench.cases) == p.CASES and len({c.seed for c in bench.cases}) == p.CASES
+    assert all(c.start == {"n": 80, "evals": 3000} and c.instance is None for c in bench.cases)
+    rows = [{"valid": True, "value": 0.40}, {"valid": True, "value": 0.38}, {"valid": False, "value": math.nan}]
+    assert bench.grade(rows) == pytest.approx(-(0.40 + 0.38 + 0.5) / 3)
+    assert get("6.4bs").grade_noise > 0 and get("6.5s").grade_noise > 0
+    assert p.promote_start(None)["evals"] > p.evals
+
+
+def test_hooks_directions_and_the_prompt_describe_the_family_api():
+    p = get("6.4bs")
+    code = p.seed_program("rich")
+    hooks = p.editable_hooks(code)
+    assert {"family", "init_params", "describe"} <= set(hooks)
+    assert p.hook_for("grow", code) == "family" and p.hook_for("init_params", code) == "init_params"
+    assert all(p.hook_for(h, code) in hooks for _, h, _ in p.search_directions)
+    parent = Program(0, p.seed_program(), 0, None, 0, fitness=-1.57, value=1.57)
+    text = prompts.build(p, parent, [], best_value=1.57, substantive=True, tried=["x"], max_prompt_tokens=3800)
+    assert "def family(params, n)" in text and "EVOLVE-BLOCK" not in text and "def search(" not in text
+    assert "200000 family calls" in text and "pw_linear" in text and "1.4557" in text
+    assert "discarded without being run" not in text and "IDEA:" in text
+    hooked = prompts.build(p, parent, [], best_value=1.57, hook="family", hook_signature=hooks["family"])
+    assert "of the family above" in hooked and "policy" not in hooked
+    view = p.program_view(p.seed_program())
+    new, why, _ = prompts.splice_function(view, "def init_params(rng):\n    return [1.0, 0.5, 0.2, 0.0, 0.0]\n",
+                                          "init_params", hooks["init_params"])
+    assert why == "" and p.check_program(p.program_from_view(new)) is None
+
+
+def test_save_if_record_writes_only_a_certified_record(tmp_path):
+    p = get("6.4bs")
+    assert p.save_if_record({"construction": [1.0] * 10}, root=tmp_path) is None          # scores 2: no record
+    p65 = get("6.5s")
+    assert p65.save_if_record([1.0] * 10, root=tmp_path) is None
+    assert not list(tmp_path.iterdir())
+
+
+def test_the_loop_grades_a_family_child_and_refuses_a_tampered_one_before_evaluation():
+    p = SMALL["6.4bs"]()
+    seed = p.seed_program()
+    better = p.seed_family("rich").replace("K = 64", "K = 12")
+    tampered = seed.replace("STARTS = 4\n", "STARTS = 9\n")
+    cfg = LoopConfig(islands=1, children_per_island=2, generations=1, budget_s=20.0, smoke_s=2.0, workers=3,
+                     seed_programs=(seed,), reset_every=0, reflect_every=0, fitness="graded")
+    st = Loop(p, ScriptedProposer([better, tampered]), cfg).run(log=lambda *_: None)
+    kids = [q for q in st.programs if q.patch == "full"]
+    assert len(kids) == 2
+    good, bad = kids
+    assert good.valid and p.check_program(good.code) is None and len(good.detail["cases"]) == p.CASES
+    assert not bad.valid and "fixed part differs" in bad.reason
+    seed_p = st.programs[0]
+    assert seed_p.valid and seed_p.fitness == pytest.approx(-seed_p.detail["target_value"], abs=0.05)

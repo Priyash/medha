@@ -5,6 +5,7 @@ from __future__ import annotations
 from ..problem import Problem
 from .autocorrelation import Autocorrelation62
 from .erdos_overlap import ErdosMinimumOverlap65
+from .erdos_overlap_family import ErdosOverlapFamily65
 from .max_min_ratio import MaxMinRatio650
 from .isosceles_grid import IsoscelesGrid659
 from .min_autocorrelation import MinAutocorrelation66
@@ -13,6 +14,7 @@ from .no_five_sphere_policy import NoFiveSpherePolicy660
 from .ring_loading import RingLoading661
 from .second_autocorrelation import SecondAutocorrelation63
 from .signed_autocorrelation import SignedAutocorrelation64
+from .signed_autocorrelation_family import SignedAutocorrelationFamily64b
 from .sum_difference import SumDifference642
 
 PROBLEMS: dict[str, Problem] = {p.key: p for p in (Autocorrelation62(), MinAutocorrelation66(), IsoscelesGrid659(100),
@@ -22,6 +24,9 @@ PROBLEMS: dict[str, Problem] = {p.key: p for p in (Autocorrelation62(), MinAutoc
                                                    SignedAutocorrelation64("b"))}
 # more classical baselines (18 Dec 2026): Erdős minimum overlap (6.5) and max/min distance ratios (6.50)
 PROBLEMS.update({p.key: p for p in (ErdosMinimumOverlap65(), MaxMinRatio650(2, 16), MaxMinRatio650(3, 14))})
+# structured-family mode (19 Dec 2026, medha/discovery/structured.py): the model writes a parametrised family, a fixed
+# optimiser fits it
+PROBLEMS.update({p.key: p for p in (SignedAutocorrelationFamily64b(), ErdosOverlapFamily65())})
 
 
 def get(key: str) -> Problem:
