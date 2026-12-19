@@ -1,0 +1,9 @@
+{
+ "state": "failed",
+ "attempts": [
+  {
+   "backend": "kaggle",
+   "result": "run ended error: a step failed; see logs/"
+  }
+ ]
+}
