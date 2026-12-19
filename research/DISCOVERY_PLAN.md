@@ -405,3 +405,19 @@ Qwen3-14B 4-bit with `--small-model`, against the seed-only control. Both arms: 
 - **The pass rule is not met.** On 6.60 a 14B open model does not beat the strong classical seed. The remaining
   registered test of the LLM is a much stronger model (gpt-oss-120b on one H200).
 
+### Two changes after the failure decomposition (19 Dec 2026, before any further 6.60 run)
+
+The headroom and failure-decomposition studies (results/headroom/, results/failure_decomp/) found two defects. Both
+change the baseline of the seed-only control (arm S) for every run from now on; runs before this note used the old
+seed and the old filter.
+- **The tabu seed's ruin was dead code.** Its trigger, `STUCK = 800`, never fired within the 800-step graded cases. The
+  seed now uses `STUCK = 120`, the best value in a paired check of 60, 90, 120, 150, 200 and 800 on the official seeds
+  and one fresh seed set. Its official grade is 262.53 (old 260.70) and its fresh grade (SEED_BASE 11600) is 262.65 (old
+  261.67). Over the five calibration seed sets, though, the mean is 261.63 against the old 261.83 (sd 1.16; the noise
+  floor stays 1.2): the trigger fires now, but the seed is no better on average. The old seed is kept, byte for byte,
+  as variant `tabu_stuck800`. To reproduce an earlier run, use `--seed-program problem:tabu_stuck800`.
+- **Graded mode has no text near-duplicate filter.** The filter (`--novelty`) discarded all five correct one-line
+  fixes the 14B wrote, at similarity 0.998. In graded mode the check is now behavioural. Exact repeats are still
+  refused and every other child is graded. A child whose grade is bit-identical to its parent's is labelled
+  "behaviourally identical to its parent" (detail `behaviour`). It is archived, but it never counts as beating its
+  parent, and the grade statistics count it (`identical_to_parent`). Value mode keeps the text filter.

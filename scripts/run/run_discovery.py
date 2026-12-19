@@ -100,6 +100,22 @@ def search(best, budget_s, seed):
 '''
 
 
+def seed_programs(problem, spec: str) -> tuple[str, ...]:
+    """--seed-program: "" (the identity), "problem" (the problem's default seed) or "problem:VARIANT" (a named variant,
+    for problems whose seed_program takes one, e.g. 6.60p*'s "tabu_stuck800", the tabu seed before 19 Dec 2026)."""
+    if not spec:
+        return ()
+    head, _, variant = spec.partition(":")
+    if head != "problem":
+        sys.exit(f'--seed-program takes "problem" or "problem:VARIANT", not {spec!r}')
+    if not variant:
+        return (problem.seed_program(),)
+    variants = getattr(sys.modules[type(problem).__module__], "SEED_VARIANTS", {})
+    if variant not in variants:
+        sys.exit(f"problem {problem.key} has no seed variant {variant!r} (variants: {sorted(variants) or 'none'})")
+    return (problem.seed_program(variant),)
+
+
 def parse_models(specs: list[str]) -> list[tuple[str, str]]:
     """--model "Qwen/Qwen3-4B" or "Qwen/Qwen3-14B@heavy": (hf id, tier). The first model's default tier is fast."""
     out = []
@@ -303,7 +319,9 @@ def main():
     ap.add_argument("--driver", default="graph", choices=["graph", "plain"])
     ap.add_argument("--selection", default="weighted", choices=["weighted", "puct"],
                     help="parent selection: ShinkaEvolve weighted per island, or TTT-Discover PUCT over the archive")
-    ap.add_argument("--seed-program", default="", help='"problem": start from the problem\'s seed program (else the identity)')
+    ap.add_argument("--seed-program", default="", help='"problem": start from the problem\'s seed program (else the identity);'
+                    ' "problem:VARIANT": a named seed variant (6.60p*: tabu, tabu_stuck800 (the tabu seed before 19 Dec '
+                    '2026), plateau)')
     ap.add_argument("--diff-prob", type=float, default=0.0, help="share of children asked for SEARCH/REPLACE edits")
     ap.add_argument("--control", action="store_true",
                     help="the seed-only control: no model; every child reruns the seed program (needs --seed-program)")
@@ -409,8 +427,8 @@ def main():
                      max_prompt_tokens=a.max_prompt_tokens, substantive=a.substantive, fitness=a.fitness,
                      grade_budget_s=a.grade_budget_s, inspiration_mode=a.inspiration_mode, directions=a.directions,
                      hook_mode=a.hook_mode, helpers=a.helpers, guidance=a.guidance,
-                     seed_programs=(problem.seed_program(),) if a.seed_program == "problem" else ())
-    if a.seed_program == "problem" and not cfg.seed_programs[0]:
+                     seed_programs=seed_programs(problem, a.seed_program))
+    if a.seed_program and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")
     if (a.control or a.mutation_control) and not cfg.seed_programs:
         sys.exit("--control and --mutation-control run the seed program: give --seed-program problem")

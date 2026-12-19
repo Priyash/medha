@@ -97,7 +97,8 @@ def grade_programs(progs, out, base=6600, steps=800, workers=4):
 
 
 def seed_text():
-    return (SEEDS / "no_five_sphere_policy.py").read_text()
+    # the tabu seed these results were measured against (STUCK = 800); the default seed has STUCK = 120 since 19 Dec 2026
+    return (SEEDS / "no_five_sphere_policy_stuck800.py").read_text()
 
 
 def with_consts(c):

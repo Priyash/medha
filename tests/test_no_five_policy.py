@@ -388,7 +388,7 @@ def test_the_state_api_is_read_from_the_engine_and_the_prompt_lists_exactly_it()
     assert p.state_api == public                                   # the static check knows exactly the real State
     listed = set(re.findall(r"state\.(\w+)", p.prompt_block()))
     assert listed == p.state_api                                   # the prompt lists exactly the API, nothing else
-    for variant in ("tabu", "plateau"):                            # the seeds use only the API
+    for variant in ("tabu", "tabu_stuck800", "plateau"):           # the seeds use only the API
         assert p.check_program(p.seed_program(variant)) is None
     ok = p.seed_program().replace(SEED_LINE, SEED_LINE + "    a, b = state.best_points(), state.xyz(0)\n"
                                   "    state.memory['t'] = state.memory.get('t', 1.0) * 0.99\n")
@@ -398,7 +398,7 @@ def test_the_state_api_is_read_from_the_engine_and_the_prompt_lists_exactly_it()
 def test_the_loop_rejects_a_tampered_child_before_evaluation_and_splices_a_policy_answer():
     p = NoFiveSpherePolicy660(6)
     seed = p.seed_program()
-    policy = p.program_view(seed).replace("STUCK = 800", "STUCK = 300").replace(
+    policy = p.program_view(seed).replace("STUCK = 120", "STUCK = 300").replace(
         "    return True ", "    return rng.random() < 2.0 ")
     assert policy != p.program_view(seed)
     tampered = seed.replace("_BIG = 1 << 40", "_BIG = 1 << 39")
@@ -426,7 +426,7 @@ def test_framed_extraction_applies_edits_to_the_policy_only_and_controls_pass_th
     p = get("6.60p12")
     seed = p.seed_program()
     loop = Loop(p, ScriptedProposer([seed]), LoopConfig(islands=1, children_per_island=1, seed_programs=(seed,)))
-    edit = "<<<<<<< SEARCH\nSTUCK = 800\n=======\nSTUCK = 400\n>>>>>>> REPLACE"
+    edit = "<<<<<<< SEARCH\nSTUCK = 120\n=======\nSTUCK = 400\n>>>>>>> REPLACE"
     code, patch, why = loop._extract(edit, seed)
     assert patch == "diff" and why == "" and "STUCK = 400" in code and p.check_program(code) is None
     engine_only = "<<<<<<< SEARCH\n        return d\n=======\n        return -d\n>>>>>>> REPLACE"   # text of the engine

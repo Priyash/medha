@@ -21,6 +21,12 @@ adapter PolicyBenchmark660 below, which instantiates other grid sizes through th
 
 The record track stays separate: a case whose instance is the target problem (Case.instance None) can still raise the run's
 best construction, and the promotion stage runs the top graded programs on the target instance.
+
+Behavioural duplicates (19 Dec 2026): in graded mode the loop does not reject children by text similarity (the novelty
+filter discarded all five correct one-line fixes of the 6.60p seed, results/failure_decomp/); it rejects exact repeats
+only, grades the rest, and labels a child whose grade equals its parent's bit for bit detail["behaviour"] = IDENTICAL.
+Such a child is archived but never counts as beating its parent (beat_parent), and the statistics count it
+("identical_to_parent").
 """
 
 from __future__ import annotations
@@ -196,15 +202,30 @@ def objective(bench: Benchmark, parent, *, seed_grade: float, best_grade: float)
 
 
 # ---------------------------------------------------------------------------------------------------- reporting
+IDENTICAL = "behaviourally identical to its parent"   # detail["behaviour"] of a child graded bit-identically to its parent
+
+
+def identical_to_parent(p) -> bool:
+    """A child the loop labelled behaviourally identical to its parent (its grade equals the parent's bit for bit)."""
+    return (p.detail or {}).get("behaviour") == IDENTICAL
+
+
+def beat_parent(st, p, noise: float) -> bool:
+    """A valid child whose grade clears its valid parent's by more than the noise floor; a behaviourally identical
+    child never counts."""
+    return p.valid and p.parent is not None and st.by_id(p.parent).valid and not identical_to_parent(p) \
+        and p.fitness > st.by_id(p.parent).fitness + noise
+
+
 def generation_stats(st, made: list, noise: float) -> dict:
     """Grade statistics of one generation's children (patch full/diff), for its history row."""
     valid = [p for p in made if p.valid]
     grades = [p.fitness for p in valid]
-    beat = sum(1 for p in valid if p.parent is not None and st.by_id(p.parent).valid
-               and p.fitness > st.by_id(p.parent).fitness + noise)
+    beat = sum(beat_parent(st, p, noise) for p in valid)
     gains = [p.detail["gain_over_seed"] for p in valid if isinstance(p.detail.get("gain_over_seed"), (int, float))]
     row = {"children": len(made), "valid": len(valid), "beat_parent": beat,
-           "beat_parent_share": beat / len(made) if made else 0.0}
+           "beat_parent_share": beat / len(made) if made else 0.0,
+           "identical_to_parent": sum(map(identical_to_parent, valid))}
     if grades:
         row.update(mean=statistics.fmean(grades), max=max(grades), min=min(grades),
                    spread=statistics.pstdev(grades) if len(grades) > 1 else 0.0)
@@ -219,8 +240,7 @@ def report(st, bench: Benchmark) -> dict:
     kids = [p for p in st.programs if p.patch in ("full", "diff")]
     valid = [p for p in kids if p.valid]
     gains = [p.detail.get("gain_over_seed") for p in valid if isinstance(p.detail.get("gain_over_seed"), (int, float))]
-    beat = sum(1 for p in valid if p.parent is not None and st.by_id(p.parent).valid
-               and p.fitness > st.by_id(p.parent).fitness + bench.noise)
+    beat = sum(beat_parent(st, p, bench.noise) for p in valid)
     best = max(valid, key=lambda p: p.fitness, default=None)
     return {"cases": [{"name": c.name, "budget_s": c.budget_s, "seed": c.seed, "about": c.about,
                        "target_instance": c.instance is None} for c in bench.cases],
@@ -231,6 +251,7 @@ def report(st, bench: Benchmark) -> dict:
             "best_gain_over_seed": max(gains) if gains else None,
             "beat_seed": sum(g > bench.noise for g in gains), "beat_parent": beat,
             "beat_parent_share": beat / len(kids) if kids else 0.0,
+            "identical_to_parent": sum(map(identical_to_parent, valid)),
             "per_generation": [dict(generation=h["generation"], **h["grade"]) for h in st.history if "grade" in h]}
 
 
@@ -256,7 +277,14 @@ class PolicyBenchmark660:
     260.64, 261.69, 263.43, 262.71 (mean 261.83, sd 1.23; per-case variances give 1.22; sizes 26-27 / 29 / 31-32 against
     records 28 / 31 / 33); plateau 253.60 (official), 253.50, 250.57, 248.56, 252.54 (mean 251.75): ten points below.
     Repeat gradings of one program on the same seeds are identical, so the noise floor is purely seed-driven:
-    grade_noise = 1.2, the seed-to-seed sd of the tabu seed's grade."""
+    grade_noise = 1.2, the seed-to-seed sd of the tabu seed's grade.
+
+    19 Dec 2026: the tabu seed's ruin trigger STUCK was 800 >= MAX_STEPS, so its ruin never fired; the numbers above are
+    that seed (now variant "tabu_stuck800"). The default tabu seed has STUCK = 120, the best of a paired check (official /
+    SEED_BASE 11600: STUCK 60 259.70 / 261.63, 120 262.53 / 262.65, 200 260.72 / 261.62, 800 260.70 / 261.67; 90 and 150
+    260.68 / 260.71 on 11600 only, so 120's lead is partly seed luck): 262.53 (official), 259.73, 262.59, 261.56,
+    261.76 on the five sets above (mean 261.63, sd 1.16; paired against the old seed +1.83, -0.91, +0.90, -1.87, -0.95,
+    and +0.98 on 11600: the trigger now fires, but the mean is unchanged within noise). grade_noise stays 1.2."""
 
     SIZES = (10, 11, 12)
     REPEATS = 3
@@ -315,4 +343,5 @@ ADAPTERS: list[tuple[Callable, Callable]] = [(_is_policy660, PolicyBenchmark660)
 
 
 __all__ = ["Case", "Benchmark", "Grader", "GradedEvaluation", "FITNESSES", "PolicyBenchmark660", "hooks_for",
+           "IDENTICAL", "identical_to_parent", "beat_parent",
            "supports_grading", "objective", "generation_stats", "report", "summary", "case_result"]

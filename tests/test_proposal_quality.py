@@ -441,7 +441,7 @@ def test_small_model_options_left_off_keep_every_prompt_byte_identical():
     assert not LoopConfig().small
     for p, code in ((P62, PERTURB), (P660, SEED660)):
         par = Program(0, code, 0, None, 0, fitness=1.0, value=1.0)
-        ins = [Program(1, code.replace("0.05", "0.07").replace("STUCK = 800", "STUCK = 700"), 0, 0, 0, value=1.1)]
+        ins = [Program(1, code.replace("0.05", "0.07").replace("STUCK = 120", "STUCK = 700"), 0, 0, 0, value=1.1)]
         for kw in ({}, {"max_prompt_tokens": 3800, "substantive": True}):
             a = prompts.build(p, par, ins, best_value=1.0, **kw)
             b = prompts.build(p, par, ins, best_value=1.0, inspiration_summaries=None, direction="", nonce="", hook="",
@@ -450,7 +450,7 @@ def test_small_model_options_left_off_keep_every_prompt_byte_identical():
     # the loop with every small-model option off builds exactly the prompt prompts.build gives without them
     lp = _small_loop()
     st = _state660()
-    st = _state660([(SEED660.replace("STUCK = 800", "STUCK = 700"), {})])
+    st = _state660([(SEED660.replace("STUCK = 120", "STUCK = 700"), {})])
     insp = select.inspirations(st, 0, 0, 2)
     assert insp                                                                      # the comparison shows code
     kid = lp.node_prompt(st, [Child(0, 0)])[0]
@@ -460,7 +460,7 @@ def test_small_model_options_left_off_keep_every_prompt_byte_identical():
 
 def test_summary_mode_shows_inspirations_as_ideas_with_grades_and_never_their_code():
     wander = SEED_VIEW.replace("def init(", "def wander(state, rng):\n    return random_point(state, rng)\n\n\n"
-                                           "def init(").replace("STUCK = 800", "STUCK = 333")
+                                           "def init(").replace("STUCK = 120", "STUCK = 333")
     st = _state660([(P660.compose(wander), {"idea": "a wandering helper"})])
     on = _small_loop(inspiration_mode="summary", inspirations=2)
     off = _small_loop(inspirations=2)
@@ -472,7 +472,7 @@ def test_summary_mode_shows_inspirations_as_ideas_with_grades_and_never_their_co
     assert "def wander" not in text and "STUCK = 333" not in text and "random_point" not in text
     assert prompts.SUMMARY_HEADER in text and "Earlier programs and their scores" not in text
     line = on.inspiration_summary(st, st.programs[2])
-    assert line.startswith("score 31.5 (its parent 31): added wander; STUCK 800 -> 333") and "a wandering helper" in line
+    assert line.startswith("score 31.5 (its parent 31): added wander; STUCK 120 -> 333") and "a wandering helper" in line
     assert on.inspiration_summary(st, st.programs[1]).endswith("a seed program of this run")
     kid = on.node_prompt(st, [Child(0, 0)])[0]                                      # through the loop as well
     assert "def wander" not in kid.prompt and prompts.SUMMARY_HEADER in kid.prompt
@@ -513,7 +513,7 @@ def test_hook_splice_replaces_only_the_named_function_and_keeps_every_other_line
     new, why, info = prompts.splice_function(SEED_VIEW, body, "accept", P660.editable_hooks(SEED660)["accept"])
     assert why == "" and new is not None
     assert info["hook_added"] == ["T0", "temperature"] and info["hook_ignored"] == ["STUCK"]
-    assert "STUCK = 800" in new and "STUCK = 5" not in new                          # other names are never rebound
+    assert "STUCK = 120" in new and "STUCK = 5" not in new                          # other names are never rebound
     old_lines = SEED_VIEW.split("\n")
     cut = old_lines.index("def accept(move, delta, state, rng):")
     assert new.split("\n")[:cut] == old_lines[:cut]                                 # everything before: verbatim

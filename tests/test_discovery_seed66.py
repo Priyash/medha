@@ -2,6 +2,7 @@
 in the report, and --server-url. CPU only, tiny budgets, scripted or control proposers."""
 
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -195,6 +196,23 @@ def _run_discovery_module():
     rd = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(rd)
     return rd
+
+
+def test_seed_program_names_a_seed_variant_and_the_default_tabu_ruin_fires_within_the_graded_steps():
+    """19 Dec 2026: the tabu seed's ruin (STUCK) must fire within the graded step budget; the earlier seed (STUCK = 800,
+    dead code under 800-step cases) stays reachable, byte for byte, as --seed-program problem:tabu_stuck800."""
+    from medha.discovery.grading import PolicyBenchmark660
+
+    rd = _run_discovery_module()
+    p = get("6.60p12")
+    assert rd.seed_programs(p, "") == () and rd.seed_programs(p, "problem") == (p.seed_program(),)
+    old = rd.seed_programs(p, "problem:tabu_stuck800")[0]
+    stuck = {v: int(re.search(r"^STUCK = (\d+)", p.seed_policy(v), re.M)[1]) for v in ("tabu", "tabu_stuck800")}
+    assert stuck == {"tabu": 120, "tabu_stuck800": 800} and stuck["tabu"] < PolicyBenchmark660.MAX_STEPS
+    assert old.replace("STUCK = 800", "STUCK = 120") == p.seed_program()          # the only difference
+    for bad in ("problem:nope", "seed"):
+        with pytest.raises(SystemExit):
+            rd.seed_programs(p, bad)
 
 
 def test_server_urls_pair_with_the_models():

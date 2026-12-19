@@ -96,7 +96,8 @@ def step0(a):
     for name in names:
         if name in res:
             continue
-        pol = P.seed_policy() if name == "seed" else (POL / f"{name}.py").read_text()
+        # "seed": the tabu seed this study measured (STUCK = 800, the default seed until 19 Dec 2026)
+        pol = P.seed_policy("tabu_stuck800") if name == "seed" else (POL / f"{name}.py").read_text()
         code = P.compose(pol)
         chk = P.check_program(code)
         t = time.time()
@@ -121,7 +122,7 @@ def step0(a):
 CFG = LoopConfig(islands=1, children_per_island=5, inspirations=2, fitness="graded", selection="puct", workers=WORKERS,
                  inspiration_mode="summary", directions=True, hook_mode=True, helpers=True, guidance=True,
                  feedback=True, tolerant_diff=True, novelty=0.995, meta_every=2, max_prompt_tokens=3800,
-                 substantive=True, seed_programs=(P.seed_program(),))
+                 substantive=True, seed_programs=(P.seed_program("tabu_stuck800"),))
 
 
 class _NoProposer:

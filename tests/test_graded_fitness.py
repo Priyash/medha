@@ -328,3 +328,54 @@ def test_policy_660_grades_are_identical_whatever_the_speed_and_on_repeat(monkey
                        [r["detail"]["moves_per_s"] for r in g.cases]))
     assert grades[0][:2] == grades[1][:2] == grades[2][:2]
     assert min(grades[0][2]) > 2 * max(grades[2][2])         # the slow run really was several times slower
+
+
+# ---------------------------------------------------------------------------------------------------- behavioural check
+def _policy_loop(p, answers, **kw):
+    seed = p.seed_program("tabu_stuck800")
+    cfg = LoopConfig(islands=1, children_per_island=len(answers), generations=1, workers=2, reflect_every=0,
+                     reset_every=0, novelty=0.995, seed_programs=(seed,), budget_s=0.5, smoke_s=0.3, **kw)
+    return Loop(p, ScriptedProposer(answers), cfg, evaluator=Evaluator(p, runner=InlineRunner(), budget_s=0.5,
+                                                                       smoke_s=0.3)), seed
+
+
+def test_graded_mode_grades_one_line_constant_changes_and_labels_a_behavioural_twin(monkeypatch):
+    """19 Dec 2026 (results/failure_decomp): the text near-duplicate filter discarded all five correct one-line fixes of
+    the 6.60p seed (STUCK 800 -> 120, similarity 0.998). Graded mode grades such a change instead, still refuses an exact
+    copy, and labels a child whose grade equals its parent's bit for bit (here STUCK 800 -> 120 under a 70-step budget:
+    the ruin fires in neither, so the change is dead code) as behaviourally identical, never as beating it."""
+    monkeypatch.setattr(grading, "ADAPTERS", [(grading._is_policy660, SmallPolicyBenchmark)])
+    p = NoFiveSpherePolicy660(7)
+    view = p.program_view(p.seed_program("tabu_stuck800"))
+    dead, live = view.replace("STUCK = 800", "STUCK = 120"), view.replace("SAMPLE = 12", "SAMPLE = 2")
+    assert dead != view and live != view
+    loop, seed = _policy_loop(p, [dead, live, view], fitness="graded")
+    assert loop.novelty is None                                              # no text filter in graded mode
+    st = loop.run(log=lambda *_: None)
+    par = st.programs[0]
+    kids = [q for q in st.programs if q.patch in ("full", "diff")]
+    k_dead, k_live, k_copy = kids
+    from medha.discovery.novelty import NoveltyFilter
+    text = NoveltyFilter(0.995, view=p.program_view)
+    assert text.check([par], [k_dead]) and text.check([par], [k_live])     # value mode's filter would drop both
+    for k in (k_dead, k_live):
+        assert k.valid and not k.reason and k.detail["cases"] and k.fitness == k.detail["grade"]
+    assert k_copy.reason == "unchanged copy of the parent" and not k_copy.valid   # exact repeats are still refused
+    assert k_dead.fitness == par.fitness and k_dead.detail["behaviour"] == grading.IDENTICAL
+    assert grading.identical_to_parent(k_dead) and not grading.beat_parent(st, k_dead, -1.0)   # even below the floor
+    assert k_live.fitness != par.fitness and "behaviour" not in k_live.detail
+    row = st.history[-1]["grade"]
+    assert row["identical_to_parent"] == 1 and grading.report(st, loop.bench)["identical_to_parent"] == 1
+    from medha.discovery.loop import tried_lines
+    assert any(grading.IDENTICAL in line and "no effect" in line for line in tried_lines(st, par, loop.bench.noise))
+
+
+def test_value_mode_keeps_the_text_near_duplicate_filter():
+    p = NoFiveSpherePolicy660(7)
+    view = p.program_view(p.seed_program("tabu_stuck800"))
+    loop, seed = _policy_loop(p, [view.replace("STUCK = 800", "STUCK = 120")])
+    assert loop.novelty is not None
+    st = loop.run(log=lambda *_: None)
+    (kid,) = [q for q in st.programs if q.patch in ("full", "diff")]
+    assert kid.reason.startswith("near-duplicate") and not kid.valid and kid.stage == ""   # never evaluated
+    assert "behaviour" not in kid.detail and all("grade" not in h for h in st.history)

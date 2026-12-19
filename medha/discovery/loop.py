@@ -30,7 +30,12 @@ proposal is precious:
                        markers, whitespace-normalised, then a unique fuzzy match >= fuzzy_threshold); the path each edit
                        took is recorded in the program's detail ("diff_match", "edit_paths")
     novelty            check: a child whose normalised code is >= this similar to a valid archived program (or an
-                       accepted sibling) is rejected before evaluation, reason "near-duplicate: ..." (novelty.py)
+                       accepted sibling) is rejected before evaluation, reason "near-duplicate: ..." (novelty.py).
+                       Value mode only: in graded mode the check is behavioural instead (19 Dec 2026: the text filter
+                       discarded all five correct one-line fixes of the 6.60p seed, similarity 0.998): exact repeats are
+                       still refused, every other child is graded, and one whose grade equals its parent's bit for bit
+                       is labelled detail["behaviour"] = "behaviourally identical to its parent" (grading.IDENTICAL):
+                       archived, but never counted as beating its parent
     meta_every         archive: every N generations, rule-based lineage notes (evaluate.lineage_notes), shown in prompts
     max_prompt_tokens  prompt: a token budget (estimated); inspirations are cut first (prompt.build)
 With any of them on, a child whose program is its parent's unchanged is refused as "unchanged copy of the parent"
@@ -230,6 +235,8 @@ def _outcome(st: RunState, p: Program, noise: float) -> str:
         par = st.by_id(p.parent) if p.parent is not None else None
         if par is None or not par.valid:
             return f"valid, score {p.fitness:.6g}"
+        if grading.identical_to_parent(p):
+            return f"valid, {grading.IDENTICAL} (the same grade, {p.fitness:.6g}): the change had no effect"
         verdict = "beat its parent" if p.fitness > par.fitness + noise else "did not beat its parent"
         return f"valid, {verdict} ({p.fitness:.6g} vs {par.fitness:.6g})"
     if p.reason == UNCHANGED:
@@ -274,7 +281,8 @@ class Loop:
         self.view = getattr(problem, "program_view", None)          # a framed problem's editable block (or None)
         if cfg.hook_mode and not hasattr(problem, "editable_hooks"):
             raise ValueError(f"hook_mode needs a problem with editable_hooks (problem {problem.key} has none)")
-        self.novelty = NoveltyFilter(cfg.novelty, view=self.view) if cfg.novelty else None
+        # the text near-duplicate filter: value mode only (graded mode labels behavioural twins after grading instead)
+        self.novelty = NoveltyFilter(cfg.novelty, view=self.view) if cfg.novelty and not cfg.graded else None
         self.bench: Benchmark | None = None                          # graded mode: the benchmark and its runner
         self.grader: Grader | None = None
         self._seed_grades: dict[str, GradedEvaluation] = {}          # a seed program is graded once, not per island
@@ -507,7 +515,8 @@ class Loop:
         for k, ev in results:
             p = self._record(st, k, ev)
             if learn is not None and k.model:
-                learn(k.model, 1.0 if p.valid and p.fitness > st.by_id(k.parent).fitness + noise else 0.0)
+                won = p.valid and p.fitness > st.by_id(k.parent).fitness + noise and not grading.identical_to_parent(p)
+                learn(k.model, 1.0 if won else 0.0)
             rows.append((k.group, k.prompt, k.answer, p.fitness if p.valid else float("-inf")))
         trained = observe(rows) if observe is not None and rows else None
         # children carry the generation they were made in: count them before the counter moves on (the 15 Dec canary's
@@ -684,6 +693,9 @@ class Loop:
                 p.value = p.fitness = ev.score.value
                 if st.seed_grade == st.seed_grade:
                     p.detail["gain_over_seed"] = p.fitness - st.seed_grade
+                par = st.by_id(k.parent) if k.parent >= 0 else None
+                if par is not None and par.valid and p.fitness == par.fitness:      # bit-identical: no behaviour change
+                    p.detail["behaviour"] = grading.IDENTICAL
             else:
                 p.reason = ev.score.reason
             target, tvalue = ev.construction, ev.target_value

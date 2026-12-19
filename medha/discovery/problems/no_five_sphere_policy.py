@@ -25,8 +25,10 @@ engine; save_if_record() writes data/constructions/6.60_medha_n<N>.json only for
 
 Seed policies (seed_policy(variant)): "tabu", the default and the seed of every arm: conflict-driven tabu search one
 point above the best valid set, with min-blocking growth (engine query block_gain) and ruin-and-regrow restarts when
-stuck; it reaches 31-32 at n = 12 within 20 s. "plateau": the first seed (feasible-only plateau moves), which freezes at
-its first maximal set; kept for reference only.
+stuck; it reaches 31-32 at n = 12 within 20 s. Its ruin trigger is STUCK = 120 steps since 19 Dec 2026: before, STUCK
+was 800, so under the graded benchmark's 800-step cases the ruin never fired (dead code; results/failure_decomp/).
+"tabu_stuck800": that earlier tabu seed, byte for byte, kept to reproduce runs made before the change. "plateau": the
+first seed (feasible-only plateau moves), which freezes at its first maximal set; kept for reference only.
 
 Budgets: a policy needs depth (a 10 s run is mostly construction), so 6.60p runs use full budgets of at least
 DEFAULT_BUDGET_S = 60 s per program (run_discovery.py takes it as the --budget-s default for these problems). A start
@@ -66,7 +68,8 @@ POLICY_ENTRY = "propose_move"
 MAX_POLICY_LINES = 100               # the prompt asks for <= 80; longer is refused before evaluation
 POLICY_PROMPT_LINES = 80
 DEFAULT_BUDGET_S = 60.0              # full evaluation budget per policy program (seconds)
-SEED_VARIANTS = {"tabu": "no_five_sphere_policy.py", "plateau": "no_five_sphere_policy_plateau.py"}
+SEED_VARIANTS = {"tabu": "no_five_sphere_policy.py", "tabu_stuck800": "no_five_sphere_policy_stuck800.py",
+                 "plateau": "no_five_sphere_policy_plateau.py"}
 FORBIDDEN_NAMES = {"globals", "locals", "vars", "getattr", "setattr", "delattr", "exec", "eval", "compile",
                    "__import__", "open", "State", "search"}
 STAT_KEYS = ("moves", "moves_per_s", "accept_share", "best_at_move", "best_at_s", "final_size", "final_violations",
