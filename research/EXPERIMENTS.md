@@ -75,6 +75,6 @@ Negative and null results are included on purpose.
 | Target (current best) | Attempt | Outcome |
 |---|---|---|
 | 6.2 (1.5026646134, Lean repository) | the published 262,144-step construction decoded independently (exact S and M reproduced; `verify_6_2_big.py`); refinements: doubling with refill (A), with no refill (C), extreme-sharpness polish (D) | A worse (1.502677); C and D certify **exactly equal** to the published value: a strict local optimum for our methods. Stopped |
-| 6.6 (0.4103779773, Chen and Gu) | point-mass plus monotone polynomial family, refined by step-function L-BFGS | 0.410357581028 (m=10000, certified); 0.4103678808 at m=19996 (certification running); 9.7e-6 short; resolution extrapolates to about a tie |
+| 6.6 (0.4103779773, Chen and Gu) | point-mass plus monotone polynomial family, refined by step-function L-BFGS | 0.410357581028 (m=10000, certified); 0.410367880787 at m=19996 (certified); 9.7e-6 short; resolution extrapolates to about a tie |
 | 95a ring loading (9/8) | our 6.61 scorer (definition matches); search at m=12-26 | best 47/42 (Yadav's value); 9/8 not reached (its instance is not public) |
 | 68a Korenblum (upper, 0.6778994, Wang 2008) | exact certifier (Schur–Cohn zero count, rational checks); 10-fold polynomial family | certified kappa < 0.6778994879; equal to Wang's to 7 digits; the family's limit. A new structure is needed: LLM run pending (random-family control running) |
