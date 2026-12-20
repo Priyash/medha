@@ -152,6 +152,18 @@ RUNGS: dict[str, Rung] = {
         "build on an existing solution, 6.5: Qwen3-14B designs corrections of a fixed certified base (3 h; control on "
         "the Mac)"),
     # The same sweep with Qwen3-32B-AWQ (the largest model 2xT4 serves well; AWQ kernels run on Turing). The canary first.
+    # NEXT 6.4(b) PUSH (20 Dec; commit 075a423): hybrid-aware selection (--refine-k 1: the best child each generation is
+    # refined by the lbfgs_6_4 routine in-process, and that certified value drives selection and the record) plus
+    # cross-seed ideas (problem:rich_ideas). Three seeds in one Kaggle session; the n = 2400 push and certification run
+    # afterwards on a CPU (scripts/eval/lbfgs_6_4.py, verify_6_4.py).
+    **{f"struct-6.4bs-next-{m}": Rung(f"struct-6.4bs-next-{m}", tuple(
+        Step("discovery", m, (seed,), cycles=100000, problem="6.4bs", islands=2, children=2, budget_s=60.0,
+             minutes=90, selection="puct",
+             extra=("--seed-program", "problem:rich_ideas", "--refine-k", "1", "--fitness", "graded", "--small-model",
+                    "--proposal-quality", "--max-tokens", "1600"))
+        for seed in (11, 12, 13)),
+        f"6.4(b) next push: {m}, hybrid-aware selection and cross-seed ideas, seeds 11-13 (about 5 h)")
+       for m in ("qwen3-14b", "qwen3-32b-awq")},
     "struct-canary-qwen3-32b": Rung("struct-canary-qwen3-32b", (     # the NF4 fallback if AWQ will not start on T4s
         Step("discovery", "qwen3-32b", (0,), cycles=2, problem="6.4bs", islands=1, children=2, budget_s=60.0,
              selection="puct", extra=("--seed-program", "problem:rich", "--fitness", "graded", "--small-model",

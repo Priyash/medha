@@ -39,6 +39,8 @@ ACTIVE: tuple[Stage, ...] = (
           "the better model gets seeds 2-3"),
     Stage("struct-6.5s-hybrid-qwen3-14b-s1", "Build on an existing solution, 6.5: Qwen3-14B corrects a fixed certified base (0.3808728433), Kaggle 2xT4, 3 h",
           "LLM-credited if children beat the seed above the noise floor where the random-family control (Mac) does not"),
+    Stage("struct-6.4bs-next-qwen3-14b", "6.4(b) next push on Kaggle: 14B, hybrid-aware selection + cross-seed ideas, 3 seeds", "the record attempt; refine and certify on the Mac after"),
+    Stage("struct-6.4bs-next-qwen3-32b-awq", "The same with Qwen3-32B-AWQ (after its canary passes)", "stronger ideas"),
     Stage("struct-canary-qwen3-32b", "Canary: Qwen3-32B NF4 on Kaggle 2xT4 (fallback if AWQ fails)", "run if the AWQ canary still fails"),
     Stage("struct-canary-qwen3-32b-awq", "Canary: Qwen3-32B-AWQ on Kaggle 2xT4, structured families, 2 generations", "run first: the 32B starts and its answers parse"),
     Stage("struct-6.4bs-qwen3-32b-awq-s1", "Structured families on 6.4bs: Qwen3-32B-AWQ on Kaggle, 3 h", "the larger-model sweep (after the canary)"),
