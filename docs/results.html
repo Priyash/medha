@@ -67,12 +67,19 @@
   </div>
 </div>
 
-<div class="note"><strong>Before any announcement: novelty checks.</strong> Literature after January 2026 cannot be searched from here. Do these first:
-<ul>
-  <li><strong>6.6:</strong> every paper citing Barnard and Steinerberger, arXiv:1903.08731 ("Three convolution inequalities on the real line with connections to additive combinatorics"). Look for any lower bound above 0.3793, or any new upper bound below 0.411.</li>
-  <li><strong>6.2:</strong> anything after January 2026 on "autocorrelation inequality" or "Sidon" that might beat 1.50286, including updates to the AlphaEvolve problem repository (Problem 2) and to TTT-Discover's released constructions.</li>
-</ul>
-Both certificates have been confirmed by an independent referee (see below).</div>
+<div class="note"><strong>Before any announcement: novelty checks (updated 20 Dec).</strong> Literature after January 2026 cannot be searched from here. For each claimed value, check whether anything newer beats it (step-by-step guide in "Before publishing: the literature check and an independent re-check" below):
+<table>
+  <thead><tr><th>Problem</th><th class="num">Our certified value</th><th>Check for anything better than ours in</th></tr></thead>
+  <tbody>
+    <tr><td>6.2 first autocorrelation (upper)</td><td class="num">1.5027571268</td><td>"autocorrelation inequality", "autoconvolution", "Sidon" after Jan 2026; papers citing Matolcsi–Vinuesa; TTT-Discover and ThetaEvolve updates; the AlphaEvolve problem repository (Problem 2)</td></tr>
+    <tr><td>6.3 second autocorrelation (lower)</td><td class="num">0.9613352427</td><td>papers citing Jaech–Joseph and Boyer–Li; the repository (Problem 3)</td></tr>
+    <tr><td>6.4(a) / 6.4(b) signed autocorrelation (upper)</td><td class="num">1.4666225787 / 1.4565956537 (6.4b is not a record: best published 1.4557)</td><td>ThetaEvolve's appendix and later work; the repository (Problem 4)</td></tr>
+    <tr><td>6.5 Erdős minimum overlap (upper)</td><td class="num">0.3808728433</td><td>papers citing Haugland; TTT-Discover updates; "minimum overlap problem" after 2025</td></tr>
+    <tr><td>6.6 (lower)</td><td class="num">0.410346381562</td><td>papers citing Barnard–Steinerberger, arXiv:1903.08731 (any lower bound above ours, or an upper bound below 0.41077)</td></tr>
+    <tr><td>6.50 max/min distance ratio (d = 2, n = 16; d = 3, n = 14)</td><td class="num">12.8892299077 / 4.1657834746</td><td>packing and distance-ratio tables; the later FICO value for d = 3 (not in our data)</td></tr>
+  </tbody>
+</table>
+<p><strong>Certificate re-checks:</strong> 6.2 and 6.6 were re-derived by a second checker written by a <strong>separate AI agent</strong> (not a person); 6.3, 6.4, 6.5 and 6.50 have only our own exact verifiers so far. A <strong>human</strong> re-check of all of them is still needed before publication.</p></div>
 
 <h2>Where this stands (18 Dec 2026, evening)</h2>
 <div class="ok">
@@ -502,9 +509,8 @@ python research/verification/p66.py data/constructions/6.6_medha_lbfgs_m10000.js
 <ol>
   <li><strong>Check novelty first:</strong>
     <ul>
-      <li>6.6: papers citing Barnard–Steinerberger, arXiv:1903.08731;</li>
-      <li>6.2: anything after January 2026 on "autocorrelation inequality" or "Sidon";</li>
-      <li>both: the AlphaEvolve problem repository's record tables.</li>
+      <li>every claimed problem (6.2, 6.3, 6.4a, 6.5, 6.6, 6.50): see the novelty table at the top and the literature-check guide;</li>
+      <li>all: the AlphaEvolve problem repository's record tables.</li>
     </ul></li>
   <li><strong>Make the certificates permanent:</strong> tag the repository commit, and archive the constructions and verifiers with a DOI (Zenodo) so they can be cited.</li>
   <li><strong>Submit to the AlphaEvolve problem repository:</strong> it tracks the record table per problem and invites pull requests. Send the construction, the exact fraction and the verifier.</li>
