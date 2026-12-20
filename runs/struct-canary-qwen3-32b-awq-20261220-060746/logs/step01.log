@@ -1,0 +1,4 @@
+[discovery] starting vLLM for Qwen/Qwen3-32B-AWQ (awq, tp=2, eager=False, context 8192, port 8011)
+[discovery/graph] generation 1: best 1.49579, 2 LLM calls
+[discovery/graph] generation 2: best 1.49579, 4 LLM calls
+[discovery] best 1.49579 (prior 1.4581, record 1.4557); beats prior: False, beats record: False

@@ -1,0 +1,292 @@
+{
+ "problem": "6.4bs",
+ "title": "signed autocorrelation inequality (b), upper bound on C'_6.4, by a parametrised family fitted by a fixed optimiser",
+ "direction": "min",
+ "models": [
+  "Qwen/Qwen3-32B-AWQ"
+ ],
+ "hints": false,
+ "seed": 0,
+ "selection": "puct",
+ "proposer": "gateway",
+ "driver": "langgraph",
+ "client": "langchain",
+ "gateway": {
+  "propose": {
+   "calls": 4,
+   "tokens": 9142,
+   "seconds": 45.03,
+   "cost": 9142,
+   "failures": 0,
+   "by_label": {
+    "fast@t0.8": 4
+   }
+  }
+ },
+ "router": "fixed",
+ "arms": null,
+ "best_value": 1.4957863487903584,
+ "prior_best": 1.4581,
+ "best_known": 1.4557,
+ "beats_prior": false,
+ "beats_record": false,
+ "generations": 2,
+ "programs": 4,
+ "valid_share": 1.0,
+ "ledger": {
+  "llm_calls": 4,
+  "tokens": 9142,
+  "gen_seconds": 45.034221720999994,
+  "eval_seconds": 458.66425674800007,
+  "evaluations": 15,
+  "failures": {}
+ },
+ "history": [
+  {
+   "generation": 1,
+   "best": 1.4957863487903584,
+   "llm_calls": 2,
+   "tokens": 4180,
+   "eval_seconds": 255.06,
+   "valid_children": 2,
+   "grade": {
+    "children": 2,
+    "valid": 2,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.518905180658686,
+    "max": -1.5113186634976765,
+    "min": -1.5264916978196954,
+    "spread": 0.007586517161009443,
+    "mean_gain_over_seed": -0.019682118837304197,
+    "max_gain_over_seed": -0.012095601676294754,
+    "beat_seed": 0
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 2347,
+    "mean": 2347
+   }
+  },
+  {
+   "generation": 2,
+   "best": 1.4957863487903584,
+   "llm_calls": 4,
+   "tokens": 9142,
+   "eval_seconds": 458.66,
+   "valid_children": 2,
+   "grade": {
+    "children": 2,
+    "valid": 2,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.5490689432380647,
+    "max": -1.5101952130209344,
+    "min": -1.587942673455195,
+    "spread": 0.03887373021713025,
+    "mean_gain_over_seed": -0.04984588141668289,
+    "max_gain_over_seed": -0.010972151199552638,
+    "beat_seed": 0
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 2785,
+    "mean": 2764
+   },
+   "meta": [
+    "4 proposals so far: 4 valid, 1 beat their parent (diff edits 1/4, full rewrites 0/0).",
+    "Largest gain over a parent: +0.00112 (a diff edit: other). Ideas that gained: other (1).",
+    "Ideas tried without gain: other (3)."
+   ]
+  }
+ ],
+ "seconds": 570,
+ "config": {
+  "problem": "6.4bs",
+  "model": [
+   "Qwen/Qwen3-32B-AWQ"
+  ],
+  "router": "fixed",
+  "temperatures": "0.8",
+  "scripted": false,
+  "driver": "graph",
+  "selection": "puct",
+  "seed_program": "problem:rich",
+  "diff_prob": 0.0,
+  "control": false,
+  "mutation_control": false,
+  "family_control": "",
+  "mutation_sigma": 0.5,
+  "mutation_rate": 0.3,
+  "server_concurrency": 1,
+  "server_url": null,
+  "start_from": "",
+  "promote_k": 0,
+  "promote_s": 300.0,
+  "patience": 0,
+  "patience_tol": 1e-05,
+  "generations": 2,
+  "islands": 1,
+  "children": 2,
+  "inspirations": 2,
+  "budget_s": 60.0,
+  "smoke_s": 2.0,
+  "workers": 0,
+  "hints": false,
+  "reset_every": 20,
+  "reflect_every": 5,
+  "max_llm_calls": 0,
+  "max_tokens": 1600,
+  "max_model_len": 8192,
+  "minutes": 0,
+  "reserve_min": 10,
+  "ttrl": false,
+  "train": true,
+  "group_size": 1,
+  "lora_rank": 32,
+  "lr": 4e-05,
+  "kl": 0.1,
+  "temperature": 1.0,
+  "feedback": true,
+  "substantive": true,
+  "thinking": false,
+  "tolerant_diff": true,
+  "fuzzy_threshold": 0.85,
+  "novelty": 0.995,
+  "meta_every": 2,
+  "max_prompt_tokens": 3800,
+  "proposal_quality": true,
+  "inspiration_mode": "summary",
+  "directions": true,
+  "hook_mode": true,
+  "helpers": true,
+  "guidance": true,
+  "small_model": true,
+  "fitness": "graded",
+  "grade_budget_s": 0.0,
+  "seed": 0,
+  "out": "results/discovery/6.4bs-qwen3-32b-awq-s0-puct"
+ },
+ "start_value": 2.0,
+ "beats_start": true,
+ "promotions": {
+  "runs": 0,
+  "valid": 0,
+  "raised_best": 0
+ },
+ "best_program": 0,
+ "best_lineage": [
+  {
+   "id": 0,
+   "generation": 0,
+   "model": "seed",
+   "patch": "seed",
+   "value": -1.4992230618213818,
+   "fitness": -1.4992230618213818,
+   "gain": null,
+   "parent": null
+  }
+ ],
+ "proposal_quality": {
+  "llm_calls": 4,
+  "proposals": 4,
+  "with_program": 4,
+  "valid": 4,
+  "valid_share": 1.0,
+  "beat_parent": 1,
+  "beat_parent_share": 0.25,
+  "diff_did_not_apply": 0,
+  "diff_match": {},
+  "near_duplicates": {
+   "children_with_code": 4,
+   "near_duplicates": 0,
+   "share": 0.0,
+   "threshold": 0.995
+  },
+  "best_gain_over_start": 0.5042136512096416,
+  "gain_per_proposal": 0.1260534128024104,
+  "prompt_tokens": {
+   "max": 2785,
+   "mean": 2556
+  }
+ },
+ "graded": {
+  "cases": [
+   {
+    "name": "seed1",
+    "budget_s": 40.0,
+    "seed": 4400,
+    "about": "the family fitted from init_params with seed 1, n = 600, 200000 family calls",
+    "target_instance": true
+   },
+   {
+    "name": "seed2",
+    "budget_s": 40.0,
+    "seed": 4401,
+    "about": "the family fitted from init_params with seed 2, n = 600, 200000 family calls",
+    "target_instance": true
+   },
+   {
+    "name": "seed3",
+    "budget_s": 40.0,
+    "seed": 4402,
+    "about": "the family fitted from init_params with seed 3, n = 600, 200000 family calls",
+    "target_instance": true
+   }
+  ],
+  "grade_about": "minus the mean of the case scores (the score is minimised, so a higher grade is a lower score); every case fits the family from scratch with the same family-call budget",
+  "noise": 0.004,
+  "seed_grade": -1.4992230618213818,
+  "children": 4,
+  "valid": 4,
+  "mean_grade": -1.5339870619483753,
+  "max_grade": -1.5101952130209344,
+  "best_graded_program": 3,
+  "best_gain_over_seed": -0.010972151199552638,
+  "beat_seed": 0,
+  "beat_parent": 0,
+  "beat_parent_share": 0.0,
+  "identical_to_parent": 0,
+  "per_generation": [
+   {
+    "generation": 1,
+    "children": 2,
+    "valid": 2,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.518905180658686,
+    "max": -1.5113186634976765,
+    "min": -1.5264916978196954,
+    "spread": 0.007586517161009443,
+    "mean_gain_over_seed": -0.019682118837304197,
+    "max_gain_over_seed": -0.012095601676294754,
+    "beat_seed": 0
+   },
+   {
+    "generation": 2,
+    "children": 2,
+    "valid": 2,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.5490689432380647,
+    "max": -1.5101952130209344,
+    "min": -1.587942673455195,
+    "spread": 0.03887373021713025,
+    "mean_gain_over_seed": -0.04984588141668289,
+    "max_gain_over_seed": -0.010972151199552638,
+    "beat_seed": 0
+   }
+  ]
+ },
+ "certified": {
+  "exact": "13565773842543038079117659636265071771910144/9069325879002488222421806827795680383958025",
+  "value": 1.4957863487903582
+ },
+ "record_file": null
+}
