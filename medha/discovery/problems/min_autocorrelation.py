@@ -95,7 +95,7 @@ class MinAutocorrelation66(Problem):
     # The best known value is ours (docs/RESULTS_6_6.md): data/constructions/6.6_medha_lbfgs_m10000.json, certified exactly,
     # rounded down. Until 18 Dec 2026 this said 0.3793, so prompts stated a stale record and beats_record was trivially true.
     prior_best = 0.37
-    best_known = 0.410346381562
+    best_known = 0.4103779773     # Chen and Gu, arXiv 2610.18888 (Oct 2026); ours: 0.410357581028 certified (point-mass refinement)
     source = ("Georgiev, Gomez-Serrano, Tao, Wagner 2025, Problem 6.6; Barnard and Steinerberger (0.37 <= C <= 0.411); "
               "google-deepmind/alphaevolve_repository_of_problems status.json")
     hints = (

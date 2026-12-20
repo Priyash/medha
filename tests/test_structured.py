@@ -453,7 +453,7 @@ from medha.discovery.problems import second_autocorrelation_family as q63       
 
 MORE = {"6.2s": (a62, a62.AutocorrelationFamily62, "min", 1.5027571268),
         "6.3s": (q63, q63.SecondAutocorrelationFamily63, "max", 0.9613352427),
-        "6.6s": (m66, m66.MinAutocorrelationFamily66, "max", 0.410346381562)}
+        "6.6s": (m66, m66.MinAutocorrelationFamily66, "max", 0.4103779773)}
 
 
 @pytest.mark.parametrize("key", sorted(MORE))
