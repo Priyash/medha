@@ -123,7 +123,7 @@ def test_a_record_is_judged_in_the_problems_direction():
 
 
 @pytest.mark.parametrize("bad", [[], [-1.0, 2.0], [0.0, 0.0], [1.0, float("nan")], ["a", "b"], "1,2", [[1.0], [2.0]],
-                                 [1.0] * 200_001])
+                                 [1.0] * (__import__("medha.discovery.problems.autocorrelation", fromlist=["MAX_STEPS"]).MAX_STEPS + 1)])
 def test_invalid_constructions_are_refused_with_a_reason(bad):
     s = P62.evaluate(bad)
     assert not s.valid and s.reason and math.isnan(s.value)

@@ -23,7 +23,7 @@ import numpy as np
 
 from ..problem import Problem, Score
 
-MAX_STEPS = 200_000
+MAX_STEPS = 2_000_000      # raised from 200,000 on 20 Dec 2026 (published constructions now use 262,144 steps); certification stays exact via verify_6_2.py
 EXACT_MAX_STEPS = 4_000
 DIRECT_MAX_STEPS = 4_096      # np.convolve below this, FFT above (relative error ~1e-13 at n = 200,000)
 
@@ -85,7 +85,7 @@ class Autocorrelation62(Problem):
         return (
             "Find a non-negative step function f on (-1/4, 1/4) that makes R(f) = max_t (f*f)(t) / (integral of f)^2 as "
             "small as possible, where (f*f)(t) is the autoconvolution of f.\n"
-            "A construction is a list of n non-negative floats a_0..a_{n-1} (1 <= n <= 200000): the heights of f on n "
+            "A construction is a list of n non-negative floats a_0..a_{n-1} (1 <= n <= 2000000): the heights of f on n "
             "equal intervals. Its score is exactly R = 2n * max(np.convolve(a, a)) / sum(a)^2 (scale does not matter). "
             "A constant function scores 2.0.")
 
