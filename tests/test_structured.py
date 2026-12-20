@@ -461,7 +461,7 @@ def test_more_families_are_registered_and_their_seeds_parse_and_pass_the_frame_c
     mod, cls, direction, _ = MORE[key]
     p = get(key)
     assert isinstance(p, cls) and p.direction == direction == p.base.direction and supports_grading(p)
-    assert set(p.seed_families) == {"simple", "rich"} and p.grade_noise > 0
+    assert {"simple", "rich"} <= set(p.seed_families) and p.grade_noise > 0
     for variant in p.seed_families:
         code = p.seed_program(variant)
         compile(code, "<seed>", "exec")

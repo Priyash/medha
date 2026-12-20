@@ -15,7 +15,17 @@ problem's construction {"steps_per_unit": m, "heights": a / max |a|}.
 
 Seed families (SEED_VARIANTS): "simple" (the seed of every run: an arcsine-like edge power on the whole domain plus a
 constant and one cosine mode, 4 parameters); for calibration, "rich" (a free 64-knot piecewise-linear profile from random
-starts).
+starts); "pointmass" (20 Dec 2026, the structure of Chen and Gu, arXiv 2610.18888, rebuilt from its one-line
+description: one cell at x = 0 holding a point mass A * M plus a nondecreasing degree-10 Bernstein density of mass M on
+a fitted [b, L], b in (0, 0.5), L in (1, 1.25); 14 parameters, heights = exact cell averages) and "pointmass2" (plus a
+second point mass at x = L; it fits to 0). Run with --seed-program problem:pointmass.
+
+Pointmass calibration (20 Dec 2026, scripts/eval/fit_pointmass_6_6.py: engine multi-start at m = 500, then SLSQP on the
+minimax epigraph with continuation in m; results/pointmass66): exact R = 0.4098470 (m = 2000), 0.4099082 (m = 5000),
+0.4099300 (m = 10000), b = 0.09, L = 1.0001, A / M = 0.67; the family is far below free heights (degree 20: 0.41010 at
+m = 2000). But it is the right START: free-height refinement from it (scripts/eval/refine_pointmass_6_6.py, 10-15 min)
+keeps the single point-mass cell and reaches 0.410357581 (m = 10000) and 0.410367839 (m = 19996), above our earlier
+0.410346382 and 1.0e-5 below Chen and Gu's 0.4103779773.
 
 Calibration (19 Dec 2026, n = 500 (m = 400), 200000 family calls, seeds 4400-4402, one core next to 6 other CPU jobs):
 simple 0.3387610 on every seed (symmetric over the whole 1.25 units, so worse than the arcsine's 0.37; 0.6 s a run);
@@ -127,7 +137,60 @@ def describe():
     return "64-knot piecewise-linear profile, random starts (64 parameters)"
 '''
 
-SEED_VARIANTS = {"simple": SIMPLE, "rich": RICH}
+POINTMASS = '''DEG = 10
+SPIKE2 = False
+
+
+def family(params, n):
+    # a point mass at x = 0 (one cell of mass A * M) plus a nondecreasing polynomial density p of degree DEG on [b, L]
+    # (x = 1.25 u; f = 0 elsewhere), in the Bernstein basis with ordered coefficients c_0 <= c_1 <= ... (c_0 = s_0^2,
+    # c_j = c_{j-1} + s_j^2): p >= 0 and monotone for every parameter value. M is the density's mass. The heights are the
+    # EXACT cell averages (from the antiderivative), so they move smoothly with b and L. With SPIKE2, a second point mass
+    # A2 * M at x = L, split linearly between the two nearest cells.
+    la, zb, zl = params[0], params[1], params[2]
+    s = np.asarray(params[3:4 + DEG], dtype=float)
+    b = 0.5 * sigmoid(zb)
+    big_l = 1.0 + 0.25 * sigmoid(zl)
+    c = np.cumsum(s * s)
+    cum = np.concatenate([[0.0], np.cumsum(c)])               # C_i = c_0 + ... + c_{i-1}, i = 0..DEG+1
+    x = 1.25 * np.arange(n + 1) / n                           # cell edges
+    t = np.clip((x - b) / (big_l - b), 0.0, 1.0)
+    k = DEG + 1
+    prim = np.zeros(n + 1)                                    # int_0^t p = (L - b) / (DEG + 1) sum_i C_i B_{i,DEG+1}(t)
+    for i in range(1, k + 1):
+        prim += cum[i] * math.comb(k, i) * t ** i * (1.0 - t) ** (k - i)
+    prim *= (big_l - b) / k
+    h = np.diff(prim) * n / 1.25                              # cell averages of p
+    mass = prim[-1]
+    h[0] += math.exp(la) * mass * n / 1.25                    # the point mass at 0
+    if SPIKE2:
+        pos = min(max(big_l * n / 1.25 - 0.5, 0.0), n - 1.0)
+        j = int(pos)
+        w = pos - j
+        a2 = math.exp(params[4 + DEG]) * mass * n / 1.25
+        h[j] += (1.0 - w) * a2
+        h[min(j + 1, n - 1)] += w * a2
+    return h
+
+
+def init_params(rng):
+    # point mass about 0.6 of the density mass, b about 0.13, L about 1.025, a density rising from about 0 to about 1
+    p = [math.log(0.6) + 0.2 * rng.standard_normal(), -1.0 + 0.3 * rng.standard_normal(),
+         -2.2 + 0.3 * rng.standard_normal()]
+    p += list(np.sqrt(np.linspace(0.0, 0.2, DEG + 1)) + 0.05 * rng.standard_normal(DEG + 1))
+    if SPIKE2:
+        p.append(math.log(0.02) + 0.2 * rng.standard_normal())
+    return p
+
+
+def describe():
+    return f"point mass at 0 + nondecreasing degree-{DEG} Bernstein density on fitted [b, L]" + (
+        " + end spike" if SPIKE2 else "")
+'''
+
+POINTMASS2 = POINTMASS.replace("SPIKE2 = False\n", "SPIKE2 = True\n", 1)
+
+SEED_VARIANTS = {"simple": SIMPLE, "rich": RICH, "pointmass": POINTMASS, "pointmass2": POINTMASS2}
 
 
 def certify(construction) -> Fraction:
