@@ -1,5 +1,12 @@
 # New Certified Bounds for Autocorrelation Problems
 
+> **Correction (20 Dec 2026, after a literature check):** our certified values are **not** best known values. 6.2
+> (best 1.5026646134) and 6.6 (best 0.4103779773, Chen and Gu, arXiv 2610.18888) were beaten in October and November
+> 2026. 6.3, 6.4 and 6.5 are behind newer values, and 6.50 matches them. The best published 6.4(b) value is 1.4523, not
+> 1.4557. Claims of "new records" in this draft must be reframed or the bounds improved. See docs/results.html
+> section 1a.
+
+
 *Author: **TODO** (name, affiliation, contact). Draft of 19 Dec 2026, target: Experimental Mathematics. Not for
 circulation. Items marked **TODO** must be resolved before submission. Companion paper: "When do open LLMs help
 program-search discovery?" (`research/paper/draft_system.md`, cited here as [S]).*
