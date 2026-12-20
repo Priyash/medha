@@ -383,6 +383,85 @@ python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json<
     <tr><td><strong>Record what you find</strong></td><td>A table per problem: the source, date, value, and whether a construction is published. Re-score any published construction with our exact verifier before comparing.</td></tr>
   </tbody>
 </table>
+<h3>1a. Literature check: findings (20 Dec 2026)</h3>
+<p>Searched on 20 Dec 2026 by web search and by reading the pages and papers named below. Values are as the sources report them. The only constructions re-scored with our verifier are the older ones for 6.2 (see "Every published construction, re-scored exactly", up to TTT-Discover); none of the newer values below has been, and the record-keeping rule above requires that step before comparing. A * marks a value that its source lists as awaiting independent replay.</p>
+<div class="note"><strong>Result.</strong> No row supports a "new best known" claim today. 6.6 and 6.2 were beaten by work from October and November 2026. 6.3, 6.4(b) and 6.5 are behind newer published values, and 6.4(a) may be (the variant match is unconfirmed). 6.50 matches or marginally refines known values, and 6.59 and 6.60 are unchanged. The headline and the Problem 6.2 and 6.6 sections above were written before this check and still carry the older comparison; they have not been edited.</div>
+<div style="overflow-x:auto">
+<table>
+  <thead><tr><th>Problem</th><th class="num">Ours<br>Best found</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>6.2</td><td class="num">1.5027571268<br><span style="color:var(--muted)">1.5026646134</span></td><td><strong>Beaten</strong>, 9.3e-5 worse</td></tr>
+    <tr><td>6.3</td><td class="num">0.9613352427<br><span style="color:var(--muted)">0.9626</span></td><td><strong>Behind</strong>, 1.3e-3 worse</td></tr>
+    <tr><td>6.4(a)</td><td class="num">1.4666225787<br><span style="color:var(--muted)">1.464224</span></td><td><strong>Possibly beaten</strong>, 2.4e-3 worse if the same variant</td></tr>
+    <tr><td>6.4(b)</td><td class="num">1.4565956537<br><span style="color:var(--muted)">1.4523</span></td><td><strong>Behind</strong>, 4.3e-3 worse</td></tr>
+    <tr><td>6.5</td><td class="num">0.3808728433<br><span style="color:var(--muted)">0.3808548868*</span></td><td><strong>Behind</strong>, 1.8e-5 worse</td></tr>
+    <tr><td>6.6</td><td class="num">0.410346381562<br><span style="color:var(--muted)">0.4103779773</span></td><td><strong>Beaten</strong>, 3.2e-5 worse</td></tr>
+    <tr><td>6.50, d = 2</td><td class="num">12.8892299077<br><span style="color:var(--muted)">12.889230201</span></td><td><strong>Matches</strong>, 2.9e-7 better</td></tr>
+    <tr><td>6.50, d = 3</td><td class="num">4.1657834746<br><span style="color:var(--muted)">4.165783988</span></td><td><strong>Refines</strong> by 5.1e-7</td></tr>
+    <tr><td>6.59</td><td class="num">164<br><span style="color:var(--muted)">164</span></td><td><strong>Unchanged</strong></td></tr>
+    <tr><td>6.60</td><td class="num">33<br><span style="color:var(--muted)">33</span></td><td><strong>Unchanged</strong></td></tr>
+    <tr><td>Bin packing</td><td class="num">2.76% waste<br><span style="color:var(--muted)">n/a</span></td><td><strong>No claim</strong></td></tr>
+  </tbody>
+</table>
+</div>
+<p>In the middle column, the first line is ours and the second is the best value found. Upper bounds (6.2, 6.4, 6.5) and the distance ratios (6.50): lower is better. Lower bounds (6.3, 6.6): higher is better. "Worse" means our bound is weaker than the best found.</p>
+<p><strong>What is behind each row</strong> (value, source, date, and whether a construction is published):</p>
+<ul style="overflow-wrap:anywhere">
+  <li><strong>6.2: beaten.</strong> It did beat the Jan–Apr 2026 values (about 1.50286) by 1.1e-4, but newer claims are lower. Ours is 1.2e-5 to 1.4e-5 above the October–November 2026 claims and 9.3e-5 above the Lean repository's, which is undated.
+    <ul>
+      <li><strong>1.50286</strong>: TTT-Discover (arXiv 2601.16175), 22 Jan 2026. Construction: published, a 30,000-piece step function; re-scored above (1.5028628983).</li>
+      <li><strong>1.50286286</strong>: Einstein Arena records list (GitHub togethercomputer/EinsteinArena-new-SOTA), list dated 1 Apr 2026. Construction: on the Arena leaderboard, not read. The list says better solutions have been found since.</li>
+      <li><strong>1.502745</strong>: arXiv 2610.32046, Table 1 (gpt-oss-120b), 23 Oct 2026. Construction: plots in its Appendix E (32,000 bins, 1.502745082); not re-scored.</li>
+      <li><strong>1.5027427280*</strong>: Tao's constants repository (teorth/optimizationproblems), pull request 346, opened 8 Nov 2026 and still open in a copy from late Nov. The page's previous best was 1.5027434868, which MathWorld also quotes. Construction: published, a 262,144-cell step function; another contributor's exact replay matched on 14 Nov.</li>
+      <li><strong>1.5026646134</strong>: GitHub willk30/c1a-upper-bound-lean4, commit date not shown (copyright 2026). Construction: published, 262,144 integer heights, with a Lean 4 / Mathlib proof of an exact fraction; its page states no build result. It says it improves Josh Hurst's pull request 408 (1.5026646276) by 1.4e-8.</li>
+    </ul>
+  </li>
+  <li><strong>6.3: behind.</strong> Above the public value of 1 Apr 2026 (0.961206), below the values reported since by 1.2e-3 to 1.3e-3.
+    <ul>
+      <li><strong>0.96258</strong>: ImprovEvolve (arXiv 2602.10233), Feb 2026. Construction: not public, according to the Arena list.</li>
+      <li><strong>0.961206*</strong> (previous public best 0.961021): Einstein Arena records list, 1 Apr 2026. Construction: on the leaderboard, not read.</li>
+      <li><strong>0.9626</strong>: Einstein Arena paper (arXiv 2606.10402), table as of May 2026, v2 dated 26 Aug 2026. Construction: on the leaderboard, not read.</li>
+    </ul>
+  </li>
+  <li><strong>6.4: (a) possibly beaten, (b) behind.</strong> Whether the AC3 task in the sources below is our (a) or our (b) is unconfirmed. The Arena's chain starts from AlphaEvolve's 1.4557, so it is taken to be (b). Our (b) is already not a record (0.0009 above 1.4557); the gap to the best published value is about two to five times that.
+    <ul>
+      <li><strong>AC3 1.464224</strong> (ThetaEvolve 1.4930): arXiv 2610.32046, Table 2 (Distill-Qwen3-8B, ThetaEvolve setting), 23 Oct 2026. Our table above used ThetaEvolve's 1.4930 as the comparison for (a), so this is 2.4e-3 below ours if it is the same variant. Construction: not read; the AC3 definition (its Appendix A.3) was not read.</li>
+      <li><strong>1.454555*</strong> (previous 1.455643): Einstein Arena records list, 1 Apr 2026. Taken to be (b): 2.0e-3 below ours. Construction: on the leaderboard, not read.</li>
+      <li><strong>1.4523</strong> (was 1.4556): Einstein Arena paper (arXiv 2606.10402), table as of May 2026. Same assumption: 4.3e-3 below ours. Construction: on the leaderboard, not read.</li>
+    </ul>
+  </li>
+  <li><strong>6.5: behind.</strong> It beat TTT-Discover (0.380876) and Aster (0.380874), but four other sources are lower; ours is 1.8e-6 to 1.8e-5 above them.
+    <ul>
+      <li><strong>0.380874</strong>: Aster (arXiv 2602.07040), 3 Feb 2026. Ours is lower. Construction: not checked.</li>
+      <li><strong>0.380871</strong> (previous 0.380876): Einstein Arena records list, 1 Apr 2026. Construction: on the leaderboard, not read.</li>
+      <li><strong>0.380868</strong>: SimpleTES (Ye et al.), 2026, month not read. Construction: not checked.</li>
+      <li><strong>0.380862</strong>: arXiv 2610.32046, Table 1 (gpt-oss-120b), 23 Oct 2026. Construction: not checked.</li>
+      <li><strong>0.3808548868*</strong>: Tao's constants page for the Erdős minimum overlap constant (C1b), entry Tir2026-1b-v3, copy retrieved 19 Dec 2026. Listed as awaiting independent replay. Construction: not read.</li>
+    </ul>
+  </li>
+  <li><strong>6.6: beaten</strong> by Chen and Gu, with a different construction; ours is 3.2e-5 lower. Ours is still above Barnard and Steinerberger (about 0.3793) and Russell's public certificate.
+    <ul>
+      <li><strong>0.399214</strong> (2378625/5958277): K. Russell, public exact-rational certificate (GitHub techno-optimist/minimum-autocorrelation-bound; Zenodo 10.5281/zenodo.21227362), 2026, month not read. Construction: published, an exact rational certificate.</li>
+      <li><strong>0.4103779774</strong> as a constant, 0.4103779773 for an ordinary-function witness: Chen and Gu (arXiv 2610.18888), 8 Oct 2026. Construction: published, a point mass at the origin plus a degree-10 monotone polynomial density, with an exact rational certificate and a reported Lean 4 formalisation (not re-run by us).</li>
+    </ul>
+  </li>
+  <li><strong>6.50: matches for d = 2, refines by 5.1e-7 for d = 3.</strong> Both margins are the size of numerical polish, and we have not checked whether the configurations are the same. The d = 3 value is the FICO value that our table above marked "not in our data".
+    <ul>
+      <li><strong>d = 2: 12.889230201</strong>: FM Agent (arXiv 2510.26144), Oct 2025. Construction: published, 16 points listed in the paper.</li>
+      <li><strong>d = 2: 12.88924, d = 3: 4.16578</strong> (list: 12.889246742 and 4.165783988): FICO Xpress and ZIB (arXiv 2601.05943), v2 dated 15 Jan 2026. Construction: published, coordinates on the ZIB list of new best solutions.</li>
+      <li><strong>d = 2: 12.889230</strong> (previous 12.889266): Einstein Arena records list, 1 Apr 2026. Construction: on the leaderboard, not read.</li>
+    </ul>
+  </li>
+  <li><strong>6.59: unchanged.</strong> No newer explicit size for the 100×100 grid found; the 2026 papers seen are asymptotic.
+    <ul>
+      <li><strong>None</strong>: S. Korsky (arXiv 2611.35008), 18 Nov 2026. Asymptotic only (a set of size cn, with c not computed); no explicit sizes for n = 64 or 100; it does not mention AlphaEvolve.</li>
+      <li><strong>None</strong>: Y. Song (arXiv 2610.04194), Oct 2026. Improves PatternBoost's asymptotic guarantee.</li>
+    </ul>
+  </li>
+  <li><strong>6.60: unchanged.</strong> No newer value found. Seen: PatternBoost's tables (arXiv 2411.00566) and asymptotic papers (Suk and White; Dong and Xu).</li>
+  <li><strong>Bin packing: no claim.</strong> FunSearch's published numbers use different instances, so we make no comparison and checked none.</li>
+</ul>
+<p><strong>Not done.</strong> The live Einstein Arena leaderboard (einsteinarena.com) was not read; its GitHub list is dated 1 Apr 2026 and says better solutions have been found since. Google Scholar "Cited by", zbMATH and MathSciNet were not searched. Values for Aster, SimpleTES and the Arena entries come from papers and list pages, not from their constructions. The Lean 4 repository was not rebuilt, and its page states no build result. The search is not exhaustive: a later value than the ones above may exist.</p>
 <h3>2. Independent re-check of the certificates</h3>
 <p>Each certificate is a data file plus a short verifier that uses only the Python standard library (exact fractions, safe rounding). A re-check means running it independently, ideally with a second implementation:</p>
 <pre>python scripts/eval/verify_6_2.py data/constructions/6.2_record_n168832_int.json      # C ≤ 1.5027571268
