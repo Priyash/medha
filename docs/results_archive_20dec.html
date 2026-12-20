@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medha: new certified bounds on AlphaEvolve problems (16 December 2026)</title>
+<style>
+  :root { --ink:#1d1d1f; --muted:#5b5b60; --line:#d9d9de; --bg:#fbfbfd; --card:#ffffff;
+          --good:#0a7a3e; --good-bg:#e7f6ee; --hold:#8a5a00; --hold-bg:#fdf3dc; --none:#5b5b60; --none-bg:#efeff2; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#f2f2f5; --muted:#a8a8ae; --line:#3a3a3f; --bg:#121214; --card:#1b1b1e;
+            --good:#5fd394; --good-bg:#16301f; --hold:#f0c15a; --hold-bg:#33290f; --none:#a8a8ae; --none-bg:#26262a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 24px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 22px; margin: 44px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  p, li { color: var(--ink); }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin: 18px 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card .k { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card .v { font-size: 24px; font-weight: 650; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .card .d { font-size: 14px; color: var(--muted); }
+  .badge { display:inline-block; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; margin-top:8px; }
+  .good { color:var(--good); background:var(--good-bg); }
+  .hold { color:var(--hold); background:var(--hold-bg); }
+  .none { color:var(--none); background:var(--none-bg); }
+  table { width:100%; border-collapse: collapse; margin: 10px 0 6px; font-size: 15px; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.ours td { font-weight: 650; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; overflow-x:auto; }
+  .note { border-left: 3px solid var(--hold); background: var(--hold-bg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  .ok { border-left: 3px solid var(--good); background: var(--good-bg); padding: 10px 14px; border-radius: 6px; margin: 14px 0; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
+</style>
+</head>
+<body>
+<main>
+
+<h1>New certified bounds on two AlphaEvolve problems</h1>
+<p class="sub">Medha · 16 December 2026 · every number is reproducible from the repository, with exact (rational-arithmetic) certificates</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="k">Problem 6.2 · upper bound</div>
+    <div class="v">C ≤ 1.5027571268</div>
+    <div class="d">previous record 1.50286 (TTT-Discover, Jan 2026)</div>
+    <span class="badge good">certified · below the published record</span>
+  </div>
+  <div class="card">
+    <div class="k">Problem 6.6 · lower bound</div>
+    <div class="v">C ≥ 0.410346381562</div>
+    <div class="d">previous 0.37 (Barnard–Steinerberger; their construction is worth 0.3793); upper bound 0.41077</div>
+    <span class="badge good">certified · above the published bound</span>
+  </div>
+  <div class="card">
+    <div class="k">Problem 6.59 · isosceles-free grid</div>
+    <div class="v">164 points</div>
+    <div class="d">AlphaEvolve's record; confirmed exactly</div>
+    <span class="badge none">no change</span>
+  </div>
+</div>
+
+<div class="note"><strong>Before any announcement: novelty checks (updated 20 Dec).</strong> Literature after January 2026 cannot be searched from here. For each claimed value, check whether anything newer beats it (step-by-step guide in "Before publishing: the literature check and an independent re-check" below):
+<table>
+  <thead><tr><th>Problem</th><th class="num">Our certified value</th><th>Check for anything better than ours in</th></tr></thead>
+  <tbody>
+    <tr><td>6.2 first autocorrelation (upper)</td><td class="num">1.5027571268</td><td>"autocorrelation inequality", "autoconvolution", "Sidon" after Jan 2026; papers citing Matolcsi–Vinuesa; TTT-Discover and ThetaEvolve updates; the AlphaEvolve problem repository (Problem 2)</td></tr>
+    <tr><td>6.3 second autocorrelation (lower)</td><td class="num">0.9613352427</td><td>papers citing Jaech–Joseph and Boyer–Li; the repository (Problem 3)</td></tr>
+    <tr><td>6.4(a) / 6.4(b) signed autocorrelation (upper)</td><td class="num">1.4666225787 / 1.4565956537 (6.4b is not a record: best published 1.4557)</td><td>ThetaEvolve's appendix and later work; the repository (Problem 4)</td></tr>
+    <tr><td>6.5 Erdős minimum overlap (upper)</td><td class="num">0.3808728433</td><td>papers citing Haugland; TTT-Discover updates; "minimum overlap problem" after 2025</td></tr>
+    <tr><td>6.6 (lower)</td><td class="num">0.410346381562</td><td>papers citing Barnard–Steinerberger, arXiv:1903.08731 (any lower bound above ours, or an upper bound below 0.41077)</td></tr>
+    <tr><td>6.50 max/min distance ratio (d = 2, n = 16; d = 3, n = 14)</td><td class="num">12.8892299077 / 4.1657834746</td><td>packing and distance-ratio tables; the later FICO value for d = 3 (not in our data)</td></tr>
+  </tbody>
+</table>
+<p><strong>Certificate re-checks:</strong> 6.2 and 6.6 were re-derived by a second checker written by a <strong>separate AI agent</strong> (not a person); 6.3, 6.4, 6.5 and 6.50 have only our own exact verifiers so far. A <strong>human</strong> re-check of all of them is still needed before publication.</p></div>
+
+<div class="note" style="border-left:6px solid #c0392b"><strong>Correction (20 Dec 2026, after the literature check below):</strong> none of the values on this page is currently a best known value. 6.2 and 6.6 were beaten by work from October and November 2026 (6.2: 1.5026646134, Lean repository; 6.6: 0.4103779773, Chen and Gu, arXiv 2610.18888). 6.3, 6.4 and 6.5 are behind newer published values, and 6.50 matches them. For 6.4(b) the best published value is 1.4523 (Einstein Arena), not 1.4557, so our 1.4565957 is 0.0043 short, not 0.0009. Older sections below that say "record", "new best known" or "beats" were written before this check; read them as "certified, and competitive with the values known to us at the time". The controlled LLM evidence (sketch and fit: 3/3 seeds on 6.4(b), and bin packing) is unaffected. See "1a. Literature check: findings".</div>
+<h2>Where this stands (18 Dec 2026, evening)</h2>
+<div class="ok">
+<p><strong>What can be claimed now, with certificates:</strong> on AlphaEvolve's own showcase problems, classical optimisation on a laptop CPU (L-BFGS on smoothed objectives, continuation in resolution, tabu search), run inside this repository's discovery loop and certified by two independent exact checkers, gives:</p>
+<ul>
+  <li><strong>6.2:</strong> C ≤ 1.5027571268: 4.06e-4 below AlphaEvolve V2 and 1.06e-4 below TTT-Discover (RL on a 120B model).</li>
+  <li><strong>6.6:</strong> C ≥ 0.410346381562 (m = 10,000; previously 0.410326885099 at m = 5000): 0.031 above the previous published construction (AlphaEvolve had no valid value).</li>
+  <li><strong>6.60 (n = 12):</strong> 33 points from scratch in an hour, equal to AlphaEvolve's record.</li>
+</ul>
+<p><strong>What the open-model discovery system now shows (updated 20 Dec):</strong> with <strong>"sketch and fit"</strong> (the LLM proposes a parametrised structure, a classical optimiser fits its numbers, an exact checker certifies), a 4-bit Qwen3-14B on a laptop makes a <strong>controlled, replicated contribution</strong>:</p>
+<ul>
+  <li><strong>6.4(b):</strong> 3 of 3 seeds; LLM structures improved on the seed 45/296 times, against 0/1,280 for the control and 0/260 for random families. LLM structure plus the optimiser certifies <strong>C′ ≤ 1.4565956537</strong>, against 1.4603 from the control's structure and 1.4599 classical. <strong>0.0009 from the best published 1.4557</strong> (79% of the gap closed).</li>
+  <li><strong>Bin packing (beyond mathematics):</strong> held-out waste 2.76%, against 2.95% for random heuristics and 4.24% for best fit.</li>
+</ul>
+<p><strong>Still not claimed:</strong> a record beaten with the LLM's credit. The 8B and 14B models did not help on local-search tuning: that benchmark was saturated, as measured. Some optimisers behind the classical records were designed with AI coding agents (a closed frontier model, outside the open-model system).</p>
+<p><strong>In progress:</strong></p>
+<ul>
+  <li>resolution pushes (6.6 at m = 10,000; 6.2 at n = 168,832);</li>
+  <li>more fresh LLM seeds on 6.4(b), and stronger models on Kaggle (Qwen3-14B and 32B), to reach a better structure;</li>
+  <li>the Qwen3-14B pair: done, no gain over the seed (see Problem 6.60);</li>
+  <li>pending: one run with a much stronger open model (gpt-oss-120b on one H200, about $17).</li>
+</ul>
+<p><strong>Before announcing anything:</strong> a literature check for work after January 2026 (6.2) and November 2025 (6.6), and expert review of the 6.6 upper-bound proof.</p>
+</div>
+
+<h2>The first measured LLM contribution: structured families on 6.4(b) (19 Dec)</h2>
+<p>New mode (<code>medha/discovery/structured.py</code>): the LLM writes a short <strong>parametrised family</strong> of constructions, a fixed deterministic optimiser fits its parameters, and the exact scorer certifies. The target was chosen because AlphaEvolve beat our strong classical baseline there: 6.4(b), with AlphaEvolve at 1.4557 and our classical optimiser at 1.45987 from scratch.</p>
+<table>
+  <thead><tr><th>Run (Qwen3-14B 4-bit on the Mac; graded, 3 fixed seeds; noise floor 0.004)</th><th class="num">LLM arm, best certified</th><th class="num">Control (no LLM), best certified</th><th>Children beating the seed</th></tr></thead>
+  <tbody>
+    <tr><td>Pilot, 20 min, simple 5-parameter seed family</td><td class="num">1.562653</td><td class="num">1.572871</td><td>LLM 1; control 0</td></tr>
+    <tr class="ours"><td>90 min, starting from a strong 64-knot family (1.4992)</td><td class="num"><strong>1.481875</strong></td><td class="num">1.495733</td><td><strong>LLM 19 of 96</strong> (best +0.0114 in grade, about 2.8 noise floors); control 0 of 512</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Reading:</strong> under identical conditions, the LLM proposed family structures that the optimiser alone never found, and the control never improved. This is the first <strong>controlled, LLM-credited improvement</strong> in this project.</div>
+<table>
+  <thead><tr><th>Then: the classical optimiser (lbfgs_6_4.py, 20 min, double resolution) started from each arm's best construction</th><th class="num">Result</th></tr></thead>
+  <tbody>
+    <tr class="ours"><td>seed 2: from the <strong>LLM arm's</strong> construction (LLM arm 1.479373, 9/92 beat the seed; control 1.495733, 0/508)</td><td class="num"><strong>C′ ≤ 1.4569358258</strong> (certified exactly)</td></tr>
+    <tr class="ours"><td>seed 1: from the <strong>LLM arm's</strong> construction</td><td class="num"><strong>C′ ≤ 1.4579982523</strong> (certified exactly, verify_6_4.py)</td></tr>
+    <tr><td>from the <strong>control arm's</strong> construction (identical settings)</td><td class="num">1.460327 (float)</td></tr>
+    <tr><td>classical optimiser from scratch (20 min)</td><td class="num">1.459868</td></tr>
+    <tr><td>previous record before AlphaEvolve / AlphaEvolve</td><td class="num">1.45810 / <strong>1.4557</strong></td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Credit:</strong> with the same optimiser, settings and time, only the starting structure differed. The LLM-found structure led to 1.4579983, below the control's 1.4603 and below our classical baseline from scratch, 1.4599. It also beats the previous record before AlphaEvolve (1.45810), but is still 0.0023 above AlphaEvolve's 1.4557. <strong>Ablation (does the LLM matter, or would any structured search do?):</strong> random families drawn from a fixed grammar of building blocks (knots, bumps, exponentials, products), with no LLM, ran 65 generations from the same 64-knot start under the same grading. Best 1.4957, and <strong>0 of 260</strong> children beat the seed. The LLM arms reached 1.4819 and 1.4794, with 19/96 and 9/92 children beating the seed. So the gain comes from the LLM's ideas, not from the structured framework alone. <strong>Resolution push (20 Dec):</strong> the seed-2 LLM hybrid at n = 2400 (60 min) certifies <strong>C′ ≤ 1.4565956537</strong>, 0.0009 from the best published 1.4557. Gains were shrinking toward about 1.45659 at this resolution; extrapolating over further doublings gives about 1.4558. Beating 1.4557 will likely need a better structure. <strong>Seed 3 (19 Dec):</strong> LLM arm 1.48254 (17/108 children beat the seed); its hybrid certifies C′ ≤ 1.4576436844, again below the control hybrid (1.4603). <strong>3 of 3 seeds</strong> now show the LLM-credited gain. Seed 2 repeated the result: the LLM hybrid reached 1.4569358258 against the control hybrid's 1.4603, <strong>0.0012 from the best published 1.4557</strong>. Caveat: no independent second checker yet. Construction: <code>data/constructions/6.4b_medha_llm_hybrid_n1200.json</code>. It is not yet below our classical bar (1.45987) or the record (1.4557). Next steps: the LLM's construction as a start for the classical optimiser (structure from the LLM, numbers from the optimiser); more seeds; and a stronger model.</div>
+
+<h2>Beyond mathematics: online bin packing (20 Dec)</h2>
+<p>The same sketch-and-fit method on an algorithm-design task. Items (Weibull sizes, as in the classic benchmark) arrive one at a time and go into bins of capacity 100. The LLM sketches a placement heuristic, an optimiser fits its parameters on training instances, and it is scored on <strong>held-out test instances never used in the run</strong>.</p>
+<table>
+  <thead><tr><th>Heuristic</th><th class="num">Held-out excess over the minimum (test sets 0 / 1)</th><th class="num">Mean</th></tr></thead>
+  <tbody>
+    <tr><td>Best fit (the classic baseline)</td><td class="num">4.339% / 4.144%</td><td class="num">4.24%</td></tr>
+    <tr><td>Random heuristics from a fixed grammar (no LLM, 289 generations)</td><td class="num">3.065% / 2.832%</td><td class="num">2.95%</td></tr>
+    <tr class="ours"><td><strong>Qwen3-14B, sketch and fit (about 25 generations)</strong></td><td class="num"><strong>2.777% / 2.752%</strong></td><td class="num"><strong>2.76%</strong></td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Reading:</strong> the LLM's heuristic wastes 35% less than best fit, and beats the no-LLM random-heuristic control (noise floor 0.02) with about 10× fewer attempts. That is the method working beyond mathematics. Caveat: one seed, and FunSearch's published numbers use different instances, so no comparison with them is claimed.</div>
+
+<h2>Strong classical baselines across AlphaEvolve's problems (18–19 Dec)</h2>
+<p>The same recipe on more problems from the AlphaEvolve paper (Georgiev, Gómez-Serrano, Tao, Wagner 2025): smoothed-objective L-BFGS or local optimisation, continuation in resolution, gentle restarts, then <strong>exact integer or rational certification</strong> rounded in the safe direction. Each run used one Mac CPU core for a few minutes. "From AE/TTT" means we refined their published construction, which is a weaker claim than from scratch.</p>
+<table>
+  <thead><tr><th>Problem</th><th class="num">AlphaEvolve</th><th class="num">Best other published</th><th class="num">Ours (certified)</th><th>Verdict</th></tr></thead>
+  <tbody>
+    <tr class="ours"><td>6.2 first autocorrelation (upper)</td><td class="num">1.5031636</td><td class="num">1.5028629 (TTT-Discover)</td><td class="num">1.5027571268</td><td><strong>beats both</strong>; refined from the same basin; certified by two independent checkers</td></tr>
+    <tr class="ours"><td>6.3 second autocorrelation (lower)</td><td class="num">0.9610211</td><td class="num">0.95918 (TTT-Discover)</td><td class="num">0.9613352427</td><td><strong>beats both</strong>; from AlphaEvolve's construction</td></tr>
+    <tr class="ours"><td>6.4(a) signed autocorrelation (upper)</td><td class="num">1.4688</td><td class="num">1.4930 (ThetaEvolve)</td><td class="num">1.4666225787</td><td><strong>beats both, from scratch</strong>, 8 min</td></tr>
+    <tr><td>6.4(b), the variant AlphaEvolve's code computed</td><td class="num">1.4557</td><td class="num">—</td><td class="num">1.4628787267</td><td>does <strong>not</strong> beat it</td></tr>
+    <tr class="ours"><td>6.5 Erdős minimum overlap (upper)</td><td class="num">0.380924</td><td class="num">0.3808753232 (TTT-Discover)</td><td class="num">0.3808728433</td><td><strong>beats both</strong> by 2.5e-6, from TTT's construction. From scratch: 0.3811245, which does <strong>not</strong> beat the record</td></tr>
+    <tr class="ours"><td>6.6 (lower)</td><td class="num">no valid value</td><td class="num">0.3793 (Barnard–Steinerberger)</td><td class="num">0.410346381562</td><td><strong>new best known</strong>; certified by two independent checkers</td></tr>
+    <tr class="ours"><td>6.50 max/min distance ratio², d = 2, n = 16</td><td class="num">12.889266112</td><td class="num">—</td><td class="num">12.8892299077</td><td><strong>beats AlphaEvolve</strong> by 3.6e-5, from scratch; likely the same configuration, converged further</td></tr>
+    <tr class="ours"><td>6.50 max/min distance ratio², d = 3, n = 14</td><td class="num">4.165849767</td><td class="num">a later FICO value (not in our data)</td><td class="num">4.1657834746</td><td><strong>beats AlphaEvolve</strong>; comparison with the later record unknown</td></tr>
+    <tr><td>6.60 no five on a sphere, n = 12</td><td class="num">33</td><td class="num">—</td><td class="num">33</td><td>equals the record, from scratch</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Reading:</strong> on 7 of 9 problem instances tried, a few minutes of classical optimisation on a laptop matches or beats AlphaEvolve's published value, and in 5 cases also the best later LLM-based result. Most gains are small refinements of known constructions, not new ideas. Before publication: the 6.3, 6.4, 6.5 and 6.50 certificates should be re-checked by an independent checker, as 6.2 and 6.6 were, and the literature after January 2026 must be checked.</div>
+
+<h2>Problem 6.2: the first autocorrelation inequality</h2>
+<p>C is the largest constant with <code>max<sub>|t|≤1/2</sub> (f∗f)(t) ≥ C (∫f)²</code> for every non-negative f supported on [−1/4, 1/4].
+Any f gives the upper bound C ≤ max(f∗f)/(∫f)². For a step function with heights a₀…a<sub>n−1</sub> this is exactly
+<code>R = 2n · max<sub>k</sub>(a∗a)<sub>k</sub> / (Σa)²</code>.</p>
+
+<table>
+  <thead><tr><th>Source</th><th>Method</th><th class="num">Upper bound</th></tr></thead>
+  <tbody>
+    <tr><td>Schinzel–Schmidt 2002</td><td>closed form, once conjectured optimal</td><td class="num">1.57080</td></tr>
+    <tr><td>Matolcsi–Vinuesa 2010</td><td>LP iteration, n = 208</td><td class="num">1.50972</td></tr>
+    <tr><td>AlphaEvolve (May 2025)</td><td>evolved search heuristics, Gemini</td><td class="num">1.50530</td></tr>
+    <tr><td>AlphaEvolve V2 (Dec 2025)</td><td>the same, n = 1319</td><td class="num">1.50317</td></tr>
+    <tr><td>ThetaEvolve</td><td>refined AlphaEvolve V2</td><td class="num">1.50314</td></tr>
+    <tr><td>TTT-Discover (Jan 2026)</td><td>test-time RL, gpt-oss-120b, n = 30,000, from scratch</td><td class="num">1.50286</td></tr>
+    <tr class="ours"><td>Medha (16 Dec 2026)</td><td>L-BFGS refinement of AlphaEvolve V2, n = 21,104</td><td class="num">1.5028014867</td></tr>
+    <tr class="ours"><td>Medha (18 Dec 2026, later)</td><td>doubled again to n = 168,832, the same gentle refill; certified by both checkers</td><td class="num">1.5027571268</td></tr>
+    <tr class="ours"><td>Medha (18 Dec 2026)</td><td>doubled to n = 84,416, re-optimised with a gentle 0.2% refill; certified by our verifier and the referee's</td><td class="num">1.5027682281</td></tr>
+    <tr class="ours"><td>Medha (16 Dec 2026, later)</td><td>the same to n = 42,208, smoothing sharpened to β = 10⁸</td><td class="num">1.5027841282</td></tr>
+  </tbody>
+</table>
+
+<h3>Every published construction, re-scored exactly</h3>
+<table>
+  <thead><tr><th>Construction (read from each group's release)</th><th class="num">n</th><th class="num">C₆.₂ ≤</th></tr></thead>
+  <tbody>
+    <tr><td>Matolcsi–Vinuesa</td><td class="num">208</td><td class="num">1.5097201508</td></tr>
+    <tr><td>AlphaEvolve v1</td><td class="num">600</td><td class="num">1.5052939685</td></tr>
+    <tr><td>AlphaEvolve v2</td><td class="num">1319</td><td class="num">1.5031635547</td></tr>
+    <tr><td>ThetaEvolve (8B), refining AlphaEvolve v2</td><td class="num">1319</td><td class="num">1.5031324360</td></tr>
+    <tr><td>ThetaEvolve (8B), from its own start</td><td class="num">200</td><td class="num">1.5068026728</td></tr>
+    <tr><td>TTT-Discover (gpt-oss-120b), from scratch</td><td class="num">30,000</td><td class="num">1.5028628983</td></tr>
+    <tr class="ours"><td>Medha</td><td class="num">168,832</td><td class="num">1.5027571268</td></tr>
+    <tr class="ours"><td>Medha</td><td class="num">84,416</td><td class="num">1.5027682281</td></tr>
+    <tr class="ours"><td>Medha</td><td class="num">42,208</td><td class="num">1.5027841282</td></tr>
+  </tbody>
+</table>
+
+<h3>Certificate</h3>
+<p>The construction (<code>data/constructions/6.2_record_n42208_int.json</code>) has 42,208 non-negative <em>integer</em> heights, so the bound is an exact fraction with no floating point:</p>
+<pre>C ≤ 5292610860892323536000 / 3521870348350306081921 = 1.502784128146…
+
+python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json</pre>
+<p>Every convolution entry is at most max(q)·Σq &lt; 2⁶³, so 64-bit integer arithmetic is exact. The problem's FFT scorer and a direct convolution agree, and a test pins the exact fraction.</p>
+
+<h3>How it was found</h3>
+<ol>
+  <li>Start from AlphaEvolve V2's published n = 1319 construction (1.50316355 with our scorer), read as data; none of its code was run.</li>
+  <li>L-BFGS on a log-sum-exp surrogate of the normalised autoconvolution, with heights a = x². Restart kicks, then the smoothing sharpened to β = 10⁸.</li>
+  <li>Continuation in n. Repeating every height doubles n and leaves the score unchanged: 1319 → 2638 → 5276 → 10552 → 21104 → 42208.</li>
+</ol>
+<p>All of it ran on one Mac CPU, with no GPU and no language model.</p>
+
+<h3>Why the record holds: one macro-basin</h3>
+<div class="ok">
+<p>Reflection leaves the score unchanged. Once reflected, the records of three independent systems (AlphaEvolve, TTT-Discover, and ours) share <strong>the same large-scale shape</strong>:</p>
+<ul>
+  <li>a comb with period about 0.05 on [0, 0.37];</li>
+  <li>a near-empty stretch on [0.37, 0.55];</li>
+  <li>a bump near 0.57;</li>
+  <li>a long gap on [0.80, 0.95];</li>
+  <li>a large end spike.</li>
+</ul>
+<p>They also share about 50 zero runs. None of these goes below 1.5027841: crossovers, interpolations, warps, spike rescaling, zero transplants, or refining TTT-Discover's construction at up to 120,000 steps. Every candidate fell into a shallower basin or back into ours (best 1.5027908). A further gain needs a structurally new construction.</p>
+</div>
+
+<h2>Problem 6.6: a difference-bases autocorrelation inequality</h2>
+<p>C₆.₆ is the smallest constant with <code>min<sub>0≤t≤1</sub> ∫ f(x)f(x+t) dx ≤ C ‖f‖₁²</code> for all f ∈ L¹(ℝ), so any f gives a lower bound.
+Our construction (<code>data/constructions/6.6_medha_lbfgs_m5000.json</code>, 18 Dec) is 5065 steps of width 1/5000. It continues the m = 1600 construction found from scratch on 16 Dec (resample, restart from a blunt smoothing with zero heights refilled, sharpen). It attains
+<code>min/‖f‖₁² = 0.410326885099</code> at t = 3389/5000, exactly:</p>
+<pre>C ≥ 578286715188383605597284988169229623198795511091973495574981866090953933187973120000
+    / 1409331769835741839552111326709130957190198296835117186115737285111973014591012265009
+  = 0.410326885099…  (rounded down)
+
+python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m5000.json</pre>
+<p>The discovery loop on its own (the seed program, no language model, the promotion stage) started from the m = 1600 record and reached a certified <strong>0.410303911342</strong> in 7 generations, also above the previous record. The m = 5000 value is the stronger of the two.</p>
+<p>Two exact computations agree. The first uses the knot formula: the autocorrelation of an equal-width step function is piecewise linear. The second uses direct overlap integration of every pair of steps, with no structural assumption. Both are in rational arithmetic.</p>
+
+<h3>Resolution sweep (6.6)</h3>
+<table>
+  <thead><tr><th>Steps per unit</th><th class="num">50</th><th class="num">100</th><th class="num">200</th><th class="num">400</th><th class="num">800</th><th class="num">1600</th><th class="num">3200</th><th class="num">5000</th></tr></thead>
+  <tbody><tr><td>Best certified bound</td><td class="num">0.406294</td><td class="num">0.408331</td><td class="num">0.409344</td><td class="num">0.409854</td><td class="num">0.410110</td><td class="num">0.410238</td><td class="num">0.410304</td><td class="num"><strong>0.410327</strong></td></tr></tbody>
+</table>
+<p>Each doubling gains exactly half as much as the one before (the error falls as 1/m, from features one cell wide), which extrapolates to about <strong>0.41037</strong> for this family of constructions. About 24% of the gap to the upper bound 0.41077 is resolution (+4e-5 more needs the problem's 5000 steps-per-unit cap raised); the other 76% needs a genuinely different construction, or a lower upper bound. That is the open target where new ideas, not more optimisation, are needed.</p>
+
+<h3>The upper bound, examined</h3>
+<div class="ok">
+<p>Barnard and Steinerberger's argument gives exactly <strong>1/(2(1+λ)) = 0.4107674882</strong>, with λ = −min sin(x)/x; their 0.411 is a rounding up. The constant is therefore pinned to <strong>0.410346 ≤ C₆.₆ ≤ 0.41077</strong>, a window of 0.00042.</p>
+<p><strong>Negative result:</strong> their method cannot go lower. An explicit function with every property the proof uses attains 0.41069. Tightening the bound needs an argument that uses g = f∗f̃ with f ≥ 0. That is open, and it is the natural next mathematical step.</p>
+<p><strong>Strict inequality (proof needs expert review):</strong> the bound is never attained, so C₆.₆ &lt; 0.4107674882. The proof uses f ≥ 0 in physical space and an interval-certified bathtub estimate (0.42076 &lt; 0.42245). Compactness makes it non-quantitative; an explicit gain needs an inverse theorem that is still open.</p>
+</div>
+
+<h3>The discrepancy, and how it was resolved</h3>
+<div class="ok">
+<p>The AlphaEvolve paper describes the published 0.37 as the arcsine density 1/√(1−4x²) "with some epsilon modifications". Under the problem as stated, that function is worth only 1/π ≈ 0.318. Barnard and Steinerberger's paper explains why:</p>
+<table>
+  <thead><tr><th>Construction</th><th class="num">Bound (our exact scorer)</th></tr></thead>
+  <tbody>
+    <tr><td>plain arcsine, support stretched by ε</td><td class="num">0.3183 (→ 1/π)</td></tr>
+    <tr><td>Barnard–Steinerberger: stretched arcsine minus ¼·arcsine bump on [−¼, ¼] (stated as 0.37)</td><td class="num">0.3788 (→ 0.3793)</td></tr>
+    <tr class="ours"><td>Medha, 10,130 steps of width 1/10000 (18 Dec, later; both checkers)</td><td class="num">0.410346381562</td></tr>
+    <tr class="ours"><td>Medha, 5065 steps of width 1/5000 (continuation, 18 Dec; certified by our verifier and the referee's)</td><td class="num">0.410326885099</td></tr>
+    <tr class="ours"><td>Medha discovery loop, seed program only, promotion stage (18 Dec)</td><td class="num">0.410303911342</td></tr>
+    <tr class="ours"><td>Medha, 3200 steps of width 1/1600 (L-BFGS on a smoothed minimum, 16 Dec)</td><td class="num">0.410238427767</td></tr>
+    <tr><td>proven upper bound (their Theorem 2: 1/(2(1+λ)), stated as 0.411)</td><td class="num">0.4107674882</td></tr>
+  </tbody>
+</table>
+<p>Their definition (Theorem 2) is exactly the one we used. The AlphaEvolve summary omitted the "remove mass in the middle" step. Our bound improves the true value of the previous construction by 0.0310, which leaves 0.00044 to the true upper bound 0.41077.</p>
+</div>
+
+<h2>Problem 6.59: no isosceles triangle in the 100×100 grid</h2>
+<p>The record stays at 164 points. Our exact integer scorer confirms AlphaEvolve's published set, and its 112-point set on the 64×64 grid. The 164-point set is four-fold symmetric, and no single cell can be added to it. A tabu search for 165 points got down to 3 violating triples, not 0.</p>
+
+<h2>Independent verification</h2>
+<div class="ok">
+<p>A separate <strong>AI agent</strong> (a Claude subagent, not a person), given only the source papers and <strong>no access to this repository's code</strong>, re-derived both inequalities from the source papers and wrote its own exact checkers (kept in <code>research/verification/</code>).</p>
+<table>
+  <thead><tr><th>Check</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>6.2 certificate (exact fraction, maximum at k = 46984)</td><td><strong>CONFIRMED</strong>: two exact methods, plus grid and between-knot integration (1.502784128147)</td></tr>
+    <tr><td>6.6 certificate (minimum at t = 335/400)</td><td><strong>CONFIRMED</strong>: exact, plus direct integration at 16,401 values of t. Both the m = 400 construction (0.409854295236) and, re-checked 18 Dec, the m = 1600 construction (0.410238427767 at t = 1068/1600; direct integration at 64,401 values of t agrees)</td></tr>
+    <tr><td>6.6 new record (minimum at t = 3389/5000), 18 Dec</td><td><strong>CONFIRMED</strong> by both checkers: the same exact fraction, direct integration at 200,401 values of t and a fine-grid correlation agree (0.410326885099)</td></tr>
+    <tr><td>Control: Matolcsi–Vinuesa, n = 208</td><td>1.509720150746, matching their paper</td></tr>
+    <tr><td>Control: Barnard–Steinerberger, built from their formula</td><td>≈ 0.379 (0.37789 at m = 400, up to 0.37949); the plain arcsine gives 0.3218</td></tr>
+    <tr><td>Decimal rounding</td><td>corrected: an upper bound is rounded up and a lower bound down (C ≤ 1.5027841282, C ≥ 0.409854295236)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Discovery session 2: the seed-only control</h2>
+<p>The fair bar for the LLM loop: the same loop, seed program, PUCT selection and 60 s per program, but every child is the seed program rerun with a fresh random seed, and no model is called. It ran from scratch on the Mac (8 CPU workers) for 200 minutes.</p>
+<table>
+  <thead><tr><th>Measure</th><th class="num">Seed-only control</th></tr></thead>
+  <tbody>
+    <tr><td>Generations / programs</td><td class="num">209 / 1,672 (100% valid)</td></tr>
+    <tr><td>Best after generation 1 / 21 / 81 / 209</td><td class="num">1.514924 / 1.514787 / 1.514768 / 1.514758</td></tr>
+    <tr class="ours"><td>Best, certified (n = 19,200)</td><td class="num">C ≤ 1.5147583526</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Reading:</strong> rerunning the seed alone gains only 0.00017 in 200 minutes, and is flat after about 20 generations. To show the model helps, the LLM arm (Qwen3-8B, same 200 minutes) must clearly beat 1.51476. The registered pass also needs it below AlphaEvolve V2's 1.50317. The LLM arm is waiting for a GPU: Colab refused the L4 with an HTTP 502.</div>
+
+<h2>Problem 6.60: no five points on a sphere or a plane (session 4, 18 Dec)</h2>
+<p>The largest set of points in the n×n×n grid with no five on a common sphere or plane. AlphaEvolve's records are <strong>33 at n = 12</strong> and <strong>31 at n = 11</strong>. Here the language model writes only a short local-search policy, and a fixed exact engine, the same in every arm, runs it.</p>
+<table>
+  <thead><tr><th>Result</th><th class="num">n = 12</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td>AlphaEvolve (published record)</td><td class="num">33</td><td>from from-scratch runs</td></tr>
+    <tr class="ours"><td>Medha, seed only (no LLM), 1 hour on a Mac</td><td class="num">33 (certified)</td><td><strong>Equals the record</strong>, from scratch: the strong tabu seed with a 120 s promotion run (<code>data/constructions/6.60_medha_n12_size33_scratch.json</code>; an exact check of every 5-subset)</td></tr>
+    <tr><td>Medha, Qwen3-8B 4-bit writing policies, the same hour</td><td class="num">32</td><td>Only 29% of its programs were valid: 21 of 48 repeated an earlier program, 5 had no program, 1 used an attribute the engine does not have. None beat the seed's grade</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Reading:</strong> AlphaEvolve's 33 can be reproduced in an hour with our engine and seed, so 34 (a record) is a realistic target for the engine with more compute. Seed-only runs of 60 minutes at n = 12 and n = 11 are under way. The small model did not help: it mostly copied or broke the strong seed. The grading benchmark also saturated, with every control child within 0.02 of the seed, because the small cases reach their ceilings. Fixes are in progress: harder grading cases, a list of ideas already tried shown in the prompt, and static checks of the engine API. A fair test of whether an LLM helps needs a much stronger model (gpt-oss-120b on one H200, about $17).</div>
+<p><strong>Qwen3-14B with the small-model fixes (25-minute pilot, 18 Dec):</strong> 69% of its proposals were valid and none were near-copies (8B: 29–60% valid, 30–45% near-copies). Its best child graded +1.95 over the seed inside the run. Re-graded side by side on the official seeds it was +0.04, and on two sets of fresh seeds +0.03 and +1.04: a mean of +0.37, below the noise floor of 1.0 (<code>results/small14/regrade_fresh_seeds.json</code>). So it ties the seed. The in-run +1.95 was an artefact of benchmark cases timed in seconds on a busy machine; the grading is being made deterministic (fixed step budgets) before the registered 2-hour 14B pair.</p>
+<p><strong>The registered Qwen3-14B pair (2 hours each, deterministic grading with an 800-step budget per case, noise floor 1.2):</strong> the LLM arm (all small-model fixes) ran 18 generations with 72 children, 37.5% valid. Its best child graded +0.05 over the seed, and none beat it. The seed-only control ran 38 generations and again reached <strong>33 at n = 12</strong>, equal to the record. <strong>Verdict: on this problem, a 14B open model does not improve on a strong classical seed.</strong> The registered pass was not met.</p>
+<h3>Why no LLM gained on 6.60: the benchmark is saturated (19 Dec)</h3>
+<p>Two investigations tested whether any program at all can beat the strong seed under the deterministic grading (noise floor 1.2; the seed's grade on the official seeds, 260.70, is a low draw, about 261.7 on fresh seeds).</p>
+<table>
+  <thead><tr><th>Test</th><th>Result (paired against the seed, on fresh seeds)</th></tr></thead>
+  <tbody>
+    <tr><td>120 random retunings of the seed's constants, plus an 18-point grid</td><td>the top 5 averaged <strong>+1.0 ± 0.35</strong>; the best was +1.7 ± 0.8, about 0.2 points of set size per case</td></tr>
+    <tr><td>Structurally different methods (steepest tabu, penalty tabu, ruin-and-recreate, multistart, simulated annealing, iterated local search)</td><td><strong>none beats the seed</strong> (−0.02 to −48)</td></tr>
+    <tr><td>4× the step budget</td><td>no method's advantage appears only with more search</td></tr>
+    <tr><td>7 hand-written improvement ideas</td><td>none beats the seed beyond the noise floor on two seed sets</td></tr>
+    <tr><td>Can Qwen3-14B think of the useful ideas?</td><td>0/10 spotted the seed's one real flaw (a rebuild rule that never fires within the 800-step budget); 2/10 proposed a related destroy-and-repair idea</td></tr>
+    <tr><td>Can it implement an idea it is given?</td><td>the one-line fix, 5/5 correct. But <strong>all five were discarded by our text-based near-duplicate filter before grading</strong>. Multi-part ideas came back as rewrites that change nothing</td></tr>
+    <tr><td>Does selection keep a better program?</td><td>yes: picked first in 20/20 simulated generations</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Conclusion:</strong> the LLM failures on 6.60 are mostly explained by <strong>saturation</strong>. The best possible gain is about one noise floor, which one 9-case grading cannot detect reliably. So a larger model would not change the outcome here. Two system flaws were found as well: the seed's dead rebuild rule, and a near-duplicate filter that discards correct one-line changes. They should be replaced by a behavioural duplicate check (an identical grade means a duplicate). For an LLM to show a gain, the benchmark must let method quality move the grade by many noise floors: larger n, more seeds, a size-sensitive score, or problems where structure matters (symmetric or algebraic constructions) rather than tuning local search. Scripts: <code>scripts/eval/headroom_660.py</code> and <code>scripts/eval/failure_decomp_660.py</code>.</div>
+<p><strong>Why the 8B model does not help (a controlled study on the Mac GPU, 56 samples (final), <code>scripts/eval/proposal_study.py</code>):</strong> the same parent, the same evaluation, one factor changed per arm.</p>
+<table>
+  <thead><tr><th>Arm</th><th class="num">Valid</th><th class="num">Near-copies</th><th class="num">Mean size of valid (seed 31.5)</th></tr></thead>
+  <tbody>
+    <tr><td>A baseline (full rewrite, T = 0.7)</td><td class="num">58%</td><td class="num">33%</td><td class="num">31.57</td></tr>
+    <tr><td>B edits instead of rewrites</td><td class="num">50%</td><td class="num">42%</td><td class="num">31.5</td></tr>
+    <tr><td>C temperature 1.0</td><td class="num">58%</td><td class="num">25%</td><td class="num">31.79</td></tr>
+    <tr><td>D thinking on (4,096 tokens)</td><td class="num">38%</td><td class="num">38%</td><td class="num">31.33 (some truncated)</td></tr>
+    <tr><td>E minimal prompt (no examples)</td><td class="num">92%</td><td class="num">0%</td><td class="num">23.5</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Diagnosis:</strong> the model copies the example programs it is shown (every near-copy was an exact copy of one of them) and nudges one constant; its stated idea often does not match its code. The same prompt returns nearly the same answer. Thinking mode costs 140–220 s an answer without adding substance. Without examples it stops copying, but writes worse and sometimes crashing code. No proposal beat the seed. What is likely to help: a much stronger proposer, idea summaries instead of copyable examples, a narrower editable hook, worked examples of good edits, and a finer quality measure (the rate of reaching 33 over longer runs).</div>
+<p><strong>Problem 6.2, resolution push (18 Dec):</strong> doubling the record to n = 84,416 with a 2% refill reached 1.502997, above the record: the refill loosened the construction too much. The gentler attempt (0.2% refill) went below it: <strong>C ≤ 1.5027682281</strong> (exactly 42021609166412792656 / 27962801171302385025), certified by our verifier and by the referee's checker (two exact methods, plus FFT and direct integration). It is a new best-known value, 1.59e-5 below our 16 Dec record, from the optimiser pipeline with no language model.</p>
+
+<h2>18 Dec: why the LLM loop had not improved anything, and the fixes</h2>
+<p>An outside review gave two blunt verdicts. Every record so far came from our hand-written optimisers, not from the open-model loop. And the chance of a record credited to the LLM was about 2–20%. Three investigations then measured why the loop never improved anything; each step below is committed in the repository.</p>
+<table>
+  <thead><tr><th>Cause (measured)</th><th>Evidence</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td><strong>No learning signal</strong>: every child starts from the global best and must return one no worse</td><td>In the 6.2 control, 95% of 1,672 children tied their start exactly; PUCT expanded the newest generation 98.7% of the time</td><td><strong>Program grading</strong> (<code>--fitness graded</code>): each program runs on a fixed benchmark (6.60: n = 8–11 from scratch; 6.6 and 6.2: four fixed starts) with fixed seeds, and is scored as a search method. A good program now grades clearly apart from a useless one (6.6: 0.4041 vs 0.2822)</td></tr>
+    <tr><td><strong>A strawman seed on 6.60</strong></td><td>The first policy accepted only non-worsening moves and froze at its first maximal set: 98% of its proposals were no-ops</td><td>A <strong>strong seed and control</strong>: conflict-driven tabu search plus a min-blocking constructor. 32 at n = 12 and 30 at n = 11 from scratch in about 40 s (records 33 and 31)</td></tr>
+    <tr><td><strong>Rigid records</strong></td><td>Exhaustive check: every 6.60 record is maximal and isolated; +1 at n = 12 needs at least 6 removals and 7 additions</td><td>Start from scratch and use diversified restarts; warm starts from the record are dropped</td></tr>
+    <tr><td><strong>The answer did not fit</strong></td><td>The 6.6 seed is about 3,200 tokens, so full rewrites were cut off at 2,048; small-model edits were 99.7–100% copies</td><td>Short policy blocks (6.60, about 600 tokens), edits only on 6.6, a <code>--substantive</code> instruction, near-duplicate rejection, and prompts that state the objective</td></tr>
+    <tr><td><strong>Model size and throughput</strong></td><td>Qwen3-8B in 4-bit on a Mac makes about 70–100 proposals an hour</td><td>Large models supported (tensor parallel up to 8 GPUs, MoE, FP8, MXFP4). Recommended paid arm: <strong>gpt-oss-120b on one H200, about $17 for 3 hours</strong> (about 6,500 short proposals an hour)</td></tr>
+    <tr><td><strong>Silent failures</strong></td><td>A Mac MLX server's generation thread died, and 2,195 empty answers went unnoticed</td><td>A run now stops after 40 failed model calls in a row; local servers get one request at a time, with a capped prompt cache</td></tr>
+  </tbody>
+</table>
+<div class="note"><strong>Credit, stated plainly:</strong> the 6.6 record (0.410326885099) came from our optimiser pipeline and the discovery loop's seed program, with no language model. A result credited to the LLM needs the LLM arm to beat a strong seed-only control at equal compute, under graded fitness. That is registered as session 4 (<code>research/DISCOVERY_PLAN.md</code>), and its first pilot is running on the Mac.</div>
+
+<h2>The experiments, including what failed</h2>
+<table>
+  <thead><tr><th>Experiment</th><th class="num">Best (6.2)</th><th>Lesson</th></tr></thead>
+  <tbody>
+    <tr><td>LLM discovery loop: Qwen3-4B, Kaggle 2×T4, 11.5 GPU-hours</td><td class="num">1.56361</td><td>far behind; the loop was not competitive yet</td></tr>
+    <tr><td>40-line Adam baseline, one CPU core, 60 s</td><td class="num">1.51504</td><td>the baseline that should have come first</td></tr>
+    <tr><td>+ minimax polish and iterated local search</td><td class="num">1.51044</td><td>deep local minima</td></tr>
+    <tr><td>three parallel optimiser agents (quasi-Newton, prox-linear, CMA-ES)</td><td class="num">1.50645</td><td>quasi-Newton with zero-refill wins</td></tr>
+    <tr><td>quasi-Newton from scratch, n up to 25,600</td><td class="num">1.50620</td><td>beats 2010; resolution alone stops near 1.5062</td></tr>
+    <tr class="ours"><td>the same optimiser from AlphaEvolve V2's construction</td><td class="num">1.50278</td><td>the starting basin matters more than the optimiser</td></tr>
+  </tbody>
+</table>
+<div class="ok"><strong>Two lessons.</strong> The basin matters more than the optimiser: the same method plateaus at 1.5062 from scratch but passes the record from AlphaEvolve's construction. And zeros are a trap: with a = x², a zero height can never recover, and refilling zeros was worth 0.004.</div>
+
+<h2>Scope: what these results do and do not show</h2>
+<ul>
+  <li><strong>6.2 refines AlphaEvolve's construction,</strong> as ThetaEvolve did; TTT-Discover started from scratch. The gain comes from a stronger classical optimiser, not a new mathematical idea, and it is in the fifth decimal, like every recent improvement.</li>
+  <li><strong>6.6 was found from scratch,</strong> in the setup the AlphaEvolve authors suggested but did not run. It is compared under exactly Barnard and Steinerberger's definition.</li>
+  <li><strong>The broader point:</strong> a classical optimiser on a laptop CPU matched and passed records set by LLM-driven systems. Comparisons of such systems should report this baseline.</li>
+  <li><strong>Next:</strong> the LLM discovery loop, from scratch, must beat a seed-only control at equal compute, and get below AlphaEvolve V2's 1.50317. The session-2 canary is running.</li>
+</ul>
+
+<h2>Before publishing: the literature check and an independent re-check</h2>
+<h3>1. Literature check (is any of these values already beaten?)</h3>
+<p>Goal: for each problem, find every published value newer than the one we compare against. Our comparisons rest on sources up to about January 2026 (Problem 6.2) and November 2025 (Problem 6.6); everything after that must be checked.</p>
+<table>
+  <thead><tr><th>Where</th><th>How</th></tr></thead>
+  <tbody>
+    <tr><td><strong>arXiv</strong> (arxiv.org, Advanced search)</td><td>Search titles and abstracts from 2025-01-01 to today for: "autocorrelation inequality", "autoconvolution", "supremum of autoconvolutions", "Sidon", "second autocorrelation", "Erdős minimum overlap", "minimum overlap problem", "max-min distance ratio", "no five points on a sphere", "isosceles triangle grid", plus "AlphaEvolve", "FunSearch", "evolutionary program search", "LLM mathematical discovery". Categories: math.CA, math.CO, math.MG, cs.LG, cs.AI, cs.NE.</td></tr>
+    <tr><td><strong>Google Scholar "Cited by"</strong></td><td>Open each source paper and list everything citing it since 2025: Matolcsi and Vinuesa (supremum of autoconvolutions); Barnard and Steinerberger (Problem 6.6 inequality); Haugland (minimum overlap); Jaech and Joseph, and Boyer and Li (second autocorrelation); the 2025 "Mathematical exploration and discovery at scale" paper; the TTT-Discover and ThetaEvolve papers.</td></tr>
+    <tr><td><strong>zbMATH Open and MathSciNet</strong></td><td>The same keywords; these index journal papers that are not on arXiv.</td></tr>
+    <tr><td><strong>The source papers' public repositories</strong></td><td>The problem repository attached to the 2025 discovery paper keeps a table of current records: check its latest version and its issues and pull requests. Also check the GitHub repositories of the TTT-Discover, ThetaEvolve, OpenEvolve and ShinkaEvolve projects for newer constructions.</td></tr>
+    <tr><td><strong>Problem-specific pages</strong></td><td>Packing and distance-ratio tables (for example Erich Friedman's packing pages) for Problem 6.50; OEIS for integer sequences such as 6.60's maximal set sizes.</td></tr>
+    <tr><td><strong>Record what you find</strong></td><td>A table per problem: the source, date, value, and whether a construction is published. Re-score any published construction with our exact verifier before comparing.</td></tr>
+  </tbody>
+</table>
+<h3>1a. Literature check: findings (20 Dec 2026)</h3>
+<p>Searched on 20 Dec 2026 by web search and by reading the pages and papers named below. Values are as the sources report them. The only constructions re-scored with our verifier are the older ones for 6.2 (see "Every published construction, re-scored exactly", up to TTT-Discover); none of the newer values below has been, and the record-keeping rule above requires that step before comparing. A * marks a value that its source lists as awaiting independent replay.</p>
+<div class="note"><strong>Result.</strong> No row supports a "new best known" claim today. 6.6 and 6.2 were beaten by work from October and November 2026. 6.3, 6.4(b) and 6.5 are behind newer published values, and 6.4(a) may be (the variant match is unconfirmed). 6.50 matches or marginally refines known values, and 6.59 and 6.60 are unchanged. The headline and the Problem 6.2 and 6.6 sections above were written before this check and still carry the older comparison; they have not been edited.</div>
+<div style="overflow-x:auto">
+<table>
+  <thead><tr><th>Problem</th><th class="num">Ours<br>Best found</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>6.2</td><td class="num">1.5027571268<br><span style="color:var(--muted)">1.5026646134</span></td><td><strong>Beaten</strong>, 9.3e-5 worse</td></tr>
+    <tr><td>6.3</td><td class="num">0.9613352427<br><span style="color:var(--muted)">0.9626</span></td><td><strong>Behind</strong>, 1.3e-3 worse</td></tr>
+    <tr><td>6.4(a)</td><td class="num">1.4666225787<br><span style="color:var(--muted)">1.464224</span></td><td><strong>Possibly beaten</strong>, 2.4e-3 worse if the same variant</td></tr>
+    <tr><td>6.4(b)</td><td class="num">1.4565956537<br><span style="color:var(--muted)">1.4523</span></td><td><strong>Behind</strong>, 4.3e-3 worse</td></tr>
+    <tr><td>6.5</td><td class="num">0.3808728433<br><span style="color:var(--muted)">0.3808548868*</span></td><td><strong>Behind</strong>, 1.8e-5 worse</td></tr>
+    <tr><td>6.6</td><td class="num">0.410346381562<br><span style="color:var(--muted)">0.4103779773</span></td><td><strong>Beaten</strong>, 3.2e-5 worse</td></tr>
+    <tr><td>6.50, d = 2</td><td class="num">12.8892299077<br><span style="color:var(--muted)">12.889230201</span></td><td><strong>Matches</strong>, 2.9e-7 better</td></tr>
+    <tr><td>6.50, d = 3</td><td class="num">4.1657834746<br><span style="color:var(--muted)">4.165783988</span></td><td><strong>Refines</strong> by 5.1e-7</td></tr>
+    <tr><td>6.59</td><td class="num">164<br><span style="color:var(--muted)">164</span></td><td><strong>Unchanged</strong></td></tr>
+    <tr><td>6.60</td><td class="num">33<br><span style="color:var(--muted)">33</span></td><td><strong>Unchanged</strong></td></tr>
+    <tr><td>Bin packing</td><td class="num">2.76% waste<br><span style="color:var(--muted)">n/a</span></td><td><strong>No claim</strong></td></tr>
+  </tbody>
+</table>
+</div>
+<p>In the middle column, the first line is ours and the second is the best value found. Upper bounds (6.2, 6.4, 6.5) and the distance ratios (6.50): lower is better. Lower bounds (6.3, 6.6): higher is better. "Worse" means our bound is weaker than the best found.</p>
+<p><strong>What is behind each row</strong> (value, source, date, and whether a construction is published):</p>
+<ul style="overflow-wrap:anywhere">
+  <li><strong>6.2: beaten.</strong> It did beat the Jan–Apr 2026 values (about 1.50286) by 1.1e-4, but newer claims are lower. Ours is 1.2e-5 to 1.4e-5 above the October–November 2026 claims and 9.3e-5 above the Lean repository's, which is undated.
+    <ul>
+      <li><strong>1.50286</strong>: TTT-Discover (arXiv 2601.16175), 22 Jan 2026. Construction: published, a 30,000-piece step function; re-scored above (1.5028628983).</li>
+      <li><strong>1.50286286</strong>: Einstein Arena records list (GitHub togethercomputer/EinsteinArena-new-SOTA), list dated 1 Apr 2026. Construction: on the Arena leaderboard, not read. The list says better solutions have been found since.</li>
+      <li><strong>1.502745</strong>: arXiv 2610.32046, Table 1 (gpt-oss-120b), 23 Oct 2026. Construction: plots in its Appendix E (32,000 bins, 1.502745082); not re-scored.</li>
+      <li><strong>1.5027427280*</strong>: Tao's constants repository (teorth/optimizationproblems), pull request 346, opened 8 Nov 2026 and still open in a copy from late Nov. The page's previous best was 1.5027434868, which MathWorld also quotes. Construction: published, a 262,144-cell step function; another contributor's exact replay matched on 14 Nov.</li>
+      <li><strong>1.5026646134</strong>: GitHub willk30/c1a-upper-bound-lean4, commit date not shown (copyright 2026). Construction: published, 262,144 integer heights, with a Lean 4 / Mathlib proof of an exact fraction; its page states no build result. It says it improves Josh Hurst's pull request 408 (1.5026646276) by 1.4e-8.</li>
+    </ul>
+  </li>
+  <li><strong>6.3: behind.</strong> Above the public value of 1 Apr 2026 (0.961206), below the values reported since by 1.2e-3 to 1.3e-3.
+    <ul>
+      <li><strong>0.96258</strong>: ImprovEvolve (arXiv 2602.10233), Feb 2026. Construction: not public, according to the Arena list.</li>
+      <li><strong>0.961206*</strong> (previous public best 0.961021): Einstein Arena records list, 1 Apr 2026. Construction: on the leaderboard, not read.</li>
+      <li><strong>0.9626</strong>: Einstein Arena paper (arXiv 2606.10402), table as of May 2026, v2 dated 26 Aug 2026. Construction: on the leaderboard, not read.</li>
+    </ul>
+  </li>
+  <li><strong>6.4: (a) possibly beaten, (b) behind.</strong> Whether the AC3 task in the sources below is our (a) or our (b) is unconfirmed. The Arena's chain starts from AlphaEvolve's 1.4557, so it is taken to be (b). Our (b) is already not a record (0.0009 above 1.4557); the gap to the best published value is about two to five times that.
+    <ul>
+      <li><strong>AC3 1.464224</strong> (ThetaEvolve 1.4930): arXiv 2610.32046, Table 2 (Distill-Qwen3-8B, ThetaEvolve setting), 23 Oct 2026. Our table above used ThetaEvolve's 1.4930 as the comparison for (a), so this is 2.4e-3 below ours if it is the same variant. Construction: not read; the AC3 definition (its Appendix A.3) was not read.</li>
+      <li><strong>1.454555*</strong> (previous 1.455643): Einstein Arena records list, 1 Apr 2026. Taken to be (b): 2.0e-3 below ours. Construction: on the leaderboard, not read.</li>
+      <li><strong>1.4523</strong> (was 1.4556): Einstein Arena paper (arXiv 2606.10402), table as of May 2026. Same assumption: 4.3e-3 below ours. Construction: on the leaderboard, not read.</li>
+    </ul>
+  </li>
+  <li><strong>6.5: behind.</strong> It beat TTT-Discover (0.380876) and Aster (0.380874), but four other sources are lower; ours is 1.8e-6 to 1.8e-5 above them.
+    <ul>
+      <li><strong>0.380874</strong>: Aster (arXiv 2602.07040), 3 Feb 2026. Ours is lower. Construction: not checked.</li>
+      <li><strong>0.380871</strong> (previous 0.380876): Einstein Arena records list, 1 Apr 2026. Construction: on the leaderboard, not read.</li>
+      <li><strong>0.380868</strong>: SimpleTES (Ye et al.), 2026, month not read. Construction: not checked.</li>
+      <li><strong>0.380862</strong>: arXiv 2610.32046, Table 1 (gpt-oss-120b), 23 Oct 2026. Construction: not checked.</li>
+      <li><strong>0.3808548868*</strong>: Tao's constants page for the Erdős minimum overlap constant (C1b), entry Tir2026-1b-v3, copy retrieved 19 Dec 2026. Listed as awaiting independent replay. Construction: not read.</li>
+    </ul>
+  </li>
+  <li><strong>6.6: beaten</strong> by Chen and Gu, with a different construction; ours is 3.2e-5 lower. Ours is still above Barnard and Steinerberger (about 0.3793) and Russell's public certificate.
+    <ul>
+      <li><strong>0.399214</strong> (2378625/5958277): K. Russell, public exact-rational certificate (GitHub techno-optimist/minimum-autocorrelation-bound; Zenodo 10.5281/zenodo.21227362), 2026, month not read. Construction: published, an exact rational certificate.</li>
+      <li><strong>0.4103779774</strong> as a constant, 0.4103779773 for an ordinary-function witness: Chen and Gu (arXiv 2610.18888), 8 Oct 2026. Construction: published, a point mass at the origin plus a degree-10 monotone polynomial density, with an exact rational certificate and a reported Lean 4 formalisation (not re-run by us).</li>
+    </ul>
+  </li>
+  <li><strong>6.50: matches for d = 2, refines by 5.1e-7 for d = 3.</strong> Both margins are the size of numerical polish, and we have not checked whether the configurations are the same. The d = 3 value is the FICO value that our table above marked "not in our data".
+    <ul>
+      <li><strong>d = 2: 12.889230201</strong>: FM Agent (arXiv 2510.26144), Oct 2025. Construction: published, 16 points listed in the paper.</li>
+      <li><strong>d = 2: 12.88924, d = 3: 4.16578</strong> (list: 12.889246742 and 4.165783988): FICO Xpress and ZIB (arXiv 2601.05943), v2 dated 15 Jan 2026. Construction: published, coordinates on the ZIB list of new best solutions.</li>
+      <li><strong>d = 2: 12.889230</strong> (previous 12.889266): Einstein Arena records list, 1 Apr 2026. Construction: on the leaderboard, not read.</li>
+    </ul>
+  </li>
+  <li><strong>6.59: unchanged.</strong> No newer explicit size for the 100×100 grid found; the 2026 papers seen are asymptotic.
+    <ul>
+      <li><strong>None</strong>: S. Korsky (arXiv 2611.35008), 18 Nov 2026. Asymptotic only (a set of size cn, with c not computed); no explicit sizes for n = 64 or 100; it does not mention AlphaEvolve.</li>
+      <li><strong>None</strong>: Y. Song (arXiv 2610.04194), Oct 2026. Improves PatternBoost's asymptotic guarantee.</li>
+    </ul>
+  </li>
+  <li><strong>6.60: unchanged.</strong> No newer value found. Seen: PatternBoost's tables (arXiv 2411.00566) and asymptotic papers (Suk and White; Dong and Xu).</li>
+  <li><strong>Bin packing: no claim.</strong> FunSearch's published numbers use different instances, so we make no comparison and checked none.</li>
+</ul>
+<p><strong>Not done.</strong> The live Einstein Arena leaderboard (einsteinarena.com) was not read; its GitHub list is dated 1 Apr 2026 and says better solutions have been found since. Google Scholar "Cited by", zbMATH and MathSciNet were not searched. Values for Aster, SimpleTES and the Arena entries come from papers and list pages, not from their constructions. The Lean 4 repository was not rebuilt, and its page states no build result. The search is not exhaustive: a later value than the ones above may exist.</p>
+<h3>2. Independent re-check of the certificates</h3>
+<p>Each certificate is a data file plus a short verifier that uses only the Python standard library (exact fractions, safe rounding). A re-check means running it independently, ideally with a second implementation:</p>
+<pre>python scripts/eval/verify_6_2.py data/constructions/6.2_record_n168832_int.json      # C ≤ 1.5027571268
+python scripts/eval/verify_6_6.py data/constructions/6.6_medha_lbfgs_m10000.json      # C ≥ 0.410346381562
+python scripts/eval/verify_6_3.py data/constructions/6.3_medha_lbfgs_n126980_int.json # C ≥ 0.9613352427
+python scripts/eval/verify_6_4.py data/constructions/6.4a_medha_lbfgs_n1600_int.json  # (a) ≤ 1.4666225787
+python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm_hybrid_n1200.json # (b) ≤ 1.4579982523
+python scripts/eval/verify_6_5.py data/constructions/6.5_medha_n2400_from_ttt.json    # ≤ 0.3808728433
+python scripts/eval/verify_6_50.py data/constructions/6.50_medha_scratch.json         # 12.8892299077
+python research/verification/p62.py data/constructions/6.2_record_n168832_int.json x  # second checker (6.2)
+python research/verification/p66.py data/constructions/6.6_medha_lbfgs_m10000.json    # second checker (6.6)</pre>
+<ul>
+  <li><strong>Who:</strong> ideally a mathematician or colleague who did not write the code. The second checkers for 6.2 and 6.6 were written by a separate AI agent, so a <strong>human</strong> re-check is still needed. Problems 6.3, 6.4, 6.5 and 6.50 have only our own verifiers so far.</li>
+  <li><strong>How:</strong> re-derive each ratio from its definition in the source paper, compute it exactly with a different tool (SageMath, PARI/GP, Mathematica, or a short script in another language), and compare the exact fraction digit for digit.</li>
+  <li><strong>Check the definition, not only the arithmetic:</strong> for example, which of 6.4's two variants is meant, and whether 6.50's values are squared.</li>
+  <li><strong>Publish:</strong> the constructions, the verifiers and the exact fractions in a tagged release with a DOI (for example via Zenodo), so reviewers can re-run everything.</li>
+</ul>
+
+<h2>Every experiment and test</h2>
+<p>The complete log, including every negative and null result with outputs and commits, is <code>research/EXPERIMENTS.md</code>. It has four parts:</p>
+<ul>
+  <li>A: the certified records (6.2, 6.3, 6.4a, 6.5, 6.6, 6.50; matches on 6.59 and 6.60);</li>
+  <li>B: the LLM loop on local search (pilots, the 8B and 14B studies, the registered pair, headroom, the failure decomposition);</li>
+  <li>C: structured families (seeds 1–3, the random-family ablation, hybrids, iteration, statistics, bin packing, 6.5);</li>
+  <li>D: infrastructure (about 660 tests, which pass in an exact CI replica; the fixes made along the way).</li>
+</ul>
+
+<h2>Publishing plan (19 Dec)</h2>
+<ul>
+  <li><strong>Two papers:</strong> (A) "Certified new bounds for extremal autocorrelation and related problems", for <em>Experimental Mathematics</em> (<code>research/paper/draft_bounds.md</code>); (B) "When do open LLMs help program-search discovery? Saturation, failure modes and a structured-family remedy", for TMLR or a NeurIPS/ICLR Math-AI workshop (<code>research/paper/draft_system.md</code>).</li>
+  <li><strong>Estimated acceptance:</strong> A about 60–75% (higher after a human re-check); B about 60–70% at a workshop and 40–50% at TMLR now, 60–70% once the structured-family gain holds on 3+ problems and beats the random-family ablation.</li>
+  <li><strong>Order:</strong> clear the employer's publication and IP approval first (the work was done on a work laptop); then the literature check and a human re-check of the certificates; then arXiv; then journals.</li>
+  <li><strong>arXiv endorsement:</strong> a one-time vouching by an established author in the category (math.CA for A, cs.LG or cs.AI for B). It is not peer review. An institutional or company email may make it automatic; otherwise send arXiv's endorsement code to a colleague or cited author who has posted in that category. Journals and TMLR need no endorsement.</li>
+  <li><strong>Disclosure:</strong> AI systems cannot be authors; state that AI coding agents assisted with implementation and some optimiser design, and that every claim is machine-certified.</li>
+</ul>
+
+<h2>How to note and publish this</h2>
+<ol>
+  <li><strong>Check novelty first:</strong>
+    <ul>
+      <li>every claimed problem (6.2, 6.3, 6.4a, 6.5, 6.6, 6.50): see the novelty table at the top and the literature-check guide;</li>
+      <li>all: the AlphaEvolve problem repository's record tables.</li>
+    </ul></li>
+  <li><strong>Make the certificates permanent:</strong> tag the repository commit, and archive the constructions and verifiers with a DOI (Zenodo) so they can be cited.</li>
+  <li><strong>Submit to the AlphaEvolve problem repository:</strong> it tracks the record table per problem and invites pull requests. Send the construction, the exact fraction and the verifier.</li>
+  <li><strong>Tell the people whose bounds moved:</strong> Matolcsi and Vinuesa, the TTT-Discover authors, and Barnard and Steinerberger. They can confirm the definitions and the certificate.</li>
+  <li><strong>Write a short arXiv note</strong> (math.CA / math.CO): the bounds, the exact certificates, the method, and the honest comparison with LLM-driven systems.</li>
+</ol>
+
+<h2>Reproduce</h2>
+<pre>python scripts/eval/verify_6_2.py data/constructions/6.2_record_n42208_int.json
+python scripts/eval/verify_6_6.py data/constructions/6.6_medha_m100.json
+python scripts/analysis/arcsine_6_6.py              # the 6.6 discrepancy
+python scripts/eval/lbfgs_6_2.py --help             # the 6.2 optimiser
+python -m pytest -q tests/test_discovery.py tests/test_discovery_problems.py</pre>
+<p>Full write-ups: <code>docs/RESULTS_6_2.md</code>, <code>docs/RESULTS_6_6.md</code>; the registered plan and run record: <code>research/DISCOVERY_PLAN.md</code>.</p>
+
+<footer>Generated from the Medha repository, 16 December 2026. Third-party constructions (AlphaEvolve problem repository, Apache 2.0) were read as data only.</footer>
+</main>
+</body>
+</html>
