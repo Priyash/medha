@@ -220,7 +220,7 @@ def serving_placement_for(hf_id: str, gpus: int | None = None) -> Placement | No
     gpus: place it on that many of this machine's GPUs (a mixed pool gives each model its own share)."""
     spec = next((m for m in MODELS.values() if m.hf_id == hf_id), None)
     gpu_gb, have, bf16, _ = host()
-    if spec is None or have == 0 or spec.key.endswith("-awq"):
+    if spec is None or have == 0:            # AWQ included (19 Dec: excluding it left a 32B-AWQ on one T4, tp=1)
         return None
     return serve_plan(spec, gpu_gb, have if gpus is None else max(1, min(gpus, have)), bf16)
 
