@@ -10,6 +10,8 @@ from .erdos_overlap import ErdosMinimumOverlap65
 from .erdos_overlap_family import ErdosOverlapFamily65, ErdosOverlapHybrid65
 from .max_min_ratio import MaxMinRatio650
 from .isosceles_grid import IsoscelesGrid659
+from .korenblum import Korenblum68a
+from .korenblum_family import KorenblumFamily68a
 from .min_autocorrelation import MinAutocorrelation66
 from .min_autocorrelation_family import MinAutocorrelationFamily66
 from .no_five_sphere import NoFiveOnSphere660
@@ -44,6 +46,9 @@ PROBLEMS.update({p.key: p for p in (AutocorrelationFamily62(), SecondAutocorrela
 # a benchmark outside mathematics (19 Dec 2026): online bin packing heuristics (FunSearch's showcase), a priority function
 # the model writes and a fixed engine fits (problems/bin_packing.py)
 PROBLEMS.update({p.key: p for p in (BinPacking(),)})
+# Tao's optimization-constants 68a (20 Dec 2026): Korenblum's constant, upper bound (exact certificates,
+# problems/korenblum.py), and its structured-family version
+PROBLEMS.update({p.key: p for p in (Korenblum68a(), KorenblumFamily68a())})
 
 
 def get(key: str) -> Problem:
