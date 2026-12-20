@@ -1,0 +1,342 @@
+{
+ "problem": "6.4bs",
+ "about": "cross-seed idea seeding for the 6.4bs seed variant rich_ideas: what worked in earlier runs, as prompt notes with no code",
+ "generated_by": "scripts/analysis/extract_ideas_64b.py",
+ "runs": [
+  {
+   "run": "results/struct2/L",
+   "seed": 1,
+   "problem": "6.4bs",
+   "generations": 24,
+   "programs": 99,
+   "seed_grade": -1.4991747542272147,
+   "best_grade": -1.4877734557543023,
+   "best_graded_program": 78,
+   "record_program": 18,
+   "record_value": 1.4818746859856682,
+   "refined": {
+    "value": 1.4579982522844892,
+    "n": 1200,
+    "source": "results/struct2/hybrid_64b.json",
+    "method": "scripts/eval/lbfgs_6_4.py --variant b --mult 2 (20 min)"
+   },
+   "record_n": 600,
+   "record_family": {
+    "features": [
+     "cos_series",
+     "edge",
+     "separate expressions on the two halves of the domain (asymmetric)"
+    ],
+    "n_params": 64,
+    "negative_share": 0.17,
+    "describe": null,
+    "lineage": [
+     {
+      "id": 1,
+      "generation": 0,
+      "patch": "seed",
+      "grade": -1.4991747542272147,
+      "idea": null
+     },
+     {
+      "id": 5,
+      "generation": 0,
+      "patch": "diff",
+      "grade": -1.5258934806823776,
+      "idea": "Add a power-law edge term to control the endpoint behavior, allowing the optimiser to fit a smoother shape near the domain ends while maintaining f..."
+     },
+     {
+      "id": 16,
+      "generation": 3,
+      "patch": "diff",
+      "grade": -1.4916232544619907,
+      "idea": "Replace the piecewise-linear profile with a cosine series and endpoint terms to better capture the optimal shape with fewer parameters and improved..."
+     },
+     {
+      "id": 18,
+      "generation": 4,
+      "patch": "diff",
+      "grade": -1.487807387139562,
+      "idea": "Introduce asymmetry by modeling the left and right sides of the function with separate cosine series and endpoint terms, allowing for distinct beha..."
+     }
+    ]
+   },
+   "top_ideas": [
+    {
+     "id": 78,
+     "grade": -1.4877734557543023,
+     "idea": "Start with a shape that balances a central peak and edge terms, using a more structured initialization to guide the optimiser into a better basin.",
+     "features": [
+      "cos_series",
+      "sin_series",
+      "case splits",
+      "separate expressions on the two halves of the domain (asymmetric)"
+     ]
+    },
+    {
+     "id": 18,
+     "grade": -1.487807387139562,
+     "idea": "Introduce asymmetry by modeling the left and right sides of the function with separate cosine series and endpoint terms, allowing for distinct beha...",
+     "features": [
+      "cos_series",
+      "edge",
+      "separate expressions on the two halves of the domain (asymmetric)"
+     ]
+    },
+    {
+     "id": 34,
+     "grade": -1.487807387139562,
+     "idea": "Introduce asymmetry by using different cosine series on the left and right, and add an odd cosine mode to the left to allow for a skewed shape that...",
+     "features": [
+      "cos_series",
+      "edge",
+      "separate expressions on the two halves of the domain (asymmetric)"
+     ]
+    },
+    {
+     "id": 56,
+     "grade": -1.4896622869173441,
+     "idea": "Replace the piecewise-linear profile with a cosine series on the entire domain, and use a single power-law edge term with symmetric exponents to im...",
+     "features": [
+      "cos_series"
+     ]
+    },
+    {
+     "id": 45,
+     "grade": -1.4897994458211052,
+     "idea": "Replace the power-law edge term with a double-exponential decay at the endpoints, allowing for more flexible shaping of the function's tails, and c...",
+     "features": [
+      "cos_series",
+      "exponentials",
+      "positive quantities reparametrised (exp / softplus)"
+     ]
+    }
+   ]
+  },
+  {
+   "run": "results/struct3/L",
+   "seed": 2,
+   "problem": "6.4bs",
+   "generations": 23,
+   "programs": 95,
+   "seed_grade": -1.4991747542272147,
+   "best_grade": -1.4879691407028905,
+   "best_graded_program": 77,
+   "record_program": 19,
+   "record_value": 1.479373204449068,
+   "refined": {
+    "value": 1.456935825769567,
+    "n": 1200,
+    "source": "results/struct3/hybrid_L.json",
+    "method": "scripts/eval/lbfgs_6_4.py --variant b --mult 2 (20 min)"
+   },
+   "record_n": 600,
+   "record_family": {
+    "features": [
+     "cos_series",
+     "bump",
+     "exponentials",
+     "a negative bump (a dip of fitted position and width)",
+     "positive quantities reparametrised (exp / softplus)"
+    ],
+    "n_params": 64,
+    "negative_share": 0.17,
+    "describe": null,
+    "lineage": [
+     {
+      "id": 0,
+      "generation": 0,
+      "patch": "seed",
+      "grade": -1.4991747542272147,
+      "idea": null
+     },
+     {
+      "id": 4,
+      "generation": 0,
+      "patch": "diff",
+      "grade": -1.4925257572181005,
+      "idea": "Replace the piecewise-linear profile with a cosine series plus a bump to capture smooth oscillations and localized features."
+     },
+     {
+      "id": 19,
+      "generation": 4,
+      "patch": "diff",
+      "grade": -1.4941838200870732,
+      "idea": "Add a localized negative dip to the cosine series and bump, allowing the function to have negative lobes that flatten the autoconvolution peak, whi..."
+     }
+    ]
+   },
+   "top_ideas": [
+    {
+     "id": 77,
+     "grade": -1.4879691407028905,
+     "idea": "Replace the piecewise-linear profile with a smooth oscillatory body (cosine series) plus a power-law edge term to better control endpoint behavior...",
+     "features": [
+      "explicit cosines"
+     ]
+    },
+    {
+     "id": 45,
+     "grade": -1.4900306076283811,
+     "idea": "Replace the piecewise-linear profile with a cosine series plus a power-law edge term to capture smooth oscillations and allow fitted behavior near...",
+     "features": [
+      "cos_series"
+     ]
+    },
+    {
+     "id": 23,
+     "grade": -1.4921264658714637,
+     "idea": "Add a periodic modulation with fitted period and phase to the cosine series, enhancing the oscillatory structure and allowing finer control over th...",
+     "features": [
+      "cos_series",
+      "bump",
+      "absolute values",
+      "explicit cosines",
+      "exponentials",
+      "a negative bump (a dip of fitted position and width)",
+      "positive quantities reparametrised (exp / softplus)"
+     ]
+    },
+    {
+     "id": 20,
+     "grade": -1.4932820430976788,
+     "idea": "Replace the piecewise-linear profile with a cosine series to capture smooth oscillations, and add a bump function for localized features, with para...",
+     "features": [
+      "cos_series",
+      "bump"
+     ]
+    },
+    {
+     "id": 19,
+     "grade": -1.4941838200870732,
+     "idea": "Add a localized negative dip to the cosine series and bump, allowing the function to have negative lobes that flatten the autoconvolution peak, whi...",
+     "features": [
+      "cos_series",
+      "bump",
+      "exponentials",
+      "a negative bump (a dip of fitted position and width)",
+      "positive quantities reparametrised (exp / softplus)"
+     ]
+    }
+   ]
+  },
+  {
+   "run": "results/struct6/L",
+   "seed": 4,
+   "problem": "6.4bs",
+   "generations": 27,
+   "programs": 111,
+   "seed_grade": -1.4991747542272147,
+   "best_grade": -1.4882483792801378,
+   "best_graded_program": 57,
+   "record_program": 16,
+   "record_value": 1.4825360770385374,
+   "refined": {
+    "value": 1.45764368431284,
+    "n": 1200,
+    "source": "results/struct6/hybrid_L.json",
+    "method": "scripts/eval/lbfgs_6_4.py --variant b --mult 2 (20 min)"
+   },
+   "record_n": 600,
+   "record_family": {
+    "features": [
+     "cos_series",
+     "edge",
+     "softplus",
+     "positive quantities reparametrised (exp / softplus)"
+    ],
+    "n_params": 64,
+    "negative_share": 0.102,
+    "describe": null,
+    "lineage": [
+     {
+      "id": 0,
+      "generation": 0,
+      "patch": "seed",
+      "grade": -1.4991747542272147,
+      "idea": null
+     },
+     {
+      "id": 9,
+      "generation": 1,
+      "patch": "diff",
+      "grade": -1.4933366495389429,
+      "idea": "Replace the free piecewise-linear profile with a cosine series plus edge terms to better model the optimal shape with fewer parameters."
+     },
+     {
+      "id": 16,
+      "generation": 3,
+      "patch": "diff",
+      "grade": -1.4931044189257667,
+      "idea": "Reparametrize the cosine coefficients and edge parameters to improve conditioning, using softplus amplitudes and log-widths for better numerical st..."
+     }
+    ]
+   },
+   "top_ideas": [
+    {
+     "id": 57,
+     "grade": -1.4882483792801378,
+     "idea": "Replace the complex oscillatory modulation with a localized bump near the center to allow more direct control over the autocorrelation peak.",
+     "features": [
+      "cos_series",
+      "edge",
+      "exponentials",
+      "positive quantities reparametrised (exp / softplus)"
+     ]
+    },
+    {
+     "id": 35,
+     "grade": -1.4890404478311536,
+     "idea": "Introduce a symmetric oscillating term with fitted frequency and phase to modulate the shape, allowing better control over the autocorrelation peak...",
+     "features": [
+      "cos_series",
+      "edge",
+      "softplus",
+      "explicit cosines",
+      "positive quantities reparametrised (exp / softplus)"
+     ]
+    },
+    {
+     "id": 31,
+     "grade": -1.490404184595539,
+     "idea": "Add a periodic modulation with a fitted period and phase to the smooth shape, allowing finer control over the autocorrelation peak.",
+     "features": [
+      "cos_series",
+      "edge",
+      "explicit sines"
+     ]
+    },
+    {
+     "id": 39,
+     "grade": -1.490404184595539,
+     "idea": "Add higher-frequency cosine modes with fitted amplitudes and phases to the base shape, allowing finer control over the autocorrelation peak.",
+     "features": [
+      "cos_series",
+      "edge",
+      "explicit sines"
+     ]
+    },
+    {
+     "id": 60,
+     "grade": -1.4917728862999031,
+     "idea": "Replace the oscillatory modulation with a localized bump near the center to allow more direct control over the autocorrelation peak.",
+     "features": [
+      "cos_series",
+      "bump",
+      "exponentials",
+      "positive quantities reparametrised (exp / softplus)"
+     ]
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "Run 1 (seed 1): its best construction (a fitted family, 1.48187 at n = 600) refined classically to 1.4579983 at n = 1200. Structure: cos_series, edge, separate expressions on the two halves of the domain (asymmetric), 64 parameters, 17% of the fitted heights negative. Ideas along its lineage: \"Add a power-law edge term to control the endpoint behavior, allowing the optimiser to fit a smoother shape...\" -> \"Replace the piecewise-linear profile with a cosine series and endpoint terms to better capture the optimal...\" -> \"Introduce asymmetry by modeling the left and right sides of the function with separate cosine series and en...\".",
+  "Run 2 (seed 2): its best construction (a fitted family, 1.47937 at n = 600) refined classically to 1.4569358 at n = 1200. Structure: cos_series, bump, exponentials, a negative bump (a dip of fitted position and width), positive quantities reparametrised (exp / softplus), 64 parameters, 17% of the fitted heights negative. Ideas along its lineage: \"Replace the piecewise-linear profile with a cosine series plus a bump to capture smooth oscillations and lo...\" -> \"Add a localized negative dip to the cosine series and bump, allowing the function to have negative lobes th...\".",
+  "Run 3 (seed 4): its best construction (a fitted family, 1.48254 at n = 600) refined classically to 1.4576437 at n = 1200. Structure: cos_series, edge, softplus, positive quantities reparametrised (exp / softplus), 64 parameters, 10% of the fitted heights negative. Ideas along its lineage: \"Replace the free piecewise-linear profile with a cosine series plus edge terms to better model the optimal...\" -> \"Reparametrize the cosine coefficients and edge parameters to improve conditioning, using softplus amplitude...\".",
+  "Shared by every run's best family: cos_series.",
+  "Other ideas that graded well: \"Start with a shape that balances a central peak and edge terms, using a more structured initialization to g...\" (run 1, mean fitted score 1.48777); \"Introduce asymmetry by using different cosine series on the left and right, and add an odd cosine mode to t...\" (run 1, mean fitted score 1.48781); \"Replace the piecewise-linear profile with a smooth oscillatory body (cosine series) plus a power-law edge t...\" (run 2, mean fitted score 1.48797); \"Replace the complex oscillatory modulation with a localized bump near the center to allow more direct contr...\" (run 3, mean fitted score 1.48825).",
+  "The best of these (run 2's refinement) continued to n = 2400 certifies C' <= 1.4565956537 (data/constructions/6.4b_medha_llm_hybrid_s2_n2400.json); the record is 1.4557.",
+  "Use these as starting points for NEW structure (combine them, or add what none of them had); restating one of them changes nothing."
+ ]
+}

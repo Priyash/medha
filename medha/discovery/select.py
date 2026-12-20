@@ -115,7 +115,14 @@ def puct_stats(state: RunState) -> tuple[dict[int, int], dict[int, float], int]:
     for c in _expansions(state):
         t += 1
         if c.valid:
-            m[c.parent] = max(m.get(c.parent, -math.inf), c.fitness)
+            # hybrid-aware promotion (loop refine_k): a refined child counts with its refined fitness; under a refined
+            # parent (whose R is a refined score) only refined children count, so Q stays in refined units. Without
+            # refinement neither key exists and this is the plain m(s).
+            r = c.detail.get("refined_fitness") if c.detail else None
+            if r is None and "unrefined_fitness" not in (state.by_id(c.parent).detail or {}):
+                r = c.fitness
+            if r is not None:
+                m[c.parent] = max(m.get(c.parent, -math.inf), r)
         a = c.parent
         while a is not None:                       # n(a) += 1 for a in {p} ∪ Anc(p)
             n[a] += 1

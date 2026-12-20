@@ -551,3 +551,197 @@ def test_more_families_run_in_the_sandbox_and_prompt_the_objective_and_the_api(t
         parent = Program(0, q.seed_program(), 0, None, 0, fitness=0.5, value=0.5)
         text = prompts.build(q, parent, [], best_value=0.5, substantive=True, tried=["x"], max_prompt_tokens=3800)
         assert "def family(params, n)" in text and "EVOLVE-BLOCK" not in text and "def search(" not in text
+
+
+# ---------------------------------------------------------------------------------------------------- hybrid-aware promotion
+def _lbfgs_script():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts/eval/lbfgs_6_4.py"
+    spec = importlib.util.spec_from_file_location("lbfgs_6_4_script", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_the_in_process_refinement_is_the_scripts_routine_bit_for_bit():
+    from medha.discovery.problems import signed_refine
+
+    script = _lbfgs_script()
+    a0 = np.random.default_rng(5).uniform(0.2, 1.0, 48)
+    betas = np.geomspace(30, 1e6, 5)
+    x1, r1 = script.run(a0, 1e9, betas, 25, 0, 2, 0.05, 3e3, False, log=lambda s: None)
+    x2, r2, done = signed_refine.run(a0, betas, 25, 0, 2, 0.05, 3e3, False)
+    assert done == 2 and r1 == r2 and np.array_equal(x1, x2)
+
+
+def test_resample_keeps_the_step_function():
+    from medha.discovery.problems.signed_refine import resample
+
+    h = np.random.default_rng(1).standard_normal(40) + 1.0
+    assert np.array_equal(resample(h, 80), np.repeat(h, 2)) and np.array_equal(resample(h, 40), h)
+    r = resample(h, 60)                                   # cell averages: the same integral
+    assert r.size == 60 and r.mean() == pytest.approx(h.mean(), rel=1e-12)
+
+
+def test_refine_is_deterministic_never_worse_and_certified():
+    p = SMALL["6.4bs"]()
+    h = list(np.random.default_rng(2).uniform(0.3, 1.0, 60))
+    a = p.refine(h, n=120, iters=20, cycles=1)
+    b = p.refine(h, n=120, iters=20, cycles=1)
+    assert a["heights"] == b["heights"] and a["value"] == b["value"] and a["n"] == 120 and a["lbfgs_steps"] > 0
+    assert a["value"] <= a["start_value"] + 1e-12 and a["value"] < a["from_value"]
+    assert a["value"] == float(p.certify(a["heights"])) and a["value"] == pytest.approx(a["value_float"], rel=1e-12)
+    assert p.can_refine and not get("6.5s").can_refine and get("6.5s").refine(h, 120, 20, 1) is None
+    assert p.refine([0.0] * 10, 20, 5, 0) is None                       # an invalid construction: nothing to refine
+
+
+def test_refine_config_is_validated_and_needs_a_refiner():
+    with pytest.raises(ValueError):
+        LoopConfig(refine_k=-1)
+    with pytest.raises(ValueError):
+        LoopConfig(refine_k=1, refine_iters=0)
+    with pytest.raises(ValueError, match="refiner"):
+        Loop(get("6.5s"), ScriptedProposer(["x"]), LoopConfig(refine_k=1))
+
+
+def test_the_loop_refines_the_best_child_records_it_and_selection_sees_the_refined_fitness():
+    from medha.discovery import grading, select
+
+    p = SMALL["6.4bs"]()
+    seed = p.seed_program()
+    child = p.seed_family("rich").replace("K = 64", "K = 12")
+    cfg = LoopConfig(islands=1, children_per_island=1, generations=1, budget_s=20.0, smoke_s=2.0, workers=1,
+                     seed_programs=(seed,), reset_every=0, reflect_every=0, fitness="graded", selection="puct",
+                     refine_k=1, refine_n=160, refine_iters=20, refine_cycles=1)
+    st = Loop(p, ScriptedProposer([child]), cfg).run(log=lambda *_: None)
+    kid = next(q for q in st.programs if q.patch == "full")
+    ref = next(q for q in st.programs if q.patch == "promoted")
+    assert kid.valid and ref.parent == kid.id and ref.code == kid.code and ref.generation == kid.generation
+    v = ref.detail["refined_value"]
+    assert ref.fitness == -v and ref.value == kid.value and ref.detail[grading.REFINED_KEY] == kid.fitness
+    assert grading.comparable_fitness(ref) == kid.fitness and grading.comparable_fitness(kid) == kid.fitness
+    assert kid.detail["refined_value"] == v and kid.detail["refined_program"] == ref.id and kid.detail["refined_n"] == 160
+    assert v < kid.detail["target_value"] and kid.children == 0             # a copy is not an offspring
+    row = st.history[-1]
+    assert row["refined"][0]["refined_value"] == v and row["best"] == st.best_value == v
+    assert st.best_program == ref.id and len(st.best_construction) == 160
+    assert float(p.certify(st.best_construction)) == v
+    assert select.puct_parents(st, 1)[0].id == ref.id                      # selection ranks the refined family first
+
+
+def test_puct_and_parent_comparisons_stay_in_one_unit_under_refinement():
+    from medha.discovery import grading, select
+    from medha.discovery.state import RunState
+
+    st = RunState("6.4bs", 0, 1)
+    st.programs = [Program(0, "s", 0, None, 0, fitness=-1.50, value=-1.50, patch="seed"),
+                   Program(1, "c", 0, 0, 0, fitness=-1.49, value=-1.49, detail={"refined_fitness": -1.46}),
+                   Program(2, "c", 0, 1, 0, fitness=-1.46, value=-1.49, patch="promoted",
+                           detail={"unrefined_fitness": -1.49, "refined_value": 1.46, "refined": 1}),
+                   Program(3, "g", 0, 2, 1, fitness=-1.48, value=-1.48)]
+    n, m, t = select.puct_stats(st)
+    assert m == {0: -1.46}         # the refined child counts refined; an unrefined child sets no refined parent's Q
+    assert t == 2 and n[2] == 1 and n[0] == 2              # the copy is not an expansion; its child is
+    assert grading.beat_parent(st, st.programs[3], 0.0)    # -1.48 against the copy's grade -1.49, not -1.46
+    plain = RunState("x", 0, 1)
+    plain.programs = [Program(0, "s", 0, None, 0, fitness=1.0, patch="seed"), Program(1, "c", 0, 0, 0, fitness=0.5)]
+    assert select.puct_stats(plain)[1] == {0: 0.5}         # without refinement: the plain m(s)
+
+
+# ---------------------------------------------------------------------------------------------------- cross-seed ideas
+BLOCK_WITH_FEATURES = '''K = 12
+
+
+def family(params, n):
+    u = unit(n)
+    left = cos_series(u, params[:8])
+    w = np.exp(params[8])
+    h = np.where(u < 0.5, left, 0.5 * left) - bump(u, params[9], w) + softplus(params[10]) * edge(u, params[11])
+    return h
+
+
+def init_params(rng):
+    return [1.0] + [0.0] * 11
+
+
+def describe():
+    return "split cosine body with a dip"
+'''
+
+
+def test_idea_features_are_read_from_syntax_only():
+    from medha.discovery import ideas
+
+    f = ideas.features(BLOCK_WITH_FEATURES)
+    for want in ("cos_series", "bump", "edge", "softplus", "a negative bump (a dip of fitted position and width)",
+                 "separate expressions on the two halves of the domain (asymmetric)",
+                 "positive quantities reparametrised (exp / softplus)"):
+        assert want in f, (want, f)
+    assert ideas.literal_describe(BLOCK_WITH_FEATURES) == "split cosine body with a dip"
+    assert ideas.features("def (") == ["(does not parse)"]
+
+
+def test_a_run_summary_follows_the_record_lineage_and_its_notes_carry_no_code():
+    from dataclasses import asdict
+
+    from medha.discovery import ideas
+
+    p = get("6.4bs")
+    seed = p.seed_program("rich")
+    child = p.compose(BLOCK_WITH_FEATURES)
+    case = {"cases": [{"detail": {"n": 600, "n_params": 12, "negative": 0.2}}]}
+    progs = [Program(0, seed, 0, None, 0, fitness=-1.499, patch="seed", detail=dict(case)),
+             Program(1, child, 0, 0, 1, fitness=-1.485, patch="diff", detail={**case, "idea": "Split the body; add a dip"}),
+             Program(2, seed.replace("0.3 *", "0.2 *"), 0, 0, 1, fitness=-1.495, patch="diff",
+                     detail={**case, "idea": "Narrower starts"})]
+    state = {"problem": "6.4bs", "seed": 7, "generation": 2, "seed_grade": -1.499, "best_program": 1,
+             "best_value": 1.48, "programs": [asdict(q) for q in progs]}
+    r = ideas.summarise_run(state, name="runA", view=p.program_view, refined={"value": 1.4571, "n": 1200},
+                            seed_describe=[ideas.literal_describe(b) for b in s64.SEED_VARIANTS.values()])
+    fam = r["record_family"]
+    assert r["record_program"] == 1 and r["best_graded_program"] == 1 and r["record_n"] == 600
+    assert [s["id"] for s in fam["lineage"]] == [0, 1] and fam["lineage"][1]["idea"] == "Split the body; add a dip"
+    assert fam["describe"] == "split cosine body with a dip" and fam["n_params"] == 12
+    assert [x["idea"] for x in r["top_ideas"]] == ["Split the body; add a dip", "Narrower starts"]
+    notes = ideas.compose_notes([r, dict(r, seed=8)])
+    text = "\n".join(notes)
+    assert "1.4571000 at n = 1200" in text and "Narrower starts" in text and "mean fitted score 1.49500" in text
+    assert "Shared by every run's best family: cos_series" in text
+    for code in ("def ", "return ", "params[", "np.", "init_params(", "```"):
+        assert code not in text, code
+
+
+def test_the_rich_ideas_variant_is_6_4bs_with_the_committed_notes_in_its_prompt():
+    import importlib.util
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    p = get("6.4bs").for_seed_variant("rich_ideas")
+    assert isinstance(p, s64.SignedAutocorrelationIdeas64b) and p.key == "6.4bs" and p.prefix == get("6.4bs").prefix
+    assert p.seed_program() == get("6.4bs").seed_program("rich") and p.check_program(p.seed_program()) is None
+    assert p.ideas_source == s64.IDEAS_PATH and len(p.ideas["runs"]) == 3 and p.grade_noise == get("6.4bs").grade_noise
+    block = p.prompt_block()
+    assert s64.IDEAS_HEADER in block and all(n in block for n in p.ideas["notes"])
+    assert "1.4569358" in block and "def family" not in block.split(s64.IDEAS_HEADER)[1]
+    assert len("\n".join(p.ideas["notes"])) < 3500                         # a few hundred tokens, never cut
+    spec = importlib.util.spec_from_file_location("run_discovery", root / "scripts/run/run_discovery.py")
+    rd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rd)
+    vp = rd.variant_problem(get("6.4bs"), "problem:rich_ideas")
+    assert isinstance(vp, s64.SignedAutocorrelationIdeas64b)
+    assert rd.seed_programs(vp, "problem:rich_ideas") == (p.seed_program(),)
+
+
+def test_the_prepared_64b_script_parses_checks_files_and_never_matches_processes():
+    import subprocess
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts/run/next_64b.sh"
+    text = path.read_text()
+    assert subprocess.run(["bash", "-n", str(path)], capture_output=True).returncode == 0
+    for word in ("pgrep", "pkill", "ps aux", "killall"):
+        assert word not in text, word
+    for flag in ("--refine-k", "problem:rich_ideas", "lbfgs_6_4.py", "verify_6_4.py", "--mult 2"):
+        assert flag in text, flag

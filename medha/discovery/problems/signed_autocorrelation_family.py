@@ -38,6 +38,7 @@ from fractions import Fraction
 from pathlib import Path
 
 from ..structured import HELPERS, ROOT, StructuredFamily, unwrap
+from . import signed_refine
 from .signed_autocorrelation import SignedAutocorrelation64, certify as certify64
 
 OBJECTIVE = '''"""Problem 6.4(b), the objective part (fixed): R_b = 2n max(a (*) a) / (sum a)^2 for heights a of any sign."""
@@ -153,11 +154,15 @@ def describe():
 '''
 
 FAMILY_SEEDS = {"simple": SIMPLE, "rich": RICH, "spikes": SPIKES}
-SEED_VARIANTS = {**FAMILY_SEEDS, "hybrid": HYBRID, "hybrid2": HYBRID}   # hybrid2: iterate from the seed-2 hybrid (1.4569358)       # "hybrid": the 6.4bh problem (for_seed_variant)
+SEED_VARIANTS = {**FAMILY_SEEDS, "rich_ideas": RICH, "hybrid": HYBRID, "hybrid2": HYBRID}   # rich_ideas: rich + notes   # hybrid2: iterate from the seed-2 hybrid (1.4569358)       # "hybrid": the 6.4bh problem (for_seed_variant)
 
 HYBRID_BASE = "data/constructions/6.4b_medha_llm_hybrid_n1200.json"
 HYBRID_BASE_2 = "data/constructions/6.4b_medha_llm_hybrid_s2_n1200.json"
 HYBRID_EVALS = 60000
+IDEAS_PATH = "data/ideas/6.4b_rich_ideas.json"     # rich_ideas: written by scripts/analysis/extract_ideas_64b.py
+IDEAS_HEADER = ("WHAT WORKED IN EARLIER RUNS of this problem (the same engine and benchmark; ideas only, no code; a "
+                "family's fitted score is what the engine reached at n = 600, its refined score what a classical "
+                "optimiser on all the free heights then reached from it):")
 
 
 def base_value(h) -> float:
@@ -212,6 +217,7 @@ class SignedAutocorrelationFamily64b(StructuredFamily):
     worst_value = 2.0                              # a constant function
     grade_noise = 0.004                            # the rich family's grade sd over 4 seed sets (the seed's is ~0)
     certify_fn = staticmethod(certify)
+    refiner = staticmethod(signed_refine.refine)   # hybrid-aware promotion (loop refine_k): lbfgs_6_4.py in process
     record_name = "6.4b_medha_structured"
     statement = """Find a real function f on (-1/4, 1/4) (negative values allowed) that makes R(f) = max_t (f*f)(t) / \
 (integral of f)^2 as small as possible, where f*f is the autoconvolution (no absolute value: only the largest positive \
@@ -238,9 +244,47 @@ AlphaEvolve, AlphaEvolve 1.4557; fitting all 800 heights freely with L-BFGS from
     def for_seed_variant(self, variant: str) -> StructuredFamily:
         """The problem a run with seed variant `variant` uses (scripts/run/run_discovery.py): "hybrid" has its own fixed
         part (the embedded base), prompt and noise floor, so it is the 6.4bh problem."""
+        if variant == "rich_ideas":                 # cross-seed idea seeding: the rich seed plus earlier runs' ideas
+            return SignedAutocorrelationIdeas64b()
         if variant == "hybrid2":                    # the next iteration: the certified seed-2 hybrid (C' <= 1.4569358258)
             return SignedAutocorrelationHybrid64b(base_path=ROOT / HYBRID_BASE_2)
         return SignedAutocorrelationHybrid64b() if variant == "hybrid" else self
+
+
+class SignedAutocorrelationIdeas64b(SignedAutocorrelationFamily64b):
+    """6.4bs with cross-seed idea seeding (seed variant "rich_ideas"): the same fixed part, benchmark, noise floor and
+    seed (the 64-knot "rich" family), so grades compare with plain 6.4bs runs; only the prompt differs, by notes on the
+    structures that worked in earlier runs (no code), read from a committed data file (IDEAS_PATH, written by
+    scripts/analysis/extract_ideas_64b.py from the runs' state.json: IDEA lines, describe(), the best programs'
+    lineage), so a rerun sees exactly the same notes."""
+
+    seed_families = {**FAMILY_SEEDS, "rich_ideas": RICH}
+
+    def __init__(self, n: int | None = None, evals: int | None = None, ideas_path: str | Path | None = None):
+        from .. import ideas
+
+        path = Path(ideas_path) if ideas_path else ROOT / IDEAS_PATH
+        self.ideas = ideas.load(path)
+        try:
+            self.ideas_source = str(path.resolve().relative_to(ROOT))
+        except ValueError:
+            self.ideas_source = path.name
+        super().__init__(n, evals)
+
+    def seed_family(self, variant: str = "rich_ideas") -> str:
+        return self.seed_families[variant]
+
+    def seed_program(self, variant: str = "rich_ideas") -> str:
+        return self.compose(self.seed_family(variant))
+
+    def for_seed_variant(self, variant: str) -> StructuredFamily:
+        return self if variant == "rich_ideas" else super().for_seed_variant(variant)
+
+    def ideas_block(self) -> str:
+        return IDEAS_HEADER + "\n" + "\n".join(f"- {n}" for n in self.ideas["notes"])
+
+    def prompt_block(self, hints: bool = False) -> str:
+        return super().prompt_block(hints) + "\n" + self.ideas_block()
 
 
 class SignedAutocorrelationHybrid64b(SignedAutocorrelationFamily64b):
@@ -327,5 +371,5 @@ exactly, and init_params should return zeros (or small values): the fit then sta
 counts only if its fit goes lower. The record, 1.4557, is {v - 1.4557:.4f} lower."""
 
 
-__all__ = ["SignedAutocorrelationFamily64b", "SignedAutocorrelationHybrid64b", "certify", "SEED_VARIANTS",
+__all__ = ["SignedAutocorrelationFamily64b", "SignedAutocorrelationHybrid64b", "SignedAutocorrelationIdeas64b", "certify", "SEED_VARIANTS",
            "FAMILY_SEEDS", "HYBRID", "OBJECTIVE", "base_fixed_src"]

@@ -285,8 +285,10 @@ def proposal_quality(problem, st: RunState) -> dict:
     the diff-match paths; and the gain per proposal (best over the start, in fitness units, divided by LLM calls)."""
     kids = [p for p in st.programs if p.patch in ("full", "diff")]
     calls = max(1, st.ledger.llm_calls)
+    from medha.discovery.grading import comparable_fitness
+
     beat = sum(p.valid and p.parent is not None and st.by_id(p.parent).valid
-               and p.fitness > st.by_id(p.parent).fitness for p in kids)
+               and p.fitness > comparable_fitness(st.by_id(p.parent)) for p in kids)
     paths: dict = {}
     for p in kids:
         if "diff_match" in p.detail:
@@ -320,6 +322,17 @@ def report(problem, st: RunState, a, used: dict, seconds: float) -> dict:
            # where the best came from: each ancestor's model, patch kind and gain over its own parent
            "best_program": st.best_program, "best_lineage": st.ancestry(st.best_program),
            "proposal_quality": proposal_quality(problem, st)}
+    refined = [p for p in promoted if p.detail.get("refined")]
+    if refined or getattr(a, "refine_k", 0):            # hybrid-aware promotion (--refine-k)
+        top = min(refined, key=lambda p: (-p.fitness, p.id), default=None)
+        rep["refined"] = {"runs": len(refined), "n": getattr(a, "refine_n", None),
+                          "iters": getattr(a, "refine_iters", None), "cycles": getattr(a, "refine_cycles", None),
+                          "best_refined_value": top.detail["refined_value"] if top else None,
+                          "best_refined_program": top.id if top else None,
+                          "best_refined_child": top.parent if top else None,
+                          "seconds": round(sum(p.eval_seconds for p in refined), 1),
+                          "raised_best": sum(problem.better(h["best"], h["best_before_refine"]) for h in st.history
+                                             if "best_before_refine" in h)}
     if getattr(a, "fitness", "value") == "graded":
         from medha.discovery import grading
 
@@ -348,8 +361,9 @@ def main():
                     help="parent selection: ShinkaEvolve weighted per island, or TTT-Discover PUCT over the archive")
     ap.add_argument("--seed-program", default="", help='"problem": start from the problem\'s seed program (else the identity);'
                     ' "problem:VARIANT": a named seed variant (6.60p*: tabu, tabu_stuck800 (the tabu seed before 19 Dec '
-                    '2026), plateau; 6.4bs: simple, rich, spikes, hybrid (a fixed base construction plus a '
-                    'model-designed correction: problem 6.4bh))')
+                    '2026), plateau; 6.4bs: simple, rich, spikes, rich_ideas (rich, with prompt notes on the '
+                    'structures that worked in earlier runs: data/ideas/6.4b_rich_ideas.json), hybrid (a fixed base '
+                    'construction plus a model-designed correction: problem 6.4bh))')
     ap.add_argument("--diff-prob", type=float, default=0.0, help="share of children asked for SEARCH/REPLACE edits")
     ap.add_argument("--control", action="store_true",
                     help="the seed-only control: no model; every child reruns the seed program (needs --seed-program)")
@@ -368,6 +382,14 @@ def main():
     ap.add_argument("--promote-k", type=int, default=0,
                     help="re-run this many of each generation's best children with the long budget (0: off)")
     ap.add_argument("--promote-s", type=float, default=300.0, help="the promotion budget per child, in seconds")
+    ap.add_argument("--refine-k", type=int, default=0,
+                    help="hybrid-aware promotion (structured problems with a classical refiner, e.g. 6.4bs): refine "
+                         "this many of each generation's best children classically; the refined exact value feeds the "
+                         "record track and the refined copies' fitness (0: off)")
+    ap.add_argument("--refine-n", type=int, default=1200, help="with --refine-k: the refinement's resolution")
+    ap.add_argument("--refine-iters", type=int, default=400, help="with --refine-k: L-BFGS steps at most per stage")
+    ap.add_argument("--refine-cycles", type=int, default=60,
+                    help="with --refine-k: kick-and-rerun cycles (the budget: ~1.3 s each at n = 1200 on the Mac)")
     ap.add_argument("--patience", type=int, default=0,
                     help="stop after this many generations without a relative gain of --patience-tol (0: off)")
     ap.add_argument("--patience-tol", type=float, default=1e-5)
@@ -449,6 +471,8 @@ def main():
         sys.exit("two different controls given: --control, --mutation-control and --family-control exclude each other")
     if (a.control or a.mutation_control or a.family_control) and a.hook_mode:
         sys.exit("--hook-mode / --small-model splice one function of a model's answer: leave them off for the controls")
+    if a.refine_k and not getattr(problem, "can_refine", False):
+        sys.exit(f"--refine-k needs a structured problem with a classical refiner (6.4bs, 6.4bh), not {problem.key}")
     if a.hook_mode and not hasattr(problem, "editable_hooks"):
         sys.exit(f"--hook-mode / --small-model need a problem with editable hooks (6.60p*), not {problem.key}")
     cfg = LoopConfig(islands=a.islands, children_per_island=a.children, inspirations=a.inspirations,
@@ -457,7 +481,9 @@ def main():
                      reflect_every=a.reflect_every, max_llm_calls=a.max_llm_calls, seed=a.seed,
                      deadline=deadline, selection=a.selection, diff_prob=a.diff_prob, patience=a.patience,
                      patience_tol=a.patience_tol, group_size=a.group_size, start_from=a.start_from,
-                     promote_k=a.promote_k, promote_s=a.promote_s, feedback=a.feedback, tolerant_diff=a.tolerant_diff,
+                     promote_k=a.promote_k, promote_s=a.promote_s, refine_k=a.refine_k, refine_n=a.refine_n,
+                     refine_iters=a.refine_iters, refine_cycles=a.refine_cycles, feedback=a.feedback,
+                     tolerant_diff=a.tolerant_diff,
                      fuzzy_threshold=a.fuzzy_threshold, novelty=a.novelty, meta_every=a.meta_every,
                      max_prompt_tokens=a.max_prompt_tokens, substantive=a.substantive, fitness=a.fitness,
                      grade_budget_s=a.grade_budget_s, inspiration_mode=a.inspiration_mode, directions=a.directions,

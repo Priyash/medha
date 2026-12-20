@@ -205,6 +205,17 @@ def objective(bench: Benchmark, parent, *, seed_grade: float, best_grade: float)
 IDENTICAL = "behaviourally identical to its parent"   # detail["behaviour"] of a child graded bit-identically to its parent
 
 
+REFINED_KEY = "unrefined_fitness"     # detail key of a refined copy (loop refine_k): its child's fitness (grade units)
+
+
+def comparable_fitness(p) -> float:
+    """The fitness a CHILD is compared with when p is its parent: p's own, except for a refined copy (hybrid-aware
+    promotion, loop.py's refine_k), whose fitness is its family's refined score but whose children are graded like
+    every other child; for it, the fitness of the child it copies (detail[REFINED_KEY]). Without refinement, p.fitness."""
+    v = (p.detail or {}).get(REFINED_KEY)
+    return p.fitness if not isinstance(v, (int, float)) or isinstance(v, bool) else float(v)
+
+
 def identical_to_parent(p) -> bool:
     """A child the loop labelled behaviourally identical to its parent (its grade equals the parent's bit for bit)."""
     return (p.detail or {}).get("behaviour") == IDENTICAL
@@ -214,7 +225,7 @@ def beat_parent(st, p, noise: float) -> bool:
     """A valid child whose grade clears its valid parent's by more than the noise floor; a behaviourally identical
     child never counts."""
     return p.valid and p.parent is not None and st.by_id(p.parent).valid and not identical_to_parent(p) \
-        and p.fitness > st.by_id(p.parent).fitness + noise
+        and p.fitness > comparable_fitness(st.by_id(p.parent)) + noise
 
 
 def generation_stats(st, made: list, noise: float) -> dict:
@@ -343,5 +354,5 @@ ADAPTERS: list[tuple[Callable, Callable]] = [(_is_policy660, PolicyBenchmark660)
 
 
 __all__ = ["Case", "Benchmark", "Grader", "GradedEvaluation", "FITNESSES", "PolicyBenchmark660", "hooks_for",
-           "IDENTICAL", "identical_to_parent", "beat_parent",
+           "IDENTICAL", "identical_to_parent", "beat_parent", "comparable_fitness", "REFINED_KEY",
            "supports_grading", "objective", "generation_stats", "report", "summary", "case_result"]

@@ -18,7 +18,14 @@ One generation:
     promote    (off unless promote_k > 0) AlphaEvolve's evaluation cascade, one stage further: the promote_k valid
                children of this generation with the largest fitness gain over their parent are re-run for promote_s
                seconds from the best construction so far; each re-run is recorded as its own program (patch "promoted", parent: the
-               child) and in the generation's history row
+               child) and in the generation's history row.
+               Hybrid-aware promotion (off unless refine_k > 0; structured problems with a classical refiner, e.g.
+               6.4bs): the loop selects on a family's own fitted score, but records come from the classical refinement
+               afterwards (lbfgs_6_4.py), so the refine_k best children also get that refinement in process,
+               deterministic (budgeted in iterations, refine_n / refine_iters / refine_cycles); the refined exact value
+               feeds the record track and is the fitness of a refined copy (patch "promoted"), so selection ranks
+               refined families by it; children are still compared with a refined parent's grade
+               (grading.comparable_fitness). Recorded in the child's and the copy's detail and the history row.
     reflect    every `reflect_every` generations, notes for later prompts (a summary of what worked; step 3: by the LLM)
     reset      every `reset_every` generations, the worst half of the islands restart from a good one
 
@@ -95,7 +102,7 @@ from . import select
 from .evaluate import Evaluator
 from .grading import FITNESSES, Benchmark, Grader, GradedEvaluation
 from .novelty import NoveltyFilter
-from .problem import Problem
+from .problem import Problem, Score
 from .propose import Proposer
 from .state import Program, RunState
 
@@ -130,6 +137,13 @@ class LoopConfig:
     start_from: str = ""                 # a construction file to start from ("": problem.baseline())
     promote_k: int = 0                   # children re-run with the long budget after each generation (0: no promotion)
     promote_s: float = 300.0             # the promotion budget per child
+    # hybrid-aware promotion (structured problems with a refiner; off unless refine_k > 0): after each generation the
+    # refine_k best children get the problem's deterministic classical refinement; the refined exact value feeds the
+    # record track and is the fitness of a refined copy of the child (patch "promoted"), which selection then uses
+    refine_k: int = 0
+    refine_n: int = 1200                 # the refinement's resolution (the family's fitted heights are resampled)
+    refine_iters: int = 400              # L-BFGS steps at most per sharpness stage
+    refine_cycles: int = 60              # kick-and-rerun cycles after the continuation (~1.3 s each at n = 1200)
     # proposal quality (module docstring); every one off by default
     feedback: bool = False               # the parent's evaluator feedback in its prompt
     tolerant_diff: bool = False          # repair SEARCH/REPLACE answers that do not apply exactly
@@ -167,6 +181,9 @@ class LoopConfig:
             raise ValueError("group_size must divide islands x children_per_island")
         if self.promote_k < 0 or (self.promote_k and self.promote_s <= 0):
             raise ValueError("promote_k must be >= 0, and promote_s > 0 when promoting")
+        if self.refine_k < 0 or (self.refine_k and (self.refine_n < 2 or self.refine_iters < 1
+                                                     or self.refine_cycles < 0)):
+            raise ValueError("refine_k must be >= 0; refining needs refine_n >= 2, refine_iters >= 1, refine_cycles >= 0")
         if not 0 <= self.novelty <= 1 or not 0 < self.fuzzy_threshold <= 1:
             raise ValueError("novelty must be in [0, 1] (0: off) and fuzzy_threshold in (0, 1]")
         if self.meta_every < 0 or self.max_prompt_tokens < 0:
@@ -237,8 +254,9 @@ def _outcome(st: RunState, p: Program, noise: float) -> str:
             return f"valid, score {p.fitness:.6g}"
         if grading.identical_to_parent(p):
             return f"valid, {grading.IDENTICAL} (the same grade, {p.fitness:.6g}): the change had no effect"
-        verdict = "beat its parent" if p.fitness > par.fitness + noise else "did not beat its parent"
-        return f"valid, {verdict} ({p.fitness:.6g} vs {par.fitness:.6g})"
+        pf = grading.comparable_fitness(par)
+        verdict = "beat its parent" if p.fitness > pf + noise else "did not beat its parent"
+        return f"valid, {verdict} ({p.fitness:.6g} vs {pf:.6g})"
     if p.reason == UNCHANGED:
         return "rejected: an unchanged copy of its parent"
     if p.reason.startswith("repeat of"):
@@ -264,6 +282,15 @@ def tried_lines(st: RunState, par: Program, noise: float = 0.0) -> list[str]:
     return out
 
 
+def refined_note(p: Program) -> str:
+    """One prompt line for a parent whose family was refined (refine_k): what the refinement reached."""
+    d = p.detail
+    return (f"This program's family was also refined classically (L-BFGS on all {d.get('refined_n')} free heights, "
+            f"starting from its fitted heights, score {d.get('refined_from', float('nan')):.8g}): it reached "
+            f"{d['refined_value']:.10g}. Selection ranks refined families by that value; a child is still judged by its "
+            "own grade against this program's grade.")
+
+
 class ModelUnavailable(RuntimeError):
     """The model stopped answering (max_failed_streak calls in a row failed): the run stops instead of filling its archive
     with empty answers."""
@@ -278,6 +305,11 @@ class Loop:
         self.rng = random.Random(cfg.seed)
         self._failed_streak = 0
         self.promoter: Evaluator | None = None                # node_promote's long-budget evaluator (made on first use)
+        if cfg.refine_k and not getattr(problem, "can_refine", False):
+            raise ValueError(f"refine_k needs a structured problem with a classical refiner (problem {problem.key} has "
+                             "none)")
+        self._targets: dict[int, object] = {}                   # refine_k: this generation's children's constructions
+        self._refined_codes: set[str] = set()                   # refine_k: families already refined in this process
         self.view = getattr(problem, "program_view", None)          # a framed problem's editable block (or None)
         if cfg.hook_mode and not hasattr(problem, "editable_hooks"):
             raise ValueError(f"hook_mode needs a problem with editable_hooks (problem {problem.key} has none)")
@@ -338,8 +370,10 @@ class Loop:
             if self.cfg.small:
                 extra.update(self._small_extras(st, k, par, insp))
             if self.cfg.graded:                              # graded: say what improvement means; scores are grades
-                best = max((p.fitness for p in st.programs if p.valid), default=float("nan"))
+                best = max((grading.comparable_fitness(p) for p in st.programs if p.valid), default=float("nan"))
                 extra["objective"] = grading.objective(self.bench, par, seed_grade=st.seed_grade, best_grade=best)
+                if "refined_value" in par.detail:            # refine_k: say what the parent's family refined to
+                    extra["objective"] += "\n" + refined_note(par)
             k.prompt = prompts.build(self.problem, par, insp, best_value=best if self.cfg.graded else st.best_value,
                                      scratchpad=st.scratchpad, hints=self.cfg.hints, budget_s=self.cfg.budget_s,
                                      diff=k.diff, **extra)
@@ -375,6 +409,8 @@ class Loop:
         """Summary mode: an inspiration as one line, its score (grade) and its parent's, what it changed against its
         parent (prompt.describe_change) and its IDEA: line; never its code."""
         label = "grade" if self.cfg.graded else "score"
+        if p.detail.get("refined") and p.parent is not None:  # a refined copy (refine_k): summarise the child it copies
+            p = st.by_id(p.parent)
         par = st.by_id(p.parent) if p.parent is not None else None
         view = self.view or (lambda c: c)
         if par is None:
@@ -382,6 +418,8 @@ class Loop:
         else:
             what = prompts.describe_change(view(par.code), view(p.code))
         head = f"{label} {p.value:.6g}" + (f" (its parent {par.value:.6g})" if par is not None and par.valid else "")
+        if isinstance(p.detail.get("refined_value"), (int, float)):          # refine_k
+            head += f", refined classically to {p.detail['refined_value']:.8g}"
         idea = p.detail.get("idea")
         return f"{head}: {what}" + (f'; its stated idea: "{idea}"' if idea else "")
 
@@ -519,7 +557,8 @@ class Loop:
         for k, ev in results:
             p = self._record(st, k, ev)
             if learn is not None and k.model:
-                won = p.valid and p.fitness > st.by_id(k.parent).fitness + noise and not grading.identical_to_parent(p)
+                won = p.valid and p.fitness > grading.comparable_fitness(st.by_id(k.parent)) + noise \
+                    and not grading.identical_to_parent(p)
                 learn(k.model, 1.0 if won else 0.0)
             rows.append((k.group, k.prompt, k.answer, p.fitness if p.valid else float("-inf")))
         trained = observe(rows) if observe is not None and rows else None
@@ -558,17 +597,22 @@ class Loop:
         Graded mode: the children with the highest grades, on the target instance, from Benchmark.promote_start (the best
         construction, or from scratch for 6.60p); a promoted copy keeps its child's grade as fitness (the archive stays in
         grade units) and its target-instance result goes to the record track and its detail."""
-        if not self.cfg.promote_k:
-            return st
+        if self.cfg.promote_k:
+            self._promote(st)
+        if self.cfg.refine_k:
+            self._refine(st)
+        return st
+
+    def _promote(self, st: RunState) -> None:
         made = st.generation - 1                               # node_archive has moved the counter on
         kids = [p for p in st.programs if p.generation == made and p.valid and p.patch in ("full", "diff")]
         if self.cfg.graded:
             kids.sort(key=lambda p: (-p.fitness, p.id))
         else:
-            kids.sort(key=lambda p: (-(p.fitness - st.by_id(p.parent).fitness), p.id))
+            kids.sort(key=lambda p: (-(p.fitness - grading.comparable_fitness(st.by_id(p.parent))), p.id))
         top = kids[: self.cfg.promote_k]
         if not top:
-            return st
+            return
         if self.promoter is None:
             self.promoter = Evaluator(self.problem, runner=getattr(self.evaluator, "runner", None),
                                       budget_s=self.cfg.promote_s, smoke_s=self.cfg.smoke_s)
@@ -588,7 +632,67 @@ class Loop:
                          "seconds": round(q.eval_seconds, 2), **({"grade": p.fitness} if self.cfg.graded else {})})
         st.history[-1].update(best=st.best_value, best_before_promote=before, promoted=rows,
                               eval_seconds=round(st.ledger.eval_seconds, 2))
-        return st
+
+    def _refine(self, st: RunState) -> None:
+        """Hybrid-aware promotion: the refine_k best valid children of this generation (by fitness: the grade in graded
+        mode; distinct families, never one behaviourally identical to its parent nor one already refined) get the
+        problem's classical refinement (problem.refine: deterministic, budgeted in iterations) from the construction
+        their evaluation produced on the target instance. Each is recorded as a refined copy (patch "promoted", parent:
+        the child) whose fitness is the refined exact value's fitness, whose value stays the child's (grade units, so
+        prompts and parent comparisons are unchanged) and whose detail has refined_value and unrefined_fitness; the child
+        gets refined_value / refined_fitness / refined_program in its detail; the refined construction joins the record
+        track; the history row gets "refined" (and best_before_refine)."""
+        made = st.generation - 1
+        targets, self._targets = self._targets, {}
+        kids = [p for p in st.programs if p.generation == made and p.valid and p.patch in ("full", "diff")
+                and p.id in targets and not grading.identical_to_parent(p)]
+        kids.sort(key=lambda p: (-p.fitness, p.id))
+        top, seen = [], set()
+        for p in kids:
+            key = _code_key(p.code)
+            if key in seen or key in self._refined_codes:
+                continue
+            seen.add(key)
+            top.append(p)
+            if len(top) == self.cfg.refine_k:
+                break
+        if not top:
+            return
+        before, rows, spent = st.best_value, [], 0.0
+        for p in top:
+            self._refined_codes.add(_code_key(p.code))
+            t0 = time.time()
+            try:
+                res = self.problem.refine(targets[p.id], n=self.cfg.refine_n, iters=self.cfg.refine_iters,
+                                          cycles=self.cfg.refine_cycles)
+            except Exception as e:                            # noqa: BLE001  a refinement must never end the run
+                res, why = None, f"{type(e).__name__}: {e}"[:160]
+            else:
+                why = "the refinement returned no valid construction"
+            secs = time.time() - t0
+            spent += secs
+            if res is None:
+                p.detail["refine_failed"] = why
+                rows.append({"child": p.id, "valid": False, "reason": why, "seconds": round(secs, 2)})
+                continue
+            fit = self.problem.fitness(Score(True, res["value"]))
+            info = {"refined_value": res["value"], "refined_certified": res["certified"],
+                    "refined_from": res["from_value"], "refined_start": res["start_value"], "refined_n": res["n"],
+                    "refine_iters": res["iters"], "refine_cycles": res["cycles"],
+                    "refine_lbfgs_steps": res["lbfgs_steps"], "refine_seconds": round(secs, 2),
+                    **({"refine_time_capped": 1} if res.get("time_capped") else {})}
+            q = Program(len(st.programs), p.code, p.island, p.id, made, fitness=fit, value=p.value, stage=p.stage,
+                        model=p.model, patch="promoted", eval_seconds=secs,
+                        detail={**p.detail, **info, grading.REFINED_KEY: p.fitness, "refined": 1})
+            st.programs.append(q)
+            p.detail.update(info, refined_fitness=fit, refined_program=q.id)
+            if self.problem.better(res["value"], st.best_value):
+                st.best_value, st.best_construction, st.best_program = res["value"], list(res["heights"]), q.id
+            rows.append({"program": q.id, "child": p.id, "model": p.model, "fitness_before": p.fitness,
+                         "from_value": res["from_value"], "refined_value": res["value"], "n": res["n"], "valid": True,
+                         "seconds": round(secs, 2)})
+        st.history[-1].update(best=st.best_value, best_before_refine=before, refined=rows,
+                              refine_seconds=round(spent, 2))
 
     def node_reflect(self, st: RunState) -> RunState:
         if not self.cfg.reflect_every or st.generation % self.cfg.reflect_every:
@@ -663,6 +767,8 @@ class Loop:
                 k.info.setdefault("start_value", before)
             if ev.score.valid:
                 p.value, p.fitness = ev.score.value, self.problem.fitness(ev.score)
+                if self.cfg.refine_k and patch in ("full", "diff") and ev.construction is not None:
+                    self._targets[p.id] = ev.construction
                 if self.problem.better(ev.score.value, st.best_value):
                     st.best_value, st.best_construction, st.best_program = ev.score.value, ev.construction, p.id
             else:
@@ -698,16 +804,18 @@ class Loop:
                 if st.seed_grade == st.seed_grade:
                     p.detail["gain_over_seed"] = p.fitness - st.seed_grade
                 par = st.by_id(k.parent) if k.parent >= 0 else None
-                if par is not None and par.valid and p.fitness == par.fitness:      # bit-identical: no behaviour change
+                if par is not None and par.valid and p.fitness == grading.comparable_fitness(par):  # bit-identical
                     p.detail["behaviour"] = grading.IDENTICAL
             else:
                 p.reason = ev.score.reason
             target, tvalue = ev.construction, ev.target_value
+            if self.cfg.refine_k and patch in ("full", "diff") and ev.score.valid and target is not None:
+                self._targets[p.id] = target
             if self.cfg.feedback and ev.note:
                 p.detail["note"] = "per case: " + ev.note
         if target is not None and self.problem.better(tvalue, st.best_value):
             st.best_value, st.best_construction, st.best_program = tvalue, target, p.id
 
 
-__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "SELECTIONS", "INSPIRATION_MODES", "load_construction", "ModelUnavailable", "UNCHANGED",
+__all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "refined_note", "SELECTIONS", "INSPIRATION_MODES", "load_construction", "ModelUnavailable", "UNCHANGED",
            "tried_lines"]

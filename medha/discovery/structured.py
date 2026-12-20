@@ -404,6 +404,34 @@ bump(u, center, width) (Gaussian), edge(u, alpha) = (4u(1-u))^alpha, sigmoid(z),
     def promote_start(self, best):
         return {"n": self.n, "evals": 4 * self.evals}
 
+    # ------------------------------------------------------------------ hybrid-aware promotion (loop refine_k > 0)
+    refiner: Callable = None           # refiner(heights, n=, iters=, cycles=) -> dict (problems/signed_refine.refine)
+
+    @property
+    def can_refine(self) -> bool:
+        return type(self).refiner is not None
+
+    def refine(self, construction, n: int, iters: int, cycles: int) -> dict | None:
+        """The classical refinement of a fitted family's heights (deterministic: budgeted in iterations), certified
+        exactly. None when the problem has no refiner or the construction (or the refined one) is invalid. Otherwise the
+        refiner's dict with "value" the EXACT refined score (as a float; "certified" the exact rational as a string),
+        "value_float" the refiner's float score, and "from_value" the construction's own score."""
+        if not self.can_refine:
+            return None
+        h = unwrap(construction)
+        s = self.base.evaluate(h)
+        if not s.valid:
+            return None
+        res = type(self).refiner(list(h), n=n, iters=iters, cycles=cycles)
+        if not self.base.evaluate(res["heights"]).valid:
+            return None
+        try:
+            exact = self.certify(res["heights"])
+        except ValueError:
+            return None
+        return {**res, "value_float": res["value"], "value": float(exact), "certified": str(exact),
+                "from_value": s.value}
+
     # ------------------------------------------------------------------ records
     certify_fn: Callable = None
     record_name: str = ""
