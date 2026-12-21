@@ -3,7 +3,8 @@
 > **Correction (20 Dec 2026, after a literature check):** our certified values are **not** best known values. 6.2
 > (best 1.5026646134) and 6.6 (best 0.4103779773, Chen and Gu, arXiv 2610.18888) were beaten in October and November
 > 2026. 6.3, 6.4 and 6.5 are behind newer values, and 6.50 matches them. The best published 6.4(b) value is 1.4523, not
-> 1.4557. Claims of "new records" in this draft must be reframed or the bounds improved. See docs/results.html
+> 1.4557 (and, 21 Dec: every 6.4(a) certificate also bounds 6.4(b), so the best known value of both is the (a)
+> certificate 1.451299567136525 of Tao's constants/1d.md, 17 Dec 2026). Claims of "new records" in this draft must be reframed or the bounds improved. See docs/results.html
 > section 1a.
 
 

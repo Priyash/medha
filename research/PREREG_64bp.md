@@ -10,7 +10,8 @@ AlphaEvolve's 1.4557 (docs/results.html §3.2.1). A matched random-family contro
 (1.4548561 against 1.45448-1.45483 at n = 1200), so the value is not credited to the model. The model's families were
 better before refinement (18 and 19 beat the seed in two seeds, against at most 1 for random families), but refinement
 over every free height turns nearly any reasonable start into one of many different local optima near 1.4545. What
-separates those optima from the best published 1.4523 (Einstein Arena, arXiv 2606.10402) is the search between basins.
+separates those optima from the Einstein Arena's 1.4523 (arXiv 2606.10402) and the best known 1.4512996 (an (a)
+certificate, which also bounds (b); see Changes) is the search between basins.
 So the model now writes that search.
 
 ## Questions
@@ -18,7 +19,8 @@ So the model now writes that search.
 - **H1 (credit).** Under a fixed, deterministic compute budget, do search strategies evolved by an open LLM escape
   converged local optima better than (a) the seed strategy, (b) the seed with perturbed constants, and (c) randomly
   assembled strategies?
-- **H2 (record).** Does any arm's best strategy, pushed from our certified record base, certify C′ < 1.4523?
+- **H2 (record).** Does any arm's best strategy, pushed from our certified record base, certify C′ below the best
+  known value, 1.451299567136525 (amended 21 Dec 2026, see Changes; the Einstein Arena's 1.4523 is reported too)?
 
 ## The problem (frozen at this commit)
 
@@ -75,12 +77,13 @@ reported as a secondary comparison.
   credit claim is stated as "transfers" only if it also beats S, M and R there in 3 of 3 seeds.
 - **Record (H2):** each arm's best strategy per seed is pushed by `scripts/eval/push_strategy_64bp.py` from
   `data/constructions/6.4b_medha_llm32b_s11_n2400.json` (1.4539483452), 12 000 000 units, seed 1, on the Mac, and
-  certified exactly (`verify_6_4.py`). **Pass:** any certified value < 1.4523. A record found by a no-model arm is
-  reported as such, with no credit to the model.
+  certified exactly (`verify_6_4.py`). **Pass:** any certified value < 1.451299567136525 (amended; values below the
+  Arena's 1.4523 are reported as such). A record found by a no-model arm is reported as such, with no credit to the model.
 
 ## Not done before the results
 
-- The Einstein Arena construction (1.4523) is not read or used.
+- The Einstein Arena construction (1.4523) is not read or used, nor the constructions of the variant-(a) certificates in
+  constants/1d.md (only their values, cell counts and titles were read, on 21 Dec 2026).
 - No arm's strategy is edited by hand. The cases, the grade, the engine and the budget do not change after the first L
   run starts; if a bug forces a change, every arm is rerun and the change is recorded here.
 
@@ -91,7 +94,7 @@ reported as a secondary comparison.
   anything.
 - The graded cases are our own constructions; a strategy that escapes them may not transfer to the n = 2400 record base
   (hence the held-out cases and the push).
-- The prompt (problems/signed_search.py) names AlphaEvolve's 1.4557 and the published 1.4523 and suggests directions
+- The prompt (problems/signed_search.py) names AlphaEvolve's 1.4557, the Arena's 1.4523 and the best known 1.4512996, and suggests directions
   (move design, targeted moves, acceptance, population, resolution, budget split); it gives no construction.
 
 ## Commands
@@ -109,7 +112,19 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
 
 ## Changes after registration
 
-(none yet)
+- **21 Dec 2026 (before any L run; S/M/R seed 21 were running, unaffected): the record threshold.** H2 said "below
+  1.4523", the Einstein Arena paper's value. Its Appendix A.5 confirms that 1.4523 is our variant (b) with our score,
+  2n max(v∗v) / (Σv)². But max f∗f ≤ max |f∗f| for every f, so every certificate for variant (a) also bounds (b), and
+  the best (a) certificate in Tao's optimization-constants repository (constants/1d.md, snapshot 19 Dec 2026) is
+  1.451299567136525 ([NW2026-1dC], 17 Dec 2026, about 13 million cells, unrefereed, with a replay script; 1.4513064 at
+  102400 cells, Nov 2026). The threshold is therefore 1.451299567136525; values below 1.4523 are reported as "below the
+  Arena's value". The H1 design (cases, grade, engine, budget, arms) is unchanged.
+- **21 Dec 2026: the prompt's standing line** (problems/signed_search.py prompt_block) now names the best known 1.4512996
+  next to 1.4557 and 1.4523. It is part of the LLM arm's prompt only; no L run had started.
+- **21 Dec 2026 (exploratory, outside the protocol):** the R arm's seed-21 record track found a construction on the
+  graded case llm32b_s12 that certifies C′ ≤ 1.4529596991 at n = 600 (data/constructions/6.4b_medha_search_R_s21_n600.json).
+  It is being pushed to n = 1200 and 2400 by lbfgs_6_4.py. This is not the pre-registered push (which starts each arm's
+  best strategy from the n = 2400 base) and is reported separately, with no credit to any model.
 
 ## Results
 

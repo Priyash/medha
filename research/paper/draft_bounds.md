@@ -10,6 +10,13 @@
 > records list's 1.454555, but 1.5 × 10⁻³ above the Arena paper's 1.4523. A matched no-model control came close
 > (1.4548561 against 1.45448–1.45483), so this value is credited to structured search plus refinement, not to the language
 > model (Section 5.3; docs/results.html §3.2.1).
+>
+> **Second correction (21 Dec 2026): C(a) and C(b) are further behind.** The Arena paper's Appendix A.5 confirms its
+> 1.4523 is our C(b). But max f∗f ≤ max |f∗f|, so every C(a) certificate also bounds C(b), and Tao's
+> optimization-constants repository (constants/1d.md, snapshot 19 Dec 2026) lists C(a) certificates down to
+> 1.451299567136525 (17 Dec 2026, about 13 million cells; 1.4513064 at 102,400 cells, November). The best known value of
+> both is therefore 1.4512996: our C(b) is 2.5 × 10⁻³ behind and our C(a) (1.4666225787) 1.5 × 10⁻² behind. The
+> abstract's claim that C(a) improves on every published value no longer holds.
 
 
 *Author: **TODO** (name, affiliation, contact). Draft of 19 Dec 2026, target: Experimental Mathematics. Not for
@@ -35,7 +42,8 @@ autocorrelation certificates were also re-derived from the source papers by a se
 are L-BFGS on log-sum-exp smoothings, a zero-refill rule for squared parametrisations, continuation in resolution with
 gentle restarts, an active-set Gauss-Newton polish, and tabu search in an exact engine. Resolution sweeps give each
 construction family's ceiling, so they show which remaining gaps need new structure. We also report an improvement for the signed problem without the absolute value, C′ ≤ 1.4538013501. It is below
-AlphaEvolve's 1.4557 but not below the best published value (1.4523). It was found by a structured search, in which a
+AlphaEvolve's 1.4557 but not below the Einstein Arena's 1.4523, nor the best known 1.4512996 (a certificate for the
+absolute-value variant, which also bounds this one). It was found by a structured search, in which a
 language model proposed parametrised families and a classical optimiser refined every height in the loop, followed by a
 resolution push. A matched control with random families and no model came within 4 × 10⁻⁴ under the same refinement, so
 we credit the value to the search-plus-refinement method rather than to the model.
@@ -196,8 +204,8 @@ found in the literature up to the cut-off dates in Section 8. All of our values 
 |---|---|---|---|---|---|---|---|
 | A first autocorrelation | 6.2 | C ≤ | 1.50286 [3] | **1.5027571268** | refined [1] | yes | ≈ 3 h chain |
 | B second autocorrelation | 6.3 | C ≥ | 0.9610211 [1] | **0.9613352427** | refined [1] | TODO | ≈ 19 min |
-| C(a) signed, absolute value | 6.4 | C ≤ | 1.4688 [1] | **1.4666225787** | scratch | TODO | ≈ 10 min |
-| C(b) signed, no absolute value | 6.4 | C′ ≤ | 1.4557 [1]; 1.454555 and 1.4523 (Einstein Arena, arXiv 2606.10402); 1.45810 before LLM search [TODO ref] | 1.4538013501 (structured search + in-loop refinement, then n = 4800; earlier 1.4579982523) | scratch | TODO | 90 min search (Kaggle 2×T4) + 37 min push |
+| C(a) signed, absolute value | 6.4 | C ≤ | 1.4688 [1]; 1.451299567 (constants/1d.md, Dec 2026) | 1.4666225787 | scratch | TODO | ≈ 10 min |
+| C(b) signed, no absolute value | 6.4 | C′ ≤ | 1.4557 [1]; 1.454555 and 1.4523 (Einstein Arena, arXiv 2606.10402); 1.451299567 (via C(a)); 1.45810 before LLM search [TODO ref] | 1.4538013501 (structured search + in-loop refinement, then n = 4800; earlier 1.4579982523) | scratch | TODO | 90 min search (Kaggle 2×T4) + 37 min push |
 | D Erdős minimum overlap | 6.5 | M ≤ | 0.38087532322 [3] | **0.3808728433** | refined [3] | TODO | 9 min |
 | E min-over-shifts autocorrelation | 6.6 | C ≥ | ≈ 0.3793 (stated 0.37) [6] | **0.410346381562** | scratch | yes | TODO |
 | F(2,16) distance ratio² | 6.50 | ≤ | 12.889266112 [1] | **12.8892299077** | scratch | TODO | 4 min |
@@ -303,8 +311,9 @@ rearrangement to the proof of this upper bound. That rearrangement belongs to [6
 
 **C(a), absolute value, from scratch.** Eight random starts at n = 50 (6 s each) were run; the best (R_a = R_b = 1.4775)
 was upsampled ×8 to 1.467937, ×2 to 1.467105, and ×2 to 1.4666226 at n = 1600. That is certified as
-C ≤ 1.4666225787, which is 2.2 × 10⁻³ below the best published value [1]. The same construction gives
-C′ ≤ 1.4666225787.
+C ≤ 1.4666225787, which is 2.2 × 10⁻³ below the value of [1]. It is far behind the certificates of 2026: 1.4513064
+(102,400 cells, November) and 1.451299567136525 (about 13 million cells, 17 Dec; Tao's constants/1d.md). The same
+construction gives C′ ≤ 1.4666225787.
 
 **C(b), no absolute value.** The classical recipe alone, from scratch, reached a certified C′ ≤ 1.4628787267 (n = 800),
 and 1.459868 (float score) in a further 20-minute run. Neither beats 1.45810. A structured family proposed by a 14B open
@@ -321,7 +330,8 @@ the optimiser of Section 3.1 (hybrid-aware promotion), and the refined value dro
 certify C′ ≤ 1.4544814498, 1.4548339595 and 1.4547688294 at n = 1200. Doubling the resolution (n = 2400, 1000 restart
 cycles, about 37 min on one core) gives 1.4539483452, 1.4543688295 and 1.4542614559; seed 11 at n = 4800 gives
 1.4538060728, and **C′ ≤ 1.4538013501** from an edge-singular start (below). The best value is
-1.9 × 10⁻³ below 1.4557 [1], 7.5 × 10⁻⁴ below 1.454555 (Arena records list) and 1.5 × 10⁻³ above 1.4523 (Arena paper),
+1.9 × 10⁻³ below 1.4557 [1], 7.5 × 10⁻⁴ below 1.454555 (Arena records list), 1.5 × 10⁻³ above 1.4523 (Arena paper,
+Appendix A.5: the same score) and 2.5 × 10⁻³ above 1.451299567 (the best C(a) certificate, which also bounds C(b)),
 so it is not a record. We do not credit it to the model. A control with random families from a fixed grammar and no
 model, under the same seed program, refinement, grading and wall-clock time, reached 1.4548561150, inside the model
 seeds' range. Before refinement, the model's families were clearly better: in two of three seeds, 18 and 19 of them beat

@@ -5,7 +5,7 @@ Why (measured 21 Dec 2026, docs/results.html §3.2.1): in the structured-family 
 clearly better than random ones (18 and 19 beat the seed in two seeds, against at most 1), but the in-loop refiner, which
 frees every height, brings nearly any reasonable start to one of many different local optima near 1.4545. A random-family
 control then reached the LLM arms' values, so the gain could not be credited to the model. What separates 1.4545 from
-the best published 1.4523 is the search between basins, not the starting point. So the model now writes that search.
+the Einstein Arena's 1.4523 (and the best known 1.4513, below) is the search between basins, not the starting point. So the model now writes that search.
 
 The program evaluated (the "fixed part + editable block" frame of 6.60p and 6.4bs, so the loop needs no change):
 
@@ -257,7 +257,8 @@ class SignedSearch64b(Problem):
         return f"""Problem {self.key}: {self.title}
 Find a real step function f on (-1/4, 1/4) (negative values allowed) with n equal steps of heights a that makes \
 R_b(a) = 2n * max(np.convolve(a, a)) / sum(a)^2 as small as possible (scale and sign do not matter; a constant scores \
-2). AlphaEvolve reached 1.4557; the best published value is 1.4523; good local optima sit near 1.4545, many of them, with \
+2). AlphaEvolve reached 1.4557, the Einstein Arena 1.4523, and the best known value is 1.4512996 (a certificate for the \
+stricter max |f*f| variant, which also bounds this one); good local optima sit near 1.4545, many of them, with \
 different shapes.
 
 You do not write the optimiser. You write the SEARCH STRATEGY that drives it: strategy(eng, rng), at most \

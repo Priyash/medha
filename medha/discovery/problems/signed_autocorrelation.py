@@ -100,15 +100,19 @@ class SignedAutocorrelation64(Problem):
         self.key = "6.4" + variant
         if variant == "a":
             self.title = "signed autocorrelation inequality (a): upper bound on C_6.4, max_t |f*f(t)| / (int f)^2"
-            # Matolcsi-Vinuesa [210]; AlphaEvolve 1.4688 (L1003-1006; no construction in the repository's data). Ours since 19 Dec
-            # 2026: data/constructions/6.4a_medha_lbfgs_n1600_int.json certifies 1.4666225787 (exact, rounded up).
-            self.prior_best, self.best_known = 1.4993, 1.4666225787
+            # Matolcsi-Vinuesa [210]; AlphaEvolve 1.4688 (L1003-1006; no construction in the repository's data). Ours, 19 Dec
+            # 2026: data/constructions/6.4a_medha_lbfgs_n1600_int.json certifies 1.4666225787 (exact, rounded up). best_known
+            # since 21 Dec 2026: 1.451299567136525, the best certificate for the "signed third autocorrelation constant" C_1d
+            # (= this variant) in Tao's optimization-constants repository (constants/1d.md, snapshot 19 Dec 2026: [NW2026-1dC],
+            # 17 Dec 2026, about 13 million cells, unrefereed, with a replay script). Ours is 1.5e-2 behind.
+            self.prior_best, self.best_known = 1.4993, 1.451299567136525
         else:
             self.title = "signed autocorrelation inequality (b): upper bound on C'_6.4, max_t f*f(t) / (int f)^2"
-            # [290]; AlphaEvolve 1.4557 (L1003-1006). best_known since 21 Dec 2026: 1.4523, the Einstein Arena paper (arXiv
-            # 2606.10402, table as of May 2026; docs/results.html §2.1), so a run no longer calls a value below AlphaEvolve's
-            # but above 1.4523 a record. Our best, 1.4539483452 (6.4b_medha_llm32b_s11_n2400.json), beats 1.4557 only.
-            self.prior_best, self.best_known = 1.45810, 1.4523
+            # [290]; AlphaEvolve 1.4557 (L1003-1006). The Einstein Arena paper (arXiv 2606.10402, Appendix A.5: the same score,
+            # 2n max(v*v) / (sum v)^2) reports 1.4523. But max f*f <= max |f*f| for every f, so every certificate for variant
+            # (a) also bounds this one: best_known (21 Dec 2026) is variant (a)'s 1.451299567136525 (constants/1d.md
+            # [NW2026-1dC], see above), below 1.4523. A run calls a value a record only below it.
+            self.prior_best, self.best_known = 1.45810, 1.451299567136525
 
     def describe(self) -> str:
         what = "max_t |(f*f)(t)|" if self.variant == "a" else "max_t (f*f)(t)"
