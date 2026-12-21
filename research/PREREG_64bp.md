@@ -1,0 +1,116 @@
+# Pre-registration: 6.4(b) search-program mode (problem 6.4bp)
+
+Written 21 Dec 2026, before any LLM run of 6.4bp. The design, the arms, the metrics and the pass criteria below are fixed;
+any later change is recorded here with its date and reason, above the results.
+
+## Why this study
+
+In the structured-family mode (6.4bs) a Qwen3-32B-AWQ run with in-loop refinement certified C′ ≤ 1.4539483452, below
+AlphaEvolve's 1.4557 (docs/results.html §3.2.1). A matched random-family control with no model reached the same level
+(1.4548561 against 1.45448-1.45483 at n = 1200), so the value is not credited to the model. The model's families were
+better before refinement (18 and 19 beat the seed in two seeds, against at most 1 for random families), but refinement
+over every free height turns nearly any reasonable start into one of many different local optima near 1.4545. What
+separates those optima from the best published 1.4523 (Einstein Arena, arXiv 2606.10402) is the search between basins.
+So the model now writes that search.
+
+## Questions
+
+- **H1 (credit).** Under a fixed, deterministic compute budget, do search strategies evolved by an open LLM escape
+  converged local optima better than (a) the seed strategy, (b) the seed with perturbed constants, and (c) randomly
+  assembled strategies?
+- **H2 (record).** Does any arm's best strategy, pushed from our certified record base, certify C′ < 1.4523?
+
+## The problem (frozen at this commit)
+
+- `medha/discovery/problems/signed_search.py` (6.4bp), engine `medha/discovery/seeds/signed_search_engine.py`. The model
+  edits only `strategy(eng, rng)`; the engine owns R_b, the optimiser (L-BFGS on a log-sum-exp smoothing with
+  continuation, ported from `lbfgs_6_4.py`) and the budget.
+- **Budget in units**, not seconds: one objective-and-gradient evaluation of m heights costs m / 600 units; a score
+  0.05 m / 600. So the optimiser compute per program is identical on every machine. The wall-clock budget (120 s per
+  case) is only a safety cap; the share of time-capped cases is reported for every arm.
+- **Cases** (`data/benchmarks/6.4bp_cases.json`, `scripts/eval/make_cases_64bp.py`): converged local optima of R_b at
+  n = 600, all of different shapes (48-block profile correlation 0.02-0.47). Graded: hyb14b_s1 (1.4581320), llm32b_s12
+  (1.4554198), ctrl_s11 (1.4552197). Held out (never shown to a run): scratch800 (1.4630365), llm32b_s11 (1.4548070).
+  120000 units per case, fixed case seeds 6400-6402.
+- **Grade** = minus the mean final R_b over the 3 graded cases. **Noise floor** 2e-6 (about 5 sd of the seed strategy's
+  grade over seed bases).
+
+### Calibration (21 Dec 2026, Mac, before any LLM run)
+
+| strategy | grade | per-case gain | note |
+|---|---|---|---|
+| seed (kick-and-repolish, `lbfgs_6_4.py`'s cycles), 150000 units | −1.4588470 (sd 4.3e-7 over 3 bases) | 3.8e-5, 4e-6, 5.5e-6 | the incumbent; 39 polishes a case |
+| probe: interval kicks + brief polishes, greedy | no kick ever accepted; gain only from periodic full polishes | | naive hopping does not escape |
+| probe: restarts from random 64-knot profiles | gains only on scratch800 (2.2e-3 and 4.4e-4), none on good optima | | why scratch800 is held out |
+
+The two probes were written by the assistant (an AI coding agent) for calibration only; they are not seeds and take part
+in no arm. Headroom: a better basin at n = 600 is known (1.4548070, held-out case), about 3e-3 below the worst graded case.
+
+## Arms
+
+All arms: `--problem 6.4bp --seed-program problem --fitness graded --selection puct --islands 2 --children 2
+--budget-s 120 --generations 100000 --minutes 90`, seeds 21, 22, 23.
+
+| arm | where | proposer | extra flags |
+|---|---|---|---|
+| **L** | Kaggle 2×T4, rung `search-6.4bp-qwen3-32b-awq` | Qwen3-32B-AWQ (vLLM) | `--small-model --proposal-quality --max-tokens 2000` |
+| **S** | Mac | `--control` (the seed strategy, rerun) | `--driver plain --workers 2` |
+| **M** | Mac | `--mutation-control` (the seed's KICK, CBETA, STAGES, ITERS perturbed) | `--driver plain --workers 2` |
+| **R** | Mac | `--family-control random` (`problems/signed_search_control.py`: random moves, polish settings, acceptance, population, refresh, resolution) | `--driver plain --workers 2` |
+
+## Compute matching
+
+Every program gets the same units (3 × 120000), so **equal programs graded = equal optimiser compute**. The primary
+comparison truncates each no-model run at the number of programs the L run of the same seed graded in its 90 minutes
+(the no-model arms have no model latency and grade more programs in the same time). Equal wall-clock (90 min) is
+reported as a secondary comparison.
+
+## Metrics and pass criteria
+
+- **Primary (H1):** the best grade within the matched program count. **Pass:** L's best grade is better than each of S,
+  M and R by more than the noise floor (2e-6) in all 3 seed pairs.
+- **Secondary:** the share of children beating their parent's grade by more than the noise floor (L against R,
+  one-sided Fisher exact, child level, descriptive); the same at equal wall-clock; time-capped shares.
+- **Transfer:** each arm's best strategy (per seed) on the two held-out cases (same units, seeds 6403-6404): reported; L's
+  credit claim is stated as "transfers" only if it also beats S, M and R there in 3 of 3 seeds.
+- **Record (H2):** each arm's best strategy per seed is pushed by `scripts/eval/push_strategy_64bp.py` from
+  `data/constructions/6.4b_medha_llm32b_s11_n2400.json` (1.4539483452), 12 000 000 units, seed 1, on the Mac, and
+  certified exactly (`verify_6_4.py`). **Pass:** any certified value < 1.4523. A record found by a no-model arm is
+  reported as such, with no credit to the model.
+
+## Not done before the results
+
+- The Einstein Arena construction (1.4523) is not read or used.
+- No arm's strategy is edited by hand. The cases, the grade, the engine and the budget do not change after the first L
+  run starts; if a bug forces a change, every arm is rerun and the change is recorded here.
+
+## Threats to validity
+
+- One model, three seeds. L runs on Kaggle CPUs and the others on the Mac: units make optimiser compute equal, but a
+  strategy's own (uncharged) numpy work runs under the same 120 s wall-clock cap on slower CPUs, which handicaps L, if
+  anything.
+- The graded cases are our own constructions; a strategy that escapes them may not transfer to the n = 2400 record base
+  (hence the held-out cases and the push).
+- The prompt (problems/signed_search.py) names AlphaEvolve's 1.4557 and the published 1.4523 and suggests directions
+  (move design, targeted moves, acceptance, population, resolution, budget split); it gives no construction.
+
+## Commands
+
+```
+# L (Kaggle): gpu-run, rung search-canary-6.4bp-qwen3-32b-awq first, then search-6.4bp-qwen3-32b-awq
+# S, M, R (Mac), each seed in 21 22 23:
+python scripts/run/run_discovery.py --problem 6.4bp --seed-program problem --control --fitness graded \
+    --selection puct --islands 2 --children 2 --budget-s 120 --driver plain --workers 2 --seed 21 \
+    --generations 100000 --minutes 90 --out results/search64bp/S-s21
+#   (M: --mutation-control, out M-s21; R: --family-control random, out R-s21)
+# record push of each arm's best strategy:
+python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units 12000000 --out results/search64bp/push/R-s21.json
+```
+
+## Changes after registration
+
+(none yet)
+
+## Results
+
+(not yet run)

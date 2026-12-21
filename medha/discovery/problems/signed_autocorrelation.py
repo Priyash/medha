@@ -105,8 +105,10 @@ class SignedAutocorrelation64(Problem):
             self.prior_best, self.best_known = 1.4993, 1.4666225787
         else:
             self.title = "signed autocorrelation inequality (b): upper bound on C'_6.4, max_t f*f(t) / (int f)^2"
-            # [290]; AlphaEvolve (L1003-1006). Our best, 1.4628787267 (6.4b_medha_lbfgs_n800_int.json), does NOT beat either.
-            self.prior_best, self.best_known = 1.45810, 1.4557
+            # [290]; AlphaEvolve 1.4557 (L1003-1006). best_known since 21 Dec 2026: 1.4523, the Einstein Arena paper (arXiv
+            # 2606.10402, table as of May 2026; docs/results.html §2.1), so a run no longer calls a value below AlphaEvolve's
+            # but above 1.4523 a record. Our best, 1.4539483452 (6.4b_medha_llm32b_s11_n2400.json), beats 1.4557 only.
+            self.prior_best, self.best_known = 1.45810, 1.4523
 
     def describe(self) -> str:
         what = "max_t |(f*f)(t)|" if self.variant == "a" else "max_t (f*f)(t)"

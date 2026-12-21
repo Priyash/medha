@@ -164,6 +164,23 @@ RUNGS: dict[str, Rung] = {
         for seed in (11, 12, 13)),
         f"6.4(b) next push: {m}, hybrid-aware selection and cross-seed ideas, seeds 11-13 (about 5 h)")
        for m in ("qwen3-14b", "qwen3-32b-awq")},
+    # SEARCH-PROGRAM MODE (21 Dec; problems/signed_search.py, 6.4bp; research/PREREG_64bp.md): the model writes the
+    # search strategy that drives a fixed optimiser with a units budget; graded cases start at converged local optima
+    # (n = 600), so only escaping to better basins scores. The canary first; then the LLM arm, seeds 21-23; the three
+    # no-model arms (--control, --mutation-control, --family-control random) run on the Mac with the same flags, and every
+    # arm's best strategy gets the same record push (scripts/eval/push_strategy_64bp.py).
+    "search-canary-6.4bp-qwen3-32b-awq": Rung("search-canary-6.4bp-qwen3-32b-awq", (
+        Step("discovery", "qwen3-32b-awq", (0,), cycles=2, problem="6.4bp", islands=1, children=2, budget_s=120.0,
+             selection="puct", extra=("--seed-program", "problem", "--fitness", "graded", "--small-model",
+                                      "--proposal-quality", "--max-tokens", "2000")),),
+        "canary: Qwen3-32B-AWQ writes 6.4bp search strategies that pass the frame checks and run (two generations)"),
+    "search-6.4bp-qwen3-32b-awq": Rung("search-6.4bp-qwen3-32b-awq", tuple(
+        Step("discovery", "qwen3-32b-awq", (seed,), cycles=100000, problem="6.4bp", islands=2, children=2,
+             budget_s=120.0, minutes=90, selection="puct",
+             extra=("--seed-program", "problem", "--fitness", "graded", "--small-model", "--proposal-quality",
+                    "--max-tokens", "2000"))
+        for seed in (21, 22, 23)),
+        "6.4bp search strategies: Qwen3-32B-AWQ, seeds 21-23, 90 min each (about 5 h); controls on the Mac"),
     "struct-canary-qwen3-32b": Rung("struct-canary-qwen3-32b", (     # the NF4 fallback if AWQ will not start on T4s
         Step("discovery", "qwen3-32b", (0,), cycles=2, problem="6.4bs", islands=1, children=2, budget_s=60.0,
              selection="puct", extra=("--seed-program", "problem:rich", "--fitness", "graded", "--small-model",

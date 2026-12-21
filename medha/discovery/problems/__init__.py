@@ -21,6 +21,7 @@ from .second_autocorrelation import SecondAutocorrelation63
 from .second_autocorrelation_family import SecondAutocorrelationFamily63
 from .signed_autocorrelation import SignedAutocorrelation64
 from .signed_autocorrelation_family import SignedAutocorrelationFamily64b, SignedAutocorrelationHybrid64b
+from .signed_search import SignedSearch64b
 from .sum_difference import SumDifference642
 
 PROBLEMS: dict[str, Problem] = {p.key: p for p in (Autocorrelation62(), MinAutocorrelation66(), IsoscelesGrid659(100),
@@ -49,6 +50,10 @@ PROBLEMS.update({p.key: p for p in (BinPacking(),)})
 # Tao's optimization-constants 68a (20 Dec 2026): Korenblum's constant, upper bound (exact certificates,
 # problems/korenblum.py), and its structured-family version
 PROBLEMS.update({p.key: p for p in (Korenblum68a(), KorenblumFamily68a())})
+
+# search-program mode (21 Dec 2026, problems/signed_search.py): the model writes the search strategy that drives a fixed,
+# budgeted optimiser; graded cases start at converged local optima, so only escaping to better basins scores
+PROBLEMS.update({p.key: p for p in (SignedSearch64b(),)})
 
 
 def get(key: str) -> Problem:

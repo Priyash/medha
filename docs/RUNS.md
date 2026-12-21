@@ -12,27 +12,29 @@ In gpu-run, choose a rung below. To launch any older rung by name, choose `other
 | 4 | `discovery2-6.2-qwen3-8b-s3` | 4.6 | Session 2, seed 3 | as above |
 | 5 | `discovery2-6.2-qwen3-14b-s1` | 4.7 | Session 2, seed 1 with Qwen3-14B (NF4 on T4s, 16-bit on an A100) | the better model gets seeds 2-3 |
 | 6 | `struct-6.5s-hybrid-qwen3-14b-s1` | 4.2 | Build on an existing solution, 6.5: Qwen3-14B corrects a fixed certified base (0.3808728433), Kaggle 2xT4, 3 h | LLM-credited if children beat the seed above the noise floor where the random-family control (Mac) does not |
-| 7 | `struct-6.4bs-next-qwen3-14b` | 6.3 | 6.4(b) next push on Kaggle: 14B, hybrid-aware selection + cross-seed ideas, 3 seeds | the record attempt; refine and certify on the Mac after |
-| 8 | `struct-6.4bs-next-qwen3-32b-awq` | 6.3 | The same with Qwen3-32B-AWQ (after its canary passes) | stronger ideas |
-| 9 | `struct-canary-qwen3-32b` | 0.4 | Canary: Qwen3-32B NF4 on Kaggle 2xT4 (fallback if AWQ fails) | run if the AWQ canary still fails |
-| 10 | `struct-canary-qwen3-32b-awq` | 0.3 | Canary: Qwen3-32B-AWQ on Kaggle 2xT4, structured families, 2 generations | run first: the 32B starts and its answers parse |
-| 11 | `struct-6.4bs-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.4bs: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
-| 12 | `struct-6.5s-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.5s: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
-| 13 | `struct-6.2s-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.2s: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
-| 14 | `struct-6.3s-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.3s: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
-| 15 | `struct-6.6s-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.6s: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
-| 16 | `struct-6.4bs-qwen3-14b-s1` | 4.2 | Structured families on 6.4bs: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
-| 17 | `struct-6.5s-qwen3-14b-s1` | 4.2 | Structured families on 6.5s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
-| 18 | `struct-6.2s-qwen3-14b-s1` | 4.2 | Structured families on 6.2s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
-| 19 | `struct-6.3s-qwen3-14b-s1` | 4.2 | Structured families on 6.3s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
-| 20 | `struct-6.6s-qwen3-14b-s1` | 4.2 | Structured families on 6.6s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
-| 21 | `discovery4-6.60p12-gpt-oss-120b-s1` | 0.0 | Session 4, seed 1: gpt-oss-120b (one H200) writes 6.60 policies, graded, 3 h | pass: a certified set above 33 at n = 12 that no seed-only control run reaches (registration) |
-| 22 | `discovery4-6.60p12-gpt-oss-120b-s2` | 0.0 | Session 4, seed 2 | seeds 2-3 after seed 1 |
-| 23 | `discovery4-6.60p12-gpt-oss-120b-s3` | 0.0 | Session 4, seed 3 | as above |
-| 24 | `ttrl-canary` | 0.0 | Session-3 canary: two generations with two LoRA updates served by vLLM (Qwen3-8B) | every path: the LoRA server, the trainer beside it, two adapter loads, report.json with ttrl_steps |
-| 25 | `ttrl-6.2-qwen3-8b-train-s1` | 0.0 | Session 3, seed 1, RL arm: test-time RL (entropic GRPO between generations), 200 min | pass (with 6.6 later): best certified below the frozen arm's in 2 of 3 seeds |
-| 26 | `ttrl-6.2-qwen3-8b-frozen-s1` | 0.0 | Session 3, seed 1, frozen arm: the same path with no update, 200 min, same GPU | the comparison for the RL arm |
-| 27 | `ttrl-6.2-qwen3-8b-train-s2` | 0.0 | Session 3, seed 2, RL arm | seeds 2-3 after seed 1's pair |
-| 28 | `ttrl-6.2-qwen3-8b-frozen-s2` | 0.0 | Session 3, seed 2, frozen arm | as above |
-| 29 | `ttrl-6.2-qwen3-8b-train-s3` | 0.0 | Session 3, seed 3, RL arm | as above |
-| 30 | `ttrl-6.2-qwen3-8b-frozen-s3` | 0.0 | Session 3, seed 3, frozen arm | as above |
+| 7 | `search-canary-6.4bp-qwen3-32b-awq` | 0.4 | Canary: Qwen3-32B-AWQ writes 6.4bp search strategies (fixed budgeted optimiser), 2 generations | run first: strategies parse, pass the frame checks and run on Kaggle |
+| 8 | `search-6.4bp-qwen3-32b-awq` | 6.3 | 6.4(b) search-program mode: Qwen3-32B-AWQ evolves the search strategy, seeds 21-23 (research/PREREG_64bp.md) | LLM-credited if below all three no-model arms (Mac) in 3 of 3 seed pairs; record if a pushed strategy certifies < 1.4523 |
+| 9 | `struct-6.4bs-next-qwen3-14b` | 6.3 | 6.4(b) next push on Kaggle: 14B, hybrid-aware selection + cross-seed ideas, 3 seeds | the record attempt; refine and certify on the Mac after |
+| 10 | `struct-6.4bs-next-qwen3-32b-awq` | 6.3 | The same with Qwen3-32B-AWQ (after its canary passes) | stronger ideas |
+| 11 | `struct-canary-qwen3-32b` | 0.4 | Canary: Qwen3-32B NF4 on Kaggle 2xT4 (fallback if AWQ fails) | run if the AWQ canary still fails |
+| 12 | `struct-canary-qwen3-32b-awq` | 0.3 | Canary: Qwen3-32B-AWQ on Kaggle 2xT4, structured families, 2 generations | run first: the 32B starts and its answers parse |
+| 13 | `struct-6.4bs-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.4bs: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
+| 14 | `struct-6.5s-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.5s: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
+| 15 | `struct-6.2s-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.2s: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
+| 16 | `struct-6.3s-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.3s: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
+| 17 | `struct-6.6s-qwen3-32b-awq-s1` | 4.2 | Structured families on 6.6s: Qwen3-32B-AWQ on Kaggle, 3 h | the larger-model sweep (after the canary) |
+| 18 | `struct-6.4bs-qwen3-14b-s1` | 4.2 | Structured families on 6.4bs: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 19 | `struct-6.5s-qwen3-14b-s1` | 4.2 | Structured families on 6.5s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 20 | `struct-6.2s-qwen3-14b-s1` | 4.2 | Structured families on 6.2s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 21 | `struct-6.3s-qwen3-14b-s1` | 4.2 | Structured families on 6.3s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 22 | `struct-6.6s-qwen3-14b-s1` | 4.2 | Structured families on 6.6s: Qwen3-14B on Kaggle 2xT4, 3 h | generality sweep (after the random-family ablation passes) |
+| 23 | `discovery4-6.60p12-gpt-oss-120b-s1` | 0.0 | Session 4, seed 1: gpt-oss-120b (one H200) writes 6.60 policies, graded, 3 h | pass: a certified set above 33 at n = 12 that no seed-only control run reaches (registration) |
+| 24 | `discovery4-6.60p12-gpt-oss-120b-s2` | 0.0 | Session 4, seed 2 | seeds 2-3 after seed 1 |
+| 25 | `discovery4-6.60p12-gpt-oss-120b-s3` | 0.0 | Session 4, seed 3 | as above |
+| 26 | `ttrl-canary` | 0.0 | Session-3 canary: two generations with two LoRA updates served by vLLM (Qwen3-8B) | every path: the LoRA server, the trainer beside it, two adapter loads, report.json with ttrl_steps |
+| 27 | `ttrl-6.2-qwen3-8b-train-s1` | 0.0 | Session 3, seed 1, RL arm: test-time RL (entropic GRPO between generations), 200 min | pass (with 6.6 later): best certified below the frozen arm's in 2 of 3 seeds |
+| 28 | `ttrl-6.2-qwen3-8b-frozen-s1` | 0.0 | Session 3, seed 1, frozen arm: the same path with no update, 200 min, same GPU | the comparison for the RL arm |
+| 29 | `ttrl-6.2-qwen3-8b-train-s2` | 0.0 | Session 3, seed 2, RL arm | seeds 2-3 after seed 1's pair |
+| 30 | `ttrl-6.2-qwen3-8b-frozen-s2` | 0.0 | Session 3, seed 2, frozen arm | as above |
+| 31 | `ttrl-6.2-qwen3-8b-train-s3` | 0.0 | Session 3, seed 3, RL arm | as above |
+| 32 | `ttrl-6.2-qwen3-8b-frozen-s3` | 0.0 | Session 3, seed 3, frozen arm | as above |
