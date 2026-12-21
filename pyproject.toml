@@ -22,3 +22,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 120
 target-version = "py310"
+
+[tool.ruff.lint.per-file-ignores]
+# the fixed part of a composed 6.4bp program: strategy() is supplied by the editable block at compose time (the engine's
+# text is the frame every program must match byte for byte, so the exemption lives here rather than in the file)
+"medha/discovery/seeds/signed_search_engine.py" = ["F821"]
