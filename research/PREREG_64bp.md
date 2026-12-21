@@ -125,6 +125,12 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
   graded case llm32b_s12 that certifies C′ ≤ 1.4529596991 at n = 600 (data/constructions/6.4b_medha_search_R_s21_n600.json).
   It is being pushed to n = 1200 and 2400 by lbfgs_6_4.py. This is not the pre-registered push (which starts each arm's
   best strategy from the n = 2400 base) and is reported separately, with no credit to any model.
+- **21 Dec 2026 (exploratory, outside the protocol): a basin hunt below the best known value.** A Claude Code sub-agent
+  varied that R-arm strategy (scripts/eval/basin_hunt_64b.py, 103 runs, 169 M units) and found basins at n = 600 down
+  to 1.4509104122; pushed to n = 2400 the best certifies C′ ≤ 1.4501433047, below the H2 threshold (1.451299567). It is
+  NOT an H2 pass: H2 is defined by pushing each arm's best strategy from the record base. Credit: classical search, no
+  model. The pre-registered comparison (H1, H2) is unchanged and still needs the L arm. The hunt and pushes used Mac
+  CPU, so the S/M/R arms for seeds 22-23 were deferred.
 
 ## Results
 
