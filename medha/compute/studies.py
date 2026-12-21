@@ -40,7 +40,7 @@ ACTIVE: tuple[Stage, ...] = (
     Stage("struct-6.5s-hybrid-qwen3-14b-s1", "Build on an existing solution, 6.5: Qwen3-14B corrects a fixed certified base (0.3808728433), Kaggle 2xT4, 3 h",
           "LLM-credited if children beat the seed above the noise floor where the random-family control (Mac) does not"),
     Stage("search-canary-6.4bp-qwen3-32b-awq", "Canary: Qwen3-32B-AWQ writes 6.4bp search strategies (fixed budgeted optimiser), 2 generations", "run first: strategies parse, pass the frame checks and run on Kaggle"),
-    Stage("search-6.4bp-qwen3-32b-awq", "6.4(b) search-program mode: Qwen3-32B-AWQ evolves the search strategy, seeds 21-23 (research/PREREG_64bp.md)", "LLM-credited if below all three no-model arms (Mac) in 3 of 3 seed pairs; record if a pushed strategy certifies < 1.451299567 (the best known; the Arena's 1.4523 is reported too)"),
+    Stage("search-6.4bp-qwen3-32b-awq", "6.4(b) search-program mode: Qwen3-32B-AWQ evolves the search strategy, seeds 21-23 (research/PREREG_64bp.md)", "LLM-credited if below all three no-model arms (Mac) in 3 of 3 seed pairs; record if a pushed strategy certifies < 1.44881 (the live Einstein Arena leaderboard, 21 Dec 2026)"),
     Stage("struct-6.4bs-next-qwen3-14b", "6.4(b) next push on Kaggle: 14B, hybrid-aware selection + cross-seed ideas, 3 seeds", "the record attempt; refine and certify on the Mac after"),
     Stage("struct-6.4bs-next-qwen3-32b-awq", "The same with Qwen3-32B-AWQ (after its canary passes)", "stronger ideas"),
     Stage("struct-canary-qwen3-32b", "Canary: Qwen3-32B NF4 on Kaggle 2xT4 (fallback if AWQ fails)", "run if the AWQ canary still fails"),

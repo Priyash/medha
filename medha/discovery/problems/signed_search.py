@@ -257,8 +257,8 @@ class SignedSearch64b(Problem):
         return f"""Problem {self.key}: {self.title}
 Find a real step function f on (-1/4, 1/4) (negative values allowed) with n equal steps of heights a that makes \
 R_b(a) = 2n * max(np.convolve(a, a)) / sum(a)^2 as small as possible (scale and sign do not matter; a constant scores \
-2). AlphaEvolve reached 1.4557, the Einstein Arena 1.4523, and the best known value is 1.4512996 (a certificate for the \
-stricter max |f*f| variant, which also bounds this one); good local optima sit near 1.4545, many of them, with \
+2). AlphaEvolve reached 1.4557, the Einstein Arena paper 1.4523, and the best known value (the live Einstein Arena \
+leaderboard) is 1.44881; good local optima sit near 1.4545, many of them, with \
 different shapes.
 
 You do not write the optimiser. You write the SEARCH STRATEGY that drives it: strategy(eng, rng), at most \

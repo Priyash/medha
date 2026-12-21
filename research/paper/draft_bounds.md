@@ -18,9 +18,9 @@
 > both is therefore 1.4512996: our C(b) is 2.5 × 10⁻³ behind and our C(a) (1.4666225787) 1.5 × 10⁻² behind. The
 > abstract's claim that C(a) improves on every published value no longer holds.
 >
-> **Update (21 Dec 2026, later): C(b) ≤ 1.4501433047**, by a classical basin hunt plus resolution pushes (Section 5.3),
-> 1.2 × 10⁻³ below the best known value we found (1.451299567). The live Einstein Arena leaderboard has not been
-> checked; no open-model credit.
+> **Update (21 Dec 2026, later): C(b) ≤ 1.4501433047**, by a classical basin hunt plus resolution pushes (Section 5.3).
+> **Not a record:** the live Einstein Arena leaderboard for this exact score shows 1.44881 (read 21 Dec), 1.3 × 10⁻³
+> lower; our 19 Dec literature snapshot missed it. No open-model credit.
 
 
 *Author: **TODO** (name, affiliation, contact). Draft of 19 Dec 2026, target: Experimental Mathematics. Not for
@@ -45,10 +45,9 @@ and that no argument using only the properties its proof uses can go below about
 autocorrelation certificates were also re-derived from the source papers by a separately written checker. The tools
 are L-BFGS on log-sum-exp smoothings, a zero-refill rule for squared parametrisations, continuation in resolution with
 gentle restarts, an active-set Gauss-Newton polish, and tabu search in an exact engine. Resolution sweeps give each
-construction family's ceiling, so they show which remaining gaps need new structure. We also report C′ ≤ 1.4501433047 for the signed problem without the absolute value, below every value we found in
-the literature: AlphaEvolve's 1.4557, the Einstein Arena's 1.4523 and the best known 1.4512996 (a certificate for the
-absolute-value variant at about 13 million cells, which also bounds this one). It comes from a basin search at
-n = 600 followed by resolution pushes to n = 2400 (Section 5.3). It was found by a structured search, in which a
+construction family's ceiling, so they show which remaining gaps need new structure. We also report C′ ≤ 1.4501433047 for the signed problem without the absolute value, below AlphaEvolve's 1.4557, the
+Einstein Arena paper's 1.4523 and the best absolute-variant certificate (1.4512996), but above the live Einstein Arena
+leaderboard (1.44881). It comes from a basin search at n = 600 followed by resolution pushes to n = 2400 (Section 5.3). It was found by a structured search, in which a
 language model proposed parametrised families and a classical optimiser refined every height in the loop, followed by a
 resolution push. A matched control with random families and no model came within 4 × 10⁻⁴ under the same refinement, so
 we credit the value to the search-plus-refinement method rather than to the model.
@@ -210,7 +209,7 @@ found in the literature up to the cut-off dates in Section 8. All of our values 
 | A first autocorrelation | 6.2 | C ≤ | 1.50286 [3] | **1.5027571268** | refined [1] | yes | ≈ 3 h chain |
 | B second autocorrelation | 6.3 | C ≥ | 0.9610211 [1] | **0.9613352427** | refined [1] | TODO | ≈ 19 min |
 | C(a) signed, absolute value | 6.4 | C ≤ | 1.4688 [1]; 1.451299567 (constants/1d.md, Dec 2026) | 1.4666225787 | scratch | TODO | ≈ 10 min |
-| C(b) signed, no absolute value | 6.4 | C′ ≤ | 1.4557 [1]; 1.454555 and 1.4523 (Einstein Arena, arXiv 2606.10402); 1.451299567 (via C(a)); this work **1.4501433047** (basin hunt, n = 2400; see 5.3); 1.45810 before LLM search [TODO ref] | 1.4538013501 (structured search + in-loop refinement, then n = 4800; earlier 1.4579982523) | scratch | TODO | 90 min search (Kaggle 2×T4) + 37 min push |
+| C(b) signed, no absolute value | 6.4 | C′ ≤ | 1.4557 [1]; 1.454555 and 1.4523 (Einstein Arena, arXiv 2606.10402); 1.451299567 (via C(a)); 1.44881 (live Einstein Arena leaderboard, 21 Dec 2026); this work 1.4501433047 (basin hunt, n = 2400; see 5.3); 1.45810 before LLM search [TODO ref] | 1.4538013501 (structured search + in-loop refinement, then n = 4800; earlier 1.4579982523) | scratch | TODO | 90 min search (Kaggle 2×T4) + 37 min push |
 | D Erdős minimum overlap | 6.5 | M ≤ | 0.38087532322 [3] | **0.3808728433** | refined [3] | TODO | 9 min |
 | E min-over-shifts autocorrelation | 6.6 | C ≥ | ≈ 0.3793 (stated 0.37) [6] | **0.410346381562** | scratch | yes | TODO |
 | F(2,16) distance ratio² | 6.50 | ≤ | 12.889266112 [1] | **12.8892299077** | scratch | TODO | 4 min |
@@ -347,7 +346,7 @@ reasonable start into one of many different local optima near 1.4545. The contro
 d^(−α) added as sub-grid structure did not lower the value alone; after a joint re-fit at n = 4800 they gained
 4.7 × 10⁻⁶ over plain doubling. Closing the remaining 1.5 × 10⁻³ therefore needs a different search, not a finer grid.
 
-**C(b), 21 Dec, later: a basin search below the best known value.** A strategy drawn at random by a no-model control
+**C(b), 21 Dec, later: a basin search to 1.4501433 (not a record).** A strategy drawn at random by a no-model control
 of the search-program study [S] (explore at half resolution; splice and reverse segments; re-polish from very low
 sharpness, β_min = 30; Metropolis acceptance; a population of two) escaped a converged optimum at n = 600 (1.4529597).
 A search over that strategy's starts, seeds and constants (103 runs, about 11.6 CPU-hours, run by an AI coding agent)
@@ -355,11 +354,11 @@ found three distinct basin families at n = 600 near 1.4509-1.4510 from random 48
 Doubling the resolution twice with the method of Section 3.1 gives, for the best family, 1.4509104122 (n = 600),
 1.4504238146 (n = 1200) and **C′ ≤ 1.4501433047** (n = 2400); the other two families reach 1.4501542776 and
 1.4502419711 at n = 2400. Each value is certified by two independent exact checkers (big-integer Kronecker
-substitution, and an NTT over primes below 2³¹ with a CRT bound). This is 1.2 × 10⁻³ below the best known value we
-found (1.451299567, a C(a) certificate at about 13 million cells), at a resolution 5000 times smaller; the gains per
-doubling halve, so these basins should level off near 1.4499-1.4500. Caveats: the comparison uses our literature
-snapshot of 19 Dec 2026 (the live Einstein Arena leaderboard was not checked); the search is classical (no
-open-model credit); and a rerun of the first strategy reached the same basin but not the same value bit for bit.
+substitution, and an NTT over primes below 2³¹ with a CRT bound). It is below the best C(a) certificate
+(1.451299567, about 13 million cells) but 1.3 × 10⁻³ above the live Einstein Arena leaderboard (1.44881, read 21 Dec
+2026), which our 19 Dec literature snapshot missed; so it is not a record. The gains per doubling halve, so these
+basins level off near 1.4499-1.4500: better basins, not resolution, are needed. The search is classical (no
+open-model credit), and a rerun of the first strategy reached the same basin but not the same value bit for bit.
 
 ### 5.4 Problems B, D, F
 

@@ -9,8 +9,8 @@ values are comparable (research/PREREG_64bp.md).
 strategy block is composed into the fixed frame (check_program must pass) and its search() runs in this process from
 --start (default: problems/signed_search.RECORD_BASE, n = 2400). The result's heights are certified with
 signed_autocorrelation.certify (variant b, exact rationals) and written with the strategy's text; data/constructions is
-written only for a certified value below best_known (1.451299567136525: variant (a)'s best certificate, which also
-bounds (b); the Einstein Arena's 1.4523 is reported alongside).
+written only for a certified value below best_known (1.44881, the live Einstein Arena leaderboard of 21 Dec 2026;
+variant (a)'s 1.451299567 and the Arena paper's 1.4523 are reported alongside).
 """
 
 from __future__ import annotations

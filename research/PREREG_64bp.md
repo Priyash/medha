@@ -20,7 +20,7 @@ So the model now writes that search.
   converged local optima better than (a) the seed strategy, (b) the seed with perturbed constants, and (c) randomly
   assembled strategies?
 - **H2 (record).** Does any arm's best strategy, pushed from our certified record base, certify C′ below the best
-  known value, 1.451299567136525 (amended 21 Dec 2026, see Changes; the Einstein Arena's 1.4523 is reported too)?
+  known value, 1.44881, the live Einstein Arena leaderboard (amended twice on 21 Dec 2026, see Changes)?
 
 ## The problem (frozen at this commit)
 
@@ -77,8 +77,8 @@ reported as a secondary comparison.
   credit claim is stated as "transfers" only if it also beats S, M and R there in 3 of 3 seeds.
 - **Record (H2):** each arm's best strategy per seed is pushed by `scripts/eval/push_strategy_64bp.py` from
   `data/constructions/6.4b_medha_llm32b_s11_n2400.json` (1.4539483452), 12 000 000 units, seed 1, on the Mac, and
-  certified exactly (`verify_6_4.py`). **Pass:** any certified value < 1.451299567136525 (amended; values below the
-  Arena's 1.4523 are reported as such). A record found by a no-model arm is reported as such, with no credit to the model.
+  certified exactly (`verify_6_4.py`). **Pass:** any certified value < 1.44881 (amended twice; values below 1.4523 and
+  1.451299567 are reported as such). A record found by a no-model arm is reported as such, with no credit to the model.
 
 ## Not done before the results
 
@@ -127,10 +127,16 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
   best strategy from the n = 2400 base) and is reported separately, with no credit to any model.
 - **21 Dec 2026 (exploratory, outside the protocol): a basin hunt below the best known value.** A Claude Code sub-agent
   varied that R-arm strategy (scripts/eval/basin_hunt_64b.py, 103 runs, 169 M units) and found basins at n = 600 down
-  to 1.4509104122; pushed to n = 2400 the best certifies C′ ≤ 1.4501433047, below the H2 threshold (1.451299567). It is
-  NOT an H2 pass: H2 is defined by pushing each arm's best strategy from the record base. Credit: classical search, no
+  to 1.4509104122; pushed to n = 2400 the best certifies C′ ≤ 1.4501433047, below the threshold then in force
+  (1.451299567) but ABOVE the live leaderboard's 1.44881 (next entry). It is NOT an H2 pass: H2 is defined by pushing each arm's best strategy from the record base. Credit: classical search, no
   model. The pre-registered comparison (H1, H2) is unchanged and still needs the L arm. The hunt and pushes used Mac
   CPU, so the S/M/R arms for seeds 22-23 were deferred.
+- **21 Dec 2026, late: the record threshold, second amendment.** The live Einstein Arena leaderboard for this exact
+  score ("Third Autocorrelation Inequality (Upper Bound)", |max(convolve(f, f)·dx)| / (Σ f·dx)², read from the user's
+  screenshot) shows 1.44881 (HouseOfVibe), 1.44885, 1.44911, 1.44912, 1.45081, five decimals displayed. These are
+  below the 19 Dec literature snapshot's 1.451299567, which therefore was not the best known. H2's threshold is now
+  1.44881 (a displayed value; a claim must clear it by more than its rounding, 5e-6). Our 1.4501433047 is 1.3e-3 above
+  it. The leaderboard's constructions are not read. The prompt's standing line now names 1.44881 (no L run had started).
 
 ## Results
 

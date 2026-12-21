@@ -27,7 +27,8 @@ def run(block: str, units: float = 400, seed: int = 1, start=None, budget_s: flo
 
 def test_registered_with_the_grading_hooks_and_the_real_record():
     assert supports_grading(P) and P.direction == "min"
-    assert P.best_known == get("6.4b").best_known == get("6.4a").best_known == 1.451299567136525   # (a) bounds (b)
+    assert P.best_known == get("6.4b").best_known == 1.44881                    # the live Einstein Arena leaderboard
+    assert get("6.4a").best_known == 1.451299567136525 > P.best_known            # an (a) certificate also bounds (b)
     assert [c.name for c in P.benchmark()] == ["hyb14b_s1", "llm32b_s12", "ctrl_s11"]
     cases = P.cases()
     assert {c["role"] for c in cases} == {"graded", "held-out"} and len(cases) == 5
@@ -126,7 +127,7 @@ def test_the_prompt_describes_the_engine_api_and_hides_the_frame():
     parent = Program(0, code, 0, None, 0, fitness=-1.4588, value=1.4588)
     text = prompts.build(P, parent, [], best_value=1.4588, substantive=True, tried=["x"], max_prompt_tokens=3800)
     assert "def strategy(eng, rng)" in text and "eng.polish(" in text and "eng.autoconv(" in text
-    assert "EVOLVE-BLOCK" not in text and "class Engine" not in text and "1.4523" in text and "1.4512996" in text
+    assert "EVOLVE-BLOCK" not in text and "class Engine" not in text and "1.4523" in text and "1.44881" in text
     assert "strategy(eng, rng)" in P.answer_instruction(120.0, False)
 
 

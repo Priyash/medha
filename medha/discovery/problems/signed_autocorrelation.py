@@ -110,9 +110,11 @@ class SignedAutocorrelation64(Problem):
             self.title = "signed autocorrelation inequality (b): upper bound on C'_6.4, max_t f*f(t) / (int f)^2"
             # [290]; AlphaEvolve 1.4557 (L1003-1006). The Einstein Arena paper (arXiv 2606.10402, Appendix A.5: the same score,
             # 2n max(v*v) / (sum v)^2) reports 1.4523. But max f*f <= max |f*f| for every f, so every certificate for variant
-            # (a) also bounds this one: best_known (21 Dec 2026) is variant (a)'s 1.451299567136525 (constants/1d.md
-            # [NW2026-1dC], see above), below 1.4523. A run calls a value a record only below it.
-            self.prior_best, self.best_known = 1.45810, 1.451299567136525
+            # (a) also bounds this one (variant (a)'s 1.451299567136525, constants/1d.md, see above). The LIVE Einstein Arena
+            # leaderboard for this exact score ("Third Autocorrelation Inequality (Upper Bound)", read 21 Dec 2026 from a
+            # screenshot) is lower still: 1.44881 (HouseOfVibe), 1.44885, 1.44911, 1.44912, 1.45081 (5 decimals shown).
+            # best_known is 1.44881; a run calls a value a record only below it.
+            self.prior_best, self.best_known = 1.45810, 1.44881
 
     def describe(self) -> str:
         what = "max_t |(f*f)(t)|" if self.variant == "a" else "max_t (f*f)(t)"
