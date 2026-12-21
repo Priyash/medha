@@ -128,6 +128,7 @@
       <ol>
         <li><a href="#design">Design</a></li>
         <li><a href="#s64b">6.4(b): seeds, hybrids, resolution</a></li>
+        <li><a href="#s64b-32b">6.4(b): Qwen3-32B, matched control, below AlphaEvolve</a></li>
         <li><a href="#ablation">Ablation and statistics</a></li>
         <li><a href="#binpacking">Bin packing</a></li>
       </ol></li>
@@ -150,10 +151,10 @@
     <span class="badge b-good">controlled, replicated</span>
   </div>
   <div class="card">
-    <div class="k">6.4(b) · best certified hybrid</div>
-    <div class="v">C′ ≤ 1.4565957</div>
-    <div class="d">control's structure 1.4603, classical from scratch 1.4599; best published 1.4523 (0.0043 short)</div>
-    <span class="badge b-warn">not best known</span>
+    <div class="k">6.4(b) · best certified (21 Dec)</div>
+    <div class="v">C′ ≤ 1.4538014</div>
+    <div class="d">below AlphaEvolve's 1.4557 (by 0.0019) and the Arena list's 1.454555*; the best published 1.4523 is 0.0015 lower</div>
+    <span class="badge b-good">beats AlphaEvolve</span> <span class="badge b-warn">not best known</span>
   </div>
   <div class="card">
     <div class="k">Bin packing · held-out waste</div>
@@ -172,11 +173,12 @@
 <ul>
   <li><strong>The system.</strong> Medha is an open-model discovery loop that runs on a laptop: a small LLM (Qwen3-8B/14B, 4-bit) proposes programs or structures, classical optimisers fit them, and exact checkers certify every result in rational or integer arithmetic.</li>
   <li><strong>The positive result: Sketch and Fit.</strong> The LLM proposes a parametrised family, a fixed optimiser fits it, and an exact scorer certifies. On 6.4(b) a 4-bit Qwen3-14B makes a controlled, replicated contribution. Its structures beat the seed 45 times out of 296, on 3 of 3 seeds, against 0/1,280 for the seed-only control and 0/260 for random families. The certified hybrids (1.4579983, 1.4569358 and 1.4576437, then 1.4565957 at n = 2400) all beat the control's hybrid (1.4603) and classical optimisation from scratch (1.4599).</li>
+  <li><strong>6.4(b), 21 Dec: AlphaEvolve's value beaten, but not by the LLM.</strong> Qwen3-32B-AWQ on Kaggle with in-loop refinement (<a href="#s64b-32b">§3.2.1</a>), then pushes to n = 2400 and n = 4800 on the Mac, certifies <strong>C′ ≤ 1.4538013501</strong> (exact rational; n = 2400: 1.4539483 for seed 11, 1.4543688 and 1.4542615 for seeds 12 and 13). That is below AlphaEvolve's 1.4557, but 0.0015 above the best published 1.4523. A matched random-family control with no LLM reached 1.4548561 in the same 90 minutes, about the same as the LLM seeds (1.45448 to 1.45483). The 32B model's families were much better before refinement (18 and 19 beat the seed in two seeds, against at most 1 for random families), but the in-loop refiner, which frees every height, erased that advantage. So we credit this value to the method (structured search plus refinement), not to the LLM.</li>
   <li><strong>Beyond mathematics.</strong> On online bin packing, the LLM-sketched heuristic has 2.76% held-out excess waste, against 2.95% for random grammar heuristics and 4.24% for best fit (one seed).</li>
   <li><strong>Where small LLMs did not help.</strong> When they tuned local search on 6.60, the 8B and 14B models did not beat a strong classical seed. The benchmark was measured to be saturated: the best possible gain is about one noise floor.</li>
   <li><strong>Standing against the literature.</strong> We claim no current best-known value. Our certified bounds were competitive with the values we knew when they were found. A literature check on 20 Dec found that 6.2 and 6.6 were beaten in October–November 2026, that 6.3, 6.4 and 6.5 are behind, that 6.50 matches, and that 6.59 and 6.60 equal the known values.</li>
   <li><strong>Credit.</strong> The certified bounds on 6.2, 6.3, 6.4(a), 6.5, 6.6 and 6.50 came from classical optimisation (L-BFGS, continuation, tabu search) with no language model. Some of those optimisers were designed with AI coding agents (a closed frontier model, outside the open-model system).</li>
-  <li><strong>Next.</strong> A structured 6.6 family modelled on Chen and Gu's construction (a point mass plus a polynomial); 6.5; a Kaggle Qwen3-32B push on 6.4(b); more seeds; a human re-check of the certificates; then publishing.</li>
+  <li><strong>Next.</strong> On 6.4(b), a design in which the LLM's contribution can survive refinement: the LLM edits the search program (resolution schedule, moves between basins) with diversity pressure and controls fixed in advance (<a href="#next">§7.1</a>). Also a structured 6.6 family modelled on Chen and Gu's construction (a point mass plus a polynomial); 6.5; more seeds; a human re-check of the certificates; then publishing.</li>
 </ul>
 
 <!-- ============================================================ 2 -->
@@ -188,7 +190,7 @@
   <ul>
     <li><strong>Beaten by newer work:</strong> 6.2 (now 1.5026646134, Lean repository) and 6.6 (now 0.4103779773, Chen and Gu, arXiv 2610.18888), both from October–November 2026.</li>
     <li><strong>Behind newer published values:</strong> 6.3, 6.4 and 6.5. 6.50 matches.</li>
-    <li><strong>6.4(b):</strong> the best published value is 1.4523 (Einstein Arena), not 1.4557. Our 1.4565957 is therefore 0.0043 short, not 0.0009.</li>
+    <li><strong>6.4(b):</strong> the best published value is 1.4523 (Einstein Arena), not 1.4557. Our 1.4565957 was therefore 0.0043 short, not 0.0009. <strong>Update (21 Dec):</strong> our best is now 1.4538013501, below AlphaEvolve's 1.4557 and the Arena records list's 1.454555*, and 0.0015 short of 1.4523 (<a href="#s64b-32b">§3.2.1</a>).</li>
   </ul>
   <p>Older versions of this page used "record", "new best known" and "beats". Those words compared us with the sources we knew up to about January 2026. Read them as "certified exactly, and competitive with the values known to us at the time". The controlled LLM evidence (Sketch and Fit) is a comparison against our own controls, so this correction does not affect it.</p>
 </div>
@@ -207,7 +209,7 @@
     <tr><td>6.2 (upper)</td><td class="num">1.5027571268</td><td class="num">1.5026646134</td><td><strong>Beaten</strong>, 9.3e-5 worse</td></tr>
     <tr><td>6.3 (lower)</td><td class="num">0.9613352427</td><td class="num">0.9626</td><td><strong>Behind</strong>, 1.3e-3 worse</td></tr>
     <tr><td>6.4(a) (upper)</td><td class="num">1.4666225787</td><td class="num">1.464224</td><td><strong>Possibly beaten</strong>, 2.4e-3 worse if the same variant</td></tr>
-    <tr><td>6.4(b) (upper)</td><td class="num">1.4565956537</td><td class="num">1.4523</td><td><strong>Behind</strong>, 4.3e-3 worse</td></tr>
+    <tr><td>6.4(b) (upper)</td><td class="num">1.4538013501</td><td class="num">1.4523</td><td><strong>Behind</strong>, 1.5e-3 worse (below AlphaEvolve's 1.4557 and the Arena list's 1.454555*)</td></tr>
     <tr><td>6.5 (upper)</td><td class="num">0.3808728433</td><td class="num">0.3808548868*</td><td><strong>Behind</strong>, 1.8e-5 worse</td></tr>
     <tr><td>6.6 (lower)</td><td class="num">0.410346381562</td><td class="num">0.4103779773</td><td><strong>Beaten</strong>, 3.2e-5 worse</td></tr>
     <tr><td>6.50, d = 2</td><td class="num">12.8892299077</td><td class="num">12.889230201</td><td><strong>Matches</strong>, 2.9e-7 better</td></tr>
@@ -236,7 +238,7 @@
         <li><strong>0.961206*</strong> (previous public best 0.961021): Einstein Arena records list, 1 Apr 2026. Construction: on the leaderboard, not read.</li>
         <li><strong>0.9626</strong>: Einstein Arena paper (arXiv 2606.10402), table as of May 2026, v2 dated 26 Aug 2026. Construction: on the leaderboard, not read.</li>
       </ul></li>
-    <li><strong>6.4: (a) possibly beaten, (b) behind.</strong> We have not confirmed whether the AC3 task in the sources below is our (a) or our (b). The Arena's chain starts from AlphaEvolve's 1.4557, so it is taken to be (b). Against that older 1.4557 reference our (b) was 0.0009 short. Against the newer values it is 2.0e-3 short (1.454555*) and 4.3e-3 short (1.4523).
+    <li><strong>6.4: (a) possibly beaten, (b) behind.</strong> We have not confirmed whether the AC3 task in the sources below is our (a) or our (b). The Arena's chain starts from AlphaEvolve's 1.4557, so it is taken to be (b). Against that older 1.4557 reference our (b) was 0.0009 short. Against the newer values it was 2.0e-3 short (1.454555*) and 4.3e-3 short (1.4523). <strong>21 Dec:</strong> our (b) is now 1.4538013501, which is 1.9e-3 below 1.4557, 7.5e-4 below 1.454555*, and 1.5e-3 above 1.4523.
       <ul>
         <li><strong>AC3 1.464224</strong> (ThetaEvolve 1.4930): arXiv 2610.32046, Table 2 (Distill-Qwen3-8B, ThetaEvolve setting), 23 Oct 2026. We had used ThetaEvolve's 1.4930 as the comparison for (a), so this value is 2.4e-3 below ours if the variant is the same. Construction: not read; the AC3 definition (its Appendix A.3) was not read.</li>
         <li><strong>1.454555*</strong> (previous 1.455643): Einstein Arena records list, 1 Apr 2026. Taken to be (b): 2.0e-3 below ours. Construction: on the leaderboard, not read.</li>
@@ -370,6 +372,33 @@
   <li><strong>Resolution push (20 Dec).</strong> The seed-2 hybrid at n = 2400 (60 min) certifies <strong>C′ ≤ 1.4565956537</strong>. Gains were shrinking toward about 1.45659 at this resolution, and extrapolating over further doublings gives about 1.4558. That would not reach 1.4557, let alone 1.4523, so a better structure is needed.</li>
   <li><strong>Iteration.</strong> We then ran corrections on top of the 1.45694 construction. No child beat it in either arm (LLM 0/116, control 0/360): a plateau.</li>
 </ul>
+
+<h3 id="s64b-32b">3.2.1 Qwen3-32B with in-loop refinement, and a matched control (20–21 Dec)</h3>
+<p><strong>Setup.</strong> Kaggle rung <code>struct-6.4bs-next-qwen3-32b-awq</code> (run <code>…-20261220-134339</code>, 2×T4, 4.7 h): Qwen3-32B-AWQ, seeds 11–13, 90 min each, <code>--seed-program problem:rich_ideas</code> (the 64-knot seed plus prompt notes on structures that worked on 19 Dec), <code>--refine-k 1</code> (each generation the best child's family is refined in process by the free-height optimiser at n = 1200, and that value drives selection), graded fitness, PUCT. Each run's best was then pushed to n = 2400 on the Mac (<code>lbfgs_6_4.py --mult 2 --cycles 1000 --bmin 300</code>, about 37 min). The control is <code>--family-control random</code> (no model: random families from a fixed grammar), with the same seed program, refinement, grading and 90 minutes, run on the Mac. The control never sees the prompt notes. Outputs: <code>results/push64b-32b/</code>.</p>
+<div class="tw"><table>
+  <thead><tr><th>Arm</th><th class="num">Generations</th><th>Families beating the seed by &gt; 0.004 (before refinement)</th><th class="num">Median family grade</th><th class="num">Best, in-loop (n = 1200, certified)</th><th class="num">Pushed to n = 2400 (certified)</th></tr></thead>
+  <tbody>
+    <tr class="ours"><td>Qwen3-32B, seed 11</td><td class="num">16</td><td><strong>18</strong> of 36 valid</td><td class="num">1.4955</td><td class="num">1.4544814498</td><td class="num"><strong>1.4539483452</strong></td></tr>
+    <tr class="ours"><td>Qwen3-32B, seed 12</td><td class="num">18</td><td><strong>19</strong> of 42 valid</td><td class="num">1.4963</td><td class="num">1.4548339595</td><td class="num">1.4543688295</td></tr>
+    <tr class="ours"><td>Qwen3-32B, seed 13</td><td class="num">15</td><td>1 of 42 valid</td><td class="num">1.5533</td><td class="num">1.4547688294</td><td class="num">1.4542614559</td></tr>
+    <tr><td>Random families (no LLM), seed 11</td><td class="num">34</td><td>at most 1 of 89 valid</td><td class="num">1.5563</td><td class="num">1.4548561150</td><td class="num">1.4544561086</td></tr>
+    <tr><td>Reference: AlphaEvolve / Arena list* / Arena paper</td><td class="num"></td><td></td><td class="num"></td><td class="num" colspan="2">1.4557 / 1.454555* / 1.4523</td></tr>
+  </tbody>
+</table></div>
+<p class="caption">Certificates: <code>verify_6_4.py</code> (exact integer arithmetic) on <code>data/constructions/6.4b_medha_llm32b_s{11,12,13}_n2400.json</code> and <code>…_s11_n1200.json</code>; the n = 1200 values match the exact rationals in the Kaggle reports.</p>
+
+<div class="callout c-warn">
+  <span class="h">What this does and does not show</span>
+  <ul>
+    <li><strong>AlphaEvolve's 1.4557 is beaten</strong>, exactly certified: 1.4539483452 at n = 2400 and <strong>1.4538013501</strong> at n = 4800, which is 1.9e-3 lower. It is 7.5e-4 below the Arena records list's 1.454555* and 1.5e-3 above the Arena paper's 1.4523, so it is not a best known value.</li>
+    <li><strong>The value is not credited to the LLM.</strong> At equal wall-clock time, random families reached 1.4548561, inside the LLM seeds' range (1.45448 to 1.45483). The LLM's families were clearly better before refinement in two of three seeds (18 and 19 beat the seed, against at most 1). The refiner frees all 1200 heights, so a family acts only as a starting point, and nearly any reasonable start reaches a local optimum near 1.4545.</li>
+    <li><strong>Compute was not matched per refinement.</strong> The control ran 34 generations, about twice the LLM's 15–18, because it has no model latency and the Mac's CPU is faster than Kaggle's. At generation 16 the control was at 1.45723. Per refinement the LLM is therefore ahead. After the same n = 2400 push, all three LLM seeds (1.4539483, 1.4543688, 1.4542615) are below the control (1.4544561), by 0.9e-4 to 5.1e-4. With one control seed this is suggestive only.</li>
+    <li><strong>Many basins, about the same depth.</strong> The 48-block coarse profiles show seed 11 has the same shape as the 14B seed-2 hybrid (correlation 0.96), seed 13 is close to them (0.80–0.83), and seed 12, the 14B seed-1 hybrid and the from-scratch result are different shapes (about 0.3–0.4). Yet all reach 1.4545–1.458. Each construction is a converged local optimum: about 48% of t lies within 1e-5 of max f∗f.</li>
+    <li><strong>Resolution gives about 5e-4 per doubling and slows.</strong> 1200 → 2400 gave 5.3e-4, 4.7e-4 and 5.1e-4 for the three seeds; 2400 → 4800 gave 1.4e-4 for seed 11 (1.4538060728, plain doubling).</li>
+    <li><strong>Edge-singular terms barely help.</strong> The largest heights sit in the outer cells and grow by about √2 per doubling, as a d^(−1/2) end singularity would. But adding d^(−α) structure inside the coarse cells (<code>scripts/eval/edge_singular_64b.py</code>, which keeps every coarse-cell average) never lowers R_b: the fit sends α → 0. Started from the α = ½ split (R_b = 1.7214), the joint L-BFGS re-fit at n = 4800 recovers in its first cycle and ends 4.7e-6 below the plain push (1.4538013501 against 1.4538060728, same settings): real, but 300 times smaller than the gap to 1.4523. The edge heights also alternate in sign (+41.8 next to −24.1 at n = 2400), which looks more like a grid effect than a power law.</li>
+  </ul>
+</div>
+<p>To close the remaining 1.5e-3 we would need a different kind of search, not more of the same. Getting a gain that can be credited to the LLM needs a protocol in which the LLM's contribution survives refinement (§7.1).</p>
 
 <h3 id="ablation">3.3 Random-family ablation and statistics</h3>
 <p><strong>Does the LLM matter, or would any structured search do?</strong> The random-family arm ran 65 generations from the same 64-knot start, under the same grading. Its best was 1.4957, and <strong>0 of 260</strong> children beat the seed. In the same time, the LLM arms reached 1.4819 and 1.4794. So the gain comes from the LLM's ideas, not from the structured framework alone.</p>
@@ -543,7 +572,7 @@
     <tr><td><a href="#p62">6.2</a> first autocorrelation (upper)</td><td class="num">1.5031636</td><td class="num">1.5028629 (TTT)</td><td class="num">1.5027571268</td><td>from AE V2; two checkers</td><td><span class="badge b-bad">beaten</span> 1.5026646134</td></tr>
     <tr><td><a href="#p63">6.3</a> second autocorrelation (lower)</td><td class="num">0.9610211</td><td class="num">0.95918 (TTT)</td><td class="num">0.9613352427</td><td>from AE</td><td><span class="badge b-warn">behind</span> 0.9626</td></tr>
     <tr><td><a href="#p64">6.4(a)</a> signed (upper)</td><td class="num">1.4688</td><td class="num">1.4930 (ThetaEvolve)</td><td class="num">1.4666225787</td><td>from scratch, 8 min</td><td><span class="badge b-warn">possibly beaten</span> 1.464224</td></tr>
-    <tr><td><a href="#p64">6.4(b)</a> signed (upper)</td><td class="num">1.4557</td><td class="num">—</td><td class="num">1.4565956537</td><td>LLM structure + optimiser</td><td><span class="badge b-warn">behind</span> 1.4523</td></tr>
+    <tr><td><a href="#p64">6.4(b)</a> signed (upper)</td><td class="num">1.4557</td><td class="num">—</td><td class="num">1.4538013501</td><td>structured search + in-loop refinement (32B; a no-LLM control comes close)</td><td><span class="badge b-good">below AE</span> <span class="badge b-warn">behind</span> 1.4523</td></tr>
     <tr><td><a href="#p65">6.5</a> Erdős minimum overlap (upper)</td><td class="num">0.380924</td><td class="num">0.3808753232 (TTT)</td><td class="num">0.3808728433</td><td>from TTT</td><td><span class="badge b-warn">behind</span> 0.3808548868*</td></tr>
     <tr><td><a href="#p66">6.6</a> (lower)</td><td class="num">no valid value</td><td class="num">0.3793 (B–S)</td><td class="num">0.410346381562</td><td>from scratch; two checkers</td><td><span class="badge b-bad">beaten</span> 0.4103779773</td></tr>
     <tr><td><a href="#p650">6.50</a> distance ratio², d = 2, n = 16</td><td class="num">12.889266112</td><td class="num">—</td><td class="num">12.8892299077</td><td>from scratch</td><td><span class="badge b-none">matches</span> 12.889230201</td></tr>
@@ -611,7 +640,7 @@ n = 168,832  C ≤ 1.5027571268 (data/constructions/6.2_record_n168832_int.json)
 <h3 id="p64">5.3 Problem 6.4: the signed autocorrelation inequality, variants (a) and (b)</h3>
 <ul>
   <li><strong>6.4(a): C ≤ 1.4666225787</strong>, from scratch in 8 minutes (n = 1600). This was below AlphaEvolve's 1.4688 and ThetaEvolve's 1.4930. <strong>Literature:</strong> possibly beaten by AC3 1.464224 (arXiv 2610.32046), if that is the same variant.</li>
-  <li><strong>6.4(b)</strong> (the variant AlphaEvolve's code computed): classical optimisation from scratch gave 1.4628787267 (certified), then 1.459868 (20 min). Neither beats 1.4557. The LLM-structure hybrids reach <strong>C′ ≤ 1.4565956537</strong> (§3.2). <strong>Literature:</strong> behind 1.4523 (Einstein Arena) by 0.0043.</li>
+  <li><strong>6.4(b)</strong> (the variant AlphaEvolve's code computed): classical optimisation from scratch gave 1.4628787267 (certified), then 1.459868 (20 min). Neither beats 1.4557. The LLM-structure hybrids reached C′ ≤ 1.4565956537 (§3.2). On 21 Dec, the 32B run with in-loop refinement, pushed to n = 4800, reached <strong>C′ ≤ 1.4538013501</strong> (§3.2.1): below AlphaEvolve's 1.4557, though a no-LLM control came close. <strong>Literature:</strong> behind 1.4523 (Einstein Arena) by 0.0015.</li>
 </ul>
 <p>Our own verifiers only. Check the variant definitions before comparing.</p>
 
@@ -729,6 +758,12 @@ python scripts/eval/verify_6_4.py data/constructions/6.4a_medha_lbfgs_n1600_int.
 python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm_hybrid_n1200.json     # (b) ≤ 1.4579982523 (seed 1)
 python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm_hybrid_s2_n1200.json  # (b) seed 2, n = 1200
 python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm_hybrid_s2_n2400.json  # (b) seed 2, n = 2400
+python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm32b_s11_n1200.json     # (b) ≤ 1.4544814498 (32B, seed 11)
+python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm32b_s11_n2400.json     # (b) ≤ 1.4539483452
+python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm32b_s11_n4800.json     # (b) ≤ 1.4538060728 (plain doubling)
+python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm32b_s11_n4800_edge.json  # (b) ≤ 1.4538013501 (best; edge-singular start)
+python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm32b_s12_n2400.json     # (b) ≤ 1.4543688295
+python scripts/eval/verify_6_4.py data/constructions/6.4b_medha_llm32b_s13_n2400.json     # (b) ≤ 1.4542614559
 python scripts/eval/verify_6_5.py data/constructions/6.5_medha_n2400_from_ttt.json        # ≤ 0.3808728433
 python scripts/eval/verify_6_50.py data/constructions/6.50_medha_scratch.json             # 12.8892299077
 
@@ -749,7 +784,7 @@ python -m pytest -q tests/test_discovery.py tests/test_discovery_problems.py</pr
 <ul>
   <li><strong>6.6: a structured point-mass + polynomial family.</strong> Chen and Gu's construction (a point mass at the origin plus a degree-10 monotone polynomial density) lies above the ceiling of our step-function family (about 0.41037). A Sketch-and-Fit family seeded with that shape lets the LLM propose variants, such as several masses, piecewise polynomials and other density shapes, that the optimiser can fit and the exact scorer can certify.</li>
   <li><strong>6.5:</strong> structured runs that build on the best existing solution are queued on the Mac and on Kaggle.</li>
-  <li><strong>6.4(b) on Kaggle:</strong> Qwen3-14B and Qwen3-32B-AWQ rungs (<code>struct-6.4bs-next-{qwen3-14b,qwen3-32b-awq}</code>), seeds 11–13 in one session, via <code>scripts/run/next_64b.sh</code>. They add hybrid-aware promotion (<code>--refine-k 1</code>: each generation the best child's family gets a short refinement) and cross-seed idea seeding (<code>--seed-program problem:rich_ideas</code>: prompt notes, not code, on structures that worked on 19 Dec). Each best construction is then pushed to n = 2400. The target is 1.4523, not 1.4557.</li>
+  <li><strong>6.4(b): make the LLM's contribution survive refinement (built 21 Dec as problem 6.4bp; pre-registered in <code>research/PREREG_64bp.md</code>).</strong> The 32B run (§3.2.1) showed that the LLM's families are better, but the free-height refiner brings every reasonable start to one of many different local optima near 1.4545. The proposal: the LLM edits the <em>search program</em> (multi-resolution schedule, kicks, moves between basins) instead of the starting family, the archive rewards new basins (by coarse profile), and two no-LLM controls (perturbed constants; random programs from a grammar) get the same evaluation budget and the same final polish. Pass criteria, fixed before launch: LLM below both controls in 3 of 3 seed pairs; record if certified &lt; 1.4523. The Einstein Arena construction is not to be read before these runs. As built (<code>problems/signed_search.py</code>), the budget is counted in engine units (objective-and-gradient evaluations scaled by n), so a grade is the same on Kaggle and the Mac; the graded cases are converged local optima of different shapes at n = 600, so only escaping to better basins scores, and that replaces a separate novelty bonus. Calibration: the seed strategy gains 1.6e-5 in grade (sd 4.3e-7 over seed bases); naive interval-kick hopping never escapes; random restarts help only on a weak optimum (held out for that reason). LLM arm: rung <code>search-6.4bp-qwen3-32b-awq</code> (canary <code>search-canary-6.4bp-qwen3-32b-awq</code> first); the three no-model arms run on the Mac; each arm's best strategy is pushed from the 1.4539483 base by <code>scripts/eval/push_strategy_64bp.py</code>. Fallback: refine only each family's own parameters at high resolution, so structure carries into the final value. The Qwen3-14B <code>6.4bs-next</code> run's output still has to be collected (its download failed).</li>
   <li><strong>More seeds and problems:</strong> structured 6.2s, 6.3s and 6.6s have calibrated headroom, and their LLM runs are pending on Kaggle. Bin packing has one seed so far and needs more.</li>
   <li><strong>Stronger open model:</strong> one gpt-oss-120b run on one H200 (about $17), still pending.</li>
   <li><strong>6.60:</strong> make the benchmark unsaturated before any further LLM run (§4.5). Replace the text-duplicate filter with a behavioural one.</li>

@@ -50,6 +50,10 @@ Negative and null results are included on purpose.
 | Hybrid: classical optimiser from each arm's best | LLM 1.4579983, 1.4569358 and 1.4576437; control 1.4603270 (all certified) | 5ffa256, 36b8343, e9cebfd |
 | Iteration: corrections on top of the 1.45694 construction | LLM 0/116, control 0/360: a plateau | (this log) |
 | Resolution push on the best hybrid (n = 2400, 60 min) | **C′ ≤ 1.4565956537** (certified); converging at this resolution; 0.0009 from 1.4557 | (this commit) |
+| Qwen3-32B-AWQ, rich_ideas + in-loop refinement (Kaggle, 3 seeds × 90 min; results/push64b-32b) | certified 1.4544814, 1.4548340, 1.4547688 at n = 1200; pushed to n = 2400: **C′ ≤ 1.4539483452**, 1.4543688, 1.4542615. Below AlphaEvolve's 1.4557 and the Arena list's 1.454555; 1.6e-3 above 1.4523 | (this commit) |
+| Matched no-LLM control (random families, same seed program and refinement, Mac, 90 min) | **1.4548561** (34 generations, against the LLM's 15–18): the LLM seeds' range. Before refinement the LLM's families beat the seed 18 and 19 times (seeds 11 and 12) against at most 1: the refiner erases the LLM's advantage. Not credited to the LLM | (this commit) |
+| Edge-singular sub-grid terms (scripts/eval/edge_singular_64b.py) on the n = 2400 best | no gain alone (α → 0); joint re-fit at n = 4800 from the α = ½ start: **C′ ≤ 1.4538013501**, 4.7e-6 below the plain n = 4800 push (1.4538060728) | (this commit) |
+| Search-program mode 6.4bp built (problems/signed_search.py; research/PREREG_64bp.md) | units budget, 3 graded converged-optimum cases + 2 held out; seed grade gain 1.6e-5 (sd 4.3e-7); naive hopping never escapes; restarts help only on a weak optimum; 19 tests; controls S/M/R seed 21 started on the Mac | (this commit) |
 | Statistics | Fisher LLM vs random p = 7.9e-12, vs control p = 3.9e-24 (child level, descriptive); run level 3/3 vs 0/3 | 78b0171 |
 | Structured 6.2s, 6.3s, 6.6s | headroom calibrated; LLM runs pending (Kaggle) | 0deed59 |
 | Bin packing (non-maths), one seed | held-out test: **LLM 2.76%** vs random heuristics 2.95% vs best fit 4.24% excess | (this commit) |

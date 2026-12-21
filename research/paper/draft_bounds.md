@@ -5,6 +5,11 @@
 > 2026. 6.3, 6.4 and 6.5 are behind newer values, and 6.50 matches them. The best published 6.4(b) value is 1.4523, not
 > 1.4557. Claims of "new records" in this draft must be reframed or the bounds improved. See docs/results.html
 > section 1a.
+>
+> **Update (21 Dec 2026):** C(b) is now C′ ≤ 1.4538013501 (exact), below AlphaEvolve's 1.4557 [1] and the Einstein Arena
+> records list's 1.454555, but 1.5 × 10⁻³ above the Arena paper's 1.4523. A matched no-model control came close
+> (1.4548561 against 1.45448–1.45483), so this value is credited to structured search plus refinement, not to the language
+> model (Section 5.3; docs/results.html §3.2.1).
 
 
 *Author: **TODO** (name, affiliation, contact). Draft of 19 Dec 2026, target: Experimental Mathematics. Not for
@@ -29,9 +34,11 @@ and that no argument using only the properties its proof uses can go below about
 autocorrelation certificates were also re-derived from the source papers by a separately written checker. The tools
 are L-BFGS on log-sum-exp smoothings, a zero-refill rule for squared parametrisations, continuation in resolution with
 gentle restarts, an active-set Gauss-Newton polish, and tabu search in an exact engine. Resolution sweeps give each
-construction family's ceiling, so they show which remaining gaps need new structure. We also report an improvement for
-the signed problem without the absolute value (C′ ≤ 1.4579982523), whose starting structure was proposed by a language
-model. It beats the best bound from before LLM-based search but not the best published value.
+construction family's ceiling, so they show which remaining gaps need new structure. We also report an improvement for the signed problem without the absolute value, C′ ≤ 1.4538013501. It is below
+AlphaEvolve's 1.4557 but not below the best published value (1.4523). It was found by a structured search, in which a
+language model proposed parametrised families and a classical optimiser refined every height in the loop, followed by a
+resolution push. A matched control with random families and no model came within 4 × 10⁻⁴ under the same refinement, so
+we credit the value to the search-plus-refinement method rather than to the model.
 
 ## 1. Introduction
 
@@ -190,7 +197,7 @@ found in the literature up to the cut-off dates in Section 8. All of our values 
 | A first autocorrelation | 6.2 | C ≤ | 1.50286 [3] | **1.5027571268** | refined [1] | yes | ≈ 3 h chain |
 | B second autocorrelation | 6.3 | C ≥ | 0.9610211 [1] | **0.9613352427** | refined [1] | TODO | ≈ 19 min |
 | C(a) signed, absolute value | 6.4 | C ≤ | 1.4688 [1] | **1.4666225787** | scratch | TODO | ≈ 10 min |
-| C(b) signed, no absolute value | 6.4 | C′ ≤ | 1.4557 [1]; 1.45810 before LLM search [TODO ref] | 1.4579982523 (LLM-proposed family + optimiser) | scratch | TODO | 90 min search + ≤ 20 min polish |
+| C(b) signed, no absolute value | 6.4 | C′ ≤ | 1.4557 [1]; 1.454555 and 1.4523 (Einstein Arena, arXiv 2606.10402); 1.45810 before LLM search [TODO ref] | 1.4538013501 (structured search + in-loop refinement, then n = 4800; earlier 1.4579982523) | scratch | TODO | 90 min search (Kaggle 2×T4) + 37 min push |
 | D Erdős minimum overlap | 6.5 | M ≤ | 0.38087532322 [3] | **0.3808728433** | refined [3] | TODO | 9 min |
 | E min-over-shifts autocorrelation | 6.6 | C ≥ | ≈ 0.3793 (stated 0.37) [6] | **0.410346381562** | scratch | yes | TODO |
 | F(2,16) distance ratio² | 6.50 | ≤ | 12.889266112 [1] | **12.8892299077** | scratch | TODO | 4 min |
@@ -308,6 +315,23 @@ before LLM-based search [**TODO** ref], but it is still 0.0023 above the best pu
 it as an improvement on the classical bound and not as a record. It also comes from one seed per arm (**TODO**: multiple
 polish seeds, and the second-seed and iteration runs in progress, see [S]).
 
+**C(b), 21 Dec: below AlphaEvolve's value.** Qwen3-32B-AWQ (Kaggle, 2×T4) ran the structured search of Section 3.3 for
+90 minutes on each of three seeds. In each generation, the best child's family was refined over all 1200 free heights by
+the optimiser of Section 3.1 (hybrid-aware promotion), and the refined value drove selection. The best constructions
+certify C′ ≤ 1.4544814498, 1.4548339595 and 1.4547688294 at n = 1200. Doubling the resolution (n = 2400, 1000 restart
+cycles, about 37 min on one core) gives 1.4539483452, 1.4543688295 and 1.4542614559; seed 11 at n = 4800 gives
+1.4538060728, and **C′ ≤ 1.4538013501** from an edge-singular start (below). The best value is
+1.9 × 10⁻³ below 1.4557 [1], 7.5 × 10⁻⁴ below 1.454555 (Arena records list) and 1.5 × 10⁻³ above 1.4523 (Arena paper),
+so it is not a record. We do not credit it to the model. A control with random families from a fixed grammar and no
+model, under the same seed program, refinement, grading and wall-clock time, reached 1.4548561150, inside the model
+seeds' range. Before refinement, the model's families were clearly better: in two of three seeds, 18 and 19 of them beat
+the seed by more than the noise floor, against at most 1 for the control. Refinement over every free height turns any
+reasonable start into one of many different local optima near 1.4545. The control ran about twice as many generations
+(34 against 15–18; no model latency, a faster CPU), so per refinement the model is ahead, and after the same n = 2400 push all three model seeds are below the control's
+1.4544561086 (by 0.9 × 10⁻⁴ to 5.1 × 10⁻⁴); with one control seed we treat this as suggestive only. Resolution adds about 5 × 10⁻⁴ per doubling and is slowing. Endpoint-singular terms
+d^(−α) added as sub-grid structure did not lower the value alone; after a joint re-fit at n = 4800 they gained
+4.7 × 10⁻⁶ over plain doubling. Closing the remaining 1.5 × 10⁻³ therefore needs a different search, not a finer grid.
+
 ### 5.4 Problems B, D, F
 
 **B (second autocorrelation), refined.** We started from the published 50,000-step construction of [1] (0.9610211),
@@ -391,6 +415,7 @@ python research/verification/p62.py data/constructions/6.2_record_n168832_int.js
 python scripts/eval/verify_6_3.py  data/constructions/6.3_medha_lbfgs_n126980_int.json
 python scripts/eval/verify_6_4.py  data/constructions/6.4a_medha_lbfgs_n1600_int.json
 python scripts/eval/verify_6_4.py  data/constructions/6.4b_medha_llm_hybrid_n1200.json
+python scripts/eval/verify_6_4.py  data/constructions/6.4b_medha_llm32b_s11_n4800_edge.json   # C(b) <= 1.4538013501
 python scripts/eval/verify_6_5.py  data/constructions/6.5_medha_n2400_from_ttt.json
 python scripts/eval/verify_6_6.py  data/constructions/6.6_medha_lbfgs_m10000.json
 python research/verification/p66.py data/constructions/6.6_medha_lbfgs_m10000.json
@@ -444,7 +469,9 @@ further, and resolution sweeps show where improvement needs new structure.
 - D, n = 2400: M ≤ 276268208542601040364681943 / 725355491768777504823705600 ≈ 0.3808728433 (rounded up).
 - F(2,16): R ≤ 856636261870755120398300449026228224 / 66461399789245782831795481001511077 ≈ 12.8892299077.
 - F(3,14): R ≤ 1384319004697497518790692925212325440 / 332306998946228906118717942946314897 ≈ 4.1657834746.
-- B, C(a), C(b): **TODO** paste the exact fractions printed by `verify_6_3.py` / `verify_6_4.py`.
+- C(b), n = 4800: C′ ≤ 13066843264656965215637192266976990623641600 / 8988052778937344104493528155725702820835761
+  ≈ 1.4538013501 (rounded up; `verify_6_4.py data/constructions/6.4b_medha_llm32b_s11_n4800_edge.json`).
+- B, C(a): **TODO** paste the exact fractions printed by `verify_6_3.py` / `verify_6_4.py`.
 
 ## Appendix B. Open TODOs
 
