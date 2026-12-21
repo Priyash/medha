@@ -137,6 +137,10 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
   below the 19 Dec literature snapshot's 1.451299567, which therefore was not the best known. H2's threshold is now
   1.44881 (a displayed value; a claim must clear it by more than its rounding, 5e-6). Our 1.4501433047 is 1.3e-3 above
   it. The leaderboard's constructions are not read. The prompt's standing line now names 1.44881 (no L run had started).
+- **22 Dec 2026 (exploratory, outside the protocol): below the live record.** Iterated basin hunting (scripts/eval/
+  basin_hunt2_64b.py) and resolution pushes certify C′ ≤ 1.4487828639 (deep600_1000005, n = 1200) and 1.4487895753
+  (b2_900004, n = 2400), both below 1.44881 (leaderboard re-checked 22 Dec). Classical search, no model credit; it is
+  NOT an H2 pass (H2 pushes each arm's best strategy from the record base) and does not bear on H1.
 
 ## Results
 

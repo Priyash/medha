@@ -59,6 +59,7 @@ Negative and null results are included on purpose.
 | Exploratory: R-s21's basin pushed (lbfgs_6_4.py) | certified 1.4529597 (n = 600), 1.4521900 (1200), 1.4518720 (2400): below the Arena's 1.4523 | (this commit) |
 | Exploratory: basin hunt from that strategy (scripts/eval/basin_hunt_64b.py, sub-agent, 103 runs, 11.6 CPU-h) | 4 certified n = 600 basins 1.4509104-1.4512534 (3 families), all below the best known 1.451299567 | (this commit) |
 | Exploratory: resolution pushes of the basins (lbfgs_6_4.py, n = 1200, 2400; two exact checkers) | **C′ ≤ 1.4501433047** (r0071, n = 2400); r0062 1.4501543, r0049 1.4502420, r0005 1.4504275: below the Arena paper's 1.4523 and the best (a) certificate, but 1.3e-3 ABOVE the live Einstein Arena leaderboard (1.44881, 21 Dec): not a record; no LLM credit | (this commit) |
+| Exploratory: focused batch (24 runs of r0071's config, 4M units) + second-generation hunt with iterated deepening (scripts/eval/basin_hunt2_64b.py, sub-agent) | b2_900004 1.4495641 (n = 600) -> **1.4487895753** (2400); deep600_1000005 1.4492713 (600) -> **C′ ≤ 1.4487828639** (1200): below the live Einstein Arena record 1.44881 (re-checked 22 Dec); no LLM credit | (this commit) |
 | Statistics | Fisher LLM vs random p = 7.9e-12, vs control p = 3.9e-24 (child level, descriptive); run level 3/3 vs 0/3 | 78b0171 |
 | Structured 6.2s, 6.3s, 6.6s | headroom calibrated; LLM runs pending (Kaggle) | 0deed59 |
 | Bin packing (non-maths), one seed | held-out test: **LLM 2.76%** vs random heuristics 2.95% vs best fit 4.24% excess | (this commit) |
