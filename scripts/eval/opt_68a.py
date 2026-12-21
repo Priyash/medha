@@ -36,6 +36,10 @@ BETAS = (30.0, 300.0, 3e3, 3e4, 3e5, 3e6)
 WARM_BETAS = (3e4, 3e5, 3e6)
 
 
+class _DeadlineHit(Exception):
+    """Raised from the L-BFGS callback once the wall-clock deadline has passed."""
+
+
 def refine_minima(f, g, r, v, m, cand, iters=30):
     """The angles of the `cand` lowest local minima of the grid values v, refined by golden section."""
     loc = np.nonzero((v <= np.roll(v, 1)) & (v <= np.roll(v, -1)))[0]
@@ -65,7 +69,7 @@ class Model:
         self.k = np.arange(1, n + 1)
         self.m = kb._NS["n_angles"](np.zeros(n))
         self.cand = 16
-        self.deadline = math.inf                  # fit() stops between sharpness stages after this time
+        self.deadline = math.inf                  # fit() stops (mid-L-BFGS, at the next iteration) after this time
 
     def dense(self, x):
         f = np.zeros(self.n)
@@ -123,13 +127,27 @@ class Model:
         return -psi, -grad
 
     def fit(self, x, c, betas=BETAS, maxiter=1500):
+        """Hard wall-clock cutoff: the callback raises once self.deadline has passed and fit returns the last accepted
+        L-BFGS iterate. The legacy callback(xk) form with a custom exception works on every scipy version (scipy
+        >= 1.11's StopIteration convention would not)."""
+        last = [None]
+
+        def stop_at_deadline(xk):
+            last[0] = np.array(xk, copy=True)
+            if time.time() > self.deadline:
+                raise _DeadlineHit
+
         for beta in betas:
             if time.time() > self.deadline:
                 break
-            res = minimize(self.logq, x, args=(c, beta), jac=True, method="L-BFGS-B",
-                           options={"maxiter": maxiter, "ftol": 1e-16, "gtol": 1e-12})
-            if np.all(np.isfinite(res.x)):
-                x = res.x
+            last[0] = None
+            try:
+                res_x = minimize(self.logq, x, args=(c, beta), jac=True, method="L-BFGS-B", callback=stop_at_deadline,
+                                 options={"maxiter": maxiter, "ftol": 1e-16, "gtol": 1e-12}).x
+            except _DeadlineHit:
+                res_x = last[0]
+            if np.all(np.isfinite(res_x)):
+                x = res_x
             nrm = np.abs(x).max()
             if nrm > 0:
                 x = x / nrm
@@ -180,6 +198,7 @@ def rotational_model(N, s, K):
 def stage_rotational(N, s, kmax, starts, rng, deadline, log):
     best_v, best_x = math.inf, None
     model = rotational_model(N, s, 1)
+    model.deadline = deadline
     for _ in range(starts):
         x0 = np.concatenate([rng.standard_normal(2), [1.0 + 0.3 * rng.standard_normal(), rng.standard_normal()]])
         x0 = model.fit(x0, 0.70)
@@ -191,6 +210,7 @@ def stage_rotational(N, s, kmax, starts, rng, deadline, log):
         if time.time() > deadline or best_x is None:
             break
         model = rotational_model(N, s, K)
+        model.deadline = deadline
         h = len(best_x) // 2
         x = np.concatenate([best_x[:h], [0.0], best_x[h:], [0.0]])
         v, x = descend(model, x, best_v + 1e-3, lo=best_v - 0.01, deadline=deadline)
