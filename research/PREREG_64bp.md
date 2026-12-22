@@ -165,6 +165,17 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
     (the 0.995 novelty filter is inactive under graded fitness, loop.py); S/M/R use --driver plain. A driver-equivalence
     check (the same S seed under both drivers) is run before L (results/reviewfix/drv_*); its result is recorded here.
 
+- **22 Dec 2026 (before any L run): the pre-L checks promised above, recorded.**
+  - **Noise floor on the frozen graded cases:** seed-strategy grade -1.4562394, sd 3.82e-7 over seed bases 6400/7400/8400
+    (results/reviewfix/noise_frozen.out). 5 x sd = 1.9e-6, so the registered floor 2e-6 stands unchanged.
+  - **Driver equivalence:** the S arm (seed 21, 2 generations) under --driver plain and --driver graph gives an identical
+    fitness sequence (10 programs) and bit-identical best heights; only wall-clock seconds differ
+    (results/reviewfix/drv_plain, drv_graph). The driver is not a confound between L and S/M/R.
+  - **Counterfactual for the credit chain (exploratory):** the seed strategy with its re-polish sharpness CBETA lowered to
+    300 or 30 (one seed base) gains nothing (grade -1.4562572, the converged starts), while CBETA 3000 gives the seed's
+    -1.4562390 (results/reviewfix/cbeta*.out). Low re-polish sharpness alone does not escape; the R-arm strategy's escape
+    needs its combination of moves (segment reverse / splice, coarse exploration, Metropolis acceptance, population).
+
 ## Results
 
 (not yet run)
