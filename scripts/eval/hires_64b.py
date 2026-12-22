@@ -65,8 +65,14 @@ import time
 from pathlib import Path
 
 import numpy as np
-import scipy.fft as sfft
-from scipy.linalg import blas
+try:                                   # BLAS daxpy (y += a x in place) when scipy is installed (the path every result used)
+    from scipy.linalg import blas
+except ImportError:                    # numpy fallback, so the module (and its tests) import without scipy; it can differ
+    class blas:                        # from BLAS in the last bit (no fused multiply-add)
+        @staticmethod
+        def daxpy(x, y, a=1.0):
+            y += a * x
+            return y
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -110,7 +116,11 @@ class Objective:
     def __init__(self, n: int, absolute: bool = False, workers: int = 1, fft: str = "numpy"):
         self.n, self.m = n, 2 * n - 1
         self.absolute, self.workers, self.backend = absolute, workers, fft
-        self.L = fast_len_235(self.m) if fft == "numpy" else sfft.next_fast_len(self.m, real=True)
+        self.sfft = None
+        if fft != "numpy":                               # scipy only for --fft scipy (numpy is the default)
+            import scipy.fft as sfft
+            self.sfft = sfft
+        self.L = fast_len_235(self.m) if fft == "numpy" else self.sfft.next_fast_len(self.m, real=True)
         L = self.L
         self.xa = np.zeros(L)                          # a, zero-padded (the tail stays zero)
         self.wp = np.zeros(L)                          # w, zero-padded (the tail stays zero)
@@ -125,13 +135,13 @@ class Objective:
     def _rfft(self, x, out):
         if self.backend == "numpy":
             return np.fft.rfft(x, out=out)
-        out[:] = sfft.rfft(x, workers=self.workers)
+        out[:] = self.sfft.rfft(x, workers=self.workers)
         return out
 
     def _irfft(self, X, out):
         if self.backend == "numpy":
             return np.fft.irfft(X, self.L, out=out)
-        out[:] = sfft.irfft(X, self.L, workers=self.workers)
+        out[:] = self.sfft.irfft(X, self.L, workers=self.workers)
         return out
 
     def conv(self, a):

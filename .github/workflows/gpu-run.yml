@@ -107,7 +107,7 @@ jobs:
       - name: Install (CPU torch for the cost model; the GPU machines install their own)
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]" transformers peft "kaggle>=1.7" six google-colab-cli
+          pip install -e ".[dev,discovery]" transformers peft "kaggle>=1.7" six google-colab-cli   # the same extras as ci.yml (scipy for the 6.4 tests)
           # record the CLI version every run uses, so the one that works can be pinned (16 Dec: unpinned, unknown)
           echo "google-colab-cli $(pip show google-colab-cli 2>/dev/null | sed -n 's/^Version: //p')" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tests (must pass before any GPU time is used)

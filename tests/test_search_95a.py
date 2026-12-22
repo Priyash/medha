@@ -8,11 +8,13 @@ from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts" / "eval"))
 
 from medha.discovery.problems.ring_loading import alpha_brute, alpha_exact  # noqa: E402
+pytest.importorskip("scipy", reason="search_95a uses scipy.optimize.linprog (the discovery extra)")
 from search_95a import rationalise, scan, scan_int  # noqa: E402
 
 

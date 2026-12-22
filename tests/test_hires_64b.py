@@ -9,6 +9,8 @@ from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
+import importlib.util
+
 import pytest
 
 import certify_64b_fast as cf
@@ -88,7 +90,8 @@ def test_certifier_cli(tmp_path, capsys):
 # ---------------------------------------------------------------------------------------------- the optimiser --
 
 @pytest.mark.parametrize("absolute", [False, True])
-@pytest.mark.parametrize("fft", ["numpy", "scipy"])
+@pytest.mark.parametrize("fft", ["numpy", pytest.param("scipy", marks=pytest.mark.skipif(
+    importlib.util.find_spec("scipy") is None, reason="the --fft scipy backend needs scipy"))])
 def test_objective_and_gradient_match_lbfgs_6_4(absolute, fft):
     rng = np.random.default_rng(3)
     best = np.asarray(heights(BEST))

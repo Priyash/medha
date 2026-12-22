@@ -62,7 +62,7 @@ jobs:
       - name: Install (CPU)
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]" transformers peft
+          pip install -e ".[dev,discovery]" transformers peft   # the same extras as ci.yml (scipy for the 6.4 tests)
       - name: Estimate
         run: |
           BUDGET=(); [ "$ACTION" = launch ] && BUDGET=(--max-usd "$MAX_USD")   # only launch enforces the budget

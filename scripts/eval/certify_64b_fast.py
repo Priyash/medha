@@ -369,12 +369,11 @@ def decimal_up(r: Fraction, digits: int) -> str:
 
 def _float_sanity(heights, rb: Fraction):
     """A non-rigorous float cross-check (FFT): the float R_b should agree with the exact one to ~1e-12 relative."""
-    import scipy.fft as sf
-    a = np.asarray([float(h) for h in heights])
+    a = np.asarray([float(h) for h in heights])          # numpy's FFT: no scipy needed (the check is not rigorous)
     a = a / np.abs(a).max()
-    L = sf.next_fast_len(2 * len(a) - 1, real=True)
-    F = sf.rfft(a, L)
-    c = sf.irfft(F * F, L)[: 2 * len(a) - 1]
+    L = 1 << (2 * len(a) - 1).bit_length()
+    F = np.fft.rfft(a, L)
+    c = np.fft.irfft(F * F, L)[: 2 * len(a) - 1]
     return float(2 * len(a) * c.max() / a.sum() ** 2), abs(float(2 * len(a) * c.max() / a.sum() ** 2) / float(rb) - 1)
 
 
