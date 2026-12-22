@@ -45,13 +45,15 @@ So the model now writes that search.
 | probe: interval kicks + brief polishes, greedy | no kick ever accepted; gain only from periodic full polishes | | naive hopping does not escape |
 | probe: restarts from random 64-knot profiles | gains only on scratch800 (2.2e-3 and 4.4e-4), none on good optima | | why scratch800 is held out |
 
+*Correction (22 Dec 2026): this calibration ran on the case set BEFORE scratch800 was moved to the held-out set (graded cases then: hyb14b_s1, scratch800, llm32b_s12), so its grade is not the frozen cases'. On the frozen graded cases (hyb14b_s1, llm32b_s12, ctrl_s11; mean start 1.4562572) the seed strategy's grade is −1.4562390 (S arm, seed 21). The noise-floor estimate (sd 4.3e-7) came from the earlier set; the frozen set's sd is still to be measured.*
+
 The two probes were written by the assistant (an AI coding agent) for calibration only; they are not seeds and take part
 in no arm. Headroom: a better basin at n = 600 is known (1.4548070, held-out case), about 3e-3 below the worst graded case.
 
 ## Arms
 
 All arms: `--problem 6.4bp --seed-program problem --fitness graded --selection puct --islands 2 --children 2
---budget-s 120 --generations 100000 --minutes 90`, seeds 21, 22, 23.
+--budget-s 120 --generations 100000 --minutes 90`, seeds 21, 22, 23 (amended 22 Dec 2026: seeds 21-25; see Changes).
 
 | arm | where | proposer | extra flags |
 |---|---|---|---|
@@ -70,11 +72,12 @@ reported as a secondary comparison.
 ## Metrics and pass criteria
 
 - **Primary (H1):** the best grade within the matched program count. **Pass:** L's best grade is better than each of S,
-  M and R by more than the noise floor (2e-6) in all 3 seed pairs.
+  M and R by more than the noise floor (2e-6) in all 3 seed pairs (amended 22 Dec 2026, before any L run: in at least 4 of
+  5 seed pairs, seeds 21-25; plus the pre-declared secondary escape-share test; see Changes).
 - **Secondary:** the share of children beating their parent's grade by more than the noise floor (L against R,
   one-sided Fisher exact, child level, descriptive); the same at equal wall-clock; time-capped shares.
 - **Transfer:** each arm's best strategy (per seed) on the two held-out cases (same units, seeds 6403-6404): reported; L's
-  credit claim is stated as "transfers" only if it also beats S, M and R there in 3 of 3 seeds.
+  credit claim is stated as "transfers" only if it also beats S, M and R there in 3 of 3 seeds (amended: at least 4 of 5).
 - **Record (H2):** each arm's best strategy per seed is pushed by `scripts/eval/push_strategy_64bp.py` from
   `data/constructions/6.4b_medha_llm32b_s11_n2400.json` (1.4539483452), 12 000 000 units, seed 1, on the Mac, and
   certified exactly (`verify_6_4.py`). **Pass:** any certified value < 1.44881 (amended twice; values below 1.4523 and
@@ -141,6 +144,26 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
   basin_hunt2_64b.py) and resolution pushes certify C′ ≤ 1.4487828639 (deep600_1000005, n = 1200) and 1.4487895753
   (b2_900004, n = 2400), both below 1.44881 (leaderboard re-checked 22 Dec). Classical search, no model credit; it is
   NOT an H2 pass (H2 pushes each arm's best strategy from the record base) and does not bear on H1.
+
+- **22 Dec 2026 (before any L run): more power, and a pre-declared secondary metric** (prompted by an adversarial
+  review: with n = 3 and a best-of-run rule, a 3/3 pass has probability 1/8 under exchangeability and a fail is
+  inconclusive).
+  - **Seeds:** every arm (L, S, M, R) runs seeds 21-25 (was 21-23). L: rung `search-6.4bp-qwen3-32b-awq` (seeds 21-23)
+    plus rung `search-6.4bp-qwen3-32b-awq-b` (seeds 24-25; a Kaggle session is capped at 12 h). Controls on the Mac.
+  - **Primary (H1), amended:** L's best grade within the matched program count is better than each of S, M and R by more
+    than the noise floor in **at least 4 of 5** seed pairs. The original 3-of-3 rule on seeds 21-23 is also reported.
+  - **Secondary, pre-declared (escape share):** for each graded program, it ESCAPES if on at least one graded case its
+    final R_b is below that case's (converged) start value by more than tau = 1e-4 (the seed strategy's in-basin gain
+    is at most ~4e-5 per case, so tau marks leaving the basin, not polishing it). Compare the share of escaping programs
+    of L against M and against R at the matched program count: per seed, one-sided Fisher exact; pooled over the 5
+    seeds, a one-sided Cochran-Mantel-Haenszel test stratified by seed; report the shares with Wilson 95% intervals
+    and the pooled odds ratio. S is reported but not tested (it reruns one deterministic program).
+  - **Noise floor:** the frozen graded cases' seed-strategy grade sd is re-measured before L runs
+    (results/reviewfix/noise_frozen.out); if it differs from 4.3e-7 the floor is set to 5 times the new sd and recorded
+    here before L runs.
+  - **Disclosed differences between arms:** L uses --driver graph and the small-model / proposal-quality prompt options
+    (the 0.995 novelty filter is inactive under graded fitness, loop.py); S/M/R use --driver plain. A driver-equivalence
+    check (the same S seed under both drivers) is run before L (results/reviewfix/drv_*); its result is recorded here.
 
 ## Results
 

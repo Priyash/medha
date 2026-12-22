@@ -181,6 +181,14 @@ RUNGS: dict[str, Rung] = {
                     "--max-tokens", "2000"))
         for seed in (21, 22, 23)),
         "6.4bp search strategies: Qwen3-32B-AWQ, seeds 21-23, 90 min each (about 5 h); controls on the Mac"),
+    # PREREG_64bp.md amendment (22 Dec 2026, before any L run): seeds 24-25 in a second session (12 h Kaggle cap)
+    "search-6.4bp-qwen3-32b-awq-b": Rung("search-6.4bp-qwen3-32b-awq-b", tuple(
+        Step("discovery", "qwen3-32b-awq", (seed,), cycles=100000, problem="6.4bp", islands=2, children=2,
+             budget_s=120.0, minutes=90, selection="puct",
+             extra=("--seed-program", "problem", "--fitness", "graded", "--small-model", "--proposal-quality",
+                    "--max-tokens", "2000"))
+        for seed in (24, 25)),
+        "6.4bp search strategies: Qwen3-32B-AWQ, seeds 24-25 (the pre-registered power amendment), 90 min each"),
     "struct-canary-qwen3-32b": Rung("struct-canary-qwen3-32b", (     # the NF4 fallback if AWQ will not start on T4s
         Step("discovery", "qwen3-32b", (0,), cycles=2, problem="6.4bs", islands=1, children=2, budget_s=60.0,
              selection="puct", extra=("--seed-program", "problem:rich", "--fitness", "graded", "--small-model",
