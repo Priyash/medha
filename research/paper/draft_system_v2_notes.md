@@ -60,3 +60,13 @@ These notes accompany `research/paper/draft_system_v2.md`. Before v2.1 they were
     seconds 1160.9, so the run started at about 23:33.
 15. **Third verifier.** `research/verification/p64b_independent.py` exists, but no run log was found under `results/`.
     The claim that it confirms all 33 files comes from the coordinator; commit its log.
+16. **32B median family grades (v2.2).** docs/results.html gives 1.4955 / 1.4963 / 1.5533 (LLM) and 1.5563 (control
+    s11), method unknown. v2.2 recomputes every median the same way: the median over children with a finite grade in
+    state.json. That gives LLM 1.4919 / 1.4935 / 1.5294 and controls 1.5520 / 1.5521 / 1.5590.
+17. **Control n = 2400 push files** (`results/push64b-32b/control/s1{1,2,3}_n2400.json`) store R_b_float only, with no
+    exact certificate field. The coordinator calls them certified. Run verify_6_4.py on them.
+18. **Concurrent edit, 22 Dec ~22:00.** Another agent added a "Baselines in LLM-guided search (checked 22 Dec 2026)"
+    paragraph to Section 8 and rewrote Appendix A item 13 (FunSearch SI and ELM checked). The older text is now stale
+    and contradicts it: the "Work still to be checked" paragraph in Section 8, C1's "provisional until FunSearch and ELM
+    have been checked", and reference [10]'s "[CHECK: not yet read]". v2.2 did not touch these, to avoid clobbering that
+    agent's work.
