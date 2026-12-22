@@ -850,8 +850,10 @@ search had been compared mainly against random sampling or hand-designed heurist
 10,000 evaluations they found a greedy (1+1)-EPS baseline competitive with FunSearch, EoH and ReEvo, and that sampling
 an LLM without search is insufficient. Their controls remove the search but keep the LLM; ours keep the search and the
 optimiser and remove the LLM, so the two studies ask complementary questions. FunSearch frames the LLM as a GP mutation
-operator that avoids hand-designed primitives [1; its GP comparison is in Supplementary Information Appendix A,
-[CHECK: not yet read]], and ELM shows a diff model repairing multi-bug programs where tree-GP node mutation fails in
+operator that avoids hand-designed primitives [1]; its Supplementary Information Appendix A, which the main text cites for this point, contains no
+genetic-programming or other no-LLM search baseline: its ablations (A.1: without skeleton, without evolution, less
+diversity, without merging; A.2: choice of LLM) all keep the LLM, and its only non-LLM comparison is the CP-SAT solver
+on admissible sets (A.4), not matched in compute (210 instances for at least 50 h each). ELM shows a diff model repairing multi-bug programs where tree-GP node mutation fails in
 100,000 trials [Lehman et al.]; both compare per mutation step, not search outcomes at matched compute. Classical
 optimisers alone have beaten LLM-search constructions: Boyer and Li [2025] used simulated annealing and gradient ascent
 to improve AlphaEvolve's 0.8962 to 0.901564 on the second autocorrelation inequality. Zhang et al. also note that
@@ -1056,7 +1058,7 @@ automated heuristic design with large language models. 2024. [CHECK: authors, ve
 12. [COMMIT: confirm the hashes and add the final pre-L hash]: Section 3.6.
 
 **CHECK:**
-13. [CHECK: original FunSearch (Nature 2024) and ELM (Lehman et al.) not yet checked for no-LLM baselines], plus Zhang
+13. (FunSearch's main text, its Supplementary Information and ELM were checked on 22 Dec 2026: none runs a no-LLM search control at matched compute.), plus Zhang
     et al. [15], the GP-vs-LLM comparisons [16], Matolcsi-Vinuesa [13], Boyer-Li [14] and Georgiev §44.1: Section 8.
 14. Further CHECKs:
     - the live leaderboard screenshot at submission (Section 2.3);
