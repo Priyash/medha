@@ -1,0 +1,7 @@
+{
+ "state": "unknown",
+ "backend": "kaggle",
+ "ref": "priyash11/medha-struct-6.4bs-next-qwen3-32b-awq",
+ "attempts": [],
+ "note": "not started yet; left queued rather than doing the same work twice on Colab"
+}
