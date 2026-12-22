@@ -154,8 +154,8 @@
   </div>
   <div class="card">
     <div class="k">6.4(b) · best certified (22 Dec)</div>
-    <div class="v">C′ ≤ 1.4487829</div>
-    <div class="d">2.7e-5 below the live Einstein Arena record 1.44881 (re-checked 22 Dec); 6.8e-3 below AlphaEvolve's 1.4557; classical basin hunt, §3.2.3</div>
+    <div class="v">C′ ≤ 1.4481828</div>
+    <div class="d">6.3e-4 below the live Einstein Arena record 1.44881 (re-checked 22 Dec); 7.5e-3 below AlphaEvolve's 1.4557; classical basin hunt, §3.2.3</div>
     <span class="badge b-good">below the live record</span> <span class="badge b-warn">no LLM credit</span>
   </div>
   <div class="card">
@@ -215,7 +215,7 @@
     <tr><td>6.2 (upper)</td><td class="num">1.5027571268</td><td class="num">1.5026646134</td><td><strong>Beaten</strong>, 9.3e-5 worse</td></tr>
     <tr><td>6.3 (lower)</td><td class="num">0.9613352427</td><td class="num">0.9626</td><td><strong>Behind</strong>, 1.3e-3 worse</td></tr>
     <tr><td>6.4(a) (upper)</td><td class="num">1.4666225787</td><td class="num">1.451299567</td><td><strong>Beaten</strong>, 1.5e-2 worse (constants/1d.md, 17 Dec 2026)</td></tr>
-    <tr><td>6.4(b) (upper)</td><td class="num">1.4487828639</td><td class="num">1.44881</td><td><strong>Below the live record</strong>, by 2.7e-5 (22 Dec, §3.2.3; at least 2.2e-5 given the leaderboard's rounding)</td></tr>
+    <tr><td>6.4(b) (upper)</td><td class="num">1.4481827503</td><td class="num">1.44881</td><td><strong>Below the live record</strong>, by 6.3e-4 (22 Dec, §3.2.3)</td></tr>
     <tr><td>6.5 (upper)</td><td class="num">0.3808728433</td><td class="num">0.3808548868*</td><td><strong>Behind</strong>, 1.8e-5 worse</td></tr>
     <tr><td>6.6 (lower)</td><td class="num">0.410346381562</td><td class="num">0.4103779773</td><td><strong>Beaten</strong>, 3.2e-5 worse</td></tr>
     <tr><td>6.50, d = 2</td><td class="num">12.8892299077</td><td class="num">12.889230201</td><td><strong>Matches</strong>, 2.9e-7 better</td></tr>
@@ -436,7 +436,7 @@
 <h3 id="s64b-record">3.2.3 Below the live Einstein Arena record (22 Dec, exploratory)</h3>
 <div class="callout c-good">
   <span class="h">Result</span>
-  <p><strong>C′<sub>6.4</sub> ≤ 1.4487828639</strong> (basin deep600_1000005, n = 1200), exact rational <code>522673715747449886445074114027907658285056 / 360767461288361596641699781742987680437481</code>. That is 2.7e-5 below the <strong>live Einstein Arena leaderboard's best, 1.44881</strong> (HouseOfVibe; re-checked 22 Dec 2026 01:02 from a screenshot; five decimals shown, so the margin is at least 2.2e-5), and would display as 1.44879, first place. A second construction, b2_900004 at n = 2400, certifies <strong>C′ ≤ 1.4487895753</strong>, also below. It is below every value we know of: the live leaderboard, the Arena paper (1.4523), the best variant-(a) certificate (1.451299567) and AlphaEvolve (1.4557). It is not a claim about unpublished results.</p>
+  <p><strong>Update (22 Dec, 14:42): C′<sub>6.4</sub> ≤ 1.4481827503</strong> (basin deep1200_1000301, n = 9600; exact rational 572941319362996760676034763270318527379865600 / 395627775066305901162443237969110150641002569; three independent checkers; 6.3e-4 below 1.44881). Earlier on 22 Dec: <strong>C′<sub>6.4</sub> ≤ 1.4487828639</strong> (basin deep600_1000005, n = 1200), exact rational <code>522673715747449886445074114027907658285056 / 360767461288361596641699781742987680437481</code>. That is 2.7e-5 below the <strong>live Einstein Arena leaderboard's best, 1.44881</strong> (HouseOfVibe; re-checked 22 Dec 2026 01:02 from a screenshot; five decimals shown, so the margin is at least 2.2e-5), and would display as 1.44879, first place. A second construction, b2_900004 at n = 2400, certifies <strong>C′ ≤ 1.4487895753</strong>, also below. It is below every value we know of: the live leaderboard, the Arena paper (1.4523), the best variant-(a) certificate (1.451299567) and AlphaEvolve (1.4557). It is not a claim about unpublished results.</p>
 </div>
 <p><strong>Verification.</strong> Each value was certified by two independent exact checkers (<code>verify_6_4.py</code>, big-integer Kronecker substitution; <code>certify_64b_fast.py</code>, an NTT over primes with a CRT bound, cross-checked against big integers), with identical rationals. Both were also recomputed in floating point with plain numpy and with the leaderboard's own formula, |max(convolve(f, f)·dx)| / (Σ f·dx)² with dx = 0.5/n (1.4487828638 and 1.4487895752).</p>
 <div class="tw"><table>

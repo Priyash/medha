@@ -14,8 +14,8 @@ followed by a changelog.*
 Let C′ be the largest constant such that max_t (f∗f)(t) ≥ C′ (∫f)² for every integrable real-valued f supported on
 [−1/4, 1/4] with ∫f ≠ 0. This is Problem 6.4(b) in the list of Georgiev, Gómez-Serrano, Tao and Wagner, and the
 "third autocorrelation inequality (upper bound)" of the Einstein Arena. We show C′ ≤ p/q for an explicit step function
-on n equal cells, stored in a named file with a published hash [FREEZE: file, exact fraction, SHA-256]. The best value
-certified so far is 1.4483414347, at n = 4800. The bound is certified in exact rational arithmetic by three separately
+on n equal cells, stored in `data/constructions/6.4b_medha_basin_deep1200_1000301_n9600.json` (n = 9600; SHA-256 289a276e8a4364b191b0366de3cd609da046c74f1f0a0b7f32fd281682397350): C′ ≤ 1.4481827503 (rounded up), 6.3 × 10⁻⁴ below the best value on the live Einstein Arena leaderboard
+(1.44881, 22 Dec 2026). The bound is certified in exact rational arithmetic by three separately
 implemented checkers.
 
 As of 22 December 2026 this value is below every value we know of:
@@ -53,9 +53,9 @@ gives an upper bound. The best such functions are found numerically, and since 2
 and agent platforms [BKPZ] have lowered several of these values.
 
 **Result.** Let f* be the step function on [−1/4, 1/4] whose n heights are the binary64 values of the JSON array
-`"heights"` in the file [FREEZE: file, exact fraction, SHA-256].
+`"heights"` in the file `data/constructions/6.4b_medha_basin_deep1200_1000301_n9600.json` (n = 9600; SHA-256 289a276e8a4364b191b0366de3cd609da046c74f1f0a0b7f32fd281682397350).
 
-> **Theorem 1.** C′ ≤ R_b(f*) = p/q, with p/q given exactly in Appendix A.
+> **Theorem 1.** C′ ≤ R_b(f*) = 572941319362996760676034763270318527379865600 / 395627775066305901162443237969110150641002569 < 1.4481827503.
 
 The proof is the exact evaluation of a finite formula (Lemma 1), carried out by three independent exact checkers
 (Section 6).
@@ -913,6 +913,8 @@ unless noted. "dbl" is R_b after the cheap doubling.
 - **[REF: …]**: [V].
 
 ## Changelog
+
+- v2.2 (22 Dec 2026): headline frozen to deep1200_1000301 at n = 9600, C′ ≤ 1.4481827503 (three checkers agree; SHA-256 above). Remaining [FREEZE] markers are table entries and the integer-height release.
 
 **v2.1 (22 Dec 2026), after an independent review that recommended major revision.** The review found the mathematics
 and the certificate correct, and found gaps in completeness and disclosure.
