@@ -344,9 +344,9 @@ Appendix A.5: the same score) and 2.5 × 10⁻³ above 1.451299567 (the best C(a
 so it is not a record. We do not credit it to the model. A control with random families from a fixed grammar and no
 model, under the same seed program, refinement, grading and wall-clock time, reached 1.4548561150, inside the model
 seeds' range. Before refinement, the model's families were clearly better: in two of three seeds, 18 and 19 of them beat
-the seed by more than the noise floor, against at most 1 for the control. Refinement over every free height turns any
+the seed by more than the noise floor, against 0 of 136 for the control. Refinement over every free height turns any
 reasonable start into one of many different local optima near 1.4545. The control ran about twice as many generations
-(34 against 15–18; no model latency, a faster CPU), so per refinement the model is ahead, and after the same n = 2400 push all three model seeds are below the control's
+(34 against 15–18; no model latency, a faster CPU), so at matched numbers of refinements the model is ahead in 3 of 3 pairs, but narrowly (2.5 × 10⁻³, 3.7 × 10⁻⁴ and 2.2 × 10⁻⁵), and after the same n = 2400 push all three model seeds are below the control's
 1.4544561086 (by 0.9 × 10⁻⁴ to 5.1 × 10⁻⁴); with one control seed we treat this as suggestive only. Resolution adds about 5 × 10⁻⁴ per doubling and is slowing. Endpoint-singular terms
 d^(−α) added as sub-grid structure did not lower the value alone; after a joint re-fit at n = 4800 they gained
 4.7 × 10⁻⁶ over plain doubling. Closing the remaining 1.5 × 10⁻³ therefore needs a different search, not a finer grid.
@@ -366,7 +366,7 @@ basins level off near 1.4499-1.4500: better basins, not resolution, are needed. 
 open-model credit), and a rerun of the first strategy reached the same basin but not the same value bit for bit.
 
 **C(b), 22 Dec: below the live record.** Two changes found deeper basins. First, more budget on the configuration
-that worked: one of 24 runs from random 48-knot starts at 4M units (b2_900004) reached 1.4495640646 at n = 600, and
+that worked: one of 20 completed runs from random 48-knot starts at 4M units (b2_900004) reached 1.4495640646 at n = 600, and
 1.4491011951 and **1.4487895753** at n = 1200 and 2400. Second, iterated deepening: re-hunting from inside that basin
 with the same coarse-restart strategy (explore at n/2, reverse and mirror segments, re-polish from β = 30) found a
 deeper sub-basin, deep600_1000005: 1.4492713496 at n = 600 and **C′ ≤ 1.4487828639** at n = 1200. Both are below
