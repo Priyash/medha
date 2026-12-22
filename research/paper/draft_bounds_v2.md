@@ -153,6 +153,10 @@ property comes from the push script `hires_64b.py`, which scores the refined sta
 
 ## 3. Standing against the literature (as of 22 December 2026)
 
+For the related constant C_{6.3}, Boyer and Li [2025] certified c ≥ 0.901564 with a 575-step function found by
+simulated annealing and multiscale gradient ascent, with no LLM, and stated it as an exact rational using integer
+coefficients; we follow the same certify-by-integer-heights practice for C′_{6.4} (Section 6). [REF: Boyer and Li 2025]
+
 **Table 1. Published and public upper bounds on C′, with our value.** "(a)" marks a certificate for the two-sided
 variant, which bounds C′ by Fact 2. A * marks a value that its source lists as awaiting independent replay.
 

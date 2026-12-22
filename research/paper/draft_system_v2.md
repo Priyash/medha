@@ -845,6 +845,18 @@ The strategy that worked on 6.4(b) is problem-specific.
 
 ## 8. Related work
 
+**Baselines in LLM-guided search (checked 22 Dec 2026).** Zhang et al. [2024] showed that LLM-based evolutionary program
+search had been compared mainly against random sampling or hand-designed heuristics; on four heuristic-design tasks at
+10,000 evaluations they found a greedy (1+1)-EPS baseline competitive with FunSearch, EoH and ReEvo, and that sampling
+an LLM without search is insufficient. Their controls remove the search but keep the LLM; ours keep the search and the
+optimiser and remove the LLM, so the two studies ask complementary questions. FunSearch frames the LLM as a GP mutation
+operator that avoids hand-designed primitives [1; its GP comparison is in Supplementary Information Appendix A,
+[CHECK: not yet read]], and ELM shows a diff model repairing multi-bug programs where tree-GP node mutation fails in
+100,000 trials [Lehman et al.]; both compare per mutation step, not search outcomes at matched compute. Classical
+optimisers alone have beaten LLM-search constructions: Boyer and Li [2025] used simulated annealing and gradient ascent
+to improve AlphaEvolve's 0.8962 to 0.901564 on the second autocorrelation inequality. Zhang et al. also note that
+functional duplicate detection is unsolved, which bears on our novelty-filter finding (Section 4).
+
 **LLM-guided program search.**
 - FunSearch [1] evolved short programs with an LLM over millions of samples.
 - AlphaEvolve [2] evolves whole programs with frontier models. Its mathematical follow-up [3] covers 67 problems and
