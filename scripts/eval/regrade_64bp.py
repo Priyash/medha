@@ -134,7 +134,7 @@ def cmd_fresh(a):
             res.setdefault(s, {})[arm] = {"program": best["id"], "grade": grade(best), "fresh": fresh, "per_base": vals}
             print(f"seed {s} {arm}: K={len(kids)} best program {best['id']} grade {grade(best):.7f} -> fresh "
                   f"{fresh:.7f} ({', '.join(f'{v:.7f}' for v in vals)})", flush=True)
-    if "L" in arms and arms["L"]:
+    if arms.get("L"):
         wins = {s: all(r["L"]["fresh"] < r[c]["fresh"] - FLOOR for c in ("S", "M", "R") if c in r)
                 for s, r in res.items() if "L" in r}
         n = sum(wins.values())
