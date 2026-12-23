@@ -10,6 +10,13 @@ graded case its final R_b is more than TAU = 1e-4 below that case's converged st
 H1 (primary): L's best grade beats each of S, M and R by more than the noise floor (2e-6) in >= 4 of 5 seeds.
 Secondary: escape share of L vs M and vs R, per seed one-sided Fisher exact, pooled one-sided CMH (stratified by seed),
 Wilson 95% intervals, pooled Mantel-Haenszel odds ratio. S is reported, not tested.
+
+Children are the programs that consumed optimiser units: island "migrant" copies (a zero-cost duplicate of an island's
+best program, eval_seconds 0) and children rejected before grading (no graded cases, 0 units) are excluded, so equal K
+means equal optimiser compute (amendment of 23 Dec 2026, before any L output was seen). Children with a time-capped case
+are counted and reported. The run-level secondary (amendment of 23 Dec): one-sided sign test over the 5 seeds of
+"L's escape share > the control's", alpha 0.05, Holm-corrected over the two comparisons (L vs M, L vs R); the per-seed
+Fisher and pooled CMH tests treat children as independent although they share lineages, so they are descriptive only.
 """
 from __future__ import annotations
 
@@ -29,14 +36,18 @@ def children(run: Path):
     s = json.loads((run / "state.json").read_text())
     ps = s["programs"]
     ps = list(ps.values()) if isinstance(ps, dict) else ps
-    ps = sorted((p for p in ps if p.get("patch") != "seed" and p.get("parent") is not None), key=lambda p: p["id"])
+    ps = sorted((p for p in ps if p.get("patch") not in ("seed", "migrant") and p.get("parent") is not None),
+                key=lambda p: p["id"])
     out = []
     for p in ps:
         cases = (p.get("detail") or {}).get("cases") or []
+        if not cases:                                       # rejected before grading: consumed no units
+            continue
         ok = bool(cases) and all(c.get("valid") for c in cases) and math.isfinite(p.get("fitness", -math.inf))
         grade = -p["fitness"] if ok else math.inf          # minus the grade = mean final R_b (lower is better)
         esc = ok and any((c.get("detail") or {}).get("gain", 0.0) > TAU for c in cases)
-        out.append((grade, esc))
+        capped = any((c.get("detail") or {}).get("time_capped") for c in cases)
+        out.append((grade, esc, capped))
     return out
 
 
@@ -47,12 +58,12 @@ def wilson(k, n, z=1.96):
     d = 1 + z * z / n
     c = (p + z * z / (2 * n)) / d
     h = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return c - h, c + h
+    return max(0.0, c - h), min(1.0, c + h)
 
 
 def cmh(tables):
     """One-sided CMH test (L more escapes) and the MH odds ratio; tables = [(a, b, c, d)] with a = L escapes."""
-    num = den = var = orn = ord_ = 0.0
+    num = var = orn = ord_ = 0.0
     for a, b, c, d in tables:
         n = a + b + c + d
         if n < 2:
@@ -90,30 +101,41 @@ def main():
             if s not in d:
                 continue
             xs = d[s][:k] if k else d[s]
-            best = min((g for g, _ in xs), default=math.inf)
-            e = sum(1 for _, esc in xs if esc)
+            best = min((g for g, _, _ in xs), default=math.inf)
+            e = sum(1 for _, esc, _ in xs if esc)
+            ncap = sum(1 for _, _, cap in xs if cap)
             lo, hi = wilson(e, len(xs))
             row[arm] = (best, e, len(xs))
             print(f"seed {s} {arm}: K={len(xs):3d} best grade {best:.7f}  escapes {e}/{len(xs)} "
-                  f"({e / max(len(xs), 1):.2f}, Wilson {lo:.2f}-{hi:.2f})")
+                  f"({e / max(len(xs), 1):.3f}, Wilson {lo:.3f}-{hi:.3f}); time-capped {ncap}")
         if "L" in row:
             lb, le, ln = row["L"]
             h1_wins[s] = all(lb < row[c][0] - FLOOR for c in ("S", "M", "R") if c in row)
             for c in ("M", "R"):
                 if c in row:
-                    cb, ce, cn = row[c]
+                    _, ce, cn = row[c]
                     t = (le, ln - le, ce, cn - ce)
                     tables[c].append(t)
                     p = fisher_exact([[le, ln - le], [ce, cn - ce]], alternative="greater")[1]
-                    print(f"   L vs {c}: escapes {le}/{ln} vs {ce}/{cn}, one-sided Fisher p = {p:.3g}")
+                    print(f"   L vs {c}: escapes {le}/{ln} vs {ce}/{cn}, one-sided Fisher p = {p:.3g} (descriptive)")
     if h1_wins:
         n_win = sum(h1_wins.values())
         print(f"H1 (L below S, M and R by > {FLOOR:g} in >= 4 of 5 seeds): {n_win} of {len(h1_wins)} -> "
               f"{'PASS' if n_win >= 4 and len(h1_wins) == 5 else ('FAIL' if len(h1_wins) == 5 else 'incomplete')}")
+        signp = {}
         for c, ts in tables.items():
             if ts:
                 p, orr = cmh(ts)
-                print(f"Secondary, L vs {c}: pooled one-sided CMH p = {p:.3g}, MH odds ratio {orr:.2f}")
+                print(f"L vs {c}: pooled one-sided CMH p = {p:.3g}, MH odds ratio {orr:.2f} (descriptive)")
+                wins = sum(1 for a_, b_, c_, d_ in ts if a_ / max(a_ + b_, 1) > c_ / max(c_ + d_, 1))
+                signp[c] = sum(math.comb(len(ts), j) for j in range(wins, len(ts) + 1)) / 2 ** len(ts)
+                print(f"Secondary (run level), L vs {c}: L's escape share higher in {wins} of {len(ts)} seeds, "
+                      f"one-sided sign test p = {signp[c]:.3g}")
+        for i, (c, p) in enumerate(sorted(signp.items(), key=lambda kv: kv[1])):  # Holm over the comparisons
+            alpha = 0.05 / (len(signp) - i)
+            print(f"   Holm: L vs {c} p = {p:.3g} vs alpha {alpha:.3g} -> {'reject H0' if p <= alpha else 'not rejected'}")
+            if p > alpha:
+                break
     else:
         print("L arm not present: H1 and the secondary test are pending (controls summarised above).")
 

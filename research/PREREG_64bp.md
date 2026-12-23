@@ -176,6 +176,27 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
     -1.4562390 (results/reviewfix/cbeta*.out). Low re-polish sharpness alone does not escape; the R-arm strategy's escape
     needs its combination of moves (segment reverse / splice, coarse exploration, Metropolis acceptance, population).
 
+- **23 Dec 2026 (after an independent review of the draft; before any L output has been seen; the L canary is the only
+  L run started, and the main L rungs had not been launched).**
+  - **Disclosure of what the 22 Dec amendment (f62343e) saw:** it was made after the S, M and R seed-21 runs (21 Dec)
+    and after the basin hunts that started from the R-s21 strategy, but before any L run. It is stated so in the paper.
+  - **Counting fix (a bug, not a change of intent):** analyze_64bp.py counted the island "migrant" copy (a zero-cost
+    duplicate of an island's best program, eval_seconds 0) as a child. Migrants are excluded, and so are children
+    rejected before grading (no graded case, 0 units), so K counts programs that consumed optimiser units and equal K is
+    equal optimiser compute. Corrected control escapes: S 0/736, M 1/736, R 55/748 (R per seed 12/144, 16/152, 9/152,
+    5/148, 13/152).
+  - **Hardware:** grading is deterministic in units, but Kaggle cases can hit the wall-clock cap (time_capped) where the
+    Mac does not. Every L program is re-graded on the Mac with the same code, cases and seeds. If any L child has a
+    time-capped case on Kaggle, the Mac grades replace the Kaggle grades for all L programs in H1 and the secondary;
+    both are reported either way.
+  - **Selection on fixed seeds (robustness, secondary):** each arm's best program per seed is re-graded on three fresh
+    strategy-RNG seed bases fixed here (9400, 10400, 11400), not used before. Reported: whether L's fresh-seed grade
+    is still below all three controls' fresh-seed grades in >= 4 of 5 seeds. H1 as registered stays the primary.
+  - **Secondary, run level:** the per-seed Fisher and pooled CMH tests treat children as independent although they share
+    lineages; they become descriptive. The secondary test is a one-sided sign test over the 5 seeds of "L's escape share
+    is higher than the control's", alpha 0.05, Holm-corrected over the two comparisons (L vs M, L vs R).
+  - The primary H1 (L below S, M and R by more than 2e-6 in >= 4 of 5 seeds at matched K) is unchanged.
+
 ## Results
 
 (not yet run)
