@@ -1,29 +1,32 @@
-# An improved upper bound for the one-sided signed autocorrelation constant, by iterated basin hunting
+# An improved upper bound for C′_{6.4}
+
+### The one-sided signed (third) autocorrelation constant, by iterated basin hunting
 
 *[AUTHOR] ([AUTHOR: affiliation, contact])*
 
-*Draft v2.1, 22 December 2026. Target: Experimental Mathematics (research note). For Problem 6.4(b) this note replaces
+*Draft v2.3, 23 December 2026. Target: Experimental Mathematics (research note). For Problem 6.4(b) this note replaces
 `research/paper/draft_bounds.md`; the other bounds in that draft are superseded (Section 8.3) and are not part of this
-note. Items in square brackets are placeholders that must be resolved before submission; they are collected at the end,
-followed by a changelog.*
+note. Items in square brackets are placeholders that the author must resolve before submission; all of them are listed
+in one place at the end, followed by a changelog.*
 
 ---
 
 ## Abstract
 
-Let C′ be the largest constant such that max_t (f∗f)(t) ≥ C′ (∫f)² for every integrable real-valued f supported on
+Let C′ = C′_{6.4} be the largest constant such that max_t (f∗f)(t) ≥ C′ (∫f)² for every integrable real-valued f supported on
 [−1/4, 1/4] with ∫f ≠ 0. This is Problem 6.4(b) in the list of Georgiev, Gómez-Serrano, Tao and Wagner, and the
 "third autocorrelation inequality (upper bound)" of the Einstein Arena. We show C′ ≤ p/q for an explicit step function
 on n equal cells, stored in `data/constructions/6.4b_medha_basin_deep1200_1000301_n9600.json` (n = 9600; SHA-256 289a276e8a4364b191b0366de3cd609da046c74f1f0a0b7f32fd281682397350): C′ ≤ 1.4481827503 (rounded up), 6.3 × 10⁻⁴ below the best value on the live Einstein Arena leaderboard
-(1.44881, 22 Dec 2026). The bound is certified in exact rational arithmetic by three separately
-implemented checkers.
+(1.44881, 22 Dec 2026). The bound is certified in exact rational arithmetic by three checkers written in this project
+(all by AI coding agents; Section 6.1), and an AI referee reproduced the exact fraction by a fourth method. A human
+re-check is still outstanding.
 
 As of 22 December 2026 this value is below every value we know of:
 - AlphaEvolve's 1.4557 (2025; listed as 1.4556 in the Einstein Arena paper);
 - the Einstein Arena paper's 1.4523 (table as of May 2026);
 - 1.451299567, an unrefereed certificate for the two-sided variant (17 December 2026), which also bounds C′;
-- 1.44881, the best entry on the live Einstein Arena leaderboard (read 21 and 22 December 2026), which it beats by at
-  least 4.6 × 10⁻⁴.
+- 1.44881, the best entry on the live Einstein Arena leaderboard (read 21 and 22 December 2026), which it beats by
+  6.3 × 10⁻⁴ (at least 6.2 × 10⁻⁴, since the displayed five decimals may round a value as low as 1.448805).
 
 The construction comes from a classical basin-hopping search run under a fixed evaluation budget, with no language model
 inside the search loop. Its parts are: L-BFGS on a log-sum-exp smoothing, with continuation in the sharpness;
@@ -57,30 +60,25 @@ and agent platforms [BKPZ] have lowered several of these values.
 
 > **Theorem 1.** C′ ≤ R_b(f*) = 572941319362996760676034763270318527379865600 / 395627775066305901162443237969110150641002569 < 1.4481827503.
 
-The proof is the exact evaluation of a finite formula (Lemma 1), carried out by three independent exact checkers
-(Section 6).
+The fraction is in lowest terms and equals 1.448182750230247859554634975…. The proof is the exact evaluation of a finite formula
+(Lemma 1), carried out by three exact checkers written in this project and reproduced by an AI referee with a fourth
+method (Section 6.1). The file is committed to the project repository (commit 02808ff). It is the last rung of a
+resolution ladder from the deepest basin we found (Sections 4.5 and 4.7, Table 3); the previous candidate,
+deep600_1000005 at n = 4800 (1.4483414347), is superseded.
 
-*Current candidate, until the file is frozen.* The candidate is
-`data/constructions/6.4b_medha_basin_deep600_1000005_n4800.json` (n = 4800; SHA-256
-`9f5e9ea4670905113ce7f8119f49d8af4f6a573968cf6bdcde246c3ffc48b10b`). For it,
-
-    p/q = 53521788496688746448506129545122483883265228800 / 36953847495625023294640188563877653633647205209
-        = 1.448341434623964567867889393…  ≤ 1.4483414347.
-
-A checkpoint of the still-running deepening ladder (deep1200_1000301 at n = 4800,
-`results/record64b/deep1200_1000301_n4800.json`) already certifies 1.4482576653 exactly. The frozen value is therefore
-expected to be about 8 × 10⁻⁵ lower.
-
-*Reading of the file.* The heights are the binary64 values that a standard JSON parser produces from the file. If the
-printed decimals are read instead as exact decimal rationals, a slightly different rational results. For the current
-candidate it is 8.3 × 10⁻¹⁸ below the binary64 value, so it is also ≤ 1.4483414347. To remove this ambiguity we will
-also publish the frozen construction as integer heights [FREEZE: integer-height file and its hash].
+*Reading of the file.* The heights are the binary64 values that a standard JSON parser produces from the file. Each
+printed decimal round-trips to its binary64 value, but (with one exception) is not equal to it, so reading the printed
+decimals instead as exact decimal rationals gives a slightly different rational. For the headline file that rational is
+9.3 × 10⁻¹⁸ below the binary64 value; we certified it exactly (Appendix A), and it is also < 1.4481827503. To remove
+this ambiguity we will also publish the construction as integer heights [RELEASE: integer-height file and its
+SHA-256].
 
 **Contributions.**
 1. The bound of Theorem 1, together with a certified ladder of bounds for the main basins (Table 3).
 2. A description of the search, with the measured effect of each ingredient (Table 2), every run (Appendix C), and the
    full lineage of the best construction (Table 4).
-3. An exact certification protocol, with three verifiers and reproduction commands (Section 6, Appendix A).
+3. An exact certification protocol, with three verifiers (all AI-written; a human re-check is pending) and reproduction
+   commands (Section 6, Appendix A).
 4. Limits. The recipe did not transfer to 6.2 or 6.3 in our tests, and we cannot rule out unpublished better values
    (Section 8).
 
@@ -105,7 +103,10 @@ Problem 6.4 of [GGTW] has two variants:
 
 Every f ∈ 𝓕 gives C ≤ R_a(f) and C′ ≤ R_b(f). Variant (b) is the one computed by the code released with [GGTW] and the
 one scored by the Einstein Arena ([BKPZ], Appendix A.5). Tao's optimization-constants repository lists variant (a) as
-the "signed third autocorrelation constant" C_1d, and notes that the two variants are sometimes conflated [OC].
+the "signed third autocorrelation constant" C_1d, and notes that the two variants are sometimes conflated [OC]. One
+instance: the AlphaEvolve paper [N+, Appendix B.3] states its value 1.4557 for the form with |f∗f|, that is, for (a)
+as written, and [GGTW] later assigned 1.4557 to variant (b) [REF: confirm the wording of N+, Appendix B.3]. We follow
+[GGTW] in Table 1.
 
 **Fact 1 (the absolute value in (b) is immaterial).** ∫(f∗f) = (∫f)² > 0, and f∗f is supported on an interval of
 length 1. Hence max_t (f∗f)(t) ≥ (∫f)² > 0. So R_b(f) = max_t (f∗f)(t)/(∫f)² ≥ 1, and in particular C′ ≥ 1.
@@ -163,13 +164,13 @@ variant, which bounds C′ by Fact 2. A * marks a value that its source lists as
 | Value | Variant | Source | Date | Status |
 |---|---|---|---|---|
 | 1.45810 | (b) | C. Vinuesa [V], as cited in [GGTW, Problem 6.4] | 2010 | classical |
-| 1.4557 | (b) | AlphaEvolve: Georgiev, Gómez-Serrano, Tao, Wagner [GGTW, Problem 6.4]; listed as 1.4556 in [BKPZ, Table 1] | 2025 (arXiv:2511.02864) | preprint |
+| 1.4557 | (b) | AlphaEvolve: Georgiev, Gómez-Serrano, Tao, Wagner [GGTW, Problem 6.4]; listed as 1.4556 in [BKPZ, Table 1]; stated in [N+, Appendix B.3] for the absolute-value form (Section 2.1) | 2025 (arXiv:2511.02864) | preprint |
 | 1.4554649 | (b) | [AER2026] as recorded in [OC] constants/1d.md (AlphaEvolve repository of problems, unmerged pull request 13) | 17 Oct 2026 | self-archived artifact, unmerged |
 | 1.454555* | taken to be (b) | Einstein Arena records list [EA-list] | list dated 1 Apr 2026 | listed as awaiting replay |
 | 1.4523 | (b) | Einstein Arena paper: Bianchi, Kwon, Pappu, Zou [BKPZ], Table 1; variant and score confirmed in its Appendix A.5 | table as of May 2026 (arXiv:2606.10402, v2 26 Aug 2026) | preprint |
 | 1.451299567136525 | (a) | [OC] constants/1d.md, entry NW2026-1dC (D. Wright); a step function with 13,107,200 cells | 17 Dec 2026 | unrefereed repository entry, with a replay script |
 | 1.44881 | (b) | live Einstein Arena leaderboard, "Third Autocorrelation Inequality (Upper Bound)" [EA-live], entry HouseOfVibe; then 1.44885 (Pigeonlabs), 1.44911, 1.44912, 1.44912, 1.45081, 1.45081 | read 21 Dec 2026; re-checked 22 Dec 2026, 01:02 (screenshots) | not peer-reviewed; five decimals shown |
-| **[FREEZE] (currently 1.4483414347)** | (b) | this note, Theorem 1 | 22 Dec 2026 | exact certificate, three checkers |
+| **1.4481827503** | (b) | this note, Theorem 1 (n = 9600) | 22 Dec 2026 | exact certificate; three project checkers (AI-written) and an AI referee's fourth method agree; human re-check pending |
 
 Notes to Table 1.
 - **Variant (a).** For variant (a), [GGTW] gives 1.4688 (AlphaEvolve) and, before it, 1.4993 [MV]. [AER2026] is listed
@@ -183,16 +184,16 @@ Notes to Table 1.
   construction behind an entry of Table 1. A file holding the leaderboard leader's construction was downloaded during
   the work; it was not opened.
 
-**Margins.** These are our own arithmetic, against the current candidate's exact value 1.448341434624:
-- 7.4 × 10⁻³ below 1.4557;
-- 7.1 × 10⁻³ below 1.4554649;
-- 6.2 × 10⁻³ below 1.454555;
-- 4.0 × 10⁻³ below 1.4523;
-- 3.0 × 10⁻³ below 1.451299567;
-- 4.7 × 10⁻⁴ below the displayed 1.44881.
+**Margins.** These are our own arithmetic, against the exact value of Theorem 1, 1.448182750230:
+- 7.5 × 10⁻³ below 1.4557;
+- 7.3 × 10⁻³ below 1.4554649;
+- 6.4 × 10⁻³ below 1.454555;
+- 4.1 × 10⁻³ below 1.4523;
+- 3.1 × 10⁻³ below 1.451299567;
+- 6.3 × 10⁻⁴ below the displayed 1.44881.
 
 The leaderboard shows five decimals, so its leading entry is at least 1.448805. Our value is below that by at least
-4.6 × 10⁻⁴, about 90 times the display rounding (5 × 10⁻⁶). It would display as 1.44834.
+6.2 × 10⁻⁴, about 120 times the display rounding (5 × 10⁻⁶). It would display as 1.44818.
 
 **Caveats.**
 - A leaderboard is not peer-reviewed, its entries can change at any time, and we cannot audit its scorer. We know only
@@ -207,7 +208,9 @@ The leaderboard shows five decimals, so its leading entry is at least 1.448805. 
 
 ### 4.1 The budgeted engine
 
-All searches use the fixed engine of a pre-registered study ([PREREG]; `medha/discovery/seeds/signed_search_engine.py`).
+All searches use the fixed engine of an LLM-attribution study whose protocol was fixed in advance in an internal,
+git-timestamped file ([PREREG]: first committed 21 Dec 2026, 14:25 IST, amended since with a change log; not yet
+publicly registered) (`medha/discovery/seeds/signed_search_engine.py`).
 It minimises R_b over height vectors a ∈ ℝ^m of any sign, through the log-sum-exp soft maximum of r_k = 2m c_k / S²:
 
     F_β(a) = M + β⁻¹ log Σ_k exp(β (r_k − M)),   M = max_k r_k,   with   M ≤ F_β(a) ≤ M + log(2m − 1)/β.
@@ -344,22 +347,25 @@ The best iterate is tracked by the true R_b throughout. β stops at 10¹⁰ beca
 order log(2n)/β, and the measured polish gain saturates there (docstring of `hires_64b.py`).
 
 The rungs are wall-clock limited. The time limits were S = 1200 s at n = 1200, 2400 s at 2400, 4500 s at 4800 and
-7200 s at 9600 (`results/basins64b2/push/after2400.sh`, `results/record64b/ladder_64b.sh` and the `settings` field of
-the n = 4800 file). The `"n": 400` in that `settings` field is the script's default length for a random start. It is
-ignored when `--init` is given.
+7200 s at 9600 (`results/basins64b2/push/after2400.sh`, `results/record64b/ladder_64b.sh` and the `settings` fields of
+the n = 4800 and 9600 files). The `"n": 400` in those `settings` fields is the script's default length for a random
+start. It is ignored when `--init` is given.
 
 Each doubling gains roughly half as much as the one before (Table 3; only completed rungs count):
-- deep600_1000005: 4.88 × 10⁻⁴, 2.94 × 10⁻⁴ and 1.47 × 10⁻⁴ (ratios 0.60 and 0.50);
+- deep1200_1000301 (the headline): 2.75 × 10⁻⁴, 1.47 × 10⁻⁴ and 0.75 × 10⁻⁴ (ratios 0.54 and 0.51);
+- deep600_1000005: 4.88 × 10⁻⁴, 2.94 × 10⁻⁴, 1.47 × 10⁻⁴ and 0.66 × 10⁻⁴ (ratios 0.60, 0.50 and 0.45);
 - r0071: 4.87 × 10⁻⁴, 2.81 × 10⁻⁴ and 1.30 × 10⁻⁴ (ratios 0.58 and 0.46);
 - r0062: 5.46 × 10⁻⁴, 2.61 × 10⁻⁴ and 1.83 × 10⁻⁴ (ratios 0.48 and 0.70).
 
-Suppose the gains continue geometrically with ratio r after the last gain g. The remaining gain is then g·r/(1 − r):
-1.5 × 10⁻⁴ for r = 1/2 and 2.2 × 10⁻⁴ for r = 0.6. This puts the limit of the deep600_1000005 basin, under this
-procedure, at about 1.4481-1.4482. That is a heuristic, not a bound.
+Suppose the gains continue geometrically with ratio r after the last gain g; the remaining gain is then g·r/(1 − r).
+v2.1 applied this to deep600_1000005 at n = 4800 and predicted a next gain of 0.74-0.88 × 10⁻⁴ (r = 0.5-0.6); the
+n = 9600 rung then gained 0.66 × 10⁻⁴, so the heuristic was somewhat optimistic. For the headline basin, r = 0.45-0.5
+gives a remaining gain of 0.6-0.75 × 10⁻⁴, that is, a limit of about 1.4481 for this basin under this procedure. This
+is a heuristic, not a bound, and we have not run the n = 19,200 rung.
 
 Compare the two sources of gain at equal resolution. At n = 2400, the focused batch and deepening moved the best
 certified value from 1.4501433047 (r0071, the best first-generation basin) to 1.4484046488 (deep1200_1000301), a gain of
-1.7 × 10⁻³. The remaining resolution headroom is about a tenth of that.
+1.7 × 10⁻³. The two further doublings of that basin, to n = 9600, gained 2.2 × 10⁻⁴, about an eighth of that.
 
 ### 4.6 Measured ingredient effects
 
@@ -387,8 +393,9 @@ results/basins64b/NOTES.md. p is a two-sided Fisher exact test of the stated con
 - **The budget effect.** This is confounded with the driver: 3 M-unit budgets were given only to mutations of the best
   configurations found so far.
 - **No correction for multiple comparisons.** We tested about ten contrasts, so the p-values are descriptive.
-- **What holds up.** The effects of a re-polish from β_min = 30, of long jittered segments, and (weakly) of the
-  temperature survive at these counts.
+- **What looks promising.** The contrasts for a re-polish from β_min = 30, for long jittered segments and (weakly) for
+  the temperature have small nominal p-values. Because the threshold and the contrasts were chosen after the runs, and
+  the settings are confounded, these are hypotheses for a designed experiment, not established effects.
 - **What does not.** The mirror move, the population size beyond 2, 800 against 400 steps, and random against
   converged starts are not distinguishable from noise.
 
@@ -403,14 +410,20 @@ one single-threaded process.
 | 2 | deep600_1000005 | step 1 | 300 / 600 | 4 M units | 796 s | 1.4492713496 |
 | 3 | n1200best_1000104 | step 2, refined to 1200 cells | 600 / 1200 | 8 M units | 1036 s | 1.4487374341 |
 | 4 | deep1200_1000301 | step 3 | 600 / 1200 | 8 M units | 1097 s | 1.4486794468 |
+| 5 | rung to n = 2400 | step 4 | — / 2400 | 1000 cycles, 2400 s limit | 1865 s | 1.4484046488 |
+| 6 | rung to n = 4800 | step 5 | — / 4800 | 1000 cycles, 4500 s limit | 3433 s | 1.4482576185 |
+| 7 | rung to n = 9600 (Theorem 1) | step 6 | — / 9600 | 1000 cycles, 7200 s limit | 5163 s | **1.4481827503** |
 
-The current candidate for Theorem 1 is step 2 pushed up the resolution ladder:
+Steps 5-7 are rungs of the resolution ladder (Section 4.5; `hires_64b.py --mult 2 --bmin 300 --cycles 1000`); each
+completed all 1000 cycles within its time limit (`results/basins64b2/push/deep1200_1000301_n2400.log` and
+`results/record64b/deep1200_1000301_n{4800,9600}.log`; wall-clock from `/usr/bin/time`). The whole lineage took about
+4.0 h of single-process wall-clock time (14,551 s).
+
+For comparison, the previous candidate is step 2 pushed up the same ladder:
 - n = 1200: 1082 s, stopped by its 1200 s limit after 832 of 1000 cycles;
 - n = 2400: 1851 s, all 1000 cycles;
-- n = 4800: 3062 s, all 1000 cycles.
-
-Steps 3 and 4 are deeper at n = 1200 and 2400 (Table 3). Their rungs at n = 4800 are running, and the frozen headline is
-expected to come from step 4 [FREEZE].
+- n = 4800: 3062 s, all 1000 cycles (1.4483414347);
+- n = 9600: 6002 s, all 1000 cycles (1.4482756661), 9.3 × 10⁻⁵ above Theorem 1.
 
 **Reflection.** Correlations here are between 48-block mean profiles (`basin_hunt_64b.profile`), computed from the
 construction files. "Reflection-aware" means the larger of the correlation with the other profile and with the profile
@@ -418,63 +431,76 @@ of the reversed heights.
 - **One family, not two.** The first generation compared basins without allowing for reflection, and reported three
   families: A (r0005, r0062), B (r0071) and C (r0049). Allowing for reflection, A and B are one family. r0071 correlates
   with r0005 at 0.035 as stored, but at 0.990 after reversal; with r0062 the figures are 0.073 and 0.962.
-- **The lineage.** Every member of the lineage is in this family, with reflection-aware correlation 0.946-0.951 with
-  r0071. The orientation flips along the lineage. Step 2 correlates with step 1 at 0.044 as stored and at 0.999 after
-  reversal, so it was presumably reached through a mirror move. Steps 3 and 4 are back in step 1's orientation.
+- **The lineage.** Every member of the lineage is in this family, with reflection-aware correlation 0.946-0.952 with
+  r0071 (0.952 for the headline file). The orientation flips along the lineage. Step 2 correlates with step 1 at 0.044
+  as stored and at 0.999 after reversal, so it was presumably reached through a mirror move. Steps 3-7 are back in step
+  1's orientation (the headline correlates with step 1 at 0.998 as stored, and with step 4 at 1.000).
 - **Family C.** This is the only other family found, with reflection-aware correlation of at most 0.43 with all the
   others. Its best basin, big12M_1000001, reached 1.4500634951 at n = 600.
 - **Sub-basins.** Family A/B holds sub-basins from about 1.4493 to 1.4524 at n = 600 that a 48-block profile cannot
   distinguish.
 
-**The shape of the current candidate.**
-- **Signs.** 1096 of the 4800 heights are negative.
-- **End spikes.** The largest |a_i| is in the last cell, 59 times the mean height; the first cell is 34.5 times the
-  mean.
-- **Near-equioscillation.** 4537 of the 9599 knot values of f∗f lie within 10⁻⁹ of the maximum, and 4613 within
-  10⁻⁵ (float64, normalised r_k). So the maximum is held on a near-equioscillating plateau over about 47% of the knots,
-  as is typical of a converged minimax optimum.
-- **Negative values of f∗f.** The minimum of r_k is −5.05, so R_a = 5.0519, and the construction is of no use for
-  variant (a) (Fact 2).
+**The shape of the headline construction** (n = 9600; computed from the file in float64, except R_a, which is exact).
+- **Signs.** 2233 of the 9600 heights are negative.
+- **End spikes.** The largest |a_i| is in the first cell, 71.2 times the mean height; the last cell is 53.5 times the
+  mean. (In step 2's orientation, used by the previous candidate, the larger spike is at the right end.)
+- **Near-equioscillation.** 8854 of the 19,199 knot values of f∗f lie within 10⁻⁹ of the maximum, and 9109 within
+  10⁻⁵ (normalised r_k). So the maximum is held on a near-equioscillating plateau over about 46% of the knots, as is
+  typical of a converged minimax optimum.
+- **Negative values of f∗f.** The minimum of r_k is −5.0723, so R_a = 5.0722608902 (rounded up; exact value in
+  Appendix A), and the construction is of no use for variant (a) (Fact 2).
 
 ---
 
 ## 5. Results
 
 **Table 3. Certified ladder values of R_b.** These are the `certified_upper_bound_b` fields of
-`data/constructions/6.4b_medha_basin_<run>_n<n>.json`, re-verified on 22 Dec 2026 and rounded up to 10 decimals. For
-deepening runs, the first value is the hunt's own result, not a push. Legend: "—" means not run; † means a checkpoint
-of a run that was stopped before it finished, excluded from the gain ratios; [pending] means running.
+`data/constructions/6.4b_medha_basin_<run>_n<n>.json`, re-verified on 23 Dec 2026 by verifier 3 (the three files
+added in v2.2 also by verifiers 1 and 2; the ‡ entries by verifier 2) and rounded up to 10 decimals. For deepening
+runs, the first value is the hunt's own result, not a push. Legend: "—" means not run; † means a checkpoint of a run
+that was stopped before it finished, excluded from the gain ratios; ∅ means a rung that was stopped before its first
+checkpoint, so there is no construction.
 
 | Basin (family A/B unless noted) | n = 600 | 1200 | 2400 | 4800 | 9600 | Completed gains (× 10⁻⁴) |
 |---|---|---|---|---|---|---|
-| deep600_1000005 | 1.4492713496 | 1.4487828639 | 1.4484888338 | **1.4483414347** | [pending] | 4.88, 2.94, 1.47 |
-| deep1200_1000301 | — | 1.4486794468 | 1.4484046488 | [pending; checkpoint 1.4482576653] | — | 2.75 |
+| deep1200_1000301 | — | 1.4486794468 | 1.4484046488 | 1.4482576185 | **1.4481827503** | 2.75, 1.47, 0.75 |
+| deep600_1000005 | 1.4492713496 | 1.4487828639 | 1.4484888338 | 1.4483414347 | 1.4482756661 | 4.88, 2.94, 1.47, 0.66 |
 | deep1200_1000403 | — | 1.4486719473 | 1.4484088852‡ | — | — | 2.63 |
-| n1200best_1000104 | — | 1.4487374341 | 1.4484682103 | [pending] | — | 2.69 |
-| b2_900004 | 1.4495640646 | 1.4491011951 | 1.4487895753 | [pending] | — | 4.63, 3.12 |
+| n1200best_1000104 | — | 1.4487374341 | 1.4484682103§ | ∅ | — | 2.69 |
+| b2_900004 | 1.4495640646 | 1.4491011951 | 1.4487895753 | 1.4486502515†‡ | — | 4.63, 3.12 |
 | r0071 | 1.4509104122 | 1.4504238146 | 1.4501433047 | 1.4500136101 | 1.4499453202† | 4.87, 2.81, 1.30 |
 | r0062 | 1.4509613286 | 1.4504154503 | 1.4501542776 | 1.4499714133 | 1.4498888882† | 5.46, 2.61, 1.83 |
 | r0049 (C) | 1.4510214320 | 1.4505020038 | 1.4502419711 | — | — | 5.19, 2.60 |
 | r0005 | 1.4512533849 | 1.4506904469 | 1.4504275379 | — | — | 5.63, 2.63 |
 
-‡ `results/basins64b2/cand_deep1200_1000403_n2400.json`: certified, but not copied to `data/constructions/`.
+‡ Certified, but not copied to `data/constructions/`: `results/basins64b2/cand_deep1200_1000403_n2400.json`, and
+`results/record64b/b2_900004_n4800.json` (a checkpoint after 1800 s and 619 of 1000 cycles of a rung killed by the
+pause of 22 Dec, 01:33; certified on 23 Dec by verifier 2 with `--cross bigint`).
 
-[LADDER: add the certified n = 4800 values of deep1200_1000301, n1200best_1000104 and b2_900004, and the n = 9600
-value of deep600_1000005, when their pushes finish (results/record64b/). Re-run all three verifiers on each.]
+§ Provenance of `6.4b_medha_basin_n1200best_1000104_n2400.json`. Its `settings.init` names the file itself, because
+the file was overwritten in place. Git and the logs show two stages. (1) A rung from n1200best_1000104 at n = 1200
+(`hires_64b.py --mult 2`, 2400 s limit; `results/basins64b2/push/n1200best_1000104_n2400.log`) was stopped by the
+22 Dec, 01:33 pause; its checkpoint certified 1.4484682786 and was committed as this file in b7a0fb8. (2)
+`ladder_64b.sh` then continued from that committed file at the same n (`--mult 1`, 2400 s limit;
+`results/record64b/n1200best_1000104_n2400.log`, start value 1.4484682785), completed all 1000 cycles in 1815 s,
+reached 1.4484682103, and overwrote the file (commit 5d6800f). So `init` refers to the b7a0fb8 version of the same
+path. Its rung to n = 4800 (`results/record64b/n1200best_1000104_n4800.log`) was stopped after 455 s and 139 cycles,
+before its first checkpoint.
 
-Eight of the bounds in Table 3 are below the displayed leaderboard best of 1.44881:
-- deep600_1000005 at n = 1200, 2400 and 4800;
-- deep1200_1000301 and n1200best_1000104 at n = 1200 and 2400;
+Eleven of the bounds in Table 3 that are stored in `data/constructions/` are below the displayed leaderboard best of
+1.44881:
+- deep1200_1000301 and deep600_1000005 at n = 1200, 2400, 4800 and 9600;
+- n1200best_1000104 at n = 1200 and 2400;
 - b2_900004 at n = 2400.
 
-They come from four runs in one lineage. Every first-generation basin levels off near 1.4499-1.4500, about 1.1 × 10⁻³
-above 1.44881. The deeper basins of the focused batch and the deepening made the difference, not resolution.
+They come from four runs in one lineage (deep1200_1000403 and the b2_900004 checkpoint at n = 4800, marked ‡, are
+also below it). Every first-generation basin levels off near 1.4499-1.4500, about 1.1 × 10⁻³ above 1.44881. The deeper basins of the focused batch and the deepening made the difference, not resolution.
 
 ---
 
 ## 6. Certification
 
-### 6.1 Exact arithmetic and three verifiers
+### 6.1 Exact arithmetic, three project verifiers and an outside reproduction
 
 Each construction file stores binary64 heights. Each height is read as its exact dyadic rational, and a common power of
 two makes all heights integers q_i; this is allowed because R_b is scale-invariant (Fact 3). Each verifier then computes
@@ -499,44 +525,58 @@ R_a and R_b of Lemma 1 as exact fractions and prints decimals rounded up.
   `medha/discovery/problems/signed_autocorrelation.py`) or with a disjoint prime set (`--cross primes`).
 
 **Verifier 3: `research/verification/p64b_independent.py`** (standard library).
-- It was written from the problem definition only, and it shares no code with verifiers 1 and 2. Its docstring re-derives
-  Lemma 1 and the Arena score.
+- Its docstring states that it was written from the problem definition only; it shares no code with verifiers 1 and 2,
+  and it re-derives Lemma 1 and the Arena score.
 - It computes the autoconvolution exactly by three methods (schoolbook, Karatsuba, Kronecker) and requires them to agree.
 - A self-test compares the knot formula with a brute-force supremum.
-- All 34 files in its default set match their stored values, both as exact fractions and after rounding up (re-run on
-  22 Dec 2026; 33 files at the time of the review).
-- [AUTHOR: state who wrote verifier 3; if an AI agent, say so.]
+- All 36 files in its default set (the 30 `6.4b_medha_basin_*` files in `data/constructions/` and the 6 `RECORD_*`
+  files in `results/basins64b2/`) match their stored values, both as exact fractions and after rounding up (re-run on
+  23 Dec 2026; 33 files at the time of the v2.1 review, 34 in v2.1).
 
-**Independent review.** An independent review of this draft (22 Dec 2026) re-derived Lemma 1 and used its own exact
-check, balanced-digit Kronecker substitution. It reproduced Theorem 1 for the current candidate and all 40 stored
-certified values. [AUTHOR: identify the reviewer; if an AI agent, say so.]
+**Who wrote the verifiers.** All three verifiers were written by AI coding agents (Claude, via Claude Code), the same
+kind of agents that ran the search (Section 9): verifiers 1 and 2 by the agents that ran the search, and verifier 3 by
+an agent working from the problem definition. The repository records verifier 3 in a single commit (5d6800f, 22 Dec
+2026) under the author's git account, which is also the account under which the agents' work is committed; neither the
+file nor the git log indicates human authorship.
 
-**For the current candidate** (n = 4800):
-- Verifier 2 used five primes (|q_i| < 2^73) and an NTT of length 16,384. It found the maximum at lag k = 7353
-  (zero-based, so t* = −1/2 + 7354h = 1277/4800) and the minimum at lag 6567, and it reconstructed all lags exactly.
+**Outside checks.** Two reviews, both outside the code base, checked the certificates.
+- The review of v2.1 (22 Dec 2026) re-derived Lemma 1 and used its own exact check, balanced-digit Kronecker
+  substitution. It reproduced Theorem 1 for the then candidate (deep600_1000005, n = 4800) and all 40 certified values
+  stored at the time. [AUTHOR: identify the v2.1 reviewer; if an AI agent, say so.]
+- An AI referee of v2.2 (23 Dec 2026) reproduced the exact fraction of Theorem 1 by a fourth method: residue
+  convolution in int64 modulo eight primes below 2^20, combined by the Chinese remainder theorem. We report this as the
+  referee stated it; we have not re-run the referee's code.
+
+**For the headline file** (n = 9600; re-run 23 Dec 2026):
+- Verifier 2 used five primes (|q_i| < 2^71) and an NTT of length 32,768. It found the maximum at lag k = 4874
+  (zero-based, so t* = −1/2 + 4875h = −63/256) and the minimum at lag 15,631, and it reconstructed all lags exactly.
 - Both of its cross-checks returned IDENTICAL.
-- Verifiers 1 and 3 give the same fraction.
+- Verifiers 1 and 3 give the same fraction, and verifier 3 reports an exact match with the stored `certified_exact_b`.
 - As a non-rigorous sanity check, the leaderboard's formula in float64 (`np.convolve`, dx = 0.5/n) gives
-  1.4483414346239645.
+  1.4481827502302478.
 
-**Independence.** Verifiers 1 and 2 were written in the same project, with the same AI coding agents as the search
-(Section 9). They share the Lemma 1 reduction and the binary64-to-dyadic convention, and verifier 2's cross-check calls
-project code. Verifier 3 and the review avoid that shared code, but not the Lemma 1 reduction, which each re-derives.
-[AUTHOR: a human re-check of Lemma 1 and of one certificate is still needed before submission.]
+**Independence.** The three verifiers are distinct programs, but they are not independent in the sense a referee
+would want: all were written by AI coding agents in the same project as the search. Verifiers 1 and 2 share the Lemma 1
+reduction and the binary64-to-dyadic convention, and verifier 2's cross-check calls project code. Verifier 3 and the
+two outside checks avoid that shared code, but not the Lemma 1 reduction, which each re-derives. No human has yet
+re-checked Lemma 1 or a certificate. [AUTHOR: a human re-check of Lemma 1 and of the headline certificate is still
+needed before submission.]
 
 ### 6.2 Reproduction
 
-**Certify the headline.** Each of the following takes a few seconds on a laptop:
+**Certify the headline.** Each of the following takes a few seconds on a laptop (about 1 s each on the machine of
+Section 8.5). Set `F=data/constructions/6.4b_medha_basin_deep1200_1000301_n9600.json`:
 
-    python3 scripts/eval/verify_6_4.py                  [FREEZE: file]
-    python3 research/verification/p64b_independent.py   [FREEZE: file]
-    python  scripts/eval/certify_64b_fast.py            [FREEZE: file] --cross bigint
-    python  scripts/eval/certify_64b_fast.py            [FREEZE: file] --cross primes
-    shasum -a 256                                       [FREEZE: file]
+    python3 scripts/eval/verify_6_4.py                  $F
+    python3 research/verification/p64b_independent.py   $F    # writes results/verify64b/results.json
+    python  scripts/eval/certify_64b_fast.py            $F --cross bigint
+    python  scripts/eval/certify_64b_fast.py            $F --cross primes
+    shasum -a 256                                       $F    # 289a276e8a4364b191b0366de3cd609da046c74f1f0a0b7f32fd281682397350
 
 **The leaderboard formula in floating point:**
 
-    python -c "import json,numpy as np,sys; f=np.array(json.load(open(sys.argv[1]))['heights']); dx=0.5/f.size; print(abs(np.max(np.convolve(f,f)*dx))/(f.sum()*dx)**2)" [FREEZE: file]
+    python -c "import json,numpy as np,sys; f=np.array(json.load(open(sys.argv[1]))['heights']); dx=0.5/f.size; print(abs(np.max(np.convolve(f,f)*dx))/(f.sum()*dx)**2)" $F
+    # -> 1.4481827502302478
 
 **Replay of the first escape.** This is the R-s21 construction at n = 600 (Section 9). It replays bit for bit with its
 graded case's seed, 6401:
@@ -555,10 +595,11 @@ and the rungs are wall-clock limited (Section 8.4).
     # step 2 (second-generation script; its defaults are the r0071 configuration), from the archived step-1 construction
     python scripts/eval/basin_hunt2_64b.py run --id repro_deep600_1000005 --n 600 \
         --start file:data/constructions/6.4b_medha_basin_b2_900004_n600.json --seed 1000005 --units 4e6 --arm deep600
-    # a rung of the ladder (S = 1200, 2400, 4500, 7200 s for n = 1200, 2400, 4800, 9600)
-    python scripts/eval/hires_64b.py --variant b --init data/constructions/6.4b_medha_basin_deep600_1000005_n2400.json \
-        --mult 2 --bmin 300 --cycles 1000 --seconds 4500 --checkpoint-min 10 --out /tmp/deep600_1000005_n4800.json
-    python scripts/eval/certify_64b_fast.py /tmp/deep600_1000005_n4800.json --cross bigint
+    # the last rung (S = 1200, 2400, 4500, 7200 s for n = 1200, 2400, 4800, 9600), from the archived n = 4800 file,
+    # whose heights equal those of the rung input results/record64b/deep1200_1000301_n4800.json
+    python scripts/eval/hires_64b.py --variant b --init data/constructions/6.4b_medha_basin_deep1200_1000301_n4800.json \
+        --mult 2 --bmin 300 --cycles 1000 --seconds 7200 --checkpoint-min 10 --out /tmp/deep1200_1000301_n9600.json
+    python scripts/eval/certify_64b_fast.py /tmp/deep1200_1000301_n9600.json --cross bigint
 
 Software: Python 3.12.8, numpy 2.5.5 and scipy 1.18.1 (the environment used for the pushes and checks).
 
@@ -626,9 +667,11 @@ limits:
   results/basins64b/NOTES.md) came from rerunning with the run's seed (21) instead of the case seed (6401).
 - **Hunt runs.** Hunt runs are budgeted in units, so their optimiser work is machine-independent. They are not
   guaranteed bit-identical across machines or library versions, and we have not replayed them.
-- **Ladder rungs.** The rungs are wall-clock limited. The lineage rung at n = 1200 stopped on its 1200 s limit after
-  832 of 1000 cycles. The rungs at 2400 and 4800 completed all 1000 cycles. The n = 9600 entries for r0071 and r0062
-  are checkpoints of runs that were stopped.
+- **Ladder rungs.** The rungs are wall-clock limited. All three rungs of the headline lineage (n = 2400, 4800 and 9600)
+  completed all 1000 cycles within their limits (1865 s, 3433 s and 5163 s; Table 4). On the previous candidate's
+  ladder, the rung at n = 1200 stopped on its 1200 s limit after 832 of 1000 cycles, and the rungs at 2400, 4800 and
+  9600 completed all 1000 cycles. The n = 9600 entries for r0071 and r0062, and the n = 4800 entry for b2_900004, are
+  checkpoints of runs that were stopped (Table 3).
 
 ### 8.5 Scope and other threats
 
@@ -646,8 +689,8 @@ limits:
 
 - **No language model inside the search loop.** No language model was inside the search loop of any run reported here.
   The record lineage contains no construction proposed by a language model.
-- **The strategy came from a no-model control.** The no-model control arm (arm R) of a pre-registered LLM-attribution
-  study [PREREG] assembles strategies at random from a fixed grammar. The grammar covers moves, polish settings,
+- **The strategy came from a no-model control.** The no-model control arm (arm R) of the LLM-attribution study
+  [PREREG] (an internal, git-timestamped protocol, pending public registration) assembles strategies at random from a fixed grammar. The grammar covers moves, polish settings,
   acceptance rules, population sizes, refresh intervals and resolutions
   (`medha/discovery/problems/signed_search_control.py`). The study's language-model arm, which edits the strategy, has
   not yet run.
@@ -660,17 +703,18 @@ limits:
   2. The random-start prior ("tall ends") was taken from earlier optima, including LLM-derived ones.
   3. The first escape itself happened on an LLM-derived case.
 
-  The lineage of the current candidate starts from a random profile (b2_900004), not from any of those optima.
+  The lineage of the headline construction starts from a random profile (b2_900004), not from any of those optima.
 - **AI coding agents.** AI coding agents (Claude, by Anthropic, used through Claude Code, mostly as sub-agents) did the
   following:
   - designed the parametrised strategy family that generalises arm R's strategy, and the iterated deepening;
   - wrote the drivers, the adaptive proposals and the faster engine;
   - ran and tuned the hunts and the resolution pushes;
-  - wrote verifiers 1 and 2;
-  - helped draft this manuscript.
+  - wrote all three verifiers (Section 6.1);
+  - helped draft and revise this manuscript.
 
-  This was done under the author's direction: the author set the goals, priorities and compute limits, and checked the
-  results. [AUTHOR: confirm or refine this division of labour; state who wrote verifier 3 and who did the review.]
+  This was done under the author's direction: the author set the goals, priorities and compute limits. An AI referee
+  reviewed v2.2 (Section 6.1). No human has yet re-checked the certificate. [AUTHOR: confirm or refine this division
+  of labour, and identify the v2.1 reviewer.]
 - **No open-model credit.** No open language model contributed to the strategy, the constructions or the certificates.
 - **Responsibility.** The author is responsible for every claim. Every claimed bound is an exact certificate that can be
   checked with the standard-library scripts of Section 6.2.
@@ -680,11 +724,11 @@ limits:
 ## 10. Data and code availability
 
 **Constructions** (binary64 heights with certified metadata, in `data/constructions/`):
-- the headline [FREEZE: file, exact fraction, SHA-256], also as integer heights [FREEZE: integer-height file];
-- `6.4b_medha_basin_<run>_n<n>.json`, every value in Table 3 and Appendix B.
-
-The current candidate's file is `6.4b_medha_basin_deep600_1000005_n4800.json`, with SHA-256
-`9f5e9ea4670905113ce7f8119f49d8af4f6a573968cf6bdcde246c3ffc48b10b`.
+- the headline, `6.4b_medha_basin_deep1200_1000301_n9600.json` (n = 9600; exact R_b in Theorem 1 and Appendix A;
+  SHA-256 `289a276e8a4364b191b0366de3cd609da046c74f1f0a0b7f32fd281682397350`), committed in 02808ff; also to be
+  released as integer heights [RELEASE: integer-height file and its SHA-256];
+- `6.4b_medha_basin_<run>_n<n>.json`, every value in Table 3 and Appendix B.1 except the two marked ‡ (whose files are
+  in `results/`), and the files of Appendix B.2.
 
 **Verifiers:**
 - `scripts/eval/verify_6_4.py`;
@@ -704,8 +748,10 @@ The current candidate's file is `6.4b_medha_basin_deep600_1000005_n4800.json`, w
 - the run records (`results/basins64b/runs/`, `results/basins64b2/runs/`) and the push logs;
 - `research/PREREG_64bp.md`, `research/EXPERIMENTS.md`, and docs/results.html §§2 and 3.2.
 
-Git does not track `results/`, and the candidate construction file is not yet committed. [RELEASE: commit hash, tag and
-DOI of an archive with the construction files and the `results/` logs.] [ARCHIVE: leaderboard screenshots 21-22 Dec.]
+Git does not track `results/`. All construction files in `data/constructions/` cited here are committed; the headline
+and the other two new n = 4800 and 9600 files of Table 3 were committed in 02808ff (22 Dec 2026). [RELEASE: commit
+hash, tag and DOI of an archive with the construction files, the integer-height file and the `results/` logs.]
+[ARCHIVE: leaderboard screenshots 21-22 Dec.]
 
 ---
 
@@ -752,42 +798,47 @@ clusters containing up to 110 atoms. J. Phys. Chem. A 101 (1997), 5111-5116.
 
 ## Appendix A. The exact certificate of the headline value
 
-[FREEZE: replace this appendix with the certificate of the frozen file: its name, SHA-256, exact R_b and R_a, and the
-output of all three verifiers.]
+The file is `data/constructions/6.4b_medha_basin_deep1200_1000301_n9600.json`, committed in 02808ff, with SHA-256
+`289a276e8a4364b191b0366de3cd609da046c74f1f0a0b7f32fd281682397350`. It holds n = 9600 binary64 heights scaled to
+max |a_i| = 1, of which 2233 are negative.
 
-**Current candidate.** The file is `data/constructions/6.4b_medha_basin_deep600_1000005_n4800.json`, with SHA-256
-`9f5e9ea4670905113ce7f8119f49d8af4f6a573968cf6bdcde246c3ffc48b10b`. It holds n = 4800 binary64 heights scaled to
-max |a_i| = 1, of which 1096 are negative.
+Output of `python3 scripts/eval/verify_6_4.py` on this file (re-run 23 Dec 2026):
 
-Output of `python3 scripts/eval/verify_6_4.py` on this file:
-
-    n = 4800, negative heights: 1096
-    (a) C_6.4  <= 5.0519078472
-    (b) C'_6.4 <= 1.4483414347
-    R_a exactly 186687432145853180265353798649300305597851238400 / 36953847495625023294640188563877653633647205209
-    R_b exactly 53521788496688746448506129545122483883265228800 / 36953847495625023294640188563877653633647205209
+    n = 9600, negative heights: 2233
+    (a) C_6.4  <= 5.0722608902
+    (b) C'_6.4 <= 1.4481827503
+    R_a exactly 2006727290514857294136632032676516554958284800 / 395627775066305901162443237969110150641002569
+    R_b exactly 572941319362996760676034763270318527379865600 / 395627775066305901162443237969110150641002569
 
 Hence, in lowest terms,
 
-    C′ ≤ 53521788496688746448506129545122483883265228800 / 36953847495625023294640188563877653633647205209
-       = 1.448341434623964567867889393002…  ≤  1.4483414347.
+    C′ ≤ 572941319362996760676034763270318527379865600 / 395627775066305901162443237969110150641002569
+       = 1.448182750230247859554634975…  ≤  1.4481827503.
 
-`certify_64b_fast.py` (with `--cross bigint` and with `--cross primes`) prints the same R_a and R_b, with the maximum at
-lag 7353 and the minimum at lag 6567. `p64b_independent.py` prints 1.4483414347 and reports an exact match.
+`certify_64b_fast.py` (with `--cross bigint` and with `--cross primes`) prints the same R_a and R_b, with the maximum
+at lag 4874 (one lag attains it) and the minimum at lag 15,631, and both cross-checks return IDENTICAL.
+`p64b_independent.py` prints 1.4481827503 and reports an exact match with the stored fraction. An AI referee
+reproduced the same R_b by residue convolution modulo eight primes below 2^20 with CRT (Section 6.1).
 
-If the printed decimals are read as exact decimal rationals instead of as binary64, R_b is 8.3 × 10⁻¹⁸ lower, so it is
-also ≤ 1.4483414347.
+*Decimal reading.* Every decimal string in the file round-trips to its binary64 value, and 9599 of the 9600 strings
+differ from it as exact rationals. Reading the strings as exact decimal rationals and certifying exactly (by our own
+one-off big-integer Kronecker computation, 23 Dec 2026, which also checks Σ_k c_k = S²) gives an R_b that is
+9.3 × 10⁻¹⁸ below the binary64 value, so it is also ≤ 1.4481827503. The integer-height release [RELEASE] will remove
+this ambiguity.
 
 ## Appendix B. All certified values for Problem 6.4(b) in this project
 
-Each value was re-verified on 22 Dec 2026, and each agrees with its file's stored `certified_upper_bound_b` (rounded
-up).
+Each value in B.1 was re-verified on 23 Dec 2026 by verifier 3 (and the three new files below by all three
+verifiers), and each agrees with its file's stored `certified_upper_bound_b` (rounded up) and `certified_exact_b`.
 
 **B.1 Basin hunts (this note).** These come from classical search with no language model in the loop (Section 9).
 
 | File (`6.4b_medha_basin_…`) | n | C′ ≤ |
 |---|---|---|
-| deep600_1000005_n4800 | 4800 | **1.4483414347** |
+| deep1200_1000301_n9600 | 9600 | **1.4481827503** |
+| deep1200_1000301_n4800 | 4800 | 1.4482576185 |
+| deep600_1000005_n9600 | 9600 | 1.4482756661 |
+| deep600_1000005_n4800 | 4800 | 1.4483414347 |
 | deep1200_1000301_n2400 | 2400 | 1.4484046488 |
 | n1200best_1000104_n2400 | 2400 | 1.4484682103 |
 | deep600_1000005_n2400 | 2400 | 1.4484888338 |
@@ -816,7 +867,20 @@ up).
 | r0005_n600 | 600 | 1.4512533849 |
 
 † marks a checkpoint of a run that was stopped before it finished. The certified n = 1200 and 2400 values of
-deep1200_1000403 (1.4486719473 and 1.4484088852) are in `results/basins64b2/`.
+deep1200_1000403 (1.4486719473 and 1.4484088852) are in `results/basins64b2/`, and the certified checkpoint of
+b2_900004 at n = 4800 (1.4486502515) is in `results/record64b/`. B.1 lists all 30 `6.4b_medha_basin_*` files.
+
+SHA-256 of the three files added in v2.2 (committed in 02808ff):
+
+| File | C′ ≤ (exact R_b) | SHA-256 |
+|---|---|---|
+| deep1200_1000301_n9600 | 1.4481827503 (572941319362996760676034763270318527379865600 / 395627775066305901162443237969110150641002569) | `289a276e8a4364b191b0366de3cd609da046c74f1f0a0b7f32fd281682397350` |
+| deep1200_1000301_n4800 | 1.4482576185 (1046598640532695435155587902070426411483136000 / 722660545479029317070147389904981989350467881) | `f4f83bce307bb4b29d56693ff27bd26d0284a770425b38178bf0ff25118afd8c` |
+| deep600_1000005_n9600 | 1.4482756661 (2260178638317531619795559510324951605523251200 / 1560599747231312428252532217616734469035012529) | `3f63c86ef67b6da0fa7ed1741c6cc457a5671aa81a7164ac5e37d1f57e78accb` |
+
+The previous candidate, deep600_1000005_n4800, has SHA-256
+`9f5e9ea4670905113ce7f8119f49d8af4f6a573968cf6bdcde246c3ffc48b10b` and exact R_b
+53521788496688746448506129545122483883265228800 / 36953847495625023294640188563877653633647205209.
 
 **B.2 Earlier 6.4(b) constructions (superseded; listed for completeness).**
 
@@ -898,23 +962,53 @@ unless noted. "dbl" is R_b after the cheap doubling.
 
 ## Placeholders to resolve before submission
 
-- **[FREEZE: file, exact fraction, SHA-256]** (with an integer-height file): the abstract, §1, Table 1, §4.7, §6.2,
-  §10 and Appendix A. The current candidate is 1.4483414347 (deep600_1000005, n = 4800). The expected source is
-  deep1200_1000301 at n = 4800, whose checkpoint certifies 1.4482576653.
-- **[LADDER: …]**: the pending entries of Table 3.
-- **[AUTHOR], [AUTHOR: …]**:
-  - the author line;
-  - the human re-check (§6.1);
-  - who wrote verifier 3 and who did the review (§6.1, §9);
-  - the division of labour (§9);
-  - the [PREREG] link.
-- **[RELEASE: …]**: §10.
+These are all the bracketed placeholders left in the text; each must be resolved by the author.
+
+- **[AUTHOR]**, **[AUTHOR: affiliation, contact]**: the author line (title block).
+- **[AUTHOR: a human re-check …]**: a human re-check of Lemma 1 and of the headline certificate (§6.1).
+- **[AUTHOR: identify the v2.1 reviewer …]**: §6.1.
+- **[AUTHOR: confirm or refine this division of labour …]**: §9.
+- **[AUTHOR: public link or supplementary file]**: the [PREREG] reference, which is an internal, git-timestamped file
+  pending public registration (§4.1, §9, References).
+- **[RELEASE: integer-height file and its SHA-256]**: §1, §10, Appendix A.
+- **[RELEASE: commit hash, tag and DOI of an archive …]**: §10.
 - **[ARCHIVE: leaderboard screenshots 21-22 Dec]**: §10 and [EA-live].
-- **[REF: …]**: [V].
+- **[REF: complete; cited as [290] in GGTW]**: [V].
+- **[REF: Boyer and Li 2025]**: §3.
+- **[REF: confirm the wording of N+, Appendix B.3]**: §2.1.
+
+No [FREEZE] or [LADDER] placeholders remain.
 
 ## Changelog
 
-- v2.2 (22 Dec 2026): headline frozen to deep1200_1000301 at n = 9600, C′ ≤ 1.4481827503 (three checkers agree; SHA-256 above). Remaining [FREEZE] markers are table entries and the integer-height release.
+**v2.3 (23 Dec 2026), after an AI referee's report on v2.2.** No change to Theorem 1 or to any certified number; every
+number added below was re-verified from the files and logs on 23 Dec 2026.
+
+1. **One headline throughout.** The body now matches the n = 9600 headline (1.4481827503): §1 (the "current
+   candidate" paragraph is replaced), Table 1 and its margins (6.3 × 10⁻⁴ below 1.44881, at least 6.2 × 10⁻⁴ against
+   1.448805; it would display as 1.44818), the abstract (was "at least 4.6 × 10⁻⁴"), §4.7, §6.1, the §6.2 commands
+   (with the file path and SHA-256), §10 (the file is committed in 02808ff), Appendix A and the placeholder list.
+2. **Table 3 completed.** deep1200_1000301 at n = 4800 (1.4482576185, 3433 s) and 9600 (1.4481827503, 5163 s), and
+   deep600_1000005 at n = 9600 (1.4482756661, 6002 s), all three re-certified by all three verifiers. The stopped rungs
+   are marked: b2_900004 at n = 4800 (checkpoint, certified 1.4486502515, not copied) and n1200best_1000104 at
+   n = 4800 (stopped before a checkpoint). The stale "checkpoint 1.4482576653" is replaced by the certified final value.
+3. **Table 4** extended with the three rungs of the headline, with wall-clock times from the logs.
+4. **Statistics of the headline file**: 2233 negative heights, R_a = 5.0722608902, end spikes 71.2 and 53.5 times the
+   mean, 8854 of 19,199 knots within 10⁻⁹ of the maximum, correlation 0.952 with r0071. Verifier 3's default set is
+   recounted (36 files, all matching).
+5. **Independence of the checkers.** §§6.1 and 9 now state that all three verifiers were written by AI coding agents,
+   report the AI referee's fourth reproduction (int64 residue convolution modulo eight primes < 2^20, with CRT), and
+   say that the human re-check is outstanding. "Three independent / separately implemented checkers" is softened.
+6. **Decimal reading** re-checked for the headline file: the exact-decimal R_b is 9.3 × 10⁻¹⁸ below the binary64 value.
+7. **Minor.** Title uses C′_{6.4}; "pre-registered" qualified as an internal, git-timestamped file pending public
+   registration; [N+, Appendix B.3]'s |f∗f| form noted (§2.1, Table 1); the §4.5 extrapolation updated (the n = 9600
+   rung of deep600_1000005 gained less than predicted); the provenance of `n1200best_1000104_n2400.json`, whose
+   `settings.init` names itself, explained (Table 3, note §); the Table 2 "what holds up" bullet softened, since those
+   contrasts are post hoc; placeholders listed in one place.
+
+- v2.2 (22 Dec 2026): headline frozen to deep1200_1000301 at n = 9600, C′ ≤ 1.4481827503 (three checkers agree; SHA-256
+  above), in the abstract, Theorem 1 and §1 only. (As the v2.2 referee noted, the rest of the body still described the
+  n = 4800 candidate, contrary to this entry's original claim that only table entries remained; fixed in v2.3.)
 
 **v2.1 (22 Dec 2026), after an independent review that recommended major revision.** The review found the mathematics
 and the certificate correct, and found gaps in completeness and disclosure.
