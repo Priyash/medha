@@ -204,6 +204,16 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
   alpha 0.05, i.e. it passes only if L's escape share is higher than R's in all 5 seeds (p = 1/32). No multiplicity
   correction is needed for a single test. Everything else in the amendment above stands.
 
+- **23 Dec 2026, after the L canary (search-canary-6.4bp-qwen3-32b-awq, 2 generations, 4 children) and before the
+  main L runs:** the canary's only use is technical, and we record all of it. All 4 children parsed, passed the frame
+  checks and ran; grades -1.4562572, -1.4562378, -1.4562374, -1.4562547 (the seed -1.4562390); no escape (largest case
+  gain 3.9e-5). But Kaggle hit the per-case wall-clock cap (0.9 x 120 s = 108 s) in 7 of 12 child cases, which then got
+  82-89% of their 120,000 units; the seed's cases took 91-101 s there (about 25-36 s on the Mac). The cap is a safety
+  cap, the units are the registered budget, no S/M/R case hit the cap, and a strategy cannot read the clock, so the cap
+  is raised to 0.9 x 480 = 432 s per case (problems/signed_search.py DEFAULT_BUDGET_S) for every arm; no control
+  result changes. The Mac re-grade of L programs (above) stays. Fewer L children fit in the 90 min per seed; K matching
+  (L's unit-consuming child count) handles that.
+
 ## Results
 
 (not yet run)

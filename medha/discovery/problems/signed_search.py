@@ -66,7 +66,11 @@ MAX_BLOCK_CHARS = 6000
 HELPERS = frozenset({"MAX_N"})
 CASE_UNITS = 120000            # units per graded case: ~22 s on the Mac (calibrate_64bp.py, 21 Dec 2026)
 PROMOTE_UNITS = 400000         # a promotion from the n = 2400 record base (4 units per evaluation)
-DEFAULT_BUDGET_S = 120.0       # wall-clock safety cap per case (the units budget is what counts; Kaggle is slower)
+# wall-clock safety cap per case (the units budget is what counts). 120 s until 23 Dec 2026: the L canary on Kaggle
+# (2.6-3.5x slower than the Mac) hit the 0.9 x 120 = 108 s cap in 7 of 12 child cases, so those strategies were graded on
+# 82-89% of their units. No S/M/R case ever hit the cap on the Mac and strategies cannot read the clock, so raising it
+# changes no control result (research/PREREG_64bp.md, amendment of 23 Dec, after the canary).
+DEFAULT_BUDGET_S = 480.0
 STAT_KEYS = ("units", "units_budget", "n_start", "n_out", "start_value", "gain", "time_capped", "seconds", "polishes",
              "scores", "autoconvs", "evals", "improvements")
 
