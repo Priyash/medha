@@ -1,7 +1,100 @@
 {
- "state": "running",
+ "state": "complete",
  "backend": "kaggle",
  "ref": "priyash11/medha-search-6-4bp-qwen3-32b-awq-b",
- "attempts": [],
- "note": "healthy after 10 min; collect it when it ends"
+ "status": {
+  "run_name": "search-6.4bp-qwen3-32b-awq-b-20261223-162708",
+  "rung": "search-6.4bp-qwen3-32b-awq-b",
+  "platform": "kaggle",
+  "steps": [
+   {
+    "argv": [
+     "scripts/run/run_discovery.py",
+     "--problem",
+     "6.4bp",
+     "--model",
+     "Qwen/Qwen3-32B-AWQ",
+     "--seed",
+     "24",
+     "--generations",
+     "100000",
+     "--islands",
+     "2",
+     "--children",
+     "2",
+     "--budget-s",
+     "120",
+     "--minutes",
+     "90",
+     "--selection",
+     "puct",
+     "--out",
+     "results/discovery/6.4bp-qwen3-32b-awq-s24-90min-puct",
+     "--seed-program",
+     "problem",
+     "--fitness",
+     "graded",
+     "--small-model",
+     "--proposal-quality",
+     "--max-tokens",
+     "2000"
+    ],
+    "exit": 0,
+    "seconds": 5762
+   },
+   {
+    "argv": [
+     "scripts/run/run_discovery.py",
+     "--problem",
+     "6.4bp",
+     "--model",
+     "Qwen/Qwen3-32B-AWQ",
+     "--seed",
+     "25",
+     "--generations",
+     "100000",
+     "--islands",
+     "2",
+     "--children",
+     "2",
+     "--budget-s",
+     "120",
+     "--minutes",
+     "90",
+     "--selection",
+     "puct",
+     "--out",
+     "results/discovery/6.4bp-qwen3-32b-awq-s25-90min-puct",
+     "--seed-program",
+     "problem",
+     "--fitness",
+     "graded",
+     "--small-model",
+     "--proposal-quality",
+     "--max-tokens",
+     "2000"
+    ],
+    "exit": 0,
+    "seconds": 5548
+   }
+  ],
+  "started": 1798045492.87565,
+  "finished": true,
+  "stage": "step 2/2, 90 min in",
+  "updated": 1798057253.7885754,
+  "gpu": {
+   "cuda": true,
+   "torch": "2.11.0+cu130",
+   "name": "Tesla T4",
+   "mem_gb": 15.6,
+   "count": 2,
+   "capability": [
+    7,
+    5
+   ]
+  },
+  "ok": true,
+  "skipped": 0
+ },
+ "note": ""
 }
