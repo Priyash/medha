@@ -791,3 +791,10 @@ def test_the_colab_diagnosis_masks_the_account_never_puts_the_token_in_a_url_and
     wf = yaml.safe_load((ROOT / ".github/workflows/gpu-run.yml").read_text())
     assert "diagnose" in wf.get("on", wf.get(True))["workflow_dispatch"]["inputs"]["action"]["options"]
     assert "colab_diagnose.py" in (ROOT / ".github/workflows/gpu-run.yml").read_text()
+
+
+def test_kaggle_ref_matches_the_slug_kaggle_derives_from_the_title():
+    from medha.compute.runners.kaggle import kaggle_slug
+    assert kaggle_slug("medha-struct-6.4bs-next-qwen3-32b-awq") == "medha-struct-6-4bs-next-qwen3-32b-awq"
+    assert kaggle_slug("medha-search-6.4bp-qwen3-32b-awq-b") == "medha-search-6-4bp-qwen3-32b-awq-b"
+    assert kaggle_slug("medha-tiny") == "medha-tiny" and kaggle_slug("Medha--A..B") == "medha-a-b"

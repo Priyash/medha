@@ -79,6 +79,11 @@ class KaggleOutcome:
     results: Path | None = None                      # results.tar.gz, once collected
 
 
+def kaggle_slug(name: str) -> str:
+    """Kaggle's slug of a title: lower-case, runs of characters outside [a-z0-9-] become one hyphen, no edge hyphens."""
+    return re.sub(r"-{2,}", "-", re.sub(r"[^a-z0-9-]+", "-", name.lower())).strip("-")
+
+
 class KaggleRunner:
     def __init__(self, cli: KaggleCLI, username: str, prefix: str = "medha", poll_s: float = 30,
                  sleep=time.sleep, clock=time.time, log=print):
@@ -88,7 +93,11 @@ class KaggleRunner:
         self.poll_s, self.sleep, self.clock, self.log = poll_s, sleep, clock, log
 
     def ref(self, rung: str) -> str:
-        return f"{self.username}/{self.prefix}-{rung}"
+        """The kernel's id, as Kaggle stores it. Kaggle derives the slug from the title, lower-case with every character
+        outside [a-z0-9-] replaced by a hyphen: rung 'struct-6.4bs-next' becomes 'medha-struct-6-4bs-next'. Using the
+        raw rung name (with its dots) made every status and output query after a push miss the kernel ('unknown'),
+        although the run itself went ahead (22 Dec 2026)."""
+        return f"{self.username}/{kaggle_slug(f'{self.prefix}-{rung}')}"
 
     def ready(self, hours_needed: float) -> tuple[bool, str]:
         """Signed in, enough weekly GPU time left, and the run fits one 12-hour session. Free to ask."""
