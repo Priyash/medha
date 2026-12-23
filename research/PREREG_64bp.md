@@ -197,6 +197,13 @@ python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --units
     is higher than the control's", alpha 0.05, Holm-corrected over the two comparisons (L vs M, L vs R).
   - The primary H1 (L below S, M and R by more than 2e-6 in >= 4 of 5 seeds at matched K) is unchanged.
 
+- **23 Dec 2026, correction to the amendment above (before any L output):** with 5 seeds the smallest one-sided
+  sign-test p is 1/32 = 0.031, above Holm's first threshold 0.025, so the run-level secondary as written could never
+  reject. Corrected: the secondary is ONE pre-specified comparison, L vs R (the random-strategy arm, the only control
+  with a non-trivial escape share; M escapes 1/736 and is reported, not tested), one-sided sign test over the 5 seeds at
+  alpha 0.05, i.e. it passes only if L's escape share is higher than R's in all 5 seeds (p = 1/32). No multiplicity
+  correction is needed for a single test. Everything else in the amendment above stands.
+
 ## Results
 
 (not yet run)

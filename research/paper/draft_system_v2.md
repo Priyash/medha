@@ -2,7 +2,7 @@
 
 <!-- Author notes, provenance and source inconsistencies: research/paper/draft_system_v2_notes.md (not for submission). -->
 
-*[AUTHOR] (name, affiliation, contact). Draft v2.2, 22 Dec 2026. Target: TMLR.*
+*[AUTHOR] (name, affiliation, contact). Draft v2.3, 23 Dec 2026. Target: TMLR.*
 
 *Markers: **[PENDING: ...]** marks an experiment that has not run; its result will replace the marker. **[CHECK: ...]**
 marks a fact or reference still to be verified. **[FINAL VALUE: ...]** marks a number that is still moving.
@@ -27,15 +27,19 @@ protocol, so we describe each on its own.
 1. **Improving a strong local-search heuristic.** The benchmark could not detect a model contribution. A headroom
    analysis shows that no program, hand-written or random, gains more than about one noise floor, and a single grading
    cannot detect that.
-2. **Writing structure for a fixed optimiser.** The model's structures beat random ones before refinement: 6 of 6 LLM
-   runs produced seed-beating structures, against 0 of 4 random-structure runs. After strong in-loop refinement, with
-   optimiser compute matched by number of refinements, the best value of each of 3 LLM runs (Qwen3-32B) beats that of
-   each of 3 random-structure control runs. The margins are 3.7 × 10⁻⁴ to 7.1 × 10⁻³, and the LLM stays ahead in all 9
-   pairs after a common high-resolution push. This is 3 LLM against 3 control runs, not 9 independent replications, and
-   the LLM's prompt carried notes from earlier LLM runs.
+2. **Writing structure for a fixed optimiser.** The model's structures beat random ones before refinement: 9 of 9 LLM
+   runs produced seed-beating structures, against 0 of 4 random-structure runs. After strong in-loop refinement, six
+   Qwen3-32B runs (two batches of 3 with identical arguments) were compared with 3 random-structure control runs. The
+   LLM is ahead in 17 of 18 run pairs when optimiser compute is matched by number of refinements, but in only 14 of 18
+   at equal wall-clock and 14 of 18 after a common high-resolution push. The second batch fails our pre-written decision
+   rule: it is ahead in only 5 of 9 pairs after the push (and 5 of 9 at equal wall-clock). So the structural advantage
+   is consistent at matched refinements but not reliable at equal wall-clock or after the push, and the variance
+   between runs is large. The LLM's prompt carried notes distilled from earlier LLM runs, and no control received
+   equivalent information.
 3. **Writing search strategies for a fixed, evaluation-budgeted optimiser.** An open 32B model's strategies beat matched
    seed-only, mutation and random-strategy controls in [PENDING: k] of 5 seeds at an equal number of graded programs
-   (pre-registered rule: at least 4 of 5), and escape more often than random strategies [PENDING: escape shares].
+   (pre-registered rule: at least 4 of 5; it passes with probability about 0.19 if the model has no effect, so this is
+   modest evidence). Their escape shares are [PENDING: escape shares, run-level and descriptive].
 
 We give a protocol for attribution that others can adopt.
 
@@ -50,18 +54,22 @@ protocol, so we describe each on its own.
 
 1. **Improving a strong local-search heuristic.** The benchmark could not detect a model contribution. A headroom
    analysis shows that no program gains more than about one noise floor.
-2. **Writing structure for a fixed optimiser.** The model's structures beat random ones before refinement: 6 of 6 LLM
-   runs produced seed-beating structures, against 0 of 4 random-structure runs. After strong in-loop refinement, with
-   optimiser compute matched by number of refinements, the best value of each of 3 LLM runs (Qwen3-32B) beats that of
-   each of 3 random-structure control runs. The margins are 3.7 × 10⁻⁴ to 7.1 × 10⁻³, and the LLM stays ahead in all 9
-   pairs after a common high-resolution push. This is 3 LLM against 3 control runs, not 9 independent replications, and
-   the LLM's prompt carried notes from earlier LLM runs.
+2. **Writing structure for a fixed optimiser.** The model's structures beat random ones before refinement: 9 of 9 LLM
+   runs produced seed-beating structures, against 0 of 4 random-structure runs. After strong in-loop refinement, six
+   Qwen3-32B runs (two batches of 3 with identical arguments) were compared with 3 random-structure control runs. The
+   LLM is ahead in 17 of 18 run pairs when optimiser compute is matched by number of refinements, but in only 14 of 18
+   at equal wall-clock and 14 of 18 after a common high-resolution push. The second batch fails our pre-written decision
+   rule: it is ahead in only 5 of 9 pairs after the push (and 5 of 9 at equal wall-clock). So the structural advantage
+   is consistent at matched refinements but not reliable at equal wall-clock or after the push, and the variance
+   between runs is large. The LLM's prompt carried notes distilled from earlier LLM runs, and no control received
+   equivalent information.
 3. **Writing search strategies.** The model's strategies did not beat matched seed-only, mutation and random-strategy
    controls ([PENDING: result] in 5 seeds at an equal number of graded programs; escape shares [PENDING]). A best-of-run
    rule on five seeds has limited power, so this failure is not evidence of no effect.
 
-In this study a structural contribution survived refinement at matched compute, and a strategic one was not detected.
-The settings differ in more than where the model acts, so we draw no general conclusion about which role suits a model.
+In this study a structural contribution survived refinement when compute was matched by number of refinements, but not
+reliably at equal wall-clock or after a push, and a strategic one was not detected. The settings differ in more than
+where the model acts, so we draw no general conclusion about which role suits a model.
 We argue that attribution should accompany every LLM-discovery claim, and give a protocol for it.
 
 ---
@@ -102,30 +110,39 @@ conclusion.
    detect. A failure decomposition shows the model rarely proposed the one fix that mattered. It also exposed two
    defects in our own system.
 2. **Structure, then refinement (Section 5).** The model writes a short parametrised family and a fixed optimiser fits
-   it. Before refinement the model's families are better than random ones: 6 of 6 LLM runs (14B and 32B) against 0 of 4
-   random-family runs. With a strong in-loop refiner, the Qwen3-32B runs stay ahead of three random-family control runs
-   at matched optimiser compute (equal numbers of refinements) in all 9 seed pairs, and also after a common n = 2400
-   push. The pre-written decision rule (Section 5.4) is met. The caveats: 3 runs per arm, prompt notes derived from
-   the 14B runs, a different driver and machine, and no mutation control.
+   it. Before refinement the model's families are better than random ones: 9 of 9 LLM runs (14B and 32B) against 0 of 4
+   random-family runs. With a strong in-loop refiner we ran two batches of three Qwen3-32B runs with identical
+   arguments against the same three random-family control runs. At matched optimiser compute (equal numbers of
+   refinements) the LLM is ahead in 17 of 18 run pairs (9 of 9, then 8 of 9). At equal wall-clock and after a common
+   n = 2400 push it is ahead in 14 of 18 (9 of 9, then 5 of 9 on each). The first batch meets the decision rule written
+   before control seeds 12-13 ran (Section 5.4); the second batch fails it. We read this as a structural advantage that
+   is consistent at matched refinements but not reliable at equal wall-clock or after the push, with large variance
+   between runs. The caveats: one problem, one model family, 3 control runs, prompt notes distilled from earlier LLM
+   runs that no control receives, a different driver and machine, and no mutation control.
 3. **Search strategy (Section 6).** The model writes the strategy that drives a fixed optimiser between basins, under a
    budget counted in optimiser evaluations. The pre-registered comparison with three no-model controls is
    **[PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle, seeds 21-25; matched-program comparison vs S/M/R]**. The no-model
-   arms have run on all five seeds. The random-strategy control escapes converged optima in 4-11% of programs per seed,
-   the mutation control in 2 of 741 and the seed-only control in 0 of 741. Separately, a
+   arms have run on all five seeds. The random-strategy control escapes converged optima in 3-11% of programs per seed
+   (55 of 748), the mutation control in 1 of 736 and the seed-only control in 0 of 736. Separately, a
    strategy drawn by the random-strategy control was developed by classical basin hunting into a certified value below
    the live Einstein Arena leaderboard (Box 1, Section 6.5). Closed coding agents designed and ran that hunt. No credit
    goes to the open models under study.
 
 **Contributions.**
 
-- **C1. A matched-control protocol for construction search** (Sections 3 and 7). No-model controls get the same
-  optimiser compute, counted in evaluations rather than seconds. Pass rules are written before the run. Compute is
-  reported both in optimiser units and in LLM tokens and GPU time. We are not aware of a construction-search study that
-  matches no-model controls in optimiser compute. The original FunSearch (with its Supplementary
-  Information), ELM and Zhang et al. [15] were checked on 22 Dec 2026 (Section 8); none runs such a control.
+- **C1. A matched-control protocol for LLM-guided construction search** (Sections 3 and 7). No-model controls get the
+  same optimiser compute, counted in evaluations rather than seconds. Pass rules are written before the run. Compute is
+  reported both in optimiser units and in LLM tokens and GPU time. Compute-matched random-search baselines are standard
+  practice elsewhere, for example in neural architecture search and AutoML [17, 18] and in algorithm configuration
+  [CHECK: reference], and we borrow the idea from there. What we add is its use for LLM-guided construction search: in the papers we checked we
+  found no such study that matches no-model controls in optimiser compute. The original FunSearch (with its
+  Supplementary Information), ELM and Zhang et al. [15] were checked on 22 Dec 2026 (Section 8); none runs such a
+  control. This is a statement about the papers we checked, not a survey.
 - **C2. A before/after-refinement measurement** (Section 5): structure quality before refinement, the per-refinement
-  distribution, and the best value of a run at matched refinements and at equal wall-clock, each against three
-  random-structure control runs. Prior work concedes the qualitative point that optimisers carry late gains [3, 5].
+  distribution, and the best value of a run at matched refinements, at equal wall-clock and after a common push, for
+  six LLM runs against three random-structure control runs. The readings disagree, which is itself the finding: the
+  advantage holds at matched refinements and is not reliable on the other two. Prior work concedes the qualitative
+  point that optimisers carry late gains [3, 5].
 - **C3. A search-program mode with an evaluation-counted budget and a random-strategy control** (Section 6), following
   AlphaEvolve's search mode [3, §1.3], which is credited here.
 - **C4. Measured diagnoses of a negative result** (Section 4): saturation in noise-floor units, and an
@@ -348,8 +365,8 @@ other than the proposer:
 |---|---|---|
 | 6.4bp (Section 6): L vs S/M/R | L uses `--driver graph` (default) and `--small-model --proposal-quality`; S/M/R use `--driver plain` | **checked**: the S arm (seed 21, 2 generations, 10 programs) under both drivers gives an identical fitness sequence and bit-identical best heights; only wall-clock differs (`results/reviewfix/drv_plain`, `drv_graph`). The prompt options affect only L's prompt and parsing |
 | 6.4bp | L runs on Kaggle, S/M/R on the Mac | optimiser compute is equal in units; uncharged strategy work runs under the same wall-clock cap on slower CPUs (Section 9); against L, if anything |
-| 32B structured (Section 5.3): LLM vs random families | LLM: `--seed-program problem:rich_ideas`, whose prompt notes summarise structures that worked for the **14B runs** of Section 5.2; the control cannot use prompt notes | the 32B runs are **not an independent replication** of Section 5.2; the notes favour the LLM |
-| 32B structured | LLM `--driver graph` on Kaggle; control `--driver plain` on the Mac | per-refinement compute is equal; wall-clock gives the controls 34-36 refinements against the LLM's 15-16 (Section 5.4); the 6.4bp driver check suggests the driver is not a confound, but it was not repeated in this mode |
+| 32B structured (Section 5.3): LLM vs random families (both batches) | LLM: `--seed-program problem:rich_ideas`, whose prompt notes are distilled from earlier LLM runs (structures that worked for the **14B runs** of Section 5.2; `data/ideas/6.4b_rich_ideas.json`); no control receives equivalent information | the 32B runs are **not an independent replication** of Section 5.2; the notes favour the LLM |
+| 32B structured | LLM `--driver graph` on Kaggle; control `--driver plain` on the Mac | per-refinement compute is equal; wall-clock gives the controls 34-36 refinements against the LLM's 14-16 (Section 5.4); the 6.4bp driver check suggests the driver is not a confound, but it was not repeated in this mode |
 | 32B structured | no mutation control was run | "is it just tuning?" is untested in this setting |
 | 14B structured (Section 5.2) | both arms `--driver plain` on the Mac; one random-family run against three LLM runs | — |
 
@@ -359,9 +376,16 @@ Before each registered session we wrote down the arms, budgets, seeds and pass r
 its date and reason, before the runs it affected:
 - the 6.60 session-4 registration and its amendments 2-3: `research/DISCOVERY_PLAN.md`;
 - the 6.4bp registration: `research/PREREG_64bp.md`, commit `1cf06a1`. It was amended in commits `67c3aac` and
-  `79fe0c8` (the threshold), `f62343e` (5 seeds, H1 at least 4 of 5, a pre-declared escape-share secondary) and
-  `3b0de43` (the pre-L checks), all before any L run [COMMIT: confirm, and add the hash of the final version before
-  the first L run].
+  `79fe0c8` (the threshold), `f62343e` (5 seeds, H1 at least 4 of 5, a pre-declared escape-share secondary),
+  `3b0de43` (the pre-L checks) and `2452192` (23 Dec: counting fix, Mac re-grade, fresh-seed re-grade, run-level
+  secondary; Section 6.2), all before any L output was seen [COMMIT: confirm, and add the hash of the final version
+  before the main L runs].
+- **What the amendments saw.** "Before any L run" does not mean "before any data". The 22 Dec amendment `f62343e`
+  (22 Dec 13:15 IST) came **after** the S, M and R seed-21 runs (21 Dec) and after the basin hunts that started from
+  the R-s21 strategy (Box 1). It therefore knew that R had escaped on seed 21 and how high R's seed-21 bar was when it
+  changed the rule from 3 of 3 seeds to at least 4 of 5 and added the escape-share secondary. The 23 Dec amendment
+  `2452192` came after all S, M and R runs on seeds 21-25 and after the referee report on v2.2, but before any L output
+  (only the L canary had been started).
 
 Git hashes are not an external timestamp. Before the L arm runs we will deposit the final pre-registration with an
 external timestamp service such as OSF [PENDING: OSF registration]. The structured 6.4(b) runs (Section 5) were **not**
@@ -384,11 +408,12 @@ the model runs on two T4s with tensor parallelism, so active GPU-seconds are abo
 | 6.4(b) structured, 14B, seeds 1/2/3 (Section 5.2) | Qwen3-14B 4-bit | 90 min each | 96 / 92 / 108 | equal fitter budget per program | 299,243 / 286,234 / 330,055 | 3,691 / 3,490 / 3,965 (Mac) |
 | | random families | 90 min | 260 | 2.4-2.8 × the LLM arm's | 0 | 0 |
 | | seed-only, seeds 1/2 | 90 min each | 512 / 508 | 5.3-5.5 × the LLM arm's | 0 | 0 |
-| 6.4(b) structured + refinement, 32B, seeds 11/12/13 (Section 5.3) | Qwen3-32B-AWQ | 90 min each | 64 / 72 / 60; **16 / 15 / 15 refinements** (18 generations for seed 12) | identical per refinement (iteration-budgeted) | 225,665 / 250,748 / 214,902 | 887 / 967 / 934 (2×T4) |
-| | random families, seeds 11/12/13 | 90 min each | 136 / 144 / 144; **34 / 36 / 36 refinements** | 2.1-2.4 × the LLM arms' refinements | 0 | 0 |
-| 6.4bp, seeds 21-25 (Section 6.4) | S / M / R | 90 min each | 145-153 children per run (S and M 741 in total, R 753) | 360,000 units per program; 52.9 M units for a 147-program run | 0 | 0 |
+| 6.4(b) structured + refinement, 32B, seeds 11/12/13 (Section 5.3) | Qwen3-32B-AWQ, first batch | 90 min each | 64 / 72 / 60; **16 / 15 / 15 refinements** (18 generations for seed 12) | identical per refinement (iteration-budgeted) | 225,665 / 250,748 / 214,902 | 887 / 967 / 934 (2×T4) |
+| | Qwen3-32B-AWQ, replicate batch (identical arguments), seeds 11/12/13 | 90 min each | 72 / 72 / 56; **16 / 16 / 14 refinements** | identical per refinement | 248,425 / 254,093 / 205,531 | 899 / 1,032 / 1,010 (2×T4) |
+| | random families, seeds 11/12/13 | 90 min each | 136 / 144 / 144; **34 / 36 / 36 refinements** | 2.1-2.6 × the LLM arms' refinements | 0 | 0 |
+| 6.4bp, seeds 21-25 (Section 6.4) | S / M / R | 90 min each | 144-152 unit-consuming children per run (S and M 736 in total, R 748) | 360,000 units per graded program; 52.6 M units for the R-s21 run (438 case evaluations × 120,000) | 0 | 0 |
 | | L (Qwen3-32B-AWQ) | 90 min | [PENDING: programs] | [PENDING: units] | [PENDING: tokens] | [PENDING: generation s] |
-| record path (Box 1, exploratory) | coding-agent basin hunts | hunt 1: 2.4 h (5 workers); hunt 2: about 3 h; pushes: 0.5-1.5 h per level [CHECK: totals] | 103 + 19 + 24 hunt runs | ≈ 169 M + 95 M + 96 M ≈ 360 M units, plus wall-clock-budgeted resolution pushes | Claude Code tokens not recorded [CHECK] | — |
+| record path (Box 1, exploratory) | coding-agent basin hunts | hunt 1: 2.4 h (5 workers); hunt 2: about 3 h, then deepening; pushes: 0.5-1.5 h per level, 1.4 h at n = 9600 [CHECK: totals] | run records: 102 (hunt 1) + 20 (batch 2; 24 launched) + 28 (deepening) | in the run records ≈ 167.5 M + 80 M + 199 M ≈ 447 M units, plus wall-clock-budgeted resolution pushes [CHECK: v2.2 gave ≈ 360 M from earlier tallies] | Claude Code tokens not recorded [CHECK] | — |
 
 ## 4. Setting 1: improving a strong local-search heuristic
 
@@ -556,105 +581,175 @@ seed's grade (`research/paper/figures/stats.json`, commit 78b0171).
 - Qwen3-32B-AWQ on 2×T4, 4.7 h for three seeds; seeds 11-13, 90 minutes each;
 - `--seed-program problem:rich_ideas`, `--refine-k 1` (Section 3.2), graded fitness, PUCT, `--driver graph`.
 
+**Replicate batch.** A second Kaggle run, `struct-6.4bs-next-qwen3-32b-awq-20261222-073125`
+(`results/push64b-32b-rerun/`), used identical arguments (seeds 11-13, 90 minutes each, same flags, `status.json`). It
+started on 22 Dec at 13:19 IST, two minutes before the v2.1 draft containing Section 5.4's decision rule was committed
+(13:21 IST), and finished at 18:02 IST. Its results were therefore available before v2.2 (22:03 IST), but v2.2 did not
+report them. v2.3 reports them in full and applies the same rule to them. Equal seed numbers did not reproduce the
+runs: the batches differ from the first generation on (seed 11's first refined value is 1.4579912 in batch 1 and
+1.4772647 in the replicate), so we treat them as two replicates of one protocol.
+
 The control is `--family-control random` on the Mac, seeds 11, 12 and 13, with the same seed program, refinement,
 grading and 90 minutes, using `--driver plain` (`results/push64b-32b/control/`). Seeds 12 and 13 were run after
-Section 5.4's decision rule was written. The prompt notes in `rich_ideas` come from the 14B runs, so this is
-**not an independent replication** of Section 5.2. There is no mutation control (Section 3.5).
+Section 5.4's decision rule was written. Both LLM batches are compared with these same three control runs. The prompt
+notes in `rich_ideas` are distilled from earlier LLM runs (the 14B runs), and no control receives equivalent
+information, so this is **not an independent replication** of Section 5.2. There is no mutation control (Section 3.5).
 
-**Table 6. Family quality before refinement (32B).**
+**Table 6. Family quality before refinement (32B).** All columns use the same inclusion set in every arm: the
+children the proposer produced, excluding the two island seeds, the refined ("promoted") copies, and the controls' one
+island-migrant copy per run. "Median family grade" is the median family grade over those children with a finite
+grade, recomputed from each run's `state.json`. The last column gives, for reference, the median when the refined
+copies' values are included instead (the inclusion set v2.2 used for the LLM rows only; its control medians came from
+a different set and are replaced).
 
-Median family grade is the median over children with a finite grade, recomputed from each run's `state.json`.
+| arm | generations / refinements | families beating the seed by > 0.004 (all children / valid) | median family grade (children only) | best family gain over seed | median incl. refined copies |
+|---|---|---|---|---|---|
+| Qwen3-32B, batch 1, seed 11 | 16 / 16 | 18 / 64 (18 / 36 valid) | 1.4955 | +0.0128 | 1.4919 |
+| Qwen3-32B, batch 1, seed 12 | 18 / 15 | 19 / 72 (19 / 42 valid) | 1.4963 | +0.0174 | 1.4935 |
+| Qwen3-32B, batch 1, seed 13 | 15 / 15 | 1 / 60 (1 / 42 valid) | 1.5533 | +0.0149 | 1.5294 |
+| Qwen3-32B, replicate, seed 11 | 18 / 16 | 13 / 72 (13 / 29 valid) | 1.5136 | +0.0101 | 1.4935 |
+| Qwen3-32B, replicate, seed 12 | 18 / 16 | 1 / 72 (1 / 35 valid) | 1.5406 | +0.0071 | 1.5057 |
+| Qwen3-32B, replicate, seed 13 | 14 / 14 | 4 / 56 (4 / 42 valid) | 1.5046 | +0.0108 | 1.5005 |
+| random families, seed 11 | 34 / 34 | 0 / 136 (136 valid) | 1.5600 | −0.0255 | 1.5530 |
+| random families, seed 12 | 36 / 36 | 0 / 144 (144 valid) | 1.5661 | −0.0280 | 1.5540 |
+| random families, seed 13 | 36 / 36 | 0 / 144 (144 valid) | 1.5718 | −0.0193 | 1.5669 |
 
-| arm | generations / refinements | families beating the seed by > 0.004 (all children / valid) | median family grade | best family gain over seed |
-|---|---|---|---|---|
-| Qwen3-32B, seed 11 | 16 / 16 | 18 / 64 (18 / 36 valid) | 1.4919 | +0.0128 |
-| Qwen3-32B, seed 12 | 18 / 15 | 19 / 72 (19 / 42 valid) | 1.4935 | +0.0174 |
-| Qwen3-32B, seed 13 | 15 / 15 | 1 / 60 (1 / 42 valid) | 1.5294 | +0.0149 |
-| random families, seed 11 | 34 / 34 | 0 / 136 (136 valid) | 1.5520 | −0.0255 |
-| random families, seed 12 | 36 / 36 | 0 / 144 (144 valid) | 1.5521 | −0.0280 |
-| random families, seed 13 | 36 / 36 | 0 / 144 (144 valid) | 1.5590 | −0.0193 |
+**Replication.** Batch-1 seeds 11 and 12 and replicate seed 11 show the 14B effect again. Batch-1 seed 13 (1 child),
+replicate seed 12 (1 child) and replicate seed 13 (4 children) are weak. The LLM's median family is better than every
+control's median in all six runs on either inclusion set.
 
-**Replication.** Seeds 11 and 12 show the 14B effect again; seed 13 is weak (1 child).
+**Run level [E].** Across both model sizes, 9 of 9 LLM runs produced a seed-beating family, against 0 of 4 random-family
+runs (one-sided Fisher p = 0.0014). This pools two protocols (14B without refinement or notes, and 32B with both). If
+the two runs with a single seed-beating child are counted as failures, the count is 7/9 against 0/4 (p = 0.021). Within
+the 32B protocol alone, 6/6 (or 4/6) against 0/3 (p = 0.012, or 0.12).
 
-**Run level [E].** Across both model sizes, 6 of 6 LLM runs produced a seed-beating family, against 0 of 4 random-family
-runs (one-sided Fisher p = 0.005). This pools two protocols (14B without refinement or notes, and 32B with both). If
-seed 13 is counted as a failure, the count is 5/6 against 0/4 (p = 0.024). Within the 32B protocol alone, 3/3 (or 2/3)
-against 0/3.
+**Child level (descriptive).** 32B pooled: 56/396 against 0/424 (batch 1: 38/196; replicate: 18/200).
 
-**Child level (descriptive).** 32B pooled: 38/196 against 0/424.
-
-### 5.4 After refinement [E; the decision rule for control seeds 12-13 was written before they ran]
+### 5.4 After refinement [E; the decision rule was written before control seeds 12-13 ran and before any replicate result]
 
 **Table 7a. Best value after in-loop refinement, matched by number of refinements.** Each entry is control best after
 k refinements minus LLM best (positive means the LLM is ahead). k is the LLM run's refinement count. Source:
-`history[].refined` in `results/push64b-32b/{s11,s12,s13,control/s11,control/s12,control/s13}/report.json`.
+`history[].refined` in `results/push64b-32b/{s11,s12,s13,control/s11,control/s12,control/s13}/report.json` and
+`results/push64b-32b-rerun/{s11,s12,s13}/report.json`. All bests are exact certificates (the `certified.exact`
+rational of each report, rounded up).
 
 | LLM run (k, best at n = 1200) | control 11 | control 12 | control 13 | P(LLM refinement < control refinement), per control |
 |---|---|---|---|---|
-| seed 11 (16, 1.4544814498) | +3.7 × 10⁻⁴ | +7.1 × 10⁻³ | +3.7 × 10⁻³ | 0.84 / 0.92 / 0.87 |
-| seed 12 (15, 1.4548339595) | +2.4 × 10⁻³ | +6.7 × 10⁻³ | +3.4 × 10⁻³ | 0.74 / 0.86 / 0.79 |
-| seed 13 (15, 1.4547688294) | +2.5 × 10⁻³ | +6.8 × 10⁻³ | +3.4 × 10⁻³ | 0.59 / 0.71 / 0.76 |
+| batch 1, seed 11 (16, 1.4544814498) | +3.7 × 10⁻⁴ | +7.1 × 10⁻³ | +3.7 × 10⁻³ | 0.84 / 0.92 / 0.87 |
+| batch 1, seed 12 (15, 1.4548339595) | +2.4 × 10⁻³ | +6.7 × 10⁻³ | +3.4 × 10⁻³ | 0.74 / 0.86 / 0.79 |
+| batch 1, seed 13 (15, 1.4547688294) | +2.5 × 10⁻³ | +6.8 × 10⁻³ | +3.4 × 10⁻³ | 0.59 / 0.71 / 0.76 |
+| replicate, seed 11 (16, 1.4527348787) | +2.1 × 10⁻³ | +8.8 × 10⁻³ | +5.5 × 10⁻³ | 0.74 / 0.86 / 0.80 |
+| replicate, seed 12 (16, 1.4571779808) | **−2.3 × 10⁻³** | +4.4 × 10⁻³ | +1.0 × 10⁻³ | 0.37 / 0.47 / 0.54 |
+| replicate, seed 13 (14, 1.4558207272) | +1.4 × 10⁻³ | +5.7 × 10⁻³ | +2.4 × 10⁻³ | 0.67 / 0.84 / 0.76 |
 
-**Table 7b. Final values.** In-loop values are certified at n = 1200 for the LLM runs. Pushed values use
-`lbfgs_6_4.py --mult 2 --cycles 1000 --bmin 300` (about 37 minutes on the Mac). The LLM files are
-`data/constructions/6.4b_medha_llm32b_s{11,12,13}_n2400.json`; the control files are
-`results/push64b-32b/control/s{11,12,13}_n2400.json`. (Exact certificates by verify_6_4.py, 22 Dec 2026: 1.4544561086, 1.4568420865, 1.4548787388.)
+**Table 7b. Final values.** Every value is an exact certificate, rounded up: in-loop bests from each report's
+`certified.exact` (and re-certified from `best.json`), pushed values by `certify(heights, "b")` in
+`medha/discovery/problems/signed_autocorrelation.py` on 23 Dec 2026 (the batch-1 LLM and control values agree with the
+verify_6_4.py certificates of 22 Dec). Pushes use `lbfgs_6_4.py --mult 2 --cycles 1000 --bmin 300` (about 36-37
+minutes on the Mac), identical for every run. Files: `data/constructions/6.4b_medha_llm32b_s{11,12,13}_n2400.json`
+(batch 1), `results/push64b-32b-rerun/s{11,12,13}_n2400.json` (replicate), `results/push64b-32b/control/s{11,12,13}_n2400.json`
+(controls).
 
 | run | refinements | in-loop best (n = 1200) | pushed to n = 2400 |
 |---|---|---|---|
-| Qwen3-32B, seed 11 | 16 | 1.4544814498 | **1.4539483452** |
-| Qwen3-32B, seed 12 | 15 | 1.4548339595 | 1.4543688295 |
-| Qwen3-32B, seed 13 | 15 | 1.4547688294 | 1.4542614559 |
+| Qwen3-32B, batch 1, seed 11 | 16 | 1.4544814498 | 1.4539483452 |
+| Qwen3-32B, batch 1, seed 12 | 15 | 1.4548339595 | 1.4543688295 |
+| Qwen3-32B, batch 1, seed 13 | 15 | 1.4547688294 | 1.4542614559 |
+| Qwen3-32B, replicate, seed 11 | 16 | 1.4527348787 | **1.4522975361** |
+| Qwen3-32B, replicate, seed 12 | 16 | 1.4571779808 | 1.4566531078 |
+| Qwen3-32B, replicate, seed 13 | 14 | 1.4558207272 | 1.4553296014 |
 | random families, seed 11 | 34 | 1.4548561150 | 1.4544561086 |
-| random families, seed 12 | 36 | 1.4572805 | 1.4568420865 |
-| random families, seed 13 | 36 | 1.4552690 | 1.4548787388 |
+| random families, seed 12 | 36 | 1.4572805499 | 1.4568420865 |
+| random families, seed 13 | 36 | 1.4552690169 | 1.4548787388 |
 
-**The decision rule.** It was written in v2.1 of this draft, before control seeds 12 and 13 ran. It said: report the
-control-minus-LLM margin for each of the 3 × 3 seed pairs under (i) equal refinements, (ii) equal wall-clock and (iii)
-the n = 2400 pushed values. If the LLM is ahead in at least 7 of 9 pairs under both (i) and (iii), state that the
-structural advantage survives refinement at matched compute.
+**Table 7c. The replicate batch under all three readings** (control minus LLM; positive means the LLM is ahead).
 
-**Results.**
+| replicate run | (i) equal refinements: c11 / c12 / c13 | (ii) equal wall-clock: c11 / c12 / c13 | (iii) after the n = 2400 push: c11 / c12 / c13 |
+|---|---|---|---|
+| seed 11 | +2.1 × 10⁻³ / +8.8 × 10⁻³ / +5.5 × 10⁻³ | +2.1 × 10⁻³ / +4.5 × 10⁻³ / +2.5 × 10⁻³ | +2.2 × 10⁻³ / +4.5 × 10⁻³ / +2.6 × 10⁻³ |
+| seed 12 | −2.3 × 10⁻³ / +4.4 × 10⁻³ / +1.0 × 10⁻³ | −2.3 × 10⁻³ / +1.0 × 10⁻⁴ / −1.9 × 10⁻³ | −2.2 × 10⁻³ / +1.9 × 10⁻⁴ / −1.8 × 10⁻³ |
+| seed 13 | +1.4 × 10⁻³ / +5.7 × 10⁻³ / +2.4 × 10⁻³ | −9.7 × 10⁻⁴ / +1.5 × 10⁻³ / −5.5 × 10⁻⁴ | −8.7 × 10⁻⁴ / +1.5 × 10⁻³ / −4.5 × 10⁻⁴ |
+| LLM ahead | **8 of 9** | **5 of 9** | **5 of 9** |
+
+**The decision rule.** It was written in v2.1 of this draft (commit `2651cca`, 22 Dec 13:21 IST), before control seeds
+12 and 13 ran and before any replicate result existed. It said: report the control-minus-LLM margin for each of the
+3 × 3 seed pairs under (i) equal refinements, (ii) equal wall-clock and (iii) the n = 2400 pushed values. If the LLM is
+ahead in at least 7 of 9 pairs under both (i) and (iii), state that the structural advantage survives refinement at
+matched compute.
+
+**Results, batch 1.**
 - **(i) Equal refinements (primary, matched optimiser compute):** the LLM is ahead in 9 of 9 pairs, with margins from
   3.7 × 10⁻⁴ to 7.1 × 10⁻³.
 - **(ii) Equal wall-clock (secondary):** the controls had 34-36 refinements against the LLM's 15-16. The LLM is still
   ahead in 9 of 9 pairs, with margins from 2.2 × 10⁻⁵ to 2.8 × 10⁻³.
 - **(iii) After the same n = 2400 push:** the LLM is ahead in 9 of 9 pairs, with margins from 8.7 × 10⁻⁵ to 2.9 × 10⁻³.
+- Batch 1 meets the rule.
 
-**The rule is met.** At matched compute, the structural advantage survives refinement in this setting.
+**Results, replicate batch (Table 7c).**
+- **(i) Equal refinements:** the LLM is ahead in 8 of 9 pairs (margins +1.0 × 10⁻³ to +8.8 × 10⁻³). Replicate seed 12
+  is behind control 11 by 2.3 × 10⁻³.
+- **(ii) Equal wall-clock:** the LLM is ahead in 5 of 9 pairs (the controls had 34-36 refinements against 14-16).
+- **(iii) After the same n = 2400 push:** the LLM is ahead in 5 of 9 pairs.
+- **The replicate fails the rule**, on (iii) and also on (ii). Under the rule as written we may not state, for this
+  batch, that the structural advantage survives refinement at matched compute.
+
+**Both batches together (6 LLM runs against 3 control runs, 18 pairs).** (i) 17 of 18; (ii) 14 of 18; (iii) 14 of 18.
+The rule was written for one batch of 9 pairs, and we do not re-define it for 18 pairs after seeing the replicate. Our
+reading: **at matched refinements the advantage is consistent (17 of 18), but at equal wall-clock and after a common
+push it is not reliable (14 of 18 each, with one replicate run behind two of the three controls on both).** The
+replicate's seeds 12 and 13 end behind the best controls; its seed 11 is the best value of all nine runs.
 
 **Per-refinement distribution (descriptive).**
-- Medians: LLM 1.45761, 1.45855 and 1.46497 per run; controls 1.46344, 1.47001 and 1.47369.
-- The probability that an LLM refinement beats a control refinement is 0.59-0.92 over the nine run pairs, and 0.79
-  pooled. Pooling ignores clustering within runs.
-- Refinements below 1.458: LLM 20/46, controls 9/106.
-- Below 1.455, the tail that sets reported values: LLM 5/46, controls 1/106 (one-sided Fisher p = 0.010, descriptive).
+- Medians: LLM batch 1 1.45761, 1.45855 and 1.46497 per run; replicate 1.45904, 1.47177 and 1.46149; controls 1.46344,
+  1.47001 and 1.47369.
+- The probability that an LLM refinement beats a control refinement is 0.59-0.92 over the nine batch-1 run pairs and
+  0.37-0.86 over the nine replicate pairs; pooled 0.79 (batch 1), 0.67 (replicate) and 0.73 (both). Replicate seed 12
+  is below 0.5 against two controls. Pooling ignores clustering within runs.
+- Refinements below 1.458: LLM 20/46 (batch 1) and 9/46 (replicate), controls 9/106.
+- Below 1.455, the tail that sets reported values: LLM 5/46 (batch 1) and 1/46 (replicate), controls 1/106. For both
+  batches pooled, 6/92 against 1/106 (one-sided Fisher p = 0.040, descriptive; batch 1 alone gave p = 0.010).
 
-**How to read 9 of 9.** The nine pairs come from 3 LLM runs and 3 control runs, so they are not nine independent
-replications. The run-level statement is that every LLM run beats every control run on (i), (ii) and (iii). For 3
-against 3 runs, the exact one-sided permutation p-value of complete separation is 1/20 = 0.05. That is the smallest
-p-value this design can produce.
+**How to read these counts.** The pairs come from LLM runs and control runs, so they are not independent replications.
+In batch 1 every LLM run beat every control run on (i), (ii) and (iii); for 3 against 3 runs the exact one-sided
+permutation p-value of that complete separation is 1/20 = 0.05, the smallest this design can produce. **That statement
+does not survive the replicate.** With 6 LLM runs against 3 control runs, readings (ii) and (iii) each rank one value
+per run, and 14 of 18 pairs in the LLM's favour has an exact one-sided permutation p-value of 11/84 = 0.13. Reading (i)
+compares each LLM run with the controls truncated at that run's own k, so it is not a single ranking and we give no
+permutation p-value for it. All of this treats the runs of an arm as exchangeable; the LLM runs share a prompt that
+carries notes from earlier LLM runs.
+
+**Between-run variance is large.** Under the identical protocol, the six LLM runs' in-loop bests span 1.4527-1.4572
+(4.4 × 10⁻³), wider than the spread of the three controls (1.4549-1.4573) and larger than most matched margins.
+Replicate seed 11 pushed to n = 2400 certifies **1.4522975361**, the best value any open-LLM run in this study reached.
+That is 2.5 × 10⁻⁶ below the Arena paper's displayed 1.4523 [8], a gap within that value's display rounding, so we do
+not claim it beats that entry. It is far from a record: the live leaderboard (1.44881) and our own classical path
+(Box 1, 1.4481827503) are 3.5 × 10⁻³ and 4.1 × 10⁻³ lower. One good run out of six is what large between-run variance
+looks like; it is not evidence for the arm.
 
 **What v2.1 said, and why it changed.** With control seed 11 alone, the equal-wall-clock reading looked like a tie
 (1.4548561 against 1.45448-1.45483). Control seed 11's best came from one draw, its 16th refinement. Seeds 12 and 13
-ended at 1.4572805 and 1.4552690. The apparent tie was that single draw.
+ended at 1.4572805 and 1.4552690. v2.2 concluded from this that the apparent tie was a single draw and that the LLM
+leads on all three readings. With the replicate batch, the equal-wall-clock and pushed readings are close again: v2.1's
+caution about those readings was closer to right than v2.2's conclusion.
 
 **Caveats that remain.**
-- **Not an independent replication of Section 5.2.** The LLM's `rich_ideas` prompt notes summarise structures that
-  worked for the 14B runs, and the controls cannot use notes.
+- **Not an independent replication of Section 5.2.** The LLM's `rich_ideas` prompt notes are distilled from earlier LLM
+  runs (the 14B runs of Section 5.2), and no control receives equivalent information.
 - **Different driver and machine.** LLM: `--driver graph` on Kaggle; controls: `--driver plain` on the Mac. Per
   refinement, optimiser compute is identical.
 - **No mutation control** in this setting.
-- **Three runs per arm, one model, one problem.**
-- The refinement compresses the advantage. The best-family gain over the seed before refinement is about 0.013-0.017,
-  while the matched margins after it are 3.7 × 10⁻⁴ to 7.1 × 10⁻³ and the pushed margins 8.7 × 10⁻⁵ to 2.9 × 10⁻³.
+- **One problem, one model family, 3 control runs.** The six LLM runs are two batches of one protocol; the three
+  control runs are shared by both batches, so a lucky or unlucky control affects all 18 pairs.
+- The refinement compresses the advantage. The best-family gain over the seed before refinement is about 0.007-0.017,
+  while the matched margins after it are −2.3 × 10⁻³ to 8.8 × 10⁻³ and the pushed margins −2.2 × 10⁻³ to 4.5 × 10⁻³.
 
 [PENDING: per-refinement matched curves figure.]
 
 **Why random structures reach nearby basins.** Each converged construction is a local optimum: about 48% of the lags t
-lie within 10⁻⁵ of max f∗f. The 48-block coarse profiles of the 32B constructions, the 14B hybrids and the scratch
-result have pairwise correlations from about 0.3 to 0.96. Yet all reach 1.4545-1.458 at n = 1200. There are many basins
-of about the same depth.
+lie within 10⁻⁵ of max f∗f. The 48-block coarse profiles of the batch-1 32B constructions, the 14B hybrids and the
+scratch result have pairwise correlations from about 0.3 to 0.96. Yet all reach 1.4545-1.458 at n = 1200. There are
+many basins of about the same depth. (The replicate constructions were not included in this profile comparison;
+replicate seed 11 reached a deeper basin, 1.4527 at n = 1200.)
 
 **A second problem (exploratory, partial).** On Korenblum's constant (68a, upper bound) we ran one seed each, 90 minutes.
 - A 14B sketch-and-fit run's best family reached 0.678324, against 0.679236 for a random-family control.
@@ -702,17 +797,34 @@ From `research/PREREG_64bp.md` (written 21 Dec 2026 before any LLM run of 6.4bp;
 optima better than (a) the seed strategy (S), (b) the seed with perturbed constants (M), and (c) random strategies (R)?
 - **Primary metric:** the best grade within the number of programs the L run of the same seed graded in its 90 minutes.
   Equal programs means equal optimiser compute.
-- **Pass (amended 22 Dec, before any L run, commit `f62343e`):** L's best grade beats each of S, M and R by more than
-  2 × 10⁻⁶ in **at least 4 of 5** seed pairs (seeds 21-25). The original rule, all 3 of seeds 21-23, is also reported.
+- **Pass (amended 22 Dec, before any L run but after the S/M/R seed-21 runs and the R-derived basin hunts, commit
+  `f62343e`; Section 3.6):** L's best grade beats each of S, M and R by more than 2 × 10⁻⁶ in **at least 4 of 5** seed
+  pairs (seeds 21-25). The original rule, all 3 of seeds 21-23, is also reported. "Matched program count" K counts
+  the children that consumed optimiser units (amendment of 23 Dec, below).
 - **Secondary, pre-declared in the same amendment: escape share.** A program *escapes* if, on at least one graded case,
   its final R_b is more than τ = 10⁻⁴ below that case's converged start. The seed's in-basin gain is at most about
   4 × 10⁻⁵ per case, so τ marks leaving the basin, not polishing within it. Compare L with M and with R at the matched
-  program count:
-  - per seed, a one-sided Fisher exact test;
-  - pooled over seeds, a one-sided Cochran-Mantel-Haenszel test;
-  - Wilson 95% intervals and the Mantel-Haenszel odds ratio (`scripts/eval/analyze_64bp.py`).
-
-  S is reported but not tested.
+  program count. As amended on 23 Dec (below), the test is **run-level**: a one-sided sign test over the 5 seeds of
+  "L's escape share is higher than R's", α = 0.05, as ONE pre-specified comparison (corrected the same day, see below);
+  L vs M is reported, not tested, because M escapes in 1 of 736 children.
+  The per-seed one-sided Fisher exact tests, the pooled one-sided Cochran-Mantel-Haenszel test, the Wilson 95%
+  intervals and the Mantel-Haenszel odds ratio are reported as **descriptive**, because children within a run share
+  lineages (`scripts/eval/analyze_64bp.py`). S is reported but not tested.
+- **Amendment of 23 Dec 2026 (commit `2452192`; after an independent review of v2.2, after all S/M/R runs, before any
+  L output; only the L canary had been started).** It changes no primary rule. It:
+  - **fixes a counting bug.** `analyze_64bp.py` counted each run's island "migrant" (a zero-cost copy of an island's
+    best program, eval_seconds 0) as a child. Migrants, and children rejected before grading (no graded case, 0 units),
+    are now excluded, so K counts unit-consuming children and equal K means equal optimiser compute. Corrected control
+    escapes: S 0/736, M 1/736, R 55/748 (Table 9);
+  - **adds a Mac re-grade.** Grading is deterministic in units, but a Kaggle case can hit the wall-clock cap where the
+    Mac's does not (Section 9). Every L program is re-graded on the Mac with the same code, cases and seeds. If any L
+    child has a time-capped case on Kaggle, the Mac grades replace the Kaggle grades for all L programs in H1 and the
+    secondary; both are reported either way;
+  - **adds a fresh-seed re-grade (robustness, secondary).** Each arm's best program per seed is re-graded on three
+    strategy-RNG seed bases fixed in the amendment and not used before (9400, 10400, 11400). We report whether L's
+    fresh-seed grade is still below all three controls' fresh-seed grades in at least 4 of 5 seeds. This guards
+    against selecting a program on its fixed case seeds. H1 as registered stays the primary;
+  - **makes the escape-share secondary run-level** (the sign test above), with Fisher and CMH descriptive.
 - **Other secondaries:** the share of children beating their parent; the same at equal wall-clock; the time-capped
   shares.
 - **Transfer:** each arm's best strategy on the two held-out cases. L "transfers" only if it also beats S, M and R there
@@ -734,8 +846,13 @@ optima better than (a) the seed strategy (S), (b) the seed with perturbed consta
 - Suppose L and R were exchangeable on the best-of-run metric, so that each seed is a coin flip between them.
   - Then "at least 4 of 5" passes with probability 6/32 ≈ 0.19 even with no effect.
   - The original 3-of-3 rule passes with probability 1/8.
-- So **a primary pass is modest evidence, and a fail is inconclusive**. The escape share uses every program, not only
-  the best one, and is the more powerful test.
+- So **a primary pass is modest evidence, and a fail is inconclusive**. A false-pass probability near 0.19 under no
+  effect is a limitation of the registered primary rule, not only of its power, and we report it as such (Section 9).
+- **Correction to the run-level secondary (23 Dec, before any L output).** As first amended, the sign test was
+  Holm-corrected over two comparisons. Over 5 seeds the smallest one-sided p is 1/32 ≈ 0.031, above Holm's first
+  threshold 0.025, so it could never reject; this was found while revising v2.3. The correction (research/PREREG_64bp.md,
+  dated, before any L output) keeps one pre-specified comparison, L vs R, at α = 0.05: it passes only if L's escape
+  share is higher than R's in all 5 seeds (p = 1/32). L vs M is reported, not tested.
 - R's best-of-run bar is high on some seeds. On seed 21 its best gain is 665 noise floors and came from one draw
   (Section 6.4).
 
@@ -743,7 +860,7 @@ optima better than (a) the seed strategy (S), (b) the seed with perturbed consta
 
 **Table 8 (to be filled). H1 at matched programs.** Grades are shown as mean final R_b (lower is better); the seed's is
 1.4562390. The S, M and R values shown are full-run bests (Table 9). They will be replaced by bests truncated at L's
-program count. Each arm's escape count is out of its children.
+program count. Each arm's escape count is out of its unit-consuming children (migrants excluded).
 
 | seed | L programs graded | L best | S best | M best | R best | L escape share | pass (> floor below each) |
 |---|---|---|---|---|---|---|---|
@@ -759,45 +876,52 @@ on the Mac, and tokens and GPU time (Table 1).
 
 ### 6.4 The no-model arms, seeds 21-25 [P arms as registered; the reading is E]
 
-**Table 9. 6.4bp no-model arms, seeds 21-25** (Mac, 90 minutes per run, 145-153 children per run, no case time-capped).
-"Best" is the best grade over the run, as mean final R_b over the three graded cases. "Escape" is the pre-declared
-escape share (Section 6.2), with Wilson 95% intervals. Source: each run's `state.json`, via `scripts/eval/analyze_64bp.py`.
+**Table 9. 6.4bp no-model arms, seeds 21-25** (Mac, 90 minutes per run, 144-152 unit-consuming children per run, no
+case time-capped). "Best" is the best grade over the run, as mean final R_b over the three graded cases. "Escape" is
+the pre-declared escape share (Section 6.2), with Wilson 95% intervals. Children are counted as amended on 23 Dec: the
+zero-cost island migrant copy is excluded (v2.2 counted it, which gave one extra child per run and one extra M and five
+extra R escapes). Source: each run's `state.json`, via `scripts/eval/analyze_64bp.py` (commit `2452192`).
 
 | seed | S best | S escape | M best | M escape | R best | R escape (95% CI) |
 |---|---|---|---|---|---|---|
-| 21 | 1.4562390 | 0 / 145 | 1.4561896 | 2 / 145 | **1.4549094** | 13 / 145 = 9.0% (5.3-14.7%) |
-| 22 | 1.4562390 | 0 / 149 | 1.4562156 | 0 / 149 | 1.4551180 | 17 / 153 = 11.1% (7.1-17.1%) |
-| 23 | 1.4562390 | 0 / 149 | 1.4562107 | 0 / 149 | 1.4551295 | 10 / 153 = 6.5% (3.6-11.6%) |
-| 24 | 1.4562390 | 0 / 149 | 1.4562316 | 0 / 149 | 1.4559215 | 6 / 149 = 4.0% (1.9-8.5%) |
-| 25 | 1.4562390 | 0 / 149 | 1.4562057 | 0 / 149 | 1.4548937 | 14 / 153 = 9.2% (5.5-14.8%) |
-| all | — | 0 / 741 (0-0.5%) | — | 2 / 741 (0.1-1.0%) | — | 60 / 753 = 8.0% (6.2-10.1%) |
+| 21 | 1.4562390 | 0 / 144 | 1.4561896 | 1 / 144 | **1.4549094** | 12 / 144 = 8.3% (4.8-14.0%) |
+| 22 | 1.4562390 | 0 / 148 | 1.4562156 | 0 / 148 | 1.4551180 | 16 / 152 = 10.5% (6.6-16.4%) |
+| 23 | 1.4562390 | 0 / 148 | 1.4562107 | 0 / 148 | 1.4551295 | 9 / 152 = 5.9% (3.1-10.9%) |
+| 24 | 1.4562390 | 0 / 148 | 1.4562316 | 0 / 148 | 1.4559215 | 5 / 148 = 3.4% (1.5-7.7%) |
+| 25 | 1.4562390 | 0 / 148 | 1.4562057 | 0 / 148 | 1.4548937 | 13 / 152 = 8.6% (5.1-14.1%) |
+| all | — | 0 / 736 (0-0.5%) | — | 1 / 736 (0.02-0.8%) | — | 55 / 748 = 7.4% (5.7-9.5%) |
 
 **What the controls show.**
 - **S** is degenerate under deterministic grading (Section 3.4). Its best grade equals the seed's on every seed, and
   it never escapes.
-- **M** (seed constants perturbed) improves within the basin by at most 4.9 × 10⁻⁵ and escapes in 2 of 741 programs.
-  Tuning the seed's constants does not escape.
-- **R** (random strategies) escapes in 4-11% of programs on every seed. Its best grade beats the seed by 1.11 × 10⁻³ to
+- **M** (seed constants perturbed) improves on the seed's grade by at most 4.9 × 10⁻⁵ in best grade, and escapes (a
+  case gain above τ = 10⁻⁴) in 1 of 736 programs. v2.2 said M "improves within the basin"; we did not check basin
+  membership directly, so we now state only the grade change and the escape count. Tuning the seed's constants rarely
+  escapes.
+- **R** (random strategies) escapes in 3-11% of programs on every seed. Its best grade beats the seed by 1.11 × 10⁻³ to
   1.35 × 10⁻³ on four seeds, and by 3.2 × 10⁻⁴ on seed 24.
 
-So the bar L must clear is set by R: a best grade near 1.4549-1.4559, and an escape share near 8%.
+So the bar L must clear is set by R: a best grade near 1.4549-1.4559, and an escape share near 7%.
 
 **Seed 21 in detail.**
 - R's best program (program 25, generation 5) was drawn within the first 24 children. So the seed-21 bar is reached
   early, whatever L's program count.
 - On single cases, the best constructions are 1.45521 (S), 1.45507 (M) and **1.45296** (R, case llm32b_s12). The last is
   the start of Box 1.
-- Counts: `report.json`'s summary for seed 21 counts 144 children; `state.json` has 145 (generation 20 has 5). The
-  table uses state.json [CHECK: the report's off-by-one].
+- Counts: `report.json`'s summary for seed 21 counts 144 children, and that is right. `state.json` has 147 programs: 2
+  island seeds, 144 children and 1 zero-cost migrant in generation 20, which v2.2 counted as a 145th child. The run
+  used 438 case evaluations (146 graded programs × 3 cases), 52.6 M units.
 
 ### 6.5 Box 1: a certified value below the live leaderboard, and its credit chain [E, outside the protocol]
 
 > **Box 1.** At the time of writing, the best certified value in the repository is **C′₆.₄(b) ≤ [FINAL VALUE:
-> 1.4483414347]** (basin deep600_1000005 at n = 4800; `data/constructions/6.4b_medha_basin_deep600_1000005_n4800.json`;
-> confirmed by all three exact checkers, Section 2.2). That is **4.7 × 10⁻⁴ below the live Einstein Arena leaderboard's
-> best** (1.44881, read 22 Dec 2026), or at least 4.6 × 10⁻⁴ allowing for display rounding.
+> 1.4481827503]** (basin deep1200_1000301 at n = 9600, commit `02808ff`;
+> `data/constructions/6.4b_medha_basin_deep1200_1000301_n9600.json`; confirmed by all three exact checkers, Section 2.2,
+> per the commit; re-certified for this draft with `certify(heights, "b")`). That is **6.3 × 10⁻⁴ below the live Einstein
+> Arena leaderboard's best** (1.44881, read 22 Dec 2026), or at least 6.2 × 10⁻⁴ allowing for display rounding.
 > - It is classical search, designed and run by Claude Code agents (a closed frontier model) under the author's
->   instructions. The agents' hunts and pushes used at least 87% of the path's optimiser compute.
+>   instructions. The agents' hunts and pushes used at least 87% of the path's optimiser compute (about 89% by the
+>   current run records).
 > - It started from a strategy drawn by the no-model random-strategy control.
 > - **No credit goes to the open models under study.** It is not the pre-registered H2, and it bears on H1 only as the
 >   seed-21 bar of Section 6.4.
@@ -809,17 +933,20 @@ instructions.
 | step | who or what acted | what happened | value (certified unless stated) | optimiser compute |
 |---|---|---|---|---|
 | 0. design | author with coding agents | the 6.4bp engine, units budget, cases, and the R grammar (Section 3.4; a designer prior) | — | — |
-| 1. random draw [P arm] | R control, seed 21, no model | program 25 drew: splice with a population member, then reverse a random 21% interval; explore at n/2 until 27.4% of the units are left; re-polish from β_min = 30 over 4 stages × 400 iterations; Metropolis at T = 9.28 × 10⁻⁵; population 2; full polish every 5 rounds | case llm32b_s12 (a 32B-derived optimum): 1.4554198 → **1.4529597** at n = 600 | 120,000 units for this case; 360,000 for the program; 52.9 M for the R run |
+| 1. random draw [P arm] | R control, seed 21, no model | program 25 drew: splice with a population member, then reverse a random 21% interval; explore at n/2 until 27.4% of the units are left; re-polish from β_min = 30 over 4 stages × 400 iterations; Metropolis at T = 9.28 × 10⁻⁵; population 2; full polish every 5 rounds | case llm32b_s12 (a 32B-derived optimum): 1.4554198 → **1.4529597** at n = 600 | 120,000 units for this case; 360,000 for the program; 52.6 M for the R run |
 | 1b. push | `lbfgs_6_4.py`, 1,000 restart cycles per doubling | resolution doubling | 1.4521900 (n = 1200), 1.4518720 (n = 2400) | wall-clock budgeted |
 | 2. first hunt | agent: `scripts/eval/basin_hunt_64b.py` | generalised the R-s21 strategy into a parameter space (DIV, FRAC and its jitter, ITERS, TEMP, population, 1-3 M units, added moves including a mirror move) and ran it adaptively from converged and random 48-knot starts; 103 runs | best r0071 **1.4509104** at n = 600, from a **random** start | 169 M units, 11.6 CPU-h |
 | 3. push | `lbfgs_6_4.py` / `hires_64b.py` | r0071 to n = 2400 | 1.4501433047 (1.3 × 10⁻³ above 1.44881) | wall-clock budgeted |
-| 4. second hunt | agent: `scripts/eval/basin_hunt2_64b.py` | r0071's configuration from 24 fresh random starts at 4 M units (b2_900004: 1.4495641); then iterated deepening, re-hunting from inside the best basin at n = 600 (deep600_1000005: 1.4492713) and at n = 1200 (1.4487374; 1.4486794) | below 1.44881 from here on | ≈ 96 M + 95 M units |
-| 5. push | `hires_64b.py --mult 2 --cycles 1000 --bmin 300` | resolution doubling | 1.4487828639 (n = 1200), 1.4484046488 (n = 2400), **1.4483414347** (n = 4800) | wall-clock budgeted, 0.5-1.5 h per level |
+| 4. second hunt | agent: `scripts/eval/basin_hunt2_64b.py` | r0071's configuration from 24 fresh random starts at 4 M units (b2_900004: 1.4495641); then iterated deepening, re-hunting from inside the best basin at n = 600 (deep600_1000005: 1.4492713, 4 M units) and at n = 1200 (n1200best_1000104: 1.4487374, 8 M units; then deep1200_1000301 from it: 1.4486794, 8 M units) | below 1.44881 from here on | run records: 80 M (20 batch-2 records; 24 runs launched) + 199 M (28 deepening records, all arms) [CHECK: v2.2 gave ≈ 96 M + 95 M] |
+| 5. push | `hires_64b.py --mult 2 --cycles 1000 --bmin 300` | resolution doubling of deep1200_1000301 | 1.4484046488 (n = 2400), 1.4482576185 (n = 4800), **1.4481827503** (n = 9600); the sibling deep600_1000005 was pushed separately to 1.4487828639 (n = 1200) and 1.4483414347 (n = 4800) | wall-clock budgeted: 0.5 h (n = 2400), 0.95 h (n = 4800), 1.43 h (n = 9600) |
 | 6. certification | three exact checkers + float recomputation | Section 2.2 | identical bounds | — |
 
-**Compute shares.** The escaping program used 360,000 units, and the whole R run 52.9 M. The hunts used about 360 M
-units, plus the pushes. So at least 87% of the path's optimiser compute came after the draw, and more than 99% if only
-the escaping program is counted.
+**Compute shares.** The escaping program used 360,000 units, and the whole R run 52.6 M. v2.2 put the hunts at about
+360 M units; the run records now on disk sum to about 447 M (hunt 1: 167.5 M over 102 records; batch 2: 80 M over 20
+records; deepening: 199 M over 28 records), plus the wall-clock-budgeted pushes. So at least 87% of the path's
+optimiser compute came after the draw (89% by the current records), and more than 99% if only the escaping program is
+counted. [CHECK: reconcile the record counts with Table 1 (103 hunt-1 runs, 24 batch-2 runs) and decide whether
+deepening arms that did not lead to the headline value count towards "the path".]
 
 **What the R draw did and did not show.** The hunt's own ablation suggests the drawn strategy family matters. Among 89
 fresh first-hunt runs, the share ending below 1.452 was:
@@ -833,8 +960,8 @@ But these are comparisons inside the hunted family, not counterfactuals.
 **One counterfactual has been run** (`results/reviewfix/cbeta*.out`, one seed base). The seed strategy with its re-polish
 sharpness lowered to CBETA = 300 or 30 gains nothing: its grade is −1.4562572, the converged starts. CBETA = 3,000
 gives the seed's −1.4562390. So low re-polish sharpness alone does not escape. The escape needs the drawn combination:
-segment reverse and splice, coarse exploration, Metropolis acceptance and a population. The M arm's 2 escapes in 741
-point the same way.
+segment reverse and splice, coarse exploration, Metropolis acceptance and a population. The M arm's 1 escape in 736
+points the same way.
 
 We still do not claim that a no-model control "produced the key strategic idea" of the record. A no-model control
 produced the starting strategy that the agents then developed. Whether hunts at the same compute, started from the seed
@@ -847,9 +974,13 @@ reached the same basin but a different value (1.4524971 against 1.4529597). It h
 case seed (`replay_seed21.json`). The recorded construction is not fully converged: a full polish takes it to
 1.4527311.
 
-**Independence from the leaderboard.** We did not read or use any leaderboard construction.
+**Independence from the leaderboard.** We did not read or use any leaderboard construction. This is the authors'
+assertion; the evidence for it is below.
 - A file containing the leader's construction appeared in the author's Downloads folder at about 23:51 local time on
-  21 Dec 2026 (file modification time) [CHECK: time zone and access time]. It was never opened.
+  21 Dec 2026 (file modification time) [CHECK: time zone and access time]. The authors assert that it was never
+  opened, by them or by any agent. The coding agents' tool-call logs for every session are kept in the session
+  transcripts, which record each file an agent read [CHECK: archive the transcripts, or a list of every file each
+  agent opened, with the release].
 - The lineage that later went below 1.44881 starts with run b2_900004. That run began at about 23:33 from a random
   48-knot start (seed 900004). Its record was written at 23:52:09 after 1,160.9 s
   (`results/basins64b/runs/b2_900004.json`).
@@ -882,7 +1013,9 @@ The strategy that worked on 6.4(b) is problem-specific.
 6. **Pre-register with an external timestamp**: arms, budgets, primary metric, pass rule, noise floor measured on the
    frozen benchmark, and a power statement. Date every amendment. Label results as pre-registered, confirmatory or
    exploratory.
-7. **Treat the run as the unit**, and give per-seed values next to any pooled statistic (Sections 5.3-5.4).
+7. **Treat the run as the unit**, and give per-seed values next to any pooled statistic (Sections 5.3-5.4). Repeat the
+   LLM arm under identical arguments and report every batch: our first batch separated completely from its controls
+   and the replicate did not (Section 5.4).
 8. **Measure headroom before interpreting a null** (Section 4.6).
 9. **Check the live leaderboard and every variant that bounds your quantity, with dates** (Section 2.3).
 10. **Certify exactly**, with independent checkers, rounding in the safe direction (Section 2.2).
@@ -935,6 +1068,13 @@ Supplementary Information A.1-A.4 contains ablations that all keep the LLM and a
 compute-matched; ELM compares single mutation steps (Section 8, Baselines). Comparisons of genetic programming with
 LLM-driven code evolution [16] [CHECK: references] remain to be surveyed.
 
+**Compute-matched random baselines elsewhere.** Outside LLM-guided search, comparing a method with random search at
+matched compute is standard. In neural architecture search, Li and Talwalkar [17] found random search with early
+stopping competitive with leading NAS methods, and Yang, Esperança and Carlucci [18] found that many NAS methods barely
+beat randomly sampled architectures within a well-designed search space. That second point is ours too: our random
+grammars share the prompt's vocabulary (Section 3.4), so they test the model's choices within a designed space. C1
+transfers this practice to LLM-guided construction search; it is not new as a principle.
+
 **Prior signals that optimisers carry late gains (C2).**
 - Georgiev et al. concede that "some of the individual improvements it was able to achieve could likely also have been
   matched by more traditional computational or theoretical methods performed by human experts" [3, abstract]. They also
@@ -961,11 +1101,14 @@ claim.
 
 **Compute matching and arm differences.**
 - **Cross-machine compute matching.** In 6.4bp, units make the optimiser compute per program identical. Wall-clock is
-  only a cap (108 s usable per case). On the Mac the controls used about 25 s per case and never hit the cap. Kaggle's
-  CPU is about 2.6-2.9 × slower on the same iteration-budgeted refinement (Section 5.4). So an L strategy that does
-  heavy uncharged work could hit the cap on Kaggle, which handicaps L, if anything. We will report the time-capped
-  shares. In Section 5, the wall-clock reading gave the controls 34-36 refinements against the LLM's 15-16. The matched
-  reading is primary, and both readings agree (9 of 9 pairs).
+  only a cap (108 s usable per case). On the Mac the controls' median case took 21-23 s and none hit the cap, but R's
+  slowest cases took 33-36 s per seed (S and M at most 27 s). Kaggle's CPU is about 2.6-2.9 × slower on the same
+  iteration-budgeted refinement (Section 5.4), so an L strategy as heavy as R's slowest would take about 86-105 s on
+  Kaggle, close to the 108 s cap; one with more uncharged work could exceed it. A capped case handicaps L. This is why
+  the 23 Dec amendment re-grades every L program on the Mac (Section 6.2). We will report the time-capped shares on
+  both machines. In Section 5, the wall-clock reading gave the controls 34-36 refinements against the LLM's 14-16. The
+  matched reading is primary; the two readings agree for batch 1 (9 of 9 pairs each) but not for the replicate (8 of 9
+  against 5 of 9).
 - **Uncharged work inside strategies.** A strategy's own numpy work outside engine calls is not charged in units. It is
   bounded only by the wall-clock cap. The static checks forbid engine internals, but they cannot forbid a hand-written
   optimiser. [CHECK: audit the L arm's best strategies for uncharged optimisation; report seconds per case alongside
@@ -975,7 +1118,9 @@ claim.
     bit-identical heights under both drivers (Section 3.5). It was not repeated in structured mode.
   - `--small-model --proposal-quality` prompts in L only. The text filter is off under graded fitness, so these options
     change only the LLM's prompt and parsing.
-  - The 32B `rich_ideas` notes, which derive from the 14B runs.
+  - The 32B `rich_ideas` prompt notes, distilled from earlier LLM runs (the 14B runs). No control receives equivalent
+    information: the random-family grammar is fixed and does not learn from earlier runs, LLM or control. Part of the
+    32B arm's before-refinement advantage may be inherited from those earlier runs rather than produced in the run.
   - No mutation control in Section 5.
   - Different machines.
   - Seed grades differ slightly across machines in the 32B comparison (−1.4992231 on Kaggle, −1.4991748 on the Mac), far
@@ -992,18 +1137,26 @@ claim.
 **Pre-registration.**
 - **Noise floor.** The pre-registered 6.4bp floor came from an sd measured on an earlier case set. Re-measured on the
   frozen cases before any L run, it stands (Section 6.1).
-- **Power.** The H1 primary rule is best-of-run on 5 seeds, passing in at least 4. Under exchangeability it passes with
-  probability 0.19, so a fail is inconclusive and a pass is modest evidence. The pre-declared escape share is the more
-  powerful test (Section 6.2).
+- **What the amendments saw.** The 22 Dec amendment (`f62343e`: 5 seeds, at least 4 of 5, the escape-share
+  secondary) was written after the S, M and R seed-21 runs and after the basin hunts that started from the R-s21
+  strategy, so it was made with knowledge of R's seed-21 escape and bar. The 23 Dec amendment (`2452192`) came after all
+  S/M/R runs and the referee report. Both came before any L output (Section 3.6).
+- **Power and false passes.** The H1 primary rule is best-of-run on 5 seeds, passing in at least 4. Under
+  exchangeability of L and R alone it passes with probability 6/32 ≈ 0.19 even with no effect. That false-pass
+  probability is a limitation of the registered rule: a pass is modest evidence, and a fail is inconclusive.
+- **The run-level secondary needs 5 of 5 seeds.** With 5 seeds the one-sided sign test reaches p ≤ 0.05 only when L
+  is ahead of R in every seed (p = 1/32); its power is low, and it was corrected once before any L output (Section 6.2).
 - **Literature standing changed three times** (Section 2.3). Two of the changes amended H2's threshold, before any L
   run. The leaderboard shows five decimals and may move again.
 
 **Scope.**
 - **One model family (Qwen3)**: 4-bit for 8B and 14B, AWQ for 32B. A registered gpt-oss-120b arm has not run.
-- **Few seeds.**
-  - Section 5's after-refinement result is 3 LLM runs against 3 control runs. Its 9 of 9 pairs are not 9 independent
-    replications; complete separation of 3 against 3 has exact p = 0.05.
-  - The before-refinement result has 6 LLM runs against 4 random-family runs, pooled over two protocols.
+- **Few runs per arm.**
+  - Section 5's after-refinement result is 6 LLM runs (two batches of 3) against 3 control runs, on one problem with
+    one model. Batch 1's complete separation (exact p = 0.05) did not replicate: the replicate batch was ahead in 8, 5
+    and 5 of 9 pairs on the three readings, and failed the pre-written rule. Between-run variance under one protocol
+    (in-loop bests 1.4527-1.4572) is larger than most margins. The 3 control runs are shared by both batches.
+  - The before-refinement result has 9 LLM runs against 4 random-family runs, pooled over two protocols.
   - Section 6 has all 5 control seeds, but no LLM run yet [PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle, seeds 21-25;
     matched-program comparison vs S/M/R].
 - **One main problem.** Sections 5 and 6 are on 6.4(b). The 68a case and the transfer checks are exploratory.
@@ -1027,7 +1180,9 @@ claim.
   - certificates: `verify_6_4.py`, `certify_64b_fast.py`, `research/verification/p64b_independent.py`.
 - **Figures and tables:** `scripts/paper/make_figures.py` writes `research/paper/figures/` and
   `research/paper/tables.md`. [PENDING: add the Section 5.4 matched-refinement and per-refinement analysis to
-  `make_figures.py`; the numbers above were computed from `results/push64b-32b/*/report.json` (`history[].refined`).]
+  `make_figures.py`; the numbers above were computed from `results/push64b-32b/*/report.json` and
+  `results/push64b-32b-rerun/*/report.json` (`history[].refined`), and the n = 2400 certificates with
+  `certify(heights, "b")`.]
 - **Registrations and log:** `research/DISCOVERY_PLAN.md`, `research/PREREG_64bp.md`, `research/EXPERIMENTS.md`.
 - **Certified constructions:** `data/constructions/6.4b_medha_*.json`.
 
@@ -1079,6 +1234,10 @@ citation form.]
 [15] R. Zhang, F. Liu, X. Lin, Z. Wang, Z. Lu, Q. Zhang. Understanding the importance of evolutionary search in
 automated heuristic design with large language models. 2024. [CHECK: authors, venue (PPSN 2024?) and arXiv number.]
 [16] [CHECK: GP-versus-LLM code-evolution comparisons.]
+[17] L. Li, A. Talwalkar. Random search and reproducibility for neural architecture search. *UAI* 2019. [CHECK: venue,
+year and arXiv number (possibly 1902.07638).]
+[18] A. Yang, P. M. Esperança, F. M. Carlucci. NAS evaluation is frustratingly hard. *ICLR* 2020. [CHECK: venue, year
+and arXiv number (possibly 1912.12522).]
 [B] Companion paper on the certified bounds, `research/paper/draft_bounds.md`.
 
 ---
@@ -1094,12 +1253,15 @@ automated heuristic design with large language models. 2024. [CHECK: authors, ve
 5. [PENDING (optional)]: random-family hybrid and polish spread (Section 5.2); C2 on a second problem (Section 5.4); a
    mutation control in structured mode.
 
-Resolved in v2.2: the 2 extra random-family control seeds (the rule is met); S/M/R seeds 22-25; the driver-equivalence
+Resolved in v2.3: report.json's 144 against 145 (report.json is right; the migrant was miscounted); exact certificates
+of the three control n = 2400 pushes (Table 7b).
+
+Resolved in v2.2: the 2 extra random-family control seeds (batch 1 meets the rule); S/M/R seeds 22-25; the driver-equivalence
 check; the frozen-set noise floor; the pre-declared escape-share secondary and 5 seeds (commit `f62343e`); the CBETA
 counterfactual.
 
 **FINAL VALUE / COMMIT:**
-11. [FINAL VALUE: 1.4483414347]: Box 1. Freeze at submission, after the running pushes finish.
+11. [FINAL VALUE: 1.4481827503]: Box 1 (deep1200_1000301, n = 9600, commit `02808ff`). Freeze at submission.
 12. [COMMIT: confirm the hashes and add the final pre-L hash]: Section 3.6.
 
 **CHECK:**
@@ -1108,15 +1270,45 @@ counterfactual.
 14. Further CHECKs:
     - the live leaderboard screenshot at submission (Section 2.3);
     - the third verifier's run log (Section 2.2);
-    - the Downloads file's time zone and access time (Box 1);
-    - report.json's 144 against 145 (Section 6.4);
-    - exact certificates of the three control n = 2400 pushes (Table 7b);
+    - the Downloads file's time zone and access time, and archiving the agents' session transcripts or file-access
+      lists (Box 1);
+    - hunt unit totals and run-record counts (Table 1, Table 10, compute shares);
+    - an algorithm-configuration reference for C1; Li and Talwalkar [17]; Yang et al. [18];
     - the uncharged-work audit and a human re-check of the certificate (Section 9);
     - Claude Code token and hunt wall-clock totals (Table 1);
     - the 8B samples snapshot (Section 4.3);
     - references; the release archive.
 
 **Changelog.**
+- **v2.3 (23 Dec 2026), after an independent referee report on v2.2.**
+  1. **Setting 2 replicate reported.** A second Qwen3-32B Kaggle batch with identical arguments
+     (`results/push64b-32b-rerun/`, run `…-20261222-073125`, seeds 11-13) had finished before v2.2 but was not reported.
+     Against the same 3 controls it is ahead in 8/9 pairs at matched refinements, 5/9 at equal wall-clock and 5/9 after
+     the n = 2400 push (certified 1.4522975361 / 1.4566531078 / 1.4553296014). It **fails** the pre-written ≥ 7/9 rule.
+     Combined: 17/18, 14/18, 14/18. Tables 6, 7a, 7b and a new Table 7c; "every LLM run beats every control run" is
+     withdrawn; abstracts, Section 1, C2, Section 9 reworded (consistent at matched refinements, not reliable at equal
+     wall-clock or after the push; large between-run variance). Replicate seed 11 (1.4522975361 at n = 2400) is noted as
+     the best open-LLM-run value, not a record. Margins re-derived from `history[].refined`; batch-1 numbers reproduced
+     exactly.
+  2. **Table 6 medians.** The inclusion set is stated (children only; island seeds, refined copies and migrants
+     excluded) and applied to every arm; v2.2's LLM medians had included refined copies and its control medians used a
+     different set. Both versions are shown. Run level before refinement is now 9/9 against 0/4.
+  3. **6.4bp counting bug** (commit `2452192`): the island migrant was counted as a child. Table 9, Table 1, Section 1
+     and Box 1 corrected (S 0/736, M 1/736, R 55/748; R-s21 52.6 M units); the 144-against-145 CHECK is resolved in
+     favour of report.json.
+  4. **Pre-registration.** The 23 Dec amendment is described (Mac re-grade, fresh-seed re-grade on bases 9400/10400/
+     11400, run-level sign test (L vs R only, after the same-day correction), Fisher/CMH descriptive, K = unit-consuming children). The 22 Dec amendment is
+     disclosed as made after the S/M/R seed-21 data and the R-derived hunts. "The more powerful test" is removed; the
+     primary rule's 0.19 false-pass probability is a stated limitation; the run-level secondary is shown to be unable to
+     reject at five seeds.
+  5. **Scope.** C1 is limited to LLM-guided construction search in the papers we checked, with NAS/AutoML precedent
+     [17, 18] (CHECK); the `rich_ideas` provenance and its lack of a control equivalent are stated in Sections 3.5, 5 and
+     9.
+  6. **Minor.** M's "improves within the basin" replaced by the measured grade change; Table 7b caption reconciled (all
+     values exact certificates, including the controls' in-loop bests); Box 1 frozen to 1.4481827503 (n = 9600) with
+     Table 10 and compute shares updated from the run records (CHECKs remain); Box 1 independence stated as the authors'
+     assertion, with the session transcripts named as evidence; Kaggle timing threat now uses R's slowest Mac cases
+     (33-36 s per seed).
 - **v2.2 (22 Dec 2026), new results.**
   1. **Regime 2b control seeds.** Random-family control seeds 12 and 13 ran (`results/push64b-32b/control/s12`, `s13`),
      with n = 2400 pushes of all three controls. The decision rule pre-written in v2.1 is met: the LLM is ahead in 9 of 9

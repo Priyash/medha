@@ -15,7 +15,8 @@ Children are the programs that consumed optimiser units: island "migrant" copies
 best program, eval_seconds 0) and children rejected before grading (no graded cases, 0 units) are excluded, so equal K
 means equal optimiser compute (amendment of 23 Dec 2026, before any L output was seen). Children with a time-capped case
 are counted and reported. The run-level secondary (amendment of 23 Dec): one-sided sign test over the 5 seeds of
-"L's escape share > the control's", alpha 0.05, Holm-corrected over the two comparisons (L vs M, L vs R); the per-seed
+"L's escape share > R's", alpha 0.05, one pre-specified comparison (corrected 23 Dec: with 5 seeds the smallest p is
+1/32, which Holm over two comparisons could never accept; L vs M is reported, not tested); the per-seed
 Fisher and pooled CMH tests treat children as independent although they share lineages, so they are descriptive only.
 """
 from __future__ import annotations
@@ -131,11 +132,10 @@ def main():
                 signp[c] = sum(math.comb(len(ts), j) for j in range(wins, len(ts) + 1)) / 2 ** len(ts)
                 print(f"Secondary (run level), L vs {c}: L's escape share higher in {wins} of {len(ts)} seeds, "
                       f"one-sided sign test p = {signp[c]:.3g}")
-        for i, (c, p) in enumerate(sorted(signp.items(), key=lambda kv: kv[1])):  # Holm over the comparisons
-            alpha = 0.05 / (len(signp) - i)
-            print(f"   Holm: L vs {c} p = {p:.3g} vs alpha {alpha:.3g} -> {'reject H0' if p <= alpha else 'not rejected'}")
-            if p > alpha:
-                break
+        if "R" in signp:
+            p = signp["R"]
+            print(f"Secondary (pre-specified, L vs R): sign test p = {p:.3g} vs alpha 0.05 -> "
+                  f"{'PASS' if p <= 0.05 and len(tables['R']) == 5 else 'FAIL' if len(tables['R']) == 5 else 'incomplete'}")
     else:
         print("L arm not present: H1 and the secondary test are pending (controls summarised above).")
 
