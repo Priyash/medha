@@ -1,0 +1,13 @@
+seed 21 S: K=30 best program 2 grade 1.4562390 -> fresh 1.4562388 (1.4562391, 1.4562384, 1.4562390)
+seed 21 M: K=30 best program 3 grade 1.4562288 -> fresh 1.4562287 (1.4562288, 1.4562287, 1.4562287)
+seed 21 R: K=30 best program 25 grade 1.4549094 -> fresh 1.4547168 (1.4548671, 1.4547033, 1.4545801)
+seed 21 L: K=30 best program 18 grade 1.4558399 -> fresh 1.4558445 (1.4558402, 1.4558548, 1.4558385)
+seed 22 S: K=38 best program 2 grade 1.4562390 -> fresh 1.4562388 (1.4562391, 1.4562384, 1.4562390)
+seed 22 M: K=38 best program 26 grade 1.4562156 -> fresh 1.4562206 (1.4562288, 1.4562183, 1.4562147)
+seed 22 R: K=38 best program 23 grade 1.4555981 -> fresh 1.4559045 (1.4557062, 1.4562572, 1.4557503)
+seed 22 L: K=38 best program 13 grade 1.4556469 -> fresh 1.4556473 (1.4556473, 1.4556473, 1.4556473)
+seed 23 S: K=34 best program 2 grade 1.4562390 -> fresh 1.4562388 (1.4562391, 1.4562384, 1.4562390)
+seed 23 M: K=34 best program 17 grade 1.4562350 -> fresh 1.4562343 (1.4562347, 1.4562338, 1.4562346)
+seed 23 R: K=34 best program 2 grade 1.4552434 -> fresh 1.4550129 (1.4548929, 1.4549793, 1.4551666)
+seed 23 L: K=34 best program 24 grade 1.4555908 -> fresh 1.4558421 (1.4557491, 1.4558164, 1.4559607)
+fresh-seed robustness (L below S, M and R in >= 4 of 5 seeds): 1 of 3 -> incomplete
