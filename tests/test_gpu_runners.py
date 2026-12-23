@@ -798,3 +798,15 @@ def test_kaggle_ref_matches_the_slug_kaggle_derives_from_the_title():
     assert kaggle_slug("medha-struct-6.4bs-next-qwen3-32b-awq") == "medha-struct-6-4bs-next-qwen3-32b-awq"
     assert kaggle_slug("medha-search-6.4bp-qwen3-32b-awq-b") == "medha-search-6-4bp-qwen3-32b-awq-b"
     assert kaggle_slug("medha-tiny") == "medha-tiny" and kaggle_slug("Medha--A..B") == "medha-a-b"
+
+
+def test_kaggle_collect_by_rung_name_takes_that_rungs_latest_run(tmp_path):
+    st = {"run_name": "tiny-20261223-072858", "rung": "tiny", "finished": True, "ok": True}
+    k = _kaggle(FakeKaggle(output_status=st))
+    assert k.collect("priyash11/medha-tiny", tmp_path / "a", "tiny", rung="tiny").state == "complete"
+    assert k.collect("priyash11/medha-tiny", tmp_path / "b", "", rung="tiny").state == "complete"
+    other = {"run_name": "big-20261223-072858", "rung": "big", "finished": True, "ok": True}
+    k = _kaggle(FakeKaggle(output_status=other))
+    assert k.collect("priyash11/medha-tiny", tmp_path / "c", "tiny", rung="tiny").state == "unknown"
+    k = _kaggle(FakeKaggle(output_status=st))      # an explicit, different run name is still refused
+    assert k.collect("priyash11/medha-tiny", tmp_path / "d", "tiny-20261222-000000", rung="tiny").state == "unknown"

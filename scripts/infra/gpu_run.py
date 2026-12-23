@@ -144,7 +144,7 @@ def cmd_collect(args):
     if o.state in ("running", "queued"):
         result = {"state": o.state, "backend": "kaggle", "ref": ref, "note": "still going; collect again later"}
     else:
-        c = k.collect(ref, Path(args.workdir) / "kaggle-out", args.run_name)
+        c = k.collect(ref, Path(args.workdir) / "kaggle-out", args.run_name, rung=r.name)
         result = {"state": c.state, "backend": "kaggle", "ref": ref, "status": c.status,
                   "results": str(c.results) if c.results else None, "note": c.message}
         if c.state != "complete" and args.fallback_colab:

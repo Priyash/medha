@@ -5,7 +5,7 @@
 #   action=diagnose free (a few hundredths of a unit): why Colab refuses GPUs (scripts/infra/colab_diagnose.py)
 #   action=launch   tests first, then Kaggle; Colab only if Kaggle refuses or fails early, and only if the run
 #                   is expected to finish within max_units. Results go to the gpu-results branch.
-#   action=collect  fetch a Kaggle run that was still running at launch (run_name from the launch summary);
+#   action=collect  fetch a Kaggle run that was still running at launch (run_name from the launch summary, or empty: the rung's latest run);
 #                   with fallback_colab, redo it on Colab if it failed.
 #   action=withdraw delete the rung's Kaggle notebook, only if it is Medha's (medha-*) and still queued or
 #                   running: a queued run holds one of the account's 2 GPU sessions.
@@ -42,7 +42,7 @@ on:
         description: "Colab GPUs to ask for, cheapest first (a GPU is used only if the rung fits it and it costs no more than max_units; the vLLM self-play rungs fit only the A100)"
         default: "T4,L4,A100"
       run_name:
-        description: "collect: the run name from the launch summary (launch: optional)"
+        description: "collect: the run name from the launch summary, or empty for the rung's latest run (launch: optional)"
         default: ""
       fallback_colab:
         description: "collect: redo the run on Colab if the Kaggle run failed"
@@ -99,10 +99,10 @@ jobs:
           name = os.environ["RUN_NAME_IN"]
           if name and not re.fullmatch(r"[A-Za-z0-9._-]{1,50}", name):
               sys.exit("run_name may hold letters, digits, . _ - only")
-          if os.environ["ACTION"] == "collect" and not name:
-              sys.exit("collect needs the run_name from the launch summary")
           EOF
-          name="${RUN_NAME_IN:-$RUNG-$(date -u +%Y%m%d-%H%M%S)}"
+          # collect without a run_name takes the rung's latest run (its output's status.json must name the rung)
+          if [ "$ACTION" = collect ] && [ -z "$RUN_NAME_IN" ]; then name="$RUNG"
+          else name="${RUN_NAME_IN:-$RUNG-$(date -u +%Y%m%d-%H%M%S)}"; fi
           echo "RUN_NAME=$name" >> "$GITHUB_ENV"
       - name: Install (CPU torch for the cost model; the GPU machines install their own)
         run: |

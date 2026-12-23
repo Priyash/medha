@@ -163,9 +163,12 @@ class KaggleRunner:
         self.log(f"kaggle: withdrew {ref} (was {state})")
         return KaggleOutcome("cancelled", ref, f"deleted while {state}")
 
-    def collect(self, ref: str, dest: Path, run_name: str) -> KaggleOutcome:
+    def collect(self, ref: str, dest: Path, run_name: str, rung: str = "") -> KaggleOutcome:
         """Download the notebook's output; the outcome reads the job's own status.json, and only if it
-        belongs to this run (a stale version's output is not taken for this one)."""
+        belongs to this run (a stale version's output is not taken for this one). A run_name that is just the rung's
+        name (or empty) means "the rung's latest run": the output is taken if its status.json names that rung (a
+        notebook holds only its latest version's output). Before 23 Dec 2026 that case was refused, so a collect
+        without the timestamped run name from the launch summary always ended 'unknown'."""
         shutil.rmtree(dest, ignore_errors=True)
         dest.mkdir(parents=True)
         code, out = self.cli.run(["kernels", "output", ref, "-p", str(dest), "-o", "-q"], timeout=1800)
@@ -181,7 +184,8 @@ class KaggleRunner:
         if not status:
             f = next(dest.rglob("status.json"), None)
             status = json.loads(f.read_text()) if f else {}
-        if status and status.get("run_name") != run_name:
+        latest = bool(rung) and run_name in ("", rung) and status.get("rung") == rung
+        if status and status.get("run_name") != run_name and not latest:
             return KaggleOutcome("unknown", ref, f"the output belongs to run {status.get('run_name')!r}, not {run_name!r}")
         if code != 0 and not status:
             return KaggleOutcome("unknown", ref, f"output download failed: {out.strip()[-300:]}")
