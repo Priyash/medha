@@ -1,0 +1,731 @@
+{
+ "problem": "6.4bp",
+ "title": "signed autocorrelation inequality (b), upper bound on C'_6.4, by a search strategy driving a fixed budgeted optimiser",
+ "direction": "min",
+ "models": [
+  "Qwen/Qwen3-32B-AWQ"
+ ],
+ "hints": false,
+ "seed": 22,
+ "selection": "puct",
+ "proposer": "gateway",
+ "driver": "langgraph",
+ "client": "langchain",
+ "gateway": {
+  "propose": {
+   "calls": 44,
+   "tokens": 158817,
+   "seconds": 2228.74,
+   "cost": 158817,
+   "failures": 0,
+   "by_label": {
+    "fast@t0.8": 44
+   }
+  }
+ },
+ "router": "fixed",
+ "arms": null,
+ "best_value": 1.454343815452309,
+ "prior_best": 1.4581,
+ "best_known": 1.44881,
+ "beats_prior": true,
+ "beats_record": false,
+ "generations": 11,
+ "programs": 44,
+ "valid_share": 0.8636363636363636,
+ "ledger": {
+  "llm_calls": 44,
+  "tokens": 158817,
+  "gen_seconds": 2228.740889755998,
+  "eval_seconds": 10724.192279415995,
+  "evaluations": 120,
+  "failures": {
+   "the new strategy() computes polish_budget but never uses it ": 1,
+   "the new strategy() computes coarse_budget, coarse_v but neve": 1,
+   "the new strategy() computes temp but never uses it (the chan": 1,
+   "the new strategy() computes n but never uses it (the change ": 1,
+   "the strategy block uses eval": 1,
+   "SyntaxError in the answer": 1
+  }
+ },
+ "history": [
+  {
+   "generation": 1,
+   "best": 1.4552070792785985,
+   "llm_calls": 4,
+   "tokens": 9592,
+   "eval_seconds": 1742.08,
+   "valid_children": 4,
+   "grade": {
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.456243859489586,
+    "max": -1.4562388223564355,
+    "min": -1.4562571621440368,
+    "spread": 7.689779410710675e-06,
+    "mean_gain_over_seed": -4.889775673144747e-06,
+    "max_gain_over_seed": 1.4735747733141125e-07,
+    "beat_seed": 0
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 2262,
+    "mean": 2257
+   }
+  },
+  {
+   "generation": 2,
+   "best": 1.4551182851810662,
+   "llm_calls": 8,
+   "tokens": 21970,
+   "eval_seconds": 2500.31,
+   "valid_children": 3,
+   "grade": {
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 1,
+    "mean": -1.4562401205004303,
+    "max": -1.456223351391553,
+    "min": -1.4562571621440368,
+    "spread": 1.380452708990068e-05,
+    "mean_gain_over_seed": -1.1507865172640426e-06,
+    "max_gain_over_seed": 1.561832235985605e-05,
+    "beat_seed": 1
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3131,
+    "mean": 2985
+   },
+   "meta": [
+    "8 proposals so far: 7 valid, 3 beat their parent (diff edits 3/8, full rewrites 0/0).",
+    "Largest gain over a parent: +1.55e-05 (a diff edit: continuation in resolution, annealing, random perturbation / restarts, smoothed max/min). Ideas that gained: random perturbation / restarts (3), annealing (2), smoothed max/min (2).",
+    "Ideas tried without gain: random perturbation / restarts (4), smoothed max/min (1).",
+    "Commonest failures: the new strategy() computes polish_budget but neve (1)."
+   ]
+  },
+  {
+   "generation": 3,
+   "best": 1.454343815452309,
+   "llm_calls": 12,
+   "tokens": 35797,
+   "eval_seconds": 3499.43,
+   "valid_children": 4,
+   "grade": {
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 2,
+    "beat_parent_share": 0.5,
+    "identical_to_parent": 0,
+    "mean": -1.4560820562989378,
+    "max": -1.4556469402898369,
+    "min": -1.4562448306213034,
+    "spread": 0.00025148735873377326,
+    "mean_gain_over_seed": 0.0001569134149750906,
+    "max_gain_over_seed": 0.0005920294240759905,
+    "beat_seed": 3
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3585,
+    "mean": 3384
+   }
+  },
+  {
+   "generation": 4,
+   "best": 1.454343815452309,
+   "llm_calls": 16,
+   "tokens": 50786,
+   "eval_seconds": 3627.48,
+   "valid_children": 3,
+   "grade": {
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.4561486353873356,
+    "max": -1.4559315818739345,
+    "min": -1.4562571621440366,
+    "spread": 0.0001534800112064948,
+    "mean_gain_over_seed": 9.03343265770129e-05,
+    "max_gain_over_seed": 0.00030738783997841246,
+    "beat_seed": 1
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3788,
+    "mean": 3512
+   },
+   "meta": [
+    "16 proposals so far: 14 valid, 5 beat their parent (diff edits 5/16, full rewrites 0/0).",
+    "Largest gain over a parent: +0.00061 (a diff edit: continuation in resolution, smoothed max/min). Ideas that gained: random perturbation / restarts (4), smoothed max/min (4), continuation in resolution (3).",
+    "Ideas tried without gain: random perturbation / restarts (8), smoothed max/min (4), targeting the binding lags (2).",
+    "Commonest failures: the new strategy() computes polish_budget but neve (1), the new strategy() computes coarse_budget, coarse_ (1)."
+   ]
+  },
+  {
+   "generation": 5,
+   "best": 1.454343815452309,
+   "llm_calls": 20,
+   "tokens": 65816,
+   "eval_seconds": 4825.52,
+   "valid_children": 4,
+   "grade": {
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.456245469917931,
+    "max": -1.456223351211843,
+    "min": -1.4562571621440366,
+    "spread": 1.3822586361297012e-05,
+    "mean_gain_over_seed": -6.500204018211608e-06,
+    "max_gain_over_seed": 1.561850206988069e-05,
+    "beat_seed": 1
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3788,
+    "mean": 3612
+   }
+  },
+  {
+   "generation": 6,
+   "best": 1.454343815452309,
+   "llm_calls": 24,
+   "tokens": 82147,
+   "eval_seconds": 5538.29,
+   "valid_children": 3,
+   "grade": {
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 0,
+    "mean": -1.4562518150284551,
+    "max": -1.4562411207972923,
+    "min": -1.4562571621440366,
+    "spread": 7.561963374823775e-06,
+    "mean_gain_over_seed": -1.2845314542264674e-05,
+    "max_gain_over_seed": -2.151083379420271e-06,
+    "beat_seed": 0
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3789,
+    "mean": 3767
+   },
+   "meta": [
+    "24 proposals so far: 21 valid, 8 beat their parent (diff edits 8/24, full rewrites 0/0).",
+    "Largest gain over a parent: +0.00061 (a diff edit: continuation in resolution, smoothed max/min). Ideas that gained: random perturbation / restarts (7), smoothed max/min (5), continuation in resolution (3).",
+    "Ideas tried without gain: random perturbation / restarts (12), smoothed max/min (8), targeting the binding lags (2).",
+    "Commonest failures: the new strategy() computes polish_budget but neve (1), the new strategy() computes coarse_budget, coarse_ (1), the new strategy() computes temp but never uses it (1)."
+   ]
+  },
+  {
+   "generation": 7,
+   "best": 1.454343815452309,
+   "llm_calls": 28,
+   "tokens": 98143,
+   "eval_seconds": 5961.42,
+   "valid_children": 3,
+   "grade": {
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 2,
+    "mean": -1.4562458752923833,
+    "max": -1.4562233015890762,
+    "min": -1.4562571621440366,
+    "spread": 1.596201868480318e-05,
+    "mean_gain_over_seed": -6.905578470236169e-06,
+    "max_gain_over_seed": 1.5668124836665243e-05,
+    "beat_seed": 1
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3764,
+    "mean": 3752
+   }
+  },
+  {
+   "generation": 8,
+   "best": 1.454343815452309,
+   "llm_calls": 32,
+   "tokens": 112867,
+   "eval_seconds": 7087.97,
+   "valid_children": 4,
+   "grade": {
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 0,
+    "mean": -1.4562528634815637,
+    "max": -1.4562402197660276,
+    "min": -1.4562571621440366,
+    "spread": 7.300579043490225e-06,
+    "mean_gain_over_seed": -1.3893767650874356e-05,
+    "max_gain_over_seed": -1.2500521147096322e-06,
+    "beat_seed": 0
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3769,
+    "mean": 3654
+   },
+   "meta": [
+    "32 proposals so far: 28 valid, 10 beat their parent (diff edits 10/32, full rewrites 0/0).",
+    "Largest gain over a parent: +0.00061 (a diff edit: continuation in resolution, smoothed max/min). Ideas that gained: random perturbation / restarts (9), smoothed max/min (5), continuation in resolution (3).",
+    "Ideas tried without gain: random perturbation / restarts (17), smoothed max/min (13), continuation in resolution (3).",
+    "Commonest failures: the new strategy() computes polish_budget but neve (1), the new strategy() computes coarse_budget, coarse_ (1), the new strategy() computes temp but never uses it (1)."
+   ]
+  },
+  {
+   "generation": 9,
+   "best": 1.454343815452309,
+   "llm_calls": 36,
+   "tokens": 127822,
+   "eval_seconds": 8301.31,
+   "valid_children": 3,
+   "grade": {
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 0,
+    "mean": -1.4562498706509241,
+    "max": -1.4562383475230363,
+    "min": -1.456257161708658,
+    "spread": 8.243227866585595e-06,
+    "mean_gain_over_seed": -1.0900937011060208e-05,
+    "max_gain_over_seed": 6.221908765979833e-07,
+    "beat_seed": 0
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3786,
+    "mean": 3638
+   }
+  },
+  {
+   "generation": 10,
+   "best": 1.454343815452309,
+   "llm_calls": 40,
+   "tokens": 143423,
+   "eval_seconds": 9506.95,
+   "valid_children": 4,
+   "grade": {
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 2,
+    "mean": -1.4562545944896381,
+    "max": -1.4562499509494016,
+    "min": -1.4562571621440368,
+    "spread": 2.957617303941975e-06,
+    "mean_gain_over_seed": -1.562477572525367e-05,
+    "max_gain_over_seed": -1.098123548870511e-05,
+    "beat_seed": 0
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3777,
+    "mean": 3702
+   },
+   "meta": [
+    "40 proposals so far: 35 valid, 12 beat their parent (diff edits 12/40, full rewrites 0/0).",
+    "Largest gain over a parent: +0.00061 (a diff edit: continuation in resolution, smoothed max/min). Ideas that gained: random perturbation / restarts (11), smoothed max/min (7), annealing (3).",
+    "Ideas tried without gain: random perturbation / restarts (20), smoothed max/min (16), continuation in resolution (5).",
+    "Commonest failures: the new strategy() computes polish_budget but neve (1), the new strategy() computes coarse_budget, coarse_ (1), the new strategy() computes temp but never uses it (1)."
+   ]
+  },
+  {
+   "generation": 11,
+   "best": 1.454343815452309,
+   "llm_calls": 44,
+   "tokens": 158817,
+   "eval_seconds": 10724.19,
+   "valid_children": 3,
+   "grade": {
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 2,
+    "beat_parent_share": 0.5,
+    "identical_to_parent": 0,
+    "mean": -1.4562318155779783,
+    "max": -1.4561904751659167,
+    "min": -1.456254137303125,
+    "spread": 2.926317102272481e-05,
+    "mean_gain_over_seed": 7.1541359345506095e-06,
+    "max_gain_over_seed": 4.849454799615849e-05,
+    "beat_seed": 1
+   },
+   "near_duplicates": 0,
+   "diff_match": {},
+   "prompt_tokens": {
+    "max": 3794,
+    "mean": 3773
+   }
+  }
+ ],
+ "seconds": 5615,
+ "config": {
+  "problem": "6.4bp",
+  "model": [
+   "Qwen/Qwen3-32B-AWQ"
+  ],
+  "router": "fixed",
+  "temperatures": "0.8",
+  "scripted": false,
+  "driver": "graph",
+  "selection": "puct",
+  "seed_program": "problem",
+  "diff_prob": 0.0,
+  "control": false,
+  "mutation_control": false,
+  "family_control": "",
+  "mutation_sigma": 0.5,
+  "mutation_rate": 0.3,
+  "server_concurrency": 1,
+  "server_url": null,
+  "start_from": "",
+  "promote_k": 0,
+  "promote_s": 300.0,
+  "refine_k": 0,
+  "refine_n": 1200,
+  "refine_iters": 400,
+  "refine_cycles": 60,
+  "patience": 0,
+  "patience_tol": 1e-05,
+  "generations": 100000,
+  "islands": 2,
+  "children": 2,
+  "inspirations": 2,
+  "budget_s": 120.0,
+  "smoke_s": 2.0,
+  "workers": 0,
+  "hints": false,
+  "reset_every": 20,
+  "reflect_every": 5,
+  "max_llm_calls": 0,
+  "max_tokens": 2000,
+  "max_model_len": 8192,
+  "minutes": 90.0,
+  "reserve_min": 10,
+  "ttrl": false,
+  "train": true,
+  "group_size": 1,
+  "lora_rank": 32,
+  "lr": 4e-05,
+  "kl": 0.1,
+  "temperature": 1.0,
+  "feedback": true,
+  "substantive": true,
+  "thinking": false,
+  "tolerant_diff": true,
+  "fuzzy_threshold": 0.85,
+  "novelty": 0.995,
+  "meta_every": 2,
+  "max_prompt_tokens": 3800,
+  "proposal_quality": true,
+  "inspiration_mode": "summary",
+  "directions": true,
+  "hook_mode": true,
+  "helpers": true,
+  "guidance": true,
+  "small_model": true,
+  "fitness": "graded",
+  "grade_budget_s": 0.0,
+  "seed": 22,
+  "out": "results/discovery/6.4bp-qwen3-32b-awq-s22-90min-puct"
+ },
+ "start_value": 2.0,
+ "beats_start": true,
+ "promotions": {
+  "runs": 0,
+  "valid": 0,
+  "raised_best": 0
+ },
+ "best_program": 13,
+ "best_lineage": [
+  {
+   "id": 13,
+   "generation": 2,
+   "model": "fast@t0.8",
+   "patch": "diff",
+   "value": -1.4556469402898369,
+   "fitness": -1.4556469402898369,
+   "gain": 0.0006102218541998994,
+   "parent": 3
+  },
+  {
+   "id": 3,
+   "generation": 0,
+   "model": "fast@t0.8",
+   "patch": "diff",
+   "value": -1.4562571621440368,
+   "fitness": -1.4562571621440368,
+   "gain": -1.819243012390892e-05,
+   "parent": 1
+  },
+  {
+   "id": 1,
+   "generation": 0,
+   "model": "seed",
+   "patch": "seed",
+   "value": -1.4562389697139129,
+   "fitness": -1.4562389697139129,
+   "gain": null,
+   "parent": null
+  }
+ ],
+ "proposal_quality": {
+  "llm_calls": 44,
+  "proposals": 44,
+  "with_program": 39,
+  "valid": 38,
+  "valid_share": 0.8636363636363636,
+  "beat_parent": 16,
+  "beat_parent_share": 0.36363636363636365,
+  "diff_did_not_apply": 0,
+  "diff_match": {},
+  "near_duplicates": {
+   "children_with_code": 39,
+   "near_duplicates": 1,
+   "share": 0.02564102564102564,
+   "threshold": 0.995
+  },
+  "best_gain_over_start": 0.545656184547691,
+  "gain_per_proposal": 0.012401276921538433,
+  "prompt_tokens": {
+   "max": 3794,
+   "mean": 3458
+  }
+ },
+ "graded": {
+  "cases": [
+   {
+    "name": "hyb14b_s1",
+    "budget_s": 480.0,
+    "seed": 6400,
+    "about": "start hyb14b_s1: a converged local optimum at n = 600 (R_b 1.4581320), 120000 units",
+    "target_instance": true
+   },
+   {
+    "name": "llm32b_s12",
+    "budget_s": 480.0,
+    "seed": 6401,
+    "about": "start llm32b_s12: a converged local optimum at n = 600 (R_b 1.4554198), 120000 units",
+    "target_instance": true
+   },
+   {
+    "name": "ctrl_s11",
+    "budget_s": 480.0,
+    "seed": 6402,
+    "about": "start ctrl_s11: a converged local optimum at n = 600 (R_b 1.4552197), 120000 units",
+    "target_instance": true
+   }
+  ],
+  "grade_about": "minus the mean of the cases' final R_b; every case starts at a converged local optimum at n = 600 and gets 120000 engine units",
+  "noise": 2e-06,
+  "seed_grade": -1.4562389697139129,
+  "children": 44,
+  "valid": 38,
+  "mean_grade": -1.4562215729479775,
+  "max_grade": -1.4556469402898369,
+  "best_graded_program": 13,
+  "best_gain_over_seed": 0.0005920294240759905,
+  "beat_seed": 8,
+  "beat_parent": 9,
+  "beat_parent_share": 0.20454545454545456,
+  "identical_to_parent": 5,
+  "per_generation": [
+   {
+    "generation": 1,
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.456243859489586,
+    "max": -1.4562388223564355,
+    "min": -1.4562571621440368,
+    "spread": 7.689779410710675e-06,
+    "mean_gain_over_seed": -4.889775673144747e-06,
+    "max_gain_over_seed": 1.4735747733141125e-07,
+    "beat_seed": 0
+   },
+   {
+    "generation": 2,
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 1,
+    "mean": -1.4562401205004303,
+    "max": -1.456223351391553,
+    "min": -1.4562571621440368,
+    "spread": 1.380452708990068e-05,
+    "mean_gain_over_seed": -1.1507865172640426e-06,
+    "max_gain_over_seed": 1.561832235985605e-05,
+    "beat_seed": 1
+   },
+   {
+    "generation": 3,
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 2,
+    "beat_parent_share": 0.5,
+    "identical_to_parent": 0,
+    "mean": -1.4560820562989378,
+    "max": -1.4556469402898369,
+    "min": -1.4562448306213034,
+    "spread": 0.00025148735873377326,
+    "mean_gain_over_seed": 0.0001569134149750906,
+    "max_gain_over_seed": 0.0005920294240759905,
+    "beat_seed": 3
+   },
+   {
+    "generation": 4,
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.4561486353873356,
+    "max": -1.4559315818739345,
+    "min": -1.4562571621440366,
+    "spread": 0.0001534800112064948,
+    "mean_gain_over_seed": 9.03343265770129e-05,
+    "max_gain_over_seed": 0.00030738783997841246,
+    "beat_seed": 1
+   },
+   {
+    "generation": 5,
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 0,
+    "mean": -1.456245469917931,
+    "max": -1.456223351211843,
+    "min": -1.4562571621440366,
+    "spread": 1.3822586361297012e-05,
+    "mean_gain_over_seed": -6.500204018211608e-06,
+    "max_gain_over_seed": 1.561850206988069e-05,
+    "beat_seed": 1
+   },
+   {
+    "generation": 6,
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 0,
+    "mean": -1.4562518150284551,
+    "max": -1.4562411207972923,
+    "min": -1.4562571621440366,
+    "spread": 7.561963374823775e-06,
+    "mean_gain_over_seed": -1.2845314542264674e-05,
+    "max_gain_over_seed": -2.151083379420271e-06,
+    "beat_seed": 0
+   },
+   {
+    "generation": 7,
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 0,
+    "beat_parent_share": 0.0,
+    "identical_to_parent": 2,
+    "mean": -1.4562458752923833,
+    "max": -1.4562233015890762,
+    "min": -1.4562571621440366,
+    "spread": 1.596201868480318e-05,
+    "mean_gain_over_seed": -6.905578470236169e-06,
+    "max_gain_over_seed": 1.5668124836665243e-05,
+    "beat_seed": 1
+   },
+   {
+    "generation": 8,
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 0,
+    "mean": -1.4562528634815637,
+    "max": -1.4562402197660276,
+    "min": -1.4562571621440366,
+    "spread": 7.300579043490225e-06,
+    "mean_gain_over_seed": -1.3893767650874356e-05,
+    "max_gain_over_seed": -1.2500521147096322e-06,
+    "beat_seed": 0
+   },
+   {
+    "generation": 9,
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 0,
+    "mean": -1.4562498706509241,
+    "max": -1.4562383475230363,
+    "min": -1.456257161708658,
+    "spread": 8.243227866585595e-06,
+    "mean_gain_over_seed": -1.0900937011060208e-05,
+    "max_gain_over_seed": 6.221908765979833e-07,
+    "beat_seed": 0
+   },
+   {
+    "generation": 10,
+    "children": 4,
+    "valid": 4,
+    "beat_parent": 1,
+    "beat_parent_share": 0.25,
+    "identical_to_parent": 2,
+    "mean": -1.4562545944896381,
+    "max": -1.4562499509494016,
+    "min": -1.4562571621440368,
+    "spread": 2.957617303941975e-06,
+    "mean_gain_over_seed": -1.562477572525367e-05,
+    "max_gain_over_seed": -1.098123548870511e-05,
+    "beat_seed": 0
+   },
+   {
+    "generation": 11,
+    "children": 4,
+    "valid": 3,
+    "beat_parent": 2,
+    "beat_parent_share": 0.5,
+    "identical_to_parent": 0,
+    "mean": -1.4562318155779783,
+    "max": -1.4561904751659167,
+    "min": -1.456254137303125,
+    "spread": 2.926317102272481e-05,
+    "mean_gain_over_seed": 7.1541359345506095e-06,
+    "max_gain_over_seed": 4.849454799615849e-05,
+    "beat_seed": 1
+   }
+  ]
+ },
+ "record_file": null
+}
