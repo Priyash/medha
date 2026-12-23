@@ -231,8 +231,8 @@ leaderboard at submission time, with date.]
   - 6.4(b) search mode: three converged optima at n = 600 with 120,000 engine units each (Section 6.1).
 - **Engine units (search mode).** One objective-and-gradient evaluation of m heights costs m/600 units, and a score or
   autoconvolution costs 0.05·m/600 (`medha/discovery/seeds/signed_search_engine.py`). Equal units means equal optimiser
-  compute on any machine. The wall-clock limit (120 s per case, of which 90% is usable) is only a safety cap. A case that
-  hits it is flagged.
+  compute on any machine. The wall-clock limit (90% of 120 s per case for S/M/R and the L canary; 90% of 480 s for the main
+  L runs, see Section 6.2) is only a safety cap. A case that hits it is flagged.
 - **Noise floors.**
   - 1.2 for the deterministic 6.60 benchmark (seed grade sd 1.16 over five calibration seed sets).
   - 0.004 for structured 6.4(b).
@@ -825,6 +825,12 @@ optima better than (a) the seed strategy (S), (b) the seed with perturbed consta
     fresh-seed grade is still below all three controls' fresh-seed grades in at least 4 of 5 seeds. This guards
     against selecting a program on its fixed case seeds. H1 as registered stays the primary;
   - **makes the escape-share secondary run-level** (the sign test above), with Fisher and CMH descriptive.
+- **Amendment after the L canary (23 Dec, commit `dd51f54`, before the main L runs).** The canary (2 generations, 4
+  children) is a technical check, and all of it is recorded (results/search64bp/L-canary): all 4 children parsed and ran,
+  grades 1.4562372-1.4562572 against the seed's 1.4562390, no escape. On Kaggle, though, 7 of 12 child cases hit the
+  108 s cap and were graded on 82-89% of their units (the seed's cases took 91-101 s there against about 25-36 s on the
+  Mac). Since no S/M/R case hit the cap and a strategy cannot read the clock, the cap was raised to 432 s usable per
+  case for every arm; no control result changes. The Mac re-grade stays.
 - **Other secondaries:** the share of children beating their parent; the same at equal wall-clock; the time-capped
   shares.
 - **Transfer:** each arm's best strategy on the two held-out cases. L "transfers" only if it also beats S, M and R there
@@ -1101,11 +1107,12 @@ claim.
 
 **Compute matching and arm differences.**
 - **Cross-machine compute matching.** In 6.4bp, units make the optimiser compute per program identical. Wall-clock is
-  only a cap (108 s usable per case). On the Mac the controls' median case took 21-23 s and none hit the cap, but R's
+  only a cap (108 s usable per case for S/M/R; 432 s for the main L runs after the canary, Section 6.2). On the Mac the controls' median case took 21-23 s and none hit the cap, but R's
   slowest cases took 33-36 s per seed (S and M at most 27 s). Kaggle's CPU is about 2.6-2.9 × slower on the same
   iteration-budgeted refinement (Section 5.4), so an L strategy as heavy as R's slowest would take about 86-105 s on
-  Kaggle, close to the 108 s cap; one with more uncharged work could exceed it. A capped case handicaps L. This is why
-  the 23 Dec amendment re-grades every L program on the Mac (Section 6.2). We will report the time-capped shares on
+  Kaggle, close to the 108 s cap; one with more uncharged work could exceed it. A capped case handicaps L, and the canary
+  confirmed it (7 of 12 child cases capped at 108 s). Hence the raised cap for the main L runs and the Mac re-grade
+  of every L program (Section 6.2). We will report the time-capped shares on
   both machines. In Section 5, the wall-clock reading gave the controls 34-36 refinements against the LLM's 14-16. The
   matched reading is primary; the two readings agree for batch 1 (9 of 9 pairs each) but not for the replicate (8 of 9
   against 5 of 9).
