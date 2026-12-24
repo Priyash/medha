@@ -189,6 +189,27 @@ RUNGS: dict[str, Rung] = {
                     "--max-tokens", "2000"))
         for seed in (24, 25)),
         "6.4bp search strategies: Qwen3-32B-AWQ, seeds 24-25 (the pre-registered power amendment), 90 min each"),
+    # STRATEGY-GENOME MODE (24 Dec; problems/signed_search_genome.py, 6.4bg; research/PREREG_64bg.md): every arm's child
+    # is a genome of the 6.4bp random-strategy grammar, compiled by one compiler; the LLM (LG) edits the parent's genome.
+    # Same model settings as the 6.4bp rungs; max tokens 1200; each run stops at K_max = 100 graded children or 210 min
+    # (3.5 h). Seeds 31-35 in three sessions (two seeds, ~2 x 3.75 h with the model load, fit a 12 h session; three would
+    # not with the estimator's margin). R and G (--genome-control uniform | mutate, same flags) run on the Mac; every LG
+    # child is re-graded on the Mac (regrade_64bp.py mac --arm LG) and scored at target scale (target_64bg.py).
+    "search-canary-6.4bg-qwen3-32b-awq": Rung("search-canary-6.4bg-qwen3-32b-awq", (
+        Step("discovery", "qwen3-32b-awq", (0,), cycles=2, problem="6.4bg", islands=1, children=2, budget_s=120.0,
+             selection="puct", extra=("--seed-program", "problem", "--fitness", "graded", "--small-model",
+                                      "--proposal-quality", "--max-tokens", "1200", "--max-graded", "100")),),
+        "canary: Qwen3-32B-AWQ edits 6.4bg strategy genomes that parse, pass the bounds and run (two generations)"),
+    **{name: Rung(name, tuple(
+        Step("discovery", "qwen3-32b-awq", (seed,), cycles=100000, problem="6.4bg", islands=2, children=2,
+             budget_s=120.0, minutes=210, selection="puct",
+             extra=("--seed-program", "problem", "--fitness", "graded", "--small-model", "--proposal-quality",
+                    "--max-tokens", "1200", "--max-graded", "100"))
+        for seed in seeds),
+        f"6.4bg strategy genomes (LG arm): Qwen3-32B-AWQ, seeds {', '.join(map(str, seeds))}, until 100 graded "
+        "children or 210 min each; R and G on the Mac")
+       for name, seeds in (("search-6.4bg-qwen3-32b-awq", (31, 32)), ("search-6.4bg-qwen3-32b-awq-b", (33, 34)),
+                           ("search-6.4bg-qwen3-32b-awq-c", (35,)))},
     "struct-canary-qwen3-32b": Rung("struct-canary-qwen3-32b", (     # the NF4 fallback if AWQ will not start on T4s
         Step("discovery", "qwen3-32b", (0,), cycles=2, problem="6.4bs", islands=1, children=2, budget_s=60.0,
              selection="puct", extra=("--seed-program", "problem:rich", "--fitness", "graded", "--small-model",

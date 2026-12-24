@@ -98,7 +98,22 @@ are recorded below with dates.
 
 ## Changes after registration
 
-(none yet)
+- **24 Dec 2026, at the commit that adds the 6.4bg code (before any 6.4bg run, calibration or model call):**
+  implementation details the registration left open, fixed here.
+  - **Seed genome:** the 6.4bp seed strategy is not exactly expressible in the grammar. The 6.4bg seed program is the
+    closest genome (iso kick 0.01, beta_min 3000, 9 stages, 400 iters, greedy, population 1); it omits the seed's
+    initial full polish of the start and its per-round extra RNG draw (medha/discovery/problems/signed_search_genome.py,
+    seed_genome). The target floor is measured on this compiled seed genome.
+  - **Parent choice is not a gene:** in the 6.4bp grammar it is a fixed per-round 50/50 rule (best or random member), so
+    a gene would break R's reproduction of the 6.4bp random-strategy distribution. The 6.4bp random control's answers are
+    byte-identical before and after the refactor (hash over 65 seeds x 30 proposals; a smaller hash is pinned in a test).
+  - **G mutation:** 1-2 genes resampled from their prior, each forced to change; a splice move with population 1 forces
+    population 2.
+  - **LG prompt:** options that only apply to code (hook mode, tolerant diffs, helpers, guidance) are off for genomes;
+    the others (tried changes, IDEA line, directions, token budget) are kept.
+  - **Kaggle sessions:** LG seeds in three rungs, (31, 32), (33, 34), (35), to stay under the 12 h session cap with
+    210 min per seed and model loads; --max-graded 100 is exact (children past the cap are not graded).
+  - **Beat-parent share:** for LG children whose parent is the seed, the comparison uses the seed's Mac grade.
 
 ## Results
 

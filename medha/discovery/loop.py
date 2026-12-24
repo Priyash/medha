@@ -82,6 +82,16 @@ proposal edits only that view of its parent (prompts show it; answers are extrac
 editable_entry and spliced back by program_from_view) and the novelty filter compares views; when it defines
 check_program(code), node_check refuses a child for the reason it returns, before any evaluation. Problems without these
 hooks run exactly as before.
+
+Answer-format problems (optional hooks, problems/signed_search_genome.py, 6.4bg: every child is a genome in a ```json
+block): build_prompt(st, parent, noise=..., **options) replaces prompt.build (it gets the same option keywords and uses
+what applies); answer_program(text, parent) -> (program, patch, reason, info) replaces the code extraction (info, e.g. the
+genome, goes into the child's detail); seed_info(code) -> dict goes into a seed program's detail.
+
+Graded-children cap (max_graded > 0, PREREG_64bg's K_max): the run stops once that many children have been graded
+(graded_children: not a seed, not a migrant copy, with graded cases: the children scripts/eval/analyze_64bp.py counts);
+in the generation that reaches it, children beyond the cap are not graded (reason OVER_CAP, 0 units), so a run has
+exactly max_graded graded children.
 """
 
 from __future__ import annotations
@@ -161,6 +171,7 @@ class LoopConfig:
     hook_mode: bool = False              # the answer rewrites one named function of the parent, spliced back by name
     helpers: bool = False                # the problem's safe-helper API in the prompt
     guidance: bool = False               # prose descriptions of substantive edits in the prompt
+    max_graded: int = 0                  # stop at this many graded children (0: no cap; module docstring)
 
     @property
     def small(self) -> bool:
@@ -192,6 +203,8 @@ class LoopConfig:
             raise ValueError(f"fitness must be one of {FITNESSES}, and grade_budget_s >= 0")
         if self.inspiration_mode not in INSPIRATION_MODES:
             raise ValueError(f"inspiration_mode must be one of {INSPIRATION_MODES}, not {self.inspiration_mode!r}")
+        if self.max_graded < 0:
+            raise ValueError("max_graded must be >= 0 (0: no cap)")
 
     @property
     def graded(self) -> bool:
@@ -242,8 +255,16 @@ def _code_key(code: str) -> str:
 
 
 UNCHANGED = "unchanged copy of the parent"
+OVER_CAP = "not graded: the run reached its cap of graded children (max_graded)"
 TRIED_FROM_PARENT = 5                    # tried_lines: the parent's latest children shown
 TRIED_FROM_RUN = 3                       # ... and the run's latest other children with an IDEA: line
+
+
+def graded_children(st: RunState) -> list[Program]:
+    """The children that consumed optimiser units, as scripts/eval/analyze_64bp.py counts them: not a seed, not an island
+    migrant copy, with graded cases."""
+    return [p for p in st.programs if p.patch not in ("seed", "migrant") and p.parent is not None
+            and (p.detail or {}).get("cases")]
 
 
 def _outcome(st: RunState, p: Program, noise: float) -> str:
@@ -331,9 +352,11 @@ class Loop:
         if self.cfg.graded:                                  # every distinct seed graded once, its cases in parallel
             codes = list(dict.fromkeys(self.cfg.seed_programs or (IDENTITY,)))
             self._seed_grades = dict(zip(codes, self.grader.grade_all(codes, self.cfg.workers)))
+        seed_info = getattr(self.problem, "seed_info", None)          # an answer-format problem's seed detail
         for i in range(self.cfg.islands):
             for code in self.cfg.seed_programs or (IDENTITY,):
-                p = self._record(st, Child(i, -1, code=code, model="seed"), patch="seed")
+                info = dict(seed_info(code)) if callable(seed_info) else {}
+                p = self._record(st, Child(i, -1, code=code, model="seed", info=info), patch="seed")
                 if self.cfg.graded and st.seed_grade != st.seed_grade and p.valid:
                     st.seed_grade = p.fitness                # the first seed program: what "gain over seed" is against
         if self.cfg.graded:
@@ -374,9 +397,13 @@ class Loop:
                 extra["objective"] = grading.objective(self.bench, par, seed_grade=st.seed_grade, best_grade=best)
                 if "refined_value" in par.detail:            # refine_k: say what the parent's family refined to
                     extra["objective"] += "\n" + refined_note(par)
-            k.prompt = prompts.build(self.problem, par, insp, best_value=best if self.cfg.graded else st.best_value,
-                                     scratchpad=st.scratchpad, hints=self.cfg.hints, budget_s=self.cfg.budget_s,
-                                     diff=k.diff, **extra)
+            custom = getattr(self.problem, "build_prompt", None)     # an answer-format problem's own prompt
+            if callable(custom):
+                k.prompt = custom(st, par, noise=self.bench.noise if self.cfg.graded else 0.0, **extra)
+            else:
+                k.prompt = prompts.build(self.problem, par, insp, best_value=best if self.cfg.graded else st.best_value,
+                                         scratchpad=st.scratchpad, hints=self.cfg.hints, budget_s=self.cfg.budget_s,
+                                         diff=k.diff, **extra)
             if self.cfg.quality:
                 k.info.update(prompt_tokens=prompts.estimate_tokens(k.prompt), asked_diff=k.diff)
             built[k.group] = k
@@ -448,7 +475,11 @@ class Loop:
             self._failed_streak = self._failed_streak + 1 if ans.text.startswith(FAILED) else 0
             if self.cfg.max_failed_streak and self._failed_streak >= self.cfg.max_failed_streak:
                 raise ModelUnavailable(f"{self._failed_streak} model calls in a row failed; the last said: {ans.text[:200]}")
-            if k.info.get("hook"):
+            answer = getattr(self.problem, "answer_program", None)   # an answer-format problem (e.g. a genome)
+            if callable(answer):
+                k.code, k.patch, why, info = answer(ans.text, st.by_id(k.parent))
+                k.info.update(info)
+            elif k.info.get("hook"):
                 k.code, k.patch, why = self._extract_hook(ans.text, st.by_id(k.parent).code, k)
             else:
                 k.code, k.patch, why = self._extract(ans.text, st.by_id(k.parent).code)
@@ -505,6 +536,14 @@ class Loop:
         if self.novelty is not None:
             for i, why in self.novelty.check(st.programs, kids).items():
                 kids[i].reason = why
+        if self.cfg.max_graded:                      # exactly max_graded graded children (module docstring)
+            left = self.cfg.max_graded - len(graded_children(st))
+            for k in kids:
+                if not k.reason:
+                    if left > 0:
+                        left -= 1
+                    else:
+                        k.reason = OVER_CAP
         return kids
 
     def _repair(self, st: RunState, k: Child) -> None:
@@ -713,7 +752,8 @@ class Loop:
     def done(self, st: RunState) -> bool:
         capped = self.cfg.max_llm_calls and st.ledger.llm_calls >= self.cfg.max_llm_calls
         late = self.cfg.deadline and time.time() >= self.cfg.deadline
-        return st.generation >= self.cfg.generations or bool(capped) or bool(late) or self.plateaued(st)
+        full = self.cfg.max_graded and len(graded_children(st)) >= self.cfg.max_graded
+        return st.generation >= self.cfg.generations or bool(capped) or bool(late) or bool(full) or self.plateaued(st)
 
     def plateaued(self, st: RunState) -> bool:
         """No relative gain of patience_tol in the best value over the last `patience` generations (the 16 Dec control was
@@ -818,4 +858,4 @@ class Loop:
 
 
 __all__ = ["Loop", "LoopConfig", "Child", "IDENTITY", "refined_note", "SELECTIONS", "INSPIRATION_MODES", "load_construction", "ModelUnavailable", "UNCHANGED",
-           "tried_lines"]
+           "tried_lines", "graded_children", "OVER_CAP"]

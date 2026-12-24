@@ -22,6 +22,7 @@ from .second_autocorrelation_family import SecondAutocorrelationFamily63
 from .signed_autocorrelation import SignedAutocorrelation64
 from .signed_autocorrelation_family import SignedAutocorrelationFamily64b, SignedAutocorrelationHybrid64b
 from .signed_search import SignedSearch64b
+from .signed_search_genome import SignedSearchGenome64b
 from .sum_difference import SumDifference642
 
 PROBLEMS: dict[str, Problem] = {p.key: p for p in (Autocorrelation62(), MinAutocorrelation66(), IsoscelesGrid659(100),
@@ -54,6 +55,9 @@ PROBLEMS.update({p.key: p for p in (Korenblum68a(), KorenblumFamily68a())})
 # search-program mode (21 Dec 2026, problems/signed_search.py): the model writes the search strategy that drives a fixed,
 # budgeted optimiser; graded cases start at converged local optima, so only escaping to better basins scores
 PROBLEMS.update({p.key: p for p in (SignedSearch64b(),)})
+# strategy-genome mode (24 Dec 2026, problems/signed_search_genome.py; research/PREREG_64bg.md): the same engine and graded
+# cases, every arm's child a genome of the 6.4bp random-strategy grammar, compiled by one compiler
+PROBLEMS.update({p.key: p for p in (SignedSearchGenome64b(),)})
 
 
 def get(key: str) -> Problem:

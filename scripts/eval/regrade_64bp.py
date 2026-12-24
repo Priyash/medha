@@ -7,6 +7,11 @@
     # 2. each arm's best program per seed (within the first K children, K = L's child count) on fresh seed bases
     python scripts/eval/regrade_64bp.py fresh --l-root results/search64bp/L-mac --workers 4
 
+    # 6.4bg's LG arm (research/PREREG_64bg.md): the same re-grade, arm LG, seeds 31-35 (the programs are 6.4bp-frame
+    # strategies, graded by the same engine and cases)
+    python scripts/eval/regrade_64bp.py mac --arm LG --seeds 31 32 33 34 35 --l-root ~/Downloads/LG \
+        --out results/search64bg/LG-mac --workers 4
+
 The L root holds L-s<seed>/state.json (or any folder below it with that name). Children are what analyze_64bp.py counts:
 not the seed, not an island migrant copy, graded (at least one case, so it consumed units), in id order. Grading is
 deterministic in units (the strategy RNG is seeded by the case seed, SEED_BASE + k), so a child whose Kaggle cases were
@@ -45,9 +50,9 @@ def graded_children(state: dict) -> list[dict]:
     return [p for p in sorted(ps, key=lambda p: p["id"]) if (p.get("detail") or {}).get("cases")]
 
 
-def find_runs(root: Path, arm: str) -> dict[int, Path]:
+def find_runs(root: Path, arm: str, seeds=SEEDS) -> dict[int, Path]:
     out = {}
-    for s in SEEDS:
+    for s in seeds:
         hits = sorted(root.rglob(f"{arm}-s{s}/state.json"))
         if hits:
             out[s] = hits[0]
@@ -74,9 +79,9 @@ def grader(seed_base: int | None = None) -> Grader:
 
 
 def cmd_mac(a):
-    runs = find_runs(Path(a.l_root).expanduser(), "L")
+    runs = find_runs(Path(a.l_root).expanduser(), a.arm, tuple(a.seeds or SEEDS))
     if not runs:
-        sys.exit(f"no L-s<seed>/state.json under {a.l_root}")
+        sys.exit(f"no {a.arm}-s<seed>/state.json under {a.l_root}")
     g = grader()
     out_root = Path(a.out)
     for s, path in runs.items():
@@ -102,10 +107,10 @@ def cmd_mac(a):
             ps = new["programs"]
             new["programs"] = ({k: v for k, v in ps.items() if v["id"] in keep} if isinstance(ps, dict)
                                else [v for v in ps if v["id"] in keep])
-        dst = out_root / f"L-s{s}" / "state.json"
+        dst = out_root / f"{a.arm}-s{s}" / "state.json"
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_text(json.dumps(new))
-        print(f"L-s{s}: {len(kids)} children re-graded in {time.time() - t0:.0f} s; time-capped Kaggle {n_cap_k}, "
+        print(f"{a.arm}-s{s}: {len(kids)} children re-graded in {time.time() - t0:.0f} s; time-capped Kaggle {n_cap_k}, "
               f"Mac {n_cap_m}; uncapped |Kaggle - Mac| max {max(diffs, default=float('nan')):.2e} over {len(diffs)}"
               f" -> {dst}", flush=True)
 
@@ -152,6 +157,8 @@ def main():
     m.add_argument("--out", default=str(ROOT / "results" / "search64bp" / "L-mac"))
     m.add_argument("--workers", type=int, default=4)
     m.add_argument("--limit", type=int, default=0, help="only the first N children per run (a check)")
+    m.add_argument("--arm", default="L", help="the arm's run-folder prefix: <arm>-s<seed> (6.4bg: LG)")
+    m.add_argument("--seeds", type=int, nargs="*", default=None, help="the seeds (default: 6.4bp's 21-25)")
     m.set_defaults(fn=cmd_mac)
     f = sub.add_parser("fresh", help="each arm's best program per seed on the fresh seed bases")
     f.add_argument("--root", default=str(ROOT / "results" / "search64bp"))

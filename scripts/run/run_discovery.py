@@ -23,6 +23,17 @@ grammar of random priority heuristics: problems/bin_packing.py, HeuristicControl
         --fitness graded --selection puct --islands 2 --children 2 --workers 2 --driver plain --seed 1 \
         --generations 100000 --minutes 90 --out results/ablate64/R
 
+Problem 6.4bg (strategy-genome mode, research/PREREG_64bg.md; problems/signed_search_genome.py): every child is a genome
+of the 6.4bp random-strategy grammar in a ```json block, compiled by one compiler. Its no-model arms are --genome-control
+uniform (R: genomes drawn uniformly from the grammar) and --genome-control mutate (G: 1-2 genes of the selected parent's
+genome resampled); without it the model is the LG arm (--small-model / --proposal-quality options that edit code, i.e.
+hook mode, tolerant diffs, helpers and guidance, do not apply to a genome and are switched off). --max-graded K stops a run
+at K graded children (PREREG_64bg's K_max = 100), or at --minutes, whichever comes first. E.g.
+
+    python scripts/run/run_discovery.py --problem 6.4bg --seed-program problem --genome-control mutate --fitness graded \
+        --selection puct --islands 2 --children 2 --workers 4 --driver plain --max-graded 100 --generations 100000 \
+        --seed 31 --out results/search64bg/G-s31
+
 Program grading: --fitness graded scores every program (seeds, children, control children alike) as a search method on
 the problem's fixed benchmark (medha/discovery/grading.py: 6.6, 6.2, 6.60p) instead of by one run from the best
 construction; --grade-budget-s overrides every case's budget. The best construction (the record track) still updates
@@ -372,6 +383,11 @@ def main():
     ap.add_argument("--family-control", default="", choices=["", "random", "parent-mix"],
                     help="the structured-search control (structured-family problems): no model; every child is a random "
                          "family from a fixed grammar (random) or a recombination of archive families (parent-mix)")
+    ap.add_argument("--genome-control", default="", choices=["", "uniform", "mutate"],
+                    help="problem 6.4bg's no-model arms: genomes drawn uniformly from the grammar (R) or 1-2 genes of the "
+                         "selected parent's genome resampled (G)")
+    ap.add_argument("--max-graded", type=int, default=0,
+                    help="stop the run at this many graded children (PREREG_64bg's K_max; 0: no cap)")
     ap.add_argument("--mutation-sigma", type=float, default=0.5, help="log-normal scale of a constant's perturbation")
     ap.add_argument("--mutation-rate", type=float, default=0.3, help="chance that each tunable constant is perturbed")
     ap.add_argument("--server-concurrency", type=int, default=1,
@@ -465,10 +481,21 @@ def main():
         a.max_prompt_tokens = a.max_prompt_tokens or QUALITY_PRESET["max_prompt_tokens"]
     if a.small_model:
         a.inspiration_mode, a.directions, a.hook_mode, a.helpers, a.guidance = "summary", True, True, True, True
+    genome = getattr(problem, "answer_format", "") == "genome"
+    if genome:                          # a genome answer: the code-editing options do not apply (switched off, said so)
+        off = [n for n in ("hook_mode", "tolerant_diff", "helpers", "guidance") if getattr(a, n)]
+        a.hook_mode = a.tolerant_diff = a.helpers = a.guidance = False
+        if off:
+            print(f"[discovery] {problem.key} answers are genomes: {', '.join(off)} do not apply and are off", flush=True)
+        if a.control or a.mutation_control or a.family_control:
+            sys.exit(f"{problem.key}'s no-model arms are --genome-control uniform (R) and --genome-control mutate (G)")
+    if a.genome_control and not genome:
+        sys.exit(f"--genome-control needs a strategy-genome problem (6.4bg), not {problem.key}")
     if a.family_control and not (getattr(problem, "seed_families", None) or hasattr(problem, "control_proposer")):
         sys.exit(f"--family-control needs a structured-family problem (6.4bs, 6.4bh, 6.5s) or binpack, not {problem.key}")
-    if sum(map(bool, (a.control, a.mutation_control, a.family_control))) > 1:
-        sys.exit("two different controls given: --control, --mutation-control and --family-control exclude each other")
+    if sum(map(bool, (a.control, a.mutation_control, a.family_control, a.genome_control))) > 1:
+        sys.exit("two different controls given: --control, --mutation-control, --family-control and --genome-control "
+                 "exclude each other")
     if (a.control or a.mutation_control or a.family_control) and a.hook_mode:
         sys.exit("--hook-mode / --small-model splice one function of a model's answer: leave them off for the controls")
     if a.refine_k and not getattr(problem, "can_refine", False):
@@ -487,7 +514,7 @@ def main():
                      fuzzy_threshold=a.fuzzy_threshold, novelty=a.novelty, meta_every=a.meta_every,
                      max_prompt_tokens=a.max_prompt_tokens, substantive=a.substantive, fitness=a.fitness,
                      grade_budget_s=a.grade_budget_s, inspiration_mode=a.inspiration_mode, directions=a.directions,
-                     hook_mode=a.hook_mode, helpers=a.helpers, guidance=a.guidance,
+                     hook_mode=a.hook_mode, helpers=a.helpers, guidance=a.guidance, max_graded=a.max_graded,
                      seed_programs=seed_programs(problem, a.seed_program))
     if a.seed_program and not cfg.seed_programs[0]:
         sys.exit(f"problem {problem.key} has no seed program")
@@ -513,6 +540,8 @@ def main():
 
             proposer = MutationProposer(cfg.seed_programs[0], sigma=a.mutation_sigma, rate=a.mutation_rate, seed=a.seed)
             used = "mutation-control"
+        elif a.genome_control:
+            proposer, used = problem.genome_proposer(a.genome_control, seed=a.seed), f"genome-control-{a.genome_control}"
         elif a.family_control:
             from medha.discovery.family_control import FamilyControlProposer
 
