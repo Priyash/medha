@@ -1,0 +1,14 @@
+bash results/record64b/ladder_64b.sh deep1200_1000301 data/constructions/6.4b_medha_basin_deep1200_1000301_n9600.json "2:14400" >> results/record64b/ladder_19200.out 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/L-kaggle/L-s21 --program 18 --units 6000000 --out results/search64bp/push/L-s21.json > results/search64bp/push/L-s21.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --program 25 --units 6000000 --out results/search64bp/push/R-s21.json > results/search64bp/push/R-s21.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/M-s21 --program 3 --units 6000000 --out results/search64bp/push/M-s21.json > results/search64bp/push/M-s21.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/S-s21 --program 2 --units 6000000 --out results/search64bp/push/S-s21.json > results/search64bp/push/S-s21.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/L-kaggle/L-s22 --program 13 --units 6000000 --out results/search64bp/push/L-s22.json > results/search64bp/push/L-s22.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s22 --program 23 --units 6000000 --out results/search64bp/push/R-s22.json > results/search64bp/push/R-s22.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/M-s22 --program 26 --units 6000000 --out results/search64bp/push/M-s22.json > results/search64bp/push/M-s22.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/S-s22 --program 2 --units 6000000 --out results/search64bp/push/S-s22.json > results/search64bp/push/S-s22.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/L-kaggle/L-s23 --program 24 --units 6000000 --out results/search64bp/push/L-s23.json > results/search64bp/push/L-s23.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s23 --program 2 --units 6000000 --out results/search64bp/push/R-s23.json > results/search64bp/push/R-s23.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/M-s23 --program 17 --units 6000000 --out results/search64bp/push/M-s23.json > results/search64bp/push/M-s23.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --run results/search64bp/S-s23 --program 2 --units 6000000 --out results/search64bp/push/S-s23.json > results/search64bp/push/S-s23.log 2>&1
+/tmp/medha-venv/bin/python scripts/eval/push_strategy_64bp.py --seed-strategy --units 6000000 --out results/search64bp/push/seed.json > results/search64bp/push/seed.log 2>&1

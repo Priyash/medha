@@ -1,3 +1,5 @@
 L-s21: 30 children re-graded in 590 s; time-capped Kaggle 0, Mac 0; uncapped |Kaggle - Mac| max 1.55e-04 over 30 -> results/search64bp/L-mac/L-s21/state.json
 L-s22: 38 children re-graded in 529 s; time-capped Kaggle 0, Mac 0; uncapped |Kaggle - Mac| max 7.30e-05 over 38 -> results/search64bp/L-mac/L-s22/state.json
 L-s23: 34 children re-graded in 575 s; time-capped Kaggle 0, Mac 0; uncapped |Kaggle - Mac| max 3.58e-04 over 34 -> results/search64bp/L-mac/L-s23/state.json
+L-s24: 41 children re-graded in 824 s; time-capped Kaggle 1, Mac 0; uncapped |Kaggle - Mac| max 1.30e-04 over 40 -> results/search64bp/L-mac/L-s24/state.json
+L-s25: 42 children re-graded; time-capped Kaggle 0, Mac 0; uncapped |Kaggle - Mac| max 9.39e-05 over 42 -> results/search64bp/L-mac/L-s25/state.json (line reconstructed from the state file: the original summary line was lost when the log was recreated by a git stash during the run)
