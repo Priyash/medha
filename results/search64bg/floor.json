@@ -1,0 +1,126 @@
+{
+ "strategy": "seed-genome",
+ "units": 2000000,
+ "bases": [
+  20000,
+  21000,
+  22000
+ ],
+ "scores": {
+  "20000": 1.4553923112439036,
+  "21000": 1.4553923112439036,
+  "22000": 1.4553923112439036
+ },
+ "sd": 0.0,
+ "floor": 1e-06,
+ "runs": {
+  "floor-seed-genome/21516bb0268c/start2/seed20002/units2000000": {
+   "value": 1.454878738740691,
+   "start_value": 1.454878738740691,
+   "units": 2000000.0,
+   "polishes": 129,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 248.4,
+   "start": 2,
+   "seed": 20002
+  },
+  "floor-seed-genome/21516bb0268c/start1/seed20001/units2000000": {
+   "value": 1.4568420864424412,
+   "start_value": 1.4568420864424412,
+   "units": 2000000.0,
+   "polishes": 129,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 249.7,
+   "start": 1,
+   "seed": 20001
+  },
+  "floor-seed-genome/21516bb0268c/start0/seed20000/units2000000": {
+   "value": 1.454456108548579,
+   "start_value": 1.454456108548579,
+   "units": 2000000.0,
+   "polishes": 130,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 250.1,
+   "start": 0,
+   "seed": 20000
+  },
+  "floor-seed-genome/21516bb0268c/start0/seed21000/units2000000": {
+   "value": 1.454456108548579,
+   "start_value": 1.454456108548579,
+   "units": 2000000.0,
+   "polishes": 130,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 258.9,
+   "start": 0,
+   "seed": 21000
+  },
+  "floor-seed-genome/21516bb0268c/start1/seed21001/units2000000": {
+   "value": 1.4568420864424412,
+   "start_value": 1.4568420864424412,
+   "units": 2000000.0,
+   "polishes": 129,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 257.7,
+   "start": 1,
+   "seed": 21001
+  },
+  "floor-seed-genome/21516bb0268c/start2/seed21002/units2000000": {
+   "value": 1.454878738740691,
+   "start_value": 1.454878738740691,
+   "units": 2000000.0,
+   "polishes": 130,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 258.4,
+   "start": 2,
+   "seed": 21002
+  },
+  "floor-seed-genome/21516bb0268c/start1/seed22001/units2000000": {
+   "value": 1.4568420864424412,
+   "start_value": 1.4568420864424412,
+   "units": 2000000.0,
+   "polishes": 129,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 253.9,
+   "start": 1,
+   "seed": 22001
+  },
+  "floor-seed-genome/21516bb0268c/start2/seed22002/units2000000": {
+   "value": 1.454878738740691,
+   "start_value": 1.454878738740691,
+   "units": 2000000.0,
+   "polishes": 129,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 254.1,
+   "start": 2,
+   "seed": 22002
+  },
+  "floor-seed-genome/21516bb0268c/start0/seed22000/units2000000": {
+   "value": 1.454456108548579,
+   "start_value": 1.454456108548579,
+   "units": 2000000.0,
+   "polishes": 130,
+   "n_out": 2400,
+   "time_capped": false,
+   "error": "",
+   "seconds": 256.0,
+   "start": 0,
+   "seed": 22000
+  }
+ }
+}

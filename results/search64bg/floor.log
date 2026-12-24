@@ -1,0 +1,15 @@
+9 target runs to do, 3 workers
+  [1/9, 249 s] floor-seed-genome/21516bb0268c/start2/seed20002/units2000000: 1.4548787387 -> 1.4548787387 (2000000 units, 248 s)
+  [2/9, 251 s] floor-seed-genome/21516bb0268c/start1/seed20001/units2000000: 1.4568420864 -> 1.4568420864 (2000000 units, 250 s)
+  [3/9, 251 s] floor-seed-genome/21516bb0268c/start0/seed20000/units2000000: 1.4544561085 -> 1.4544561085 (2000000 units, 250 s)
+  [4/9, 508 s] floor-seed-genome/21516bb0268c/start0/seed21000/units2000000: 1.4544561085 -> 1.4544561085 (2000000 units, 259 s)
+  [5/9, 508 s] floor-seed-genome/21516bb0268c/start1/seed21001/units2000000: 1.4568420864 -> 1.4568420864 (2000000 units, 258 s)
+  [6/9, 509 s] floor-seed-genome/21516bb0268c/start2/seed21002/units2000000: 1.4548787387 -> 1.4548787387 (2000000 units, 258 s)
+  [7/9, 762 s] floor-seed-genome/21516bb0268c/start1/seed22001/units2000000: 1.4568420864 -> 1.4568420864 (2000000 units, 254 s)
+  [8/9, 764 s] floor-seed-genome/21516bb0268c/start2/seed22002/units2000000: 1.4548787387 -> 1.4548787387 (2000000 units, 254 s)
+  [9/9, 764 s] floor-seed-genome/21516bb0268c/start0/seed22000/units2000000: 1.4544561085 -> 1.4544561085 (2000000 units, 256 s)
+seed base 20000: target score 1.4553923112  (1.4544561085, 1.4568420864, 1.4548787387)
+seed base 21000: target score 1.4553923112  (1.4544561085, 1.4568420864, 1.4548787387)
+seed base 22000: target score 1.4553923112  (1.4544561085, 1.4568420864, 1.4548787387)
+sd 0.000e+00 -> floor = max(5 sd, 1e-06) = 1.000e-06
+wrote results/search64bg/floor.json

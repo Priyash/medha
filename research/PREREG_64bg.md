@@ -114,6 +114,11 @@ are recorded below with dates.
   - **Kaggle sessions:** LG seeds in three rungs, (31, 32), (33, 34), (35), to stay under the 12 h session cap with
     210 min per seed and model loads; --max-graded 100 is exact (children past the cap are not graded).
   - **Beat-parent share:** for LG children whose parent is the seed, the comparison uses the seed's Mac grade.
+- **24 Dec 2026, target noise floor (before any LG run, including the canary):** the compiled seed genome's target score
+  is 1.4553923112 at all three seed bases 20000/21000/22000 (it makes no gain from the three converged n = 2400 starts,
+  1.4544561085 / 1.4568420864 / 1.4548787387, in 2,000,000 units each), sd 0, so floor = max(5 x 0, 1e-6) = 1e-6
+  (results/search64bg/floor.json). Consequence, stated before any LG output: a program that does not leave the n = 2400
+  starts scores exactly 1.4553923112, so ties at that value are expected and count as losses for LG.
 
 ## Results
 
