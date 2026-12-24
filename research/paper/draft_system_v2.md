@@ -2,55 +2,23 @@
 
 <!-- Author notes, provenance and source inconsistencies: research/paper/draft_system_v2_notes.md (not for submission). -->
 
-*[AUTHOR] (name, affiliation, contact). Draft v2.3, 23 Dec 2026. Target: TMLR.*
+*[AUTHOR] (name, affiliation, contact). Draft v3.0, 24 Dec 2026. Target: TMLR.*
 
 *Markers: **[PENDING: ...]** marks an experiment that has not run; its result will replace the marker. **[CHECK: ...]**
 marks a fact or reference still to be verified. **[FINAL VALUE: ...]** marks a number that is still moving.
-**[COMMIT: ...]** marks a commit hash to be added. Appendix A lists every marker and ends with a changelog.*
+**[COMMIT: ...]** marks a commit hash to be added. **[AUTHOR: ...]** marks a decision or fact only the author can
+supply. Appendix A lists every marker and ends with a changelog.*
 
 ---
 
 ## Abstract
 
-Two versions are written. The pre-registered test of H1 (Section 6.3) decides which one is used. The other is deleted
-before submission.
-
-### Abstract, version A (use if the LLM arm passes H1) [PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle, seeds 21-25; matched-program comparison vs S/M/R]
-
 LLM-guided program search has produced new mathematical constructions. Published ablations remove parts of these
 systems but keep the language model, so it is rarely known how much of a gain comes from the model rather than from the
-scaffold and its numerical optimiser. We measure this with open models (Qwen3 8B, 14B and 32B), exact rational
-certificates, and no-model controls (seed-only, parametric-mutation, random-structure and random-strategy) that get the
-same optimiser budget, counted in evaluations. We study three settings, which differ in problem, model, optimiser and
-protocol, so we describe each on its own.
-
-1. **Improving a strong local-search heuristic.** The benchmark could not detect a model contribution. A headroom
-   analysis shows that no program, hand-written or random, gains more than about one noise floor, and a single grading
-   cannot detect that.
-2. **Writing structure for a fixed optimiser.** The model's structures beat random ones before refinement: 9 of 9 LLM
-   runs produced seed-beating structures, against 0 of 4 random-structure runs. After strong in-loop refinement, six
-   Qwen3-32B runs (two batches of 3 with identical arguments) were compared with 3 random-structure control runs. The
-   LLM is ahead in 17 of 18 run pairs when optimiser compute is matched by number of refinements, but in only 14 of 18
-   at equal wall-clock and 14 of 18 after a common high-resolution push. The second batch fails our pre-written decision
-   rule: it is ahead in only 5 of 9 pairs after the push (and 5 of 9 at equal wall-clock). So the structural advantage
-   is consistent at matched refinements but not reliable at equal wall-clock or after the push, and the variance
-   between runs is large. The LLM's prompt carried notes distilled from earlier LLM runs, and no control received
-   equivalent information.
-3. **Writing search strategies for a fixed, evaluation-budgeted optimiser.** An open 32B model's strategies beat matched
-   seed-only, mutation and random-strategy controls in [PENDING: k] of 5 seeds at an equal number of graded programs
-   (pre-registered rule: at least 4 of 5; it passes with probability about 0.19 if the model has no effect, so this is
-   modest evidence). Their escape shares are [PENDING: escape shares, run-level and descriptive].
-
-We give a protocol for attribution that others can adopt.
-
-### Abstract, version B (use if the LLM arm fails H1) [PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle, seeds 21-25; matched-program comparison vs S/M/R]
-
-LLM-guided program search has produced new mathematical constructions. Published ablations remove parts of these
-systems but keep the language model, so it is rarely known how much of a gain comes from the model rather than from the
-scaffold and its numerical optimiser. We measure this with open models (Qwen3 8B, 14B and 32B), exact rational
-certificates, and no-model controls (seed-only, parametric-mutation, random-structure and random-strategy) that get the
-same optimiser budget, counted in evaluations. We study three settings, which differ in problem, model, optimiser and
-protocol, so we describe each on its own.
+scaffold, its search space and its numerical optimiser. We measure this with open models (Qwen3 8B, 14B and 32B), exact
+rational certificates, and no-model controls (seed-only, parametric-mutation, random-structure and random-strategy) that
+get the same optimiser budget, counted in evaluations. We study three settings, which differ in problem, model,
+optimiser and protocol, so we describe each on its own.
 
 1. **Improving a strong local-search heuristic.** The benchmark could not detect a model contribution. A headroom
    analysis shows that no program gains more than about one noise floor.
@@ -63,14 +31,24 @@ protocol, so we describe each on its own.
    is consistent at matched refinements but not reliable at equal wall-clock or after the push, and the variance
    between runs is large. The LLM's prompt carried notes distilled from earlier LLM runs, and no control received
    equivalent information.
-3. **Writing search strategies.** The model's strategies did not beat matched seed-only, mutation and random-strategy
-   controls ([PENDING: result] in 5 seeds at an equal number of graded programs; escape shares [PENDING]). A best-of-run
-   rule on five seeds has limited power, so this failure is not evidence of no effect.
+3. **Writing search strategies (pre-registered).** Qwen3-32B wrote search strategies from scratch for a fixed,
+   evaluation-budgeted optimiser. It failed the pre-registered primary test: its best strategy beat all three matched
+   controls in 1 of 5 seeds (4 needed); it beat the seed-only and mutation controls in all 5 but the random-strategy
+   control in only 1. It also failed the pre-registered secondary: its
+   share of programs that escape a converged optimum was higher than the random-strategy control's in 4 of 5 seeds
+   (5 needed; sign test p = 0.19). Descriptively, it escaped more often than the controls (pooled 31 of 185 programs,
+   against 16 of 185 for random strategies and 0 of 185 for mutation), but its best values were worse than the random
+   control's in 4 of 5 seeds. No LLM strategy gained when pushed from our n = 2400 record base; one random-strategy
+   program did.
 
-In this study a structural contribution survived refinement when compute was matched by number of refinements, but not
-reliably at equal wall-clock or after a push, and a strategic one was not detected. The settings differ in more than
-where the model acts, so we draw no general conclusion about which role suits a model.
-We argue that attribution should accompany every LLM-discovery claim, and give a protocol for it.
+In the third setting the main finding is about *where* model contributions entered. The step that mattered for our best
+value was the search space: a random-strategy grammar written for this project by a frontier coding agent (Claude Code). A random draw from
+that grammar gave the strategy from which classical basin hunting reached a certified value below the live leaderboard.
+The open model in the loop did not beat random draws from that grammar on peak value. This is an attribution result for
+one pipeline, not evidence that LLMs do not help. Two measurement lessons came with it: grades of the same program
+differed by up to 3.6 × 10⁻⁴ between two CPUs, and a best-of-run "win" by the random control did not survive fresh seeds.
+A registered follow-up gives every arm the same grammar (Section 6.8). We give a protocol for attribution that others can
+adopt.
 
 ---
 
@@ -120,13 +98,24 @@ conclusion.
    between runs. The caveats: one problem, one model family, 3 control runs, prompt notes distilled from earlier LLM
    runs that no control receives, a different driver and machine, and no mutation control.
 3. **Search strategy (Section 6).** The model writes the strategy that drives a fixed optimiser between basins, under a
-   budget counted in optimiser evaluations. The pre-registered comparison with three no-model controls is
-   **[PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle, seeds 21-25; matched-program comparison vs S/M/R]**. The no-model
-   arms have run on all five seeds. The random-strategy control escapes converged optima in 3-11% of programs per seed
-   (55 of 748), the mutation control in 1 of 736 and the seed-only control in 0 of 736. Separately, a
-   strategy drawn by the random-strategy control was developed by classical basin hunting into a certified value below
-   the live Einstein Arena leaderboard (Box 1, Section 6.5). Closed coding agents designed and ran that hunt. No credit
-   goes to the open models under study.
+   budget counted in optimiser evaluations. In the pre-registered comparison with three no-model controls (5 seeds,
+   matched numbers of graded programs), Qwen3-32B-AWQ **fails** the primary rule: its best grade beats all three
+   controls in 1 of 5 seeds (at least 4 needed). It also fails the pre-specified secondary: its escape share beats the
+   random-strategy control's in 4 of 5 seeds (5 needed, p = 0.19). Descriptively, the model's strategies escape
+   converged optima more often than the controls' (31 of 185 programs, against 16 of 185 for random strategies, 0 of 185
+   for mutation and 0 of 185 for seed-only), but escape to shallower basins: random strategies reach the better best
+   value in 4 of 5 seeds. When each arm's best strategy is pushed from our n = 2400 record base, only one program
+   gains, and it is a random strategy (Section 6.6). Separately, that same random strategy was developed by classical
+   basin hunting into a certified value below the live Einstein Arena leaderboard (Box 1, Section 6.5). Closed coding
+   agents designed and ran that hunt, and a closed coding agent wrote the grammar the random strategy was drawn from.
+   No credit goes to the open models under study.
+
+**Where the model contributions entered.** Read together, the 6.4bp results locate the model contribution that
+mattered for our best value in the **search space**, not in the loop: a strategy grammar written for this project by a
+frontier coding agent, from which a uniform random draw produced the strategy behind the record chain. The open model
+writing strategies from scratch did not beat random draws from that grammar on peak value. We state this as an
+attribution finding about one pipeline (Section 6.7), with four confounds that a registered follow-up removes
+(Section 6.8). It is not evidence that LLMs do not help with search strategy.
 
 **Contributions.**
 
@@ -147,9 +136,16 @@ conclusion.
   AlphaEvolve's search mode [3, §1.3], which is credited here.
 - **C4. Measured diagnoses of a negative result** (Section 4): saturation in noise-floor units, and an
   ideation / implementation / selection decomposition.
+- **C5. A pre-registered strategy-search test and an attribution of where model contributions entered** (Sections
+  6.3-6.7): a failed primary and secondary, reported in full; a cross-machine grading divergence of up to 3.6 × 10⁻⁴ and
+  a fresh-seed check that removed one control "win"; and the observation that the contribution behind our best value
+  came from a frontier-agent-written search space, not from the open model in the loop.
 
 **What we do not claim.**
 - We do not claim that small models cannot help in general.
+- We do not claim that LLMs cannot write useful search strategies. Our open model wrote code from scratch against a
+  random control that sampled from a grammar of moves known to work; the follow-up in Section 6.8 tests the narrower
+  question.
 - We claim no credit for any certified value to the open models under study.
 - The record path used a closed frontier model (Claude, via Claude Code) as a coding agent. That is a different claim
   from the open-model claim, and we keep the two apart throughout.
@@ -350,11 +346,14 @@ The R grammar draws:
 No control ever sees the LLM prompt.
 
 **The grammars encode designer priors.** The author wrote the random-structure and random-strategy grammars with AI
-coding agents. They contain the same move vocabulary that the LLM prompt suggests. The 6.4bp prompt's
-`SEARCH_DIRECTIONS` name interval moves, reflecting a segment, Metropolis acceptance, splicing and coarse-to-fine
-schedules. The prompt was frozen at pre-registration (commit `1cf06a1`); since then only its one-line statement of the
-best known value has changed. So R is a strong control. It tests whether the model's choices within a shared vocabulary
-beat random choices within it. It does not test where the vocabulary came from.
+coding agents; the random-strategy grammar (`problems/signed_search_control.py`, commit `1cf06a1`) was written by Claude
+Code, a closed frontier model, for this project. The grammars contain the same move vocabulary that the LLM prompt
+suggests. The 6.4bp prompt's `SEARCH_DIRECTIONS` name interval moves, reflecting a segment, Metropolis acceptance,
+splicing and coarse-to-fine schedules. The prompt was frozen at pre-registration (commit `1cf06a1`); since then only its
+one-line statement of the best known value has changed. So R is a strong control. It is not, though, a test of "the
+model's choices within a shared vocabulary against random choices within it". The model received the vocabulary as
+prose and had to write working code from scratch; R samples complete, working implementations of it. So R and L differ
+in more than who chooses (Section 6.7, confound (i)). Neither arm tests where the vocabulary came from.
 
 ### 3.5 Differences between LLM arms and their controls
 
@@ -364,7 +363,7 @@ other than the proposer:
 | comparison | difference | direction of possible bias |
 |---|---|---|
 | 6.4bp (Section 6): L vs S/M/R | L uses `--driver graph` (default) and `--small-model --proposal-quality`; S/M/R use `--driver plain` | **checked**: the S arm (seed 21, 2 generations, 10 programs) under both drivers gives an identical fitness sequence and bit-identical best heights; only wall-clock differs (`results/reviewfix/drv_plain`, `drv_graph`). The prompt options affect only L's prompt and parsing |
-| 6.4bp | L runs on Kaggle, S/M/R on the Mac | optimiser compute is equal in units; uncharged strategy work runs under the same wall-clock cap on slower CPUs (Section 9); against L, if anything |
+| 6.4bp | L runs on Kaggle, S/M/R on the Mac | optimiser compute is equal in units; uncharged strategy work runs under the same wall-clock cap on slower CPUs (Section 9); against L, if anything. **Measured**: one L child was time-capped on Kaggle (seed 24), and Kaggle and Mac grades of uncapped L children differ by up to 3.6 × 10⁻⁴ (Section 6.3). By the registered rule, Mac grades are primary for all L programs, so every H1 comparison is between Mac grades |
 | 32B structured (Section 5.3): LLM vs random families (both batches) | LLM: `--seed-program problem:rich_ideas`, whose prompt notes are distilled from earlier LLM runs (structures that worked for the **14B runs** of Section 5.2; `data/ideas/6.4b_rich_ideas.json`); no control receives equivalent information | the 32B runs are **not an independent replication** of Section 5.2; the notes favour the LLM |
 | 32B structured | LLM `--driver graph` on Kaggle; control `--driver plain` on the Mac | per-refinement compute is equal; wall-clock gives the controls 34-36 refinements against the LLM's 14-16 (Section 5.4); the 6.4bp driver check suggests the driver is not a confound, but it was not repeated in this mode |
 | 32B structured | no mutation control was run | "is it just tuning?" is untested in this setting |
@@ -377,9 +376,15 @@ its date and reason, before the runs it affected:
 - the 6.60 session-4 registration and its amendments 2-3: `research/DISCOVERY_PLAN.md`;
 - the 6.4bp registration: `research/PREREG_64bp.md`, commit `1cf06a1`. It was amended in commits `67c3aac` and
   `79fe0c8` (the threshold), `f62343e` (5 seeds, H1 at least 4 of 5, a pre-declared escape-share secondary),
-  `3b0de43` (the pre-L checks) and `2452192` (23 Dec: counting fix, Mac re-grade, fresh-seed re-grade, run-level
-  secondary; Section 6.2), all before any L output was seen [COMMIT: confirm, and add the hash of the final version
-  before the main L runs].
+  `3b0de43` (the pre-L checks), `2452192` (23 Dec: counting fix, Mac re-grade, fresh-seed re-grade, run-level
+  secondary; Section 6.2), its same-day correction (in `537875c`), and `dd51f54` (23 Dec 14:29 IST: the raised
+  per-case cap after the canary). `dd51f54` is the final version before the main L runs: the first main L rung was
+  launched at 14:37 IST (run `search-6.4bp-qwen3-32b-awq-20261223-090724`, a UTC timestamp) and the second
+  (seeds 24-25) at 21:57 IST (`…-awq-b-20261223-162708`) [COMMIT: confirm against the Kaggle logs]. All of these came
+  before any L output was seen.
+- the 6.4bg follow-up: `research/PREREG_64bg.md`, commit `c67762f` (24 Dec 2026, 22:30 IST), with its code and
+  implementation amendment in `05413d8` and its target noise floor in `5398ecb`, all before any 6.4bg LLM output
+  (Section 6.8).
 - **What the amendments saw.** "Before any L run" does not mean "before any data". The 22 Dec amendment `f62343e`
   (22 Dec 13:15 IST) came **after** the S, M and R seed-21 runs (21 Dec) and after the basin hunts that started from
   the R-s21 strategy (Box 1). It therefore knew that R had escaped on seed 21 and how high R's seed-21 bar was when it
@@ -387,8 +392,10 @@ its date and reason, before the runs it affected:
   `2452192` came after all S, M and R runs on seeds 21-25 and after the referee report on v2.2, but before any L output
   (only the L canary had been started).
 
-Git hashes are not an external timestamp. Before the L arm runs we will deposit the final pre-registration with an
-external timestamp service such as OSF [PENDING: OSF registration]. The structured 6.4(b) runs (Section 5) were **not**
+Git hashes are not an external timestamp. We planned to deposit the final pre-registration with an external timestamp
+service such as OSF before the L arm ran; this was not done [AUTHOR: confirm], so the git history (and Kaggle's run
+timestamps) are the only record of order. For the follow-up (Section 6.8) the same applies unless it is deposited
+before its LLM arm runs [PENDING: OSF deposit of PREREG_64bg]. The structured 6.4(b) runs (Section 5) were **not**
 registered with a written pass rule, so Section 5 labels them [E] and [C].
 
 ### 3.7 Compute in two metrics
@@ -412,7 +419,9 @@ the model runs on two T4s with tensor parallelism, so active GPU-seconds are abo
 | | Qwen3-32B-AWQ, replicate batch (identical arguments), seeds 11/12/13 | 90 min each | 72 / 72 / 56; **16 / 16 / 14 refinements** | identical per refinement | 248,425 / 254,093 / 205,531 | 899 / 1,032 / 1,010 (2×T4) |
 | | random families, seeds 11/12/13 | 90 min each | 136 / 144 / 144; **34 / 36 / 36 refinements** | 2.1-2.6 × the LLM arms' refinements | 0 | 0 |
 | 6.4bp, seeds 21-25 (Section 6.4) | S / M / R | 90 min each | 144-152 unit-consuming children per run (S and M 736 in total, R 748) | 360,000 units per graded program; 52.6 M units for the R-s21 run (438 case evaluations × 120,000) | 0 | 0 |
-| | L (Qwen3-32B-AWQ) | 90 min | [PENDING: programs] | [PENDING: units] | [PENDING: tokens] | [PENDING: generation s] |
+| | L (Qwen3-32B-AWQ), seeds 21/22/23/24/25 | 90 min each (5,545-5,802 s with model start) | 30 / 38 / 34 / 41 / 42 unit-consuming children (185 in total) from 36 / 44 / 40 / 48 / 52 proposals; 9-13 generations | 360,000 units per graded program: 10.8 / 13.7 / 12.2 / 14.8 / 15.1 M units (66.6 M in total) | 126,383 / 158,817 / 143,910 / 166,320 / 183,522 | 1,889 / 2,229 / 2,092 / 1,376 / 1,595 (2×T4) |
+| | Mac re-grade of every L child (Section 6.3) | 529-824 s per seed (seeds 21-24; seed 25's time was not logged) | 185 | the same 66.6 M units again | 0 | 0 |
+| | strategy pushes (Section 6.6), 13 programs | 5-4,408 s each | 13 | 6,000,000 units each (one program stopped after 42,998) | 0 | 0 |
 | record path (Box 1, exploratory) | coding-agent basin hunts | hunt 1: 2.4 h (5 workers); hunt 2: about 3 h, then deepening; pushes: 0.5-1.5 h per level, 1.4 h at n = 9600 [CHECK: totals] | run records: 102 (hunt 1) + 20 (batch 2; 24 launched) + 28 (deepening) | in the run records ≈ 167.5 M + 80 M + 199 M ≈ 447 M units, plus wall-clock-budgeted resolution pushes [CHECK: v2.2 gave ≈ 360 M from earlier tallies] | Claude Code tokens not recorded [CHECK] | — |
 
 ## 4. Setting 1: improving a strong local-search heuristic
@@ -841,6 +850,12 @@ optima better than (a) the seed strategy (S), (b) the seed with perturbed consta
 - **Pass:** any certified value below 1.44881, clearing it by more than its display rounding (5 × 10⁻⁶).
 - The threshold was amended twice on 21 Dec, before any L run (Section 2.3).
 - A record found by a no-model arm is reported as such, with no credit to the model.
+- **Two deviations, disclosed.** (1) The registration's text says 12,000,000 units, but the push script committed with
+  it (`scripts/eval/push_strategy_64bp.py`, commit `1cf06a1`) has 6,000,000 as its default and in its documented
+  commands, and the pushes ran at 6,000,000 units. The registration is internally inconsistent; we report the 6,000,000
+  runs and did not re-run at 12,000,000 [AUTHOR: decide whether to re-run at 12,000,000]. (2) The pushes were run for
+  seeds 21-23 only (each arm's best program within that seed's matched K), plus the seed strategy; seeds 24 and 25
+  were not pushed [PENDING (optional): pushes for seeds 24-25].
 
 **Arms.**
 - L: Kaggle 2×T4, Qwen3-32B-AWQ (vLLM), `--small-model --proposal-quality --max-tokens 2000`, default
@@ -862,23 +877,100 @@ optima better than (a) the seed strategy (S), (b) the seed with perturbed consta
 - R's best-of-run bar is high on some seeds. On seed 21 its best gain is 665 noise floors and came from one draw
   (Section 6.4).
 
-### 6.3 Result of H1 [P] — [PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle, seeds 21-25; matched-program comparison vs S/M/R]
+### 6.3 Result of H1 and the secondaries [P]
 
-**Table 8 (to be filled). H1 at matched programs.** Grades are shown as mean final R_b (lower is better); the seed's is
-1.4562390. The S, M and R values shown are full-run bests (Table 9). They will be replaced by bests truncated at L's
-program count. Each arm's escape count is out of its unit-consuming children (migrants excluded).
+Sources: `results/search64bp/analysis_mac.txt` (primary) and `analysis_kaggle.txt`, written by
+`scripts/eval/analyze_64bp.py --l-root results/search64bp/L-mac` and `--l-root results/search64bp/L-kaggle` (both
+regenerated for this draft and identical to the committed files, commit `66968a6`); `results/search64bp/L-mac.log`;
+`results/search64bp/fresh_s21-23_mac.log` and `fresh_s24-25.log`.
 
-| seed | L programs graded | L best | S best | M best | R best | L escape share | pass (> floor below each) |
-|---|---|---|---|---|---|---|---|
-| 21 | [PENDING] | [PENDING] | 1.4562390 | 1.4561896 | 1.4549094 | [PENDING] | [PENDING] |
-| 22 | [PENDING] | [PENDING] | 1.4562390 | 1.4562156 | 1.4551180 | [PENDING] | [PENDING] |
-| 23 | [PENDING] | [PENDING] | 1.4562390 | 1.4562107 | 1.4551295 | [PENDING] | [PENDING] |
-| 24 | [PENDING] | [PENDING] | 1.4562390 | 1.4562316 | 1.4559215 | [PENDING] | [PENDING] |
-| 25 | [PENDING] | [PENDING] | 1.4562390 | 1.4562057 | 1.4548937 | [PENDING] | [PENDING] |
+**Which grades are primary.** One L child in seed 24 had a time-capped case on Kaggle (cap 432 s). By the 23 Dec
+amendment, the Mac grades therefore replace the Kaggle grades for all L programs in H1 and the secondary. No L child
+was time-capped on the Mac, and no S, M or R case was capped anywhere. We report both; the verdicts are the same.
 
-The secondary metrics, transfer and the H2 pushes all wait on the L arm: [PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle,
-seeds 21-25; matched-program comparison vs S/M/R]. We will also report L's valid share, time-capped shares on Kaggle and
-on the Mac, and tokens and GPU time (Table 1).
+**Table 8. H1 at matched programs (Mac grades primary).** K is L's number of unit-consuming children for that seed;
+S, M and R are truncated at their first K unit-consuming children. Grades are mean final R_b over the three graded
+cases (lower is better; the seed's is 1.4562390). "Margin" is L's best minus the best of S, M and R (negative means L is
+ahead). Escapes are out of K.
+
+| seed | K | L best (Mac) | L best (Kaggle) | S best | M best | R best | margin | H1 (> 2 × 10⁻⁶) | escapes L / R / M (Mac) |
+|---|---|---|---|---|---|---|---|---|---|
+| 21 | 30 | 1.4558388 | 1.4558399 | 1.4562390 | 1.4562288 | **1.4549094** | +9.3 × 10⁻⁴ | fail | 11 / 3 / 0 |
+| 22 | 38 | 1.4556473 | 1.4556469 | 1.4562390 | 1.4562156 | **1.4555981** | +4.9 × 10⁻⁵ | fail | 6 / 4 / 0 |
+| 23 | 34 | 1.4559493 | 1.4555908 | 1.4562390 | 1.4562350 | **1.4552434** | +7.1 × 10⁻⁴ | fail | 8 / 1 / 0 |
+| 24 | 41 | **1.4559945** | 1.4558645 | 1.4562390 | 1.4562346 | 1.4562118 | −2.2 × 10⁻⁴ | **pass** | 2 / 1 / 0 |
+| 25 | 42 | 1.4560621 | 1.4559682 | 1.4562390 | 1.4562057 | **1.4555986** | +4.6 × 10⁻⁴ | fail | 4 / 7 / 0 |
+| all | 185 | | | | | | | **1 of 5** | 31 / 16 / 0 |
+
+**H1: FAIL.** L's best grade beats all three controls by more than the floor in 1 of 5 seeds (seed 24, where R's best
+within K is weak); at least 4 were needed. The original rule (all of seeds 21-23) gives 0 of 3. On Kaggle grades the
+count is also 1 of 5 (seed 24). L's best beats S and M in all 5 seeds (M by 1.4 × 10⁻⁴ to 5.7 × 10⁻⁴); it loses to
+R in the other four seeds by 4.9 × 10⁻⁵ to 9.3 × 10⁻⁴. Under the power statement of Section 6.2, a fail of a best-of-run
+rule on five seeds is inconclusive on its own; the secondaries and the pushes below are consistent with it.
+
+**Pre-specified secondary (escape share, L vs R, run-level sign test, 5 of 5 needed): FAIL.** L's escape share is
+higher than R's in 4 of 5 seeds (one-sided sign test p = 0.188; not in seed 25: 4/42 against 7/42). Kaggle grades give
+the same 4 of 5.
+
+**Descriptive statistics** (children within a run share lineages, so none of these is a test):
+- Pooled escape shares at matched K: L 31/185 = 16.8% (Wilson 95% interval 12.1-22.8%), R 16/185 = 8.6% (5.4-13.6%),
+  M 0/185 (0-2.0%), S 0/185. Per seed, L's share is 36.7%, 15.8%, 23.5%, 4.9% and 9.5%; R's is 10.0%, 10.5%, 2.9%, 2.4%
+  and 16.7%.
+- L vs R: pooled one-sided Cochran-Mantel-Haenszel p = 0.009, Mantel-Haenszel odds ratio 2.13 (Kaggle grades: p = 0.018,
+  odds ratio 1.95). Per-seed one-sided Fisher p = 0.015, 0.37, 0.014, 0.50 and 0.90.
+- L vs M: L's share is higher in 5 of 5 seeds (sign test p = 0.031); pooled CMH p = 2.0 × 10⁻⁹. As first amended on
+  23 Dec this was one of two Holm-corrected tests; the same-day correction (before any L output) made L vs R the only
+  pre-specified test, so **L vs M is reported, not tested**, and its p = 0.031 carries no confirmatory weight.
+
+**What the two readings mean together.** The model's strategies leave converged optima more often than random
+strategies from the grammar, but the basins they reach are shallower: R's best program is deeper in 4 of 5 seeds. The
+escape threshold τ = 10⁻⁴ counts leaving a basin; it does not reward depth. On peak value, which is what H1 and the
+record push measure, the model did not beat random draws from the grammar.
+
+**Other registered secondaries.**
+- **Equal wall-clock** (S, M and R over their full 90-minute runs, Table 9): L's best is worse than R's in 5 of 5
+  seeds (by 7.3 × 10⁻⁵ to 1.2 × 10⁻³).
+- **Share of children beating their parent by more than the floor** [E: computed for this draft from each run's
+  `state.json`, first K children, parent's grade on the same machine]: L 33/185 (17.8%), R 35/185 (18.9%), M 25/185
+  (13.5%).
+- **Time-capped shares:** L on Kaggle 1 of 185 children (seed 24); L on the Mac 0 of 185; S, M and R 0.
+- **Validity:** 185 of L's 220 proposals (84%; 81-86% per seed) were graded. The rest were refused before grading
+  (variables computed but never used, blocks over 90 lines, syntax errors, one use of `eval`, one answer without
+  `strategy()`; `report.json` `ledger.failures`).
+- **Transfer to the held-out cases** was not run [PENDING (optional)]. With H1 failed, L cannot be credited whatever
+  transfer shows.
+
+**A measurement finding: the same program grades differently on two CPUs.** Grading is deterministic in units, and on
+one machine a program re-grades bit for bit (Box 1's replay; and the two fresh-seed runs on the Mac, one reading the
+Kaggle states and one the Mac states, give identical fresh grades for every program to the printed seven digits).
+Across machines it does not. Over the children with no capped case, the largest |Kaggle − Mac| grade difference per
+seed is 1.55 × 10⁻⁴, 7.3 × 10⁻⁵, 3.58 × 10⁻⁴, 1.30 × 10⁻⁴ and 9.4 × 10⁻⁵ (`L-mac.log`; seed 25's line was reconstructed
+from its state file after the original log line was lost), up to about 180 noise floors. Seed 23's best grade moves by
+3.6 × 10⁻⁴ (1.4555908 on Kaggle, 1.4559493 on the Mac), and escape counts change (seed 25: 1/42 on Kaggle, 4/42 on the
+Mac; seed 22: 7/38 and 6/38). Our explanation, not separately tested: last-bit floating-point differences between the
+two CPUs' numerical libraries change an accept/reject or line-search decision, and basin hopping amplifies one such
+decision into a different trajectory (`scripts/eval/regrade_64bp.py`, docstring). No verdict changes here, but the
+noise floor of 2 × 10⁻⁶ was measured on one machine and does not bound cross-machine differences. **Protocol lesson:**
+a units budget equalises compute, not results; grade every arm on one machine (Section 7, item 13). The 23 Dec
+amendment did this for L, and every comparison above is between Mac grades.
+
+**Fresh-seed robustness (registered secondary): does not hold.** Each arm's best program within K, re-graded on three
+fresh strategy-RNG seed bases (9400, 10400, 11400; mean of the three):
+
+| seed | S fresh | M fresh | R best → fresh | L best → fresh | L below S, M and R on fresh seeds |
+|---|---|---|---|---|---|
+| 21 | 1.4562388 | 1.4562287 | 1.4549094 → 1.4547168 | 1.4558388 → 1.4558445 | no |
+| 22 | 1.4562388 | 1.4562206 | 1.4555981 → **1.4559045** | 1.4556473 → 1.4556473 | yes |
+| 23 | 1.4562388 | 1.4562343 | 1.4552434 → 1.4550129 | 1.4559493 → 1.4558421 | no |
+| 24 | 1.4562388 | 1.4562345 | 1.4562118 → 1.4562012 | 1.4559945 → 1.4560112 | yes |
+| 25 | 1.4562388 | 1.4562070 | 1.4555986 → 1.4555960 | 1.4560621 → 1.4559772 | no |
+
+L is below all three controls on fresh seeds in 2 of 5 seeds (22 and 24); the registered check needs 4. One control
+"win" did not survive: R's seed-22 best, 1.4555981 on the case seeds, averages 1.4559045 on fresh seeds, and on one
+base (10400) it makes no gain at all (1.4562572, the converged starts). That is selection on noise within a run. L's
+best programs moved by at most 1.1 × 10⁻⁴ (its seed-22 program never calls its RNG, so its fresh grade is identical by
+construction). R's bests on seeds 21, 23 and 25 held or improved on fresh seeds, so R's peak advantage on those seeds
+is not a fixed-seed artefact.
 
 ### 6.4 The no-model arms, seeds 21-25 [P arms as registered; the reading is E]
 
@@ -928,17 +1020,21 @@ So the bar L must clear is set by R: a best grade near 1.4549-1.4559, and an esc
 > - It is classical search, designed and run by Claude Code agents (a closed frontier model) under the author's
 >   instructions. The agents' hunts and pushes used at least 87% of the path's optimiser compute (about 89% by the
 >   current run records).
-> - It started from a strategy drawn by the no-model random-strategy control.
+> - It started from a strategy drawn by the no-model random-strategy control, from a grammar that Claude Code wrote
+>   for this project (Section 3.4).
 > - **No credit goes to the open models under study.** It is not the pre-registered H2, and it bears on H1 only as the
 >   seed-21 bar of Section 6.4.
 > - We report it as evidence that the system and protocol work at the research frontier, not as a contribution.
+> - A further doubling to n = 19200 ran 204 restart cycles without a gain and was stopped
+>   (`results/record64b/deep1200_1000301_n19200.log`), unlike n = 9600. The resolution ladder has reached its ceiling
+>   for this basin; the value stays 1.4481827503. The companion paper [B] carries the record.
 
 **Table 10. The credit chain, step by step.** "Agent" means a Claude Code sub-agent working under the author's
 instructions.
 
 | step | who or what acted | what happened | value (certified unless stated) | optimiser compute |
 |---|---|---|---|---|
-| 0. design | author with coding agents | the 6.4bp engine, units budget, cases, and the R grammar (Section 3.4; a designer prior) | — | — |
+| 0. design | author with coding agents (Claude Code) | the 6.4bp engine, units budget, cases, and the R grammar, written by Claude Code (Section 3.4; a designer prior and, by Section 6.7, the step where the decisive model contribution entered) | — | — |
 | 1. random draw [P arm] | R control, seed 21, no model | program 25 drew: splice with a population member, then reverse a random 21% interval; explore at n/2 until 27.4% of the units are left; re-polish from β_min = 30 over 4 stages × 400 iterations; Metropolis at T = 9.28 × 10⁻⁵; population 2; full polish every 5 rounds | case llm32b_s12 (a 32B-derived optimum): 1.4554198 → **1.4529597** at n = 600 | 120,000 units for this case; 360,000 for the program; 52.6 M for the R run |
 | 1b. push | `lbfgs_6_4.py`, 1,000 restart cycles per doubling | resolution doubling | 1.4521900 (n = 1200), 1.4518720 (n = 2400) | wall-clock budgeted |
 | 2. first hunt | agent: `scripts/eval/basin_hunt_64b.py` | generalised the R-s21 strategy into a parameter space (DIV, FRAC and its jitter, ITERS, TEMP, population, 1-3 M units, added moves including a mirror move) and ran it adaptively from converged and random 48-knot starts; 103 runs | best r0071 **1.4509104** at n = 600, from a **random** start | 169 M units, 11.6 CPU-h |
@@ -1003,12 +1099,98 @@ assertion; the evidence for it is below.
 
 The strategy that worked on 6.4(b) is problem-specific.
 
+### 6.6 The pre-registered strategy pushes (H2) [P, with the two deviations of Section 6.2]
+
+Each arm's best program within the matched K (seeds 21-23) and the seed strategy were pushed from the n = 2400 base
+(`6.4b_medha_llm32b_s11_n2400.json`, 1.4539483451, certified ≤ 1.4539483452) with 6,000,000 units, strategy seed 1, on
+the Mac (`scripts/eval/push_strategy_64bp.py`; `results/search64bp/push/*.log` and `*.json`; certified exactly by the
+script). The L programs are the same under Kaggle and Mac grades (programs 18, 13 and 24).
+
+**Table 11. Strategy pushes from the n = 2400 base.**
+
+| arm, seed (program) | certified result | units used | polishes | seconds |
+|---|---|---|---|---|
+| seed strategy | no gain (1.4539483452) | 6,000,000 | 386 | 588 |
+| S, seeds 21 / 22 / 23 (program 2, the seed) | no gain | 6,000,000 each | 386 each | 596 / 588 / 587 |
+| M, seeds 21 / 22 / 23 (programs 3 / 26 / 17) | no gain | 6,000,000 each | 164 / 170 / 228 | 616 / 621 / 593 |
+| **R, seed 21 (program 25)** | **1.4532501832** (−7.0 × 10⁻⁴) | 6,000,002 | 1,242 | 735 |
+| R, seeds 22 / 23 (programs 23 / 2) | no gain | 6,000,000 each | 493 / 999 | 711 / 707 |
+| L, seed 21 (program 18) | no gain | 6,000,000 | 18,303 | 4,408 |
+| L, seed 22 (program 13) | no gain | 42,998 (the strategy makes one coarse-to-fine pass and returns) | 3 | 5 |
+| L, seed 23 (program 24) | no gain | 6,000,000 | 2,361 | 1,750 |
+
+**H2: not met.** No push certifies a value below 1.44881. The only push that leaves the base is R-s21's program 25,
+the strategy that starts Box 1's chain; its 1.4532501832 is 4.4 × 10⁻³ above 1.44881 and also above the Arena paper's
+1.4523. The value in Box 1 (1.4481827503) comes from the classical hunts that started from this strategy (Table 10),
+outside H2. None of L's best programs gains from the base, although all three escaped converged optima at n = 600:
+escape at n = 600 under 120,000 units did not predict a gain at n = 2400 (confound (iii) in Section 6.7).
+
+### 6.7 Where the model contributions entered [E]
+
+The pipeline that produced our best 6.4(b) value had model contributions at two places, from two different models.
+
+| stage | who acted | what it produced in this study |
+|---|---|---|
+| design: engine, cases, and the random-strategy grammar | Claude Code (a closed frontier model) under the author's instructions | a search space in which a **uniform random draw** (R-s21, program 25, within the first 24 children) escaped a converged optimum by 2.5 × 10⁻³ on one case; the only pushed strategy that improved the n = 2400 base (Table 11) |
+| in-loop strategy writing | Qwen3-32B-AWQ (the open model under study), from scratch | strategies that escape more often than R's (descriptive) and beat S and M on best grade in 5 of 5 seeds, but did not beat R on best grade (H1: 1 of 5) and made no push gain |
+| development of the drawn strategy | Claude Code agents (basin hunts, deepening, resolution pushes) | 1.4529597 at n = 600 developed into the certified 1.4481827503 (Box 1); at least 87% of the path's optimiser compute |
+
+**The finding.** In this pipeline, the model contribution that mattered for the record entered at design time,
+through a frontier coding agent writing the search space, and not at run time, through the open model in the loop. On
+peak value the open model did not beat random draws from that space. We state this as an attribution about one
+pipeline. It is not evidence that LLMs do not help with search strategy: the two models differ in capability and in
+role, and the comparison has four confounds, identified on 24 Dec 2026 after the results:
+
+- **(i) Grammar against from scratch.** R samples complete, working strategies from a grammar of moves that the
+  frontier agent wrote and that is known to work on this problem; L writes code from a prose description of the same
+  moves. 16% of L's proposals failed before grading (Section 6.3); R's never do. The comparison mixes "choosing" with
+  "implementing".
+- **(ii) Little room for evolution.** L ran 9-13 generations, 30-42 graded children per seed. An evolutionary loop has
+  little time to compound improvements, while a random draw needs none (R's seed-21 bar came within 24 children).
+- **(iii) Selection scale against target scale.** Programs were selected on n = 600 cases with 120,000 units each; the
+  target is the n = 2400 base with millions of units. L's n = 600 escapes did not carry to the push (Table 11).
+- **(iv) Noise in best-of-run values.** Grades of the same program differ by up to 3.6 × 10⁻⁴ between two CPUs, and R's
+  seed-22 best did not survive fresh seeds (Section 6.3). A best-of-run rule on five seeds is sensitive to both.
+
+We have no counterfactual for the grammar itself: we did not run a grammar written by the open model, by a person, or
+by a different agent. So "the grammar was decisive" is supported by the chain of Table 10 and Table 11, not by a
+controlled comparison of grammars. The grammar's author also wrote the prompt's vocabulary (Section 3.4).
+
+### 6.8 Registered follow-up: 6.4bg, the same grammar for every arm [P; results pending]
+
+To remove confounds (i)-(iv), we registered a follow-up, `research/PREREG_64bg.md`, after the 6.4bp results and before
+any 6.4bg run: the registration in commit `c67762f` (24 Dec 2026, 22:30 IST), the code in `05413d8` (23:10 IST), and
+the target noise floor, measured with no model, in `5398ecb`. Its question is narrower: within the same grammar, does
+the open model choose better configurations than uniform sampling or random mutation?
+
+- **Genome.** The 6.4bp random-strategy grammar is written as an explicit genome of typed, bounded genes, and one
+  compiler turns every arm's genome into a strategy in the 6.4bp frame (`medha/discovery/problems/signed_search_genome.py`).
+  Removes (i).
+- **Arms.** R: genomes drawn uniformly (the 6.4bp random-strategy distribution). G: an evolutionary baseline that
+  resamples 1-2 genes of the selected parent. LG: Qwen3-32B-AWQ edits the parent's genome, given the grammar, the
+  parent's grade and per-case statistics, and the top 5 archive genomes. Seeds 31-35.
+- **Length.** Up to 100 graded children per seed (LG: or 3.5 h on Kaggle); R and G are compared on their first K, with
+  K = LG's count. Addresses (ii).
+- **Primary endpoint at target scale.** For each arm and seed, the top 3 children by Mac grade are each run from three
+  converged n = 2400 constructions of the random-family control (not LLM-derived) with 2,000,000 units per start. H1
+  passes if LG's best target score is below both R's and G's by more than the floor in at least 4 of 5 seeds; ties count
+  against LG. The floor, measured before any LG run, is 10⁻⁶ (the seed genome scores 1.4553923112 at all three seed
+  bases; `results/search64bg/floor.json`). Removes (iii).
+- **One machine.** Every LG child is re-graded on the Mac and all analyses use Mac grades; fresh-seed robustness is a
+  secondary. Addresses (iv).
+- **What it cannot remove.** The grammar is still the frontier agent's. A pass would credit the open model with
+  choices within that grammar, not with the grammar.
+
+**Results pending.** [PENDING: 6.4bg results, reported under PREREG_64bg.md with all amendments.] The conclusions of
+Sections 6.3-6.7 do not depend on them.
+
 ## 7. A protocol for attribution
 
 1. **Run matched no-model controls at matched optimiser compute.** Count optimiser evaluations, or refinements, not
    seconds. Include a random-structure or random-strategy control drawn from a grammar with the same vocabulary as the
    prompt. (Section 4.1: a seed-only control certified a new bound on 6.6 and equalled the record on 6.60.
-   Section 6.4: a random strategy found the escape.)
+   Section 6.4: a random strategy found the escape. Section 6.3: random strategies beat the LLM on best value in 4 of 5
+   seeds.)
 2. **Match everything except the proposer**, or list what differs: driver, machine, prompt notes, filters (Section 3.5).
 3. **Check that each control can produce a gain.** Under deterministic grading a seed-only child equals its seed
    (Sections 3.4 and 5.2).
@@ -1028,6 +1210,12 @@ The strategy that worked on 6.4(b) is problem-specific.
 11. **State the credit chain for every headline value**, with compute per step, and run the counterfactual that the
     credit claim needs (Box 1). Keep coding agents, which are tools, apart from the models under study.
 12. **Engineering hygiene** (Appendix B).
+13. **Grade every arm on one machine.** A budget counted in evaluations equalises compute, not results: in 6.4bp the
+    same program graded up to 3.6 × 10⁻⁴ apart on two CPUs, about 180 noise floors (Section 6.3). Measure the noise
+    floor on the grading machine, and re-grade every reported best on fresh seeds.
+14. **Attribute the search space, not only the proposer.** Say who wrote each grammar, prompt vocabulary and engine,
+    and treat them as places where a model contribution can enter. A random control drawn from a strong grammar
+    credits the grammar's author, not "no model" (Sections 3.4 and 6.7).
 
 ## 8. Related work
 
@@ -1112,14 +1300,24 @@ claim.
   iteration-budgeted refinement (Section 5.4), so an L strategy as heavy as R's slowest would take about 86-105 s on
   Kaggle, close to the 108 s cap; one with more uncharged work could exceed it. A capped case handicaps L, and the canary
   confirmed it (7 of 12 child cases capped at 108 s). Hence the raised cap for the main L runs and the Mac re-grade
-  of every L program (Section 6.2). We will report the time-capped shares on
-  both machines. In Section 5, the wall-clock reading gave the controls 34-36 refinements against the LLM's 14-16. The
+  of every L program (Section 6.2). With the raised cap, 1 of 185 L children had a capped case on Kaggle and none on
+  the Mac (Section 6.3). In Section 5, the wall-clock reading gave the controls 34-36 refinements against the LLM's 14-16. The
   matched reading is primary; the two readings agree for batch 1 (9 of 9 pairs each) but not for the replicate (8 of 9
   against 5 of 9).
 - **Uncharged work inside strategies.** A strategy's own numpy work outside engine calls is not charged in units. It is
   bounded only by the wall-clock cap. The static checks forbid engine internals, but they cannot forbid a hand-written
-  optimiser. [CHECK: audit the L arm's best strategies for uncharged optimisation; report seconds per case alongside
+  optimiser. In the pushes, L-s21's program needed 4,408 s for its 6,000,000 units against 588-735 s for the S, M and
+  R programs (Table 11); it makes many short polishes at coarse resolution, but we have not audited it for uncharged
+  work. [CHECK: audit the L arm's best strategies for uncharged optimisation; report seconds per case alongside
   units.]
+- **Cross-machine nondeterminism.** Grading is deterministic in units on one machine, but not across CPUs: in 6.4bp the
+  same L program graded up to 3.6 × 10⁻⁴ apart on Kaggle and the Mac, and escape counts changed (Section 6.3). The
+  registered noise floor (2 × 10⁻⁶) was measured on one machine and does not bound this. Every 6.4bp comparison in
+  Section 6.3 uses Mac grades, so H1 and the secondary are within one machine. The Section 5 comparisons are not (LLM
+  on Kaggle, controls on the Mac). Their refinement is a different, iteration-budgeted optimiser whose cross-machine
+  divergence we did not measure; a divergence of the 6.4bp size would exceed Section 5's smallest margins (for example
+  2.2 × 10⁻⁵ and 1.0 × 10⁻⁴), so those pairs could change sign [CHECK: re-grade one Section 5 refinement on both
+  machines].
 - **Arm differences** (Section 3.5).
   - Driver (graph against plain) in 6.4bp and in the 32B comparison. The 6.4bp check shows identical fitness and
     bit-identical heights under both drivers (Section 3.5). It was not repeated in structured mode.
@@ -1138,6 +1336,10 @@ claim.
   the pushes. This is not the open-model claim.
 - **Designer priors in the controls.** The R grammar and the L prompt share a vocabulary written by the author with
   coding agents. "Random" is random within a designed space.
+- **The grammar's author is a frontier model.** The random-strategy grammar was written for this project by Claude Code
+  (Section 3.4). So the R arm is not "no model": it carries a frontier model's design, made once and offline. Section 6.7
+  attributes the decisive step of the record chain to that grammar; we have no controlled comparison of grammars, so
+  that attribution rests on the credit chain, not on a counterfactual.
 - **Independence from the leaderboard.** The timeline is in Box 1. We cannot prove a negative, but the lineage that went
   below 1.44881 started before the file appeared, from a random start.
 
@@ -1148,9 +1350,19 @@ claim.
   secondary) was written after the S, M and R seed-21 runs and after the basin hunts that started from the R-s21
   strategy, so it was made with knowledge of R's seed-21 escape and bar. The 23 Dec amendment (`2452192`) came after all
   S/M/R runs and the referee report. Both came before any L output (Section 3.6).
+- **No external timestamp.** The pre-registration was not deposited with an external service before the L runs
+  [AUTHOR: confirm]; the order rests on git history and Kaggle run timestamps.
+- **Push deviations.** The H2 pushes ran at 6,000,000 units (the registration's text says 12,000,000; its committed
+  script says 6,000,000) and on seeds 21-23 only (Section 6.2). H2's verdict would change only if a longer push or a
+  seed-24/25 push certified below 1.44881, which is far from every observed push (Table 11).
+- **Confounds found after the results.** The four confounds of Section 6.7 were identified on 24 Dec 2026, after the
+  6.4bp results. They explain why the failure is not evidence of no effect; they were not used to change any 6.4bp
+  rule. The follow-up registered to remove them (Section 6.8) has no results yet.
 - **Power and false passes.** The H1 primary rule is best-of-run on 5 seeds, passing in at least 4. Under
   exchangeability of L and R alone it passes with probability 6/32 ≈ 0.19 even with no effect. That false-pass
-  probability is a limitation of the registered rule: a pass is modest evidence, and a fail is inconclusive.
+  probability is a limitation of the registered rule: a pass is modest evidence, and a fail is inconclusive. The
+  observed 1 of 5 is a fail; with the secondary at 4 of 5 and no push gain, we read it as no detected peak-value
+  advantage, not as evidence of no effect.
 - **The run-level secondary needs 5 of 5 seeds.** With 5 seeds the one-sided sign test reaches p ≤ 0.05 only when L
   is ahead of R in every seed (p = 1/32); its power is low, and it was corrected once before any L output (Section 6.2).
 - **Literature standing changed three times** (Section 2.3). Two of the changes amended H2's threshold, before any L
@@ -1164,8 +1376,7 @@ claim.
     and 5 of 9 pairs on the three readings, and failed the pre-written rule. Between-run variance under one protocol
     (in-loop bests 1.4527-1.4572) is larger than most margins. The 3 control runs are shared by both batches.
   - The before-refinement result has 9 LLM runs against 4 random-family runs, pooled over two protocols.
-  - Section 6 has all 5 control seeds, but no LLM run yet [PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle, seeds 21-25;
-    matched-program comparison vs S/M/R].
+  - Section 6 has one LLM run per seed on 5 seeds (30-42 graded children each) against one run per control and seed.
 - **One main problem.** Sections 5 and 6 are on 6.4(b). The 68a case and the transfer checks are exploratory.
 - **No cross-setting conclusion.** The settings differ in problem, model, optimiser, headroom and protocol (Section 1).
 - **Benchmark dependence.** Saturation is a property of our 6.60 benchmark.
@@ -1176,7 +1387,8 @@ claim.
 
 - **Code:**
   - `medha/discovery/`: loop, grading, `structured.py`;
-  - `medha/discovery/problems/`: problem definitions (6.4bp: `signed_search.py`, `signed_search_control.py`);
+  - `medha/discovery/problems/`: problem definitions (6.4bp: `signed_search.py`, `signed_search_control.py`; the
+    grammar's sampler and compiler, shared with 6.4bg: `signed_search_genome.py`);
   - `medha/discovery/seeds/`: engine and seeds (`signed_search_engine.py`).
 - **Runs:** `scripts/run/run_discovery.py`; commands are in `PREREG_64bp.md`.
 - **Studies and tools:**
@@ -1184,13 +1396,27 @@ claim.
     `basin_hunt2_64b.py`;
   - optimisers: `lbfgs_6_4.py`, `hires_64b.py`;
   - replay: `replay_64b.py`;
+  - 6.4bp analysis, re-grades and pushes (`OMP_NUM_THREADS=1`, from the repository root):
+    ```
+    python scripts/eval/analyze_64bp.py --l-root results/search64bp/L-mac      # primary (Mac grades)
+    python scripts/eval/analyze_64bp.py --l-root results/search64bp/L-kaggle   # Kaggle grades, reported alongside
+    python scripts/eval/regrade_64bp.py mac --l-root <Kaggle L outputs> --out results/search64bp/L-mac --workers 4
+    python scripts/eval/regrade_64bp.py fresh --l-root results/search64bp/L-mac --workers 4   # bases 9400/10400/11400
+    python scripts/eval/push_strategy_64bp.py --run results/search64bp/R-s21 --program 25 --units 6000000 \
+        --out results/search64bp/push/R-s21.json       # likewise for each arm and seed (programs in Table 11)
+    python scripts/eval/push_strategy_64bp.py --seed-strategy --units 6000000 --out results/search64bp/push/seed.json
+    ```
+    The exact push queue is `results/queue/push_19200.txt`.
   - certificates: `verify_6_4.py`, `certify_64b_fast.py`, `research/verification/p64b_independent.py`.
 - **Figures and tables:** `scripts/paper/make_figures.py` writes `research/paper/figures/` and
   `research/paper/tables.md`. [PENDING: add the Section 5.4 matched-refinement and per-refinement analysis to
   `make_figures.py`; the numbers above were computed from `results/push64b-32b/*/report.json` and
   `results/push64b-32b-rerun/*/report.json` (`history[].refined`), and the n = 2400 certificates with
   `certify(heights, "b")`.]
-- **Registrations and log:** `research/DISCOVERY_PLAN.md`, `research/PREREG_64bp.md`, `research/EXPERIMENTS.md`.
+- **Registrations and log:** `research/DISCOVERY_PLAN.md`, `research/PREREG_64bp.md`, `research/PREREG_64bg.md`,
+  `research/EXPERIMENTS.md`.
+- **6.4bp outputs** (commit `66968a6`): `results/search64bp/` (S/M/R runs, `L-kaggle/`, `L-mac/`, `L-mac.log`,
+  `analysis_*.txt`, `fresh_*.log`, `push/`).
 - **Certified constructions:** `data/constructions/6.4b_medha_*.json`.
 
 [CHECK: archive the untracked run outputs and construction files, commit the remaining scripts, and tag a release with a
@@ -1201,11 +1427,14 @@ DOI.]
 **What the coding agents did.** AI coding agents (Claude Code, a closed frontier model, outside the open-model system
 under study):
 - wrote most of the system's code, the optimisers, all certifiers, the control grammars and the analysis scripts;
+  in particular, Claude Code wrote the 6.4bp random-strategy grammar, which Section 6.7 identifies as the step where
+  the model contribution behind our best value entered;
 - ran experiments under the author's instructions, including the basin hunts and resolution pushes behind Box 1;
 - drafted parts of the text, including this draft.
 
 **What is measured.** The open models under study (Qwen3 4B, 8B, 14B and 32B) are the only models whose contributions
-are measured. No certified value in this paper is credited to them.
+are measured under controls. No certified value in this paper is credited to them. The coding agent's contribution
+(the grammar, the hunts) is described through the credit chain (Box 1, Section 6.7), not measured against a control.
 
 **What the author did.** The author designed the programme, wrote the registrations, chose the controls, decided what
 to report, checked the results, and is responsible for every claim. All mathematical claims are machine-certified in
@@ -1252,13 +1481,16 @@ and arXiv number (possibly 1912.12522).]
 ## Appendix A. Every marker in this draft, and the changelog
 
 **PENDING (experiments):**
-1. [PENDING: 6.4bp L arm, Qwen3-32B-AWQ on Kaggle, seeds 21-25; matched-program comparison vs S/M/R]: abstracts,
-   Sections 1, 6.3, 9, Table 1. Truncate S/M/R at L's program count in Table 8.
-2. [PENDING: OSF registration]: Section 3.6.
+1. [PENDING: 6.4bg results]: Section 6.8 (and at most one sentence in the abstract if they are added).
+2. [PENDING: OSF deposit of PREREG_64bg]: Section 3.6.
 3. [PENDING: hunts from S/M strategies at matched compute]: Box 1.
 4. [PENDING: per-refinement matched curves figure], and the `make_figures.py` addition: Sections 5.4 and 10.
 5. [PENDING (optional)]: random-family hybrid and polish spread (Section 5.2); C2 on a second problem (Section 5.4); a
-   mutation control in structured mode.
+   mutation control in structured mode; 6.4bp transfer to the held-out cases (Section 6.3); 6.4bp pushes for seeds
+   24-25 (Section 6.2).
+
+Resolved in v3.0: the 6.4bp L arm (abstract, Sections 1, 6.3, 6.6, 9; Tables 1, 8, 11); the final pre-L hash
+(`dd51f54`, Section 3.6).
 
 Resolved in v2.3: report.json's 144 against 145 (report.json is right; the migrant was miscounted); exact certificates
 of the three control n = 2400 pushes (Table 7b).
@@ -1267,9 +1499,15 @@ Resolved in v2.2: the 2 extra random-family control seeds (batch 1 meets the rul
 check; the frozen-set noise floor; the pre-declared escape-share secondary and 5 seeds (commit `f62343e`); the CBETA
 counterfactual.
 
+**AUTHOR (decisions and facts only the author can supply):**
+6. [AUTHOR] name, affiliation and contact (header).
+7. [AUTHOR: confirm] that no external (OSF) deposit was made before the 6.4bp L runs (Sections 3.6 and 9).
+8. [AUTHOR: decide whether to re-run at 12,000,000]: the H2 push units deviation (Section 6.2).
+
 **FINAL VALUE / COMMIT:**
-11. [FINAL VALUE: 1.4481827503]: Box 1 (deep1200_1000301, n = 9600, commit `02808ff`). Freeze at submission.
-12. [COMMIT: confirm the hashes and add the final pre-L hash]: Section 3.6.
+11. [FINAL VALUE: 1.4481827503]: Box 1 (deep1200_1000301, n = 9600, commit `02808ff`). The n = 19200 rung made no gain,
+    so this is expected to be final. Freeze at submission.
+12. [COMMIT: confirm against the Kaggle logs]: the L rung launch times relative to `dd51f54` (Section 3.6).
 
 **CHECK:**
 13. (FunSearch's main text, its Supplementary Information and ELM were checked on 22 Dec 2026: none runs a no-LLM search control at matched compute.), plus Zhang
@@ -1281,12 +1519,41 @@ counterfactual.
       lists (Box 1);
     - hunt unit totals and run-record counts (Table 1, Table 10, compute shares);
     - an algorithm-configuration reference for C1; Li and Talwalkar [17]; Yang et al. [18];
-    - the uncharged-work audit and a human re-check of the certificate (Section 9);
+    - the uncharged-work audit (now including L-s21's 4,408 s push) and a human re-check of the certificate (Section 9);
+    - a cross-machine re-grade of one Section 5 refinement (Section 9);
     - Claude Code token and hunt wall-clock totals (Table 1);
     - the 8B samples snapshot (Section 4.3);
     - references; the release archive.
 
 **Changelog.**
+- **v3.0 (24 Dec 2026), the 6.4bp L arm complete.**
+  1. **Results.** Table 8 filled from `results/search64bp/analysis_mac.txt` (primary: one Kaggle child in seed 24 was
+     time-capped, so by the 23 Dec amendment Mac grades replace Kaggle grades for all L programs) and
+     `analysis_kaggle.txt`; both regenerated with `analyze_64bp.py` and identical to commit `66968a6`. H1 **fails**
+     (1 of 5 seeds, seed 24; original 3-of-3 rule 0 of 3); the pre-specified secondary **fails** (L's escape share above
+     R's in 4 of 5, p = 0.188). Descriptive: pooled escapes L 31/185, R 16/185, M 0/185; CMH L vs R p = 0.009, OR 2.13;
+     L vs M 5/5 (p = 0.031), stated as not a pre-specified test after the 23 Dec correction. Equal-wall-clock,
+     beat-parent (computed for this draft), time-capped and validity secondaries added; transfer marked not run.
+  2. **Abstract.** The FAIL version is kept and rewritten from the evidence; the PASS version is deleted. Section 1,
+     C5 and "What we do not claim" updated.
+  3. **Measurement finding.** Kaggle and Mac grades of uncapped L children differ by up to 3.6 × 10⁻⁴ (`L-mac.log`);
+     escape counts change (seed 25: 1/42 against 4/42). Protocol item 13 (grade all arms on one machine) and a
+     cross-machine threat added.
+  4. **Fresh-seed robustness** (`fresh_s21-23_mac.log`, `fresh_s24-25.log`): L below all controls in 2 of 5 seeds;
+     R's seed-22 best does not survive fresh seeds.
+  5. **H2 pushes** (new Section 6.6, Table 11): only R-s21 gains (1.4539483452 → 1.4532501832); no L, M, S or seed
+     push gains; H2 not met. Two deviations disclosed: 6,000,000 units against the registration text's 12,000,000 (the
+     committed script says 6,000,000), and seeds 21-23 only.
+  6. **Reframing** (new Section 6.7): the model contribution behind the record entered through the search space, a
+     grammar written by Claude Code, not through the open model in the loop; four confounds identified on 24 Dec;
+     stated as an attribution for one pipeline, not as "LLMs do not help". Sections 3.4, 9 and 11 and Table 10 updated
+     to name the grammar's author; protocol item 14 added.
+  7. **Follow-up** (new Section 6.8): 6.4bg registered before any run (`c67762f`, `05413d8`, floor `5398ecb`), results
+     pending; the paper does not depend on them.
+  8. **Other.** Table 1 L row filled (programs, units, tokens, generation seconds) from `L-kaggle/*/report.json`; the
+     final pre-L hash `dd51f54` added; the OSF deposit was not made before the L runs (author to confirm); Box 1 notes
+     the n = 19200 rung (no gain in 204 cycles); reproducibility commands for `regrade_64bp.py`, fresh re-grades and
+     pushes added; an AUTHOR marker class added to Appendix A.
 - **v2.3 (23 Dec 2026), after an independent referee report on v2.2.**
   1. **Setting 2 replicate reported.** A second Qwen3-32B Kaggle batch with identical arguments
      (`results/push64b-32b-rerun/`, run `…-20261222-073125`, seeds 11-13) had finished before v2.2 but was not reported.
