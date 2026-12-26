@@ -256,6 +256,21 @@ def _code_key(code: str) -> str:
 
 UNCHANGED = "unchanged copy of the parent"
 OVER_CAP = "not graded: the run reached its cap of graded children (max_graded)"
+ENV_FAIL_RUN = 12              # this many consecutive programs failing with an import error stop the run
+ENV_ERRORS = ("ModuleNotFoundError", "ImportError: ")
+
+
+def environment_broken(st) -> str:
+    """The import error if the last ENV_FAIL_RUN programs all failed with one (26 Dec 2026: macOS's /tmp cleanup deleted
+    numpy under running jobs; every child then failed to import it and three runs spun for 12 h grading nothing)."""
+    tried = [p for p in st.programs if not str(p.reason or "").startswith("repeat of an earlier program")]
+    last = tried[-ENV_FAIL_RUN:]                 # repeats cost nothing and were interleaved in the 26 Dec failure
+    if len(last) < ENV_FAIL_RUN:
+        return ""
+    reasons = [str(p.reason or "") for p in last]
+    if all(any(e in r for e in ENV_ERRORS) for r in reasons):
+        return reasons[-1][:120]
+    return ""
 TRIED_FROM_PARENT = 5                    # tried_lines: the parent's latest children shown
 TRIED_FROM_RUN = 3                       # ... and the run's latest other children with an IDEA: line
 
@@ -779,6 +794,10 @@ class Loop:
             st = self.generation(st)
             if save_to:
                 st.save(save_to)
+            broken = environment_broken(st)
+            if broken:
+                raise RuntimeError(f"stopping: the last {ENV_FAIL_RUN} programs all failed with {broken!r}, an environment "
+                                   "error, not a property of the programs (e.g. a package deleted under a running job)")
             log(f"[discovery] generation {st.generation}: best {st.best_value:.6g}, "
                 f"{st.ledger.llm_calls} LLM calls, {st.ledger.eval_seconds:.0f} s of evaluation")
         return st

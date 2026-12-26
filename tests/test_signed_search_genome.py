@@ -298,3 +298,16 @@ def test_the_6_4bg_rungs_resolve_and_cover_seeds_31_to_35_once():
                 assert argv[i:i + 2] == flag
             assert "--small-model" in argv and "--proposal-quality" in argv
     assert sorted(seeds) == [31, 32, 33, 34, 35]
+
+
+def test_run_stops_when_every_recent_program_fails_with_an_import_error():
+    from types import SimpleNamespace
+
+    from medha.discovery.loop import ENV_FAIL_RUN, environment_broken
+    bad = [SimpleNamespace(reason="ModuleNotFoundError: No module named 'numpy'")] * ENV_FAIL_RUN
+    assert "numpy" in environment_broken(SimpleNamespace(programs=bad))
+    rep = SimpleNamespace(reason="repeat of an earlier program")
+    assert "numpy" in environment_broken(SimpleNamespace(programs=[x for b_ in bad for x in (b_, rep)]))
+    ok = bad[:-1] + [SimpleNamespace(reason="")]
+    assert environment_broken(SimpleNamespace(programs=ok)) == ""
+    assert environment_broken(SimpleNamespace(programs=bad[:3])) == ""
